@@ -42,6 +42,9 @@ let dropsSort = 'recent';
 $('dropsSwitch').onclick = () => tli.action('dropsSort', DROP_MODES[(DROP_MODES.indexOf(dropsSort) + 1) % DROP_MODES.length]);
 $('btnLock').onclick = () => tli.action('lock', true);
 $('unpriced').onclick = () => tli.action('dashboard', 'unpriced');
+let prismId = null;
+$('prismPurple').onclick = () => prismId && tli.action('prismRarity', { id: prismId, gold: false });
+$('prismGold').onclick = () => prismId && tli.action('prismRarity', { id: prismId, gold: true });
 let recording = false;
 $('btnRec').onclick = () => tli.action(recording ? 'stopFarm' : 'startFarm');
 // Double-clic sur la barre = réduire / agrandir
@@ -128,6 +131,16 @@ tli.onState((s) => {
   const np = recording ? s.unpriced || 0 : 0;
   $('unpriced').hidden = !np;
   if (np) { $('unpriced').textContent = t('ov.unpriced', { n: np }); $('unpriced').title = t('ov.unpricedTip'); }
+  // Prisme ramassé : violet ou doré ?
+  const pa = s.prismAsk;
+  $('prismAsk').hidden = !pa;
+  prismId = pa ? pa.id : null;
+  if (pa) {
+    if ($('prismImg').getAttribute('src') !== (pa.img || '')) $('prismImg').src = pa.img || '';
+    $('prismTxt').textContent = t('prism.ask', { name: pa.name.replace(/^Ethereal Prism: /, '') }) + (pa.left > 1 ? ` (${pa.left})` : '');
+    $('prismPurple').textContent = t('prism.purple', { fe: fe(pa.lo) });
+    $('prismGold').textContent = t('prism.gold', { fe: fe(pa.hi) });
+  }
   $('btnPause').innerHTML = paused ? '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>' : '<svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg>';
   $('btnPause').title = paused ? t(s.session.pauseAuto ? 'ov.resumeAuto' : 'ov.resume') : t('ov.pause');
   $('btnRec').title = t(recording ? 'ov.recStop' : 'ov.recStart');

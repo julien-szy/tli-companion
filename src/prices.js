@@ -6,6 +6,7 @@ const { FE_ID } = require('./parser');
 const COMMUNITY_URL = 'https://qhjulyngunwiculnharg.supabase.co/rest/v1/aggregated_prices';
 const COMMUNITY_KEY = 'sb_publishable_YgqYSMUarrM_IKvcNpJlBw_KwTpp7ho';
 const COMMUNITY_MAX_AGE_MS = 45 * 24 * 3600 * 1000;
+const OWN_PRICE_MS = 24 * 3600 * 1000; // ton prix vu à l'HdV reste prioritaire 24 h
 
 class ItemDb {
   constructor(seedFile) {
@@ -76,9 +77,11 @@ class PriceBook {
       const any = this.exchange[id] || this.server[id] || this.community[id];
       return { price: 0, source: 'nonconfirme', ts: any && any.ts, ignoredPrice: any ? any.price : null };
     }
-    // Le prix le plus récent gagne, quelle que soit sa source : ton propre prix vu à l'HdV,
-    // celui des joueurs TLI Companion (serveur) ou la base communautaire.
+    // Ton propre prix vu à l'HdV gagne pendant 24 h : c'est le prix de TON objet (bonne rareté, bonne qualité),
+    // il ne doit pas être écrasé 15 min plus tard par le prix communautaire d'une autre version de l'objet.
+    // Ensuite, le prix le plus récent gagne, quelle que soit sa source (HdV, joueurs TLI Companion, communauté).
     const ex = this.exchange[id], sv = this.server[id], tc = this.community[id];
+    if (ex && ex.price > 0 && Date.now() - ex.ts < OWN_PRICE_MS) return { price: ex.price, source: 'hdv', ts: ex.ts };
     const cands = [
       ex && { price: ex.price, source: 'hdv', ts: ex.ts },
       sv && { price: sv.price, source: 'serveur', ts: sv.ts, players: sv.n || null },

@@ -5,6 +5,18 @@
   },
   "releases": [
     {
+      "version": "1.1.15",
+      "date": "2026-11-10",
+      "en": [
+        "Prisms: purple and gold prisms share the same item, so the app used to price a purple one like a gold one (e.g. 2,600 FE instead of 30). When you pick up a prism, the widget now asks \"Purple or Gold?\" and prices it accordingly; without an answer it counts as purple. Thanks LuxusImReisfeld!",
+        "Your own Auction House price check now stays the reference for 24 h: it is no longer overwritten a few minutes later by the community price of another version of the item."
+      ],
+      "fr": [
+        "Prismes : les prismes violets et dorés sont le même objet, l'app comptait donc un violet au prix d'un doré (par exemple 2 600 FE au lieu de 30). Quand tu ramasses un prisme, le widget demande maintenant « Violet ou Doré ? » et le compte au bon prix ; sans réponse, il compte comme violet. Merci LuxusImReisfeld !",
+        "Ta propre vérification de prix à l'hôtel des ventes reste la référence pendant 24 h : elle n'est plus écrasée quelques minutes plus tard par le prix communautaire d'une autre version de l'objet."
+      ]
+    },
+    {
       "version": "1.1.14",
       "date": "2026-11-06",
       "en": [

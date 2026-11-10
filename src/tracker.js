@@ -23,6 +23,9 @@ const STAR_MAX = 80;
 const STAR_KNOWN = { SpAreaBossPoint_430127: 'Thunder Wastes' };
 const NO_PROFIT_TYPES = new Set(['英雄追忆']); // souvenirs de héros : affixes aléatoires
 const LEGEND_TYPE = '传奇装备';
+// Prismes : un même objet existe en violet et en doré (prix ×50). Le log ne donne pas la rareté : le joueur la choisit
+// dans le widget. Sans réponse, un prisme compte au prix des violets (prix « bas » envoyé par le serveur).
+const PRISM_TYPE = '异度棱镜';
 // Équipement ramassé : le log ne donne que sa base, la même pour la pièce rare et sa version légendaire.
 // Quand le joueur regarde la pièce, le jeu calcule la comparaison et écrit « SetPlayerEquipment(BaseId, GoldId) » :
 // GoldId = le légendaire (0 pour une pièce rare). On relie les deux s'ils arrivent moins de 30 min après.
@@ -101,6 +104,7 @@ class Tracker extends EventEmitter {
       pauseAuto: false,   // pause mise automatiquement (AFK) : reprend dès la prochaine activité
       priceEdits: {},     // id -> prix choisi par le joueur pour les drops de cette session seulement
       gearPicks: [],      // équipement ramassé en carte, en attente de savoir si c'est un légendaire
+      prismPicks: [],     // prismes ramassés : { id, ts, gold: null | true | false } (rareté choisie par le joueur)
     };
     if (recording && this.zone && !this.zone.hub) this._startRun(this.zone.path, Date.now());
     this.emit('changed');
@@ -113,7 +117,7 @@ class Tracker extends EventEmitter {
   // elle se termine à l'heure de la sauvegarde.
   restoreSession(saved, savedAt, now = Date.now()) {
     if (!saved || !saved.recording) return false;
-    const s = { ...saved, feed: saved.feed || [], pendingCost: saved.pendingCost || {}, priceEdits: saved.priceEdits || {}, gearPicks: saved.gearPicks || [] };
+    const s = { ...saved, feed: saved.feed || [], pendingCost: saved.pendingCost || {}, priceEdits: saved.priceEdits || {}, gearPicks: saved.gearPicks || [], prismPicks: saved.prismPicks || [] };
     if (!s.pausedAt) s.pausedMs = (s.pausedMs || 0) + Math.max(0, now - savedAt);
     else if (s.pauseAuto) { s.pausedMs = (s.pausedMs || 0) + Math.max(0, now - s.pausedAt); s.pausedAt = null; s.pauseAuto = false; }
     s.lastActivity = now;
@@ -396,6 +400,12 @@ class Tracker extends EventEmitter {
       cat = 'other';
       addQty(s.other, id, delta);
     }
+    // Prisme ramassé en carte : le widget demande s'il est violet ou doré (seulement si les deux prix diffèrent).
+    if (cat === 'loot' && delta > 0 && run && (this.items.get(+id) || {}).type === PRISM_TYPE && this.prismPrices(id)) {
+      s.prismPicks = s.prismPicks || [];
+      for (let k = 0; k < Math.min(delta, 10); k++) s.prismPicks.push({ id: +id, ts, gold: null });
+      if (s.prismPicks.length > 100) s.prismPicks.splice(0, s.prismPicks.length - 100);
+    }
     // Pièce d'équipement (base inconnue de la base d'objets) ramassée en carte : peut-être un légendaire.
     if (cat === 'loot' && picked && delta > 0 && run && this._isGearBase(id)) {
       s.gearPicks = s.gearPicks || [];
@@ -530,8 +540,32 @@ class Tracker extends EventEmitter {
     const e = !this.marketOnly && this.session && this.session.priceEdits;
     if (e && e[+id] != null) return e[+id];
     const p = this.prices.get(+id, !!this.marketOnly);
-    if (p.source !== 'manuel' && NO_PROFIT_TYPES.has((this.items.get(+id) || {}).type)) return 0;
+    const type = (this.items.get(+id) || {}).type;
+    if (p.source !== 'manuel' && NO_PROFIT_TYPES.has(type)) return 0;
+    // Prisme sans prix à toi (manuel, HdV < 24 h) : prix des violets si les prix forment deux groupes.
+    if (type === PRISM_TYPE && p.source !== 'manuel' && p.source !== 'hdv') {
+      const sv = this.prices.server && this.prices.server[+id];
+      if (sv && sv.lo > 0) return sv.lo;
+    }
     return p.price;
+  }
+  // Prix violet / doré d'un prisme (null si les prix ne forment qu'un groupe).
+  prismPrices(id) {
+    const sv = this.prices.server && this.prices.server[+id];
+    return sv && sv.lo > 0 && sv.hi > sv.lo ? { lo: sv.lo, hi: sv.hi } : null;
+  }
+  // Rareté choisie pour le plus ancien prisme de cet objet sans réponse : le prix de session de l'objet devient
+  // la moyenne de ses drops (dorés au prix doré, les autres au prix violet).
+  setPrismRarity(id, gold) {
+    const s = this.session;
+    const pick = (s.prismPicks || []).find((p) => p.id === +id && p.gold == null);
+    if (!pick) return;
+    pick.gold = !!gold;
+    const pp = this.prismPrices(id);
+    const all = s.prismPicks.filter((p) => p.id === +id);
+    const g = all.filter((p) => p.gold).length;
+    if (pp && g) this.setSessionPrice(id, (g * pp.hi + (all.length - g) * pp.lo) / all.length);
+    else this.emit('changed');
   }
   priceSource(id) {
     const e = !this.marketOnly && this.session && this.session.priceEdits;
@@ -786,6 +820,13 @@ class Tracker extends EventEmitter {
       topDrops,
       mapDrops,
       unpriced: this.unpriced().length,
+      // Premier prisme ramassé dont la rareté n'est pas encore choisie (question du widget).
+      prismAsk: (() => {
+        const p = s.recording && (s.prismPicks || []).find((x) => x.gold == null);
+        if (!p) return null;
+        const it = this.items.get(p.id), pp = this.prismPrices(p.id);
+        return pp ? { id: p.id, name: it.name, img: it.img, lo: pp.lo, hi: pp.hi, left: s.prismPicks.filter((x) => x.gold == null).length } : null;
+      })(),
       curve: this.sessionCurve(now),
     };
   }

@@ -972,6 +972,19 @@ route('GET', /^\/api\/prices\/item\/(\d+)$/, (req, url, m) => {
 });
 // Copie des prix communautaires TITrack (rafraîchie toutes les 15 min).
 route('GET', /^\/api\/prices\/community$/, () => TITrack.get());
+// Prix triés : coupure au plus grand écart (au moins ×4), avec au moins 3 prix de chaque côté.
+// Renvoie { lo, hi } (médiane de chaque groupe) ou null si les prix ne forment qu'un groupe.
+function priceSplit(sorted) {
+  if (sorted.length < 6) return null;
+  let best = 0, at = -1;
+  for (let k = 3; k <= sorted.length - 3; k++) {
+    const r = sorted[k - 1] > 0 ? sorted[k] / sorted[k - 1] : 0;
+    if (r > best) { best = r; at = k; }
+  }
+  if (best < 4) return null;
+  const med = (a) => { const m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
+  return { lo: med(sorted.slice(0, at)), hi: med(sorted.slice(at)) };
+}
 function currentPrices() {
   if (Date.now() - pricesCache.at < 60000) return pricesCache.body;
   const since = Date.now() - 7 * 86400000;
@@ -994,6 +1007,10 @@ function currentPrices() {
     const mid = group.length >> 1;
     const median = group.length % 2 ? group[mid].price : (group[mid - 1].price + group[mid].price) / 2;
     out[rows[i].item_id] = { price: median, n: group.length, ts: Math.max(...group.map((g) => g.ts)) };
+    // Deux groupes de prix bien séparés (prismes violets / dorés : même objet, deux raretés) : on envoie aussi
+    // le prix médian de chaque groupe, pour que l'app compte un violet comme un violet.
+    const split = priceSplit(all.map((r) => r.price));
+    if (split) Object.assign(out[rows[i].item_id], split);
     i = j;
   }
   pricesCache = { at: Date.now(), body: { prices: out } };

@@ -1851,6 +1851,8 @@ ipcMain.handle('action', async (_e, name, arg) => {
     case 'stockAlerts': settings.stockAlerts = !!arg; saveSettings(); break;
     case 'starAlerts': settings.starAlerts = !!arg; saveSettings(); break;
     case 'gliderAlerts': settings.gliderAlerts = !!arg; saveSettings(); break;
+    // Rareté d'un prisme ramassé, choisie dans le widget.
+    case 'prismRarity': if (arg && arg.id) { tracker.setPrismRarity(+arg.id, !!arg.gold); saveLiveSession(); } break;
     case 'tartarusAlerts': settings.tartarusAlerts = !!arg; saveSettings(); break;
     case 'soundVolume': if (arg && SOUND_KEYS.includes(arg.key)) { settings.volumes[arg.key] = Math.min(100, Math.max(0, Math.round(+arg.v || 0))); saveSettings(); } break;
     case 'resetSound': if (SOUND_KEYS.includes(arg)) { settings.sounds[arg] = 'builtin'; saveSettings(); } break;
