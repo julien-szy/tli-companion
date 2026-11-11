@@ -921,7 +921,7 @@ function priceTable() {
 }
 // Partage des builds du TOB (liens /b/<id>) : voir tobShare.js.
 const TobShare = require('./tobShare')({ db, route, readJson, rateLimit, clientIp, sha256, HttpError });
-// API publique (prix, builds partagés du TOB) pour les autres sites : voir publicApi.js, documentée sur /api.
+// API publique fermée (prix) ; reste la lecture des builds partagés du TOB pour le planner du site : voir publicApi.js.
 const publicApi = require('./publicApi')({
   db, priceTable, ITEM_CATS, rateLimit, clientIp, send, HttpError, TobShare,
   itemName: (id) => (ITEM_NAMES[id] ? { name: ITEM_NAMES[id][0], img: ITEM_NAMES[id][1] } : db.prepare('SELECT name, img FROM item_names WHERE id = ?').get(id)),
@@ -1081,7 +1081,7 @@ function serveDownload(req, res, name) {
 
 const PAGES = {
   '/': '/home.html', '/strategies': '/strategies.html', '/meta': '/meta.html',
-  '/download': '/download.html', '/prices': '/prices.html', '/pacts': '/pacts.html', '/guide': '/guide.html', '/account': '/account.html', '/planner': '/planner.html', '/privacy': '/privacy.html', '/api': '/api.html', '/terms': '/terms.html',
+  '/download': '/download.html', '/prices': '/prices.html', '/pacts': '/pacts.html', '/guide': '/guide.html', '/account': '/account.html', '/planner': '/planner.html', '/privacy': '/privacy.html', '/terms': '/terms.html',
 };
 // TOB, le planificateur façon POB (alpha publique, application d'une seule page) : servi sous /builds/, ses
 // propres routes renvoient vers son index.html ; les fichiers de assets/ ont un nom unique, donc gardés en
@@ -1111,6 +1111,8 @@ function serveStatic(req, res, pathname) {
   const dl = /^\/download\/([^/]+)$/.exec(pathname);
   if (dl) return serveDownload(req, res, decodeURIComponent(dl[1]));
   if (pathname === '/pob-test' || pathname.startsWith('/pob-test/')) { res.writeHead(301, { Location: '/builds/' }); return res.end(); }
+  // Ancienne page de l'API publique (fermée) : retour à l'accueil.
+  if (pathname === '/api' || pathname === '/api.html') { res.writeHead(302, { Location: '/' }); return res.end(); }
   for (const dir of POB_DIRS) {
     if (pathname === '/' + dir) { res.writeHead(301, { Location: '/' + dir + '/' }); return res.end(); }
     if (pathname.startsWith('/' + dir + '/')) return servePob(res, dir, pathname);
