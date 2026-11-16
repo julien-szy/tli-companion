@@ -754,8 +754,20 @@ route('GET', /^\/api\/meta\/players$/, (req, url) => {
 
 // Enregistre les prix observés d'un contributeur (compte ou app anonyme).
 function savePrices(table, who, observations) {
-  const obs = Array.isArray(observations) ? observations.slice(0, 500) : [];
+  const all = Array.isArray(observations) ? observations.slice(0, 500) : [];
+  // Prix vus par un perso Hardcore : table à part (économie séparée), sans l'historique des pages du site.
+  const hcObs = all.filter((o) => o && o.hc === true);
+  const obs = all.filter((o) => !(o && o.hc === true));
   const now = Date.now();
+  if (hcObs.length) {
+    const st = db.prepare(`INSERT INTO price_obs_hc (contributor, item_id, price, ts) VALUES (?, ?, ?, ?)
+      ON CONFLICT(contributor, item_id) DO UPDATE SET price = excluded.price, ts = excluded.ts WHERE excluded.ts > price_obs_hc.ts`);
+    for (const o of hcObs) {
+      const id = Math.trunc(+o.id), price = +o.price, ts = Math.min(now, Math.trunc(+o.ts));
+      if (id > 0 && price > 0 && price < 1e7 && ts > now - 7 * 86400000) st.run(who, id, price, ts);
+    }
+    pricesCache.hc = null;
+  }
   const col = table === 'price_obs' ? 'user_id' : 'contributor';
   const stmt = db.prepare(`INSERT INTO ${table} (${col}, item_id, price, ts) VALUES (?, ?, ?, ?)
     ON CONFLICT(${col}, item_id) DO UPDATE SET price = excluded.price, ts = excluded.ts WHERE excluded.ts > ${table}.ts`);
@@ -769,7 +781,7 @@ function savePrices(table, who, observations) {
     n++;
   }
   pricesCache.at = 0;
-  return n;
+  return n + hcObs.length;
 }
 route('POST', /^\/api\/prices$/, async (req) => {
   const u = auth(req);
@@ -880,7 +892,7 @@ route('GET', /^\/api\/pacts\/usage$/, () => {
 
 // Médiane des derniers prix de chaque joueur sur 7 jours.
 let pricesCache = { at: 0, body: null };
-route('GET', /^\/api\/prices$/, () => currentPrices());
+route('GET', /^\/api\/prices$/, (req, url) => (url.searchParams.get('mode') === 'hc' ? currentPrices('hc') : currentPrices()));
 // Page Prix du site : prix médian actuel de chaque objet (joueurs TLI Companion), courbe des 7 derniers jours
 // (médiane par jour), variation sur 24 h et 7 jours, nombre de joueurs. Données à nous seulement. Cache 10 min.
 let ITEM_CATS = {};
@@ -985,10 +997,14 @@ function priceSplit(sorted) {
   const med = (a) => { const m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
   return { lo: med(sorted.slice(0, at)), hi: med(sorted.slice(at)) };
 }
-function currentPrices() {
-  if (Date.now() - pricesCache.at < 60000) return pricesCache.body;
+function currentPrices(mode) {
+  const hc = mode === 'hc';
+  if (hc && pricesCache.hc && Date.now() - pricesCache.hc.at < 60000) return pricesCache.hc.body;
+  if (!hc && Date.now() - pricesCache.at < 60000) return pricesCache.body;
   const since = Date.now() - 7 * 86400000;
-  const rows = db.prepare(`SELECT item_id, price, ts FROM (SELECT item_id, price, ts FROM price_obs WHERE ts > ?
+  const rows = hc
+    ? db.prepare('SELECT item_id, price, ts FROM price_obs_hc WHERE ts > ? ORDER BY item_id, price').all(since)
+    : db.prepare(`SELECT item_id, price, ts FROM (SELECT item_id, price, ts FROM price_obs WHERE ts > ?
     UNION ALL SELECT item_id, price, ts FROM price_obs_anon WHERE ts > ?) ORDER BY item_id, price`).all(since, since);
   // Prix = médiane des observations les plus récentes : 24 h s'il y en a assez, sinon 3 jours, sinon 7 jours.
   // Une médiane sur 7 jours restait des jours sur l'ancien prix quand un objet s'effondrait (Siege Hunting
@@ -1013,7 +1029,8 @@ function currentPrices() {
     if (split) Object.assign(out[rows[i].item_id], split);
     i = j;
   }
-  pricesCache = { at: Date.now(), body: { prices: out } };
+  if (hc) { pricesCache.hc = { at: Date.now(), body: { prices: out, mode: 'hc' } }; return pricesCache.hc.body; }
+  pricesCache = { ...pricesCache, at: Date.now(), body: { prices: out } };
   return pricesCache.body;
 }
 

@@ -4,7 +4,7 @@ require('electron').protocol.registerSchemesAsPrivileged([{ scheme: 'tliicon', p
 const fs = require('fs');
 const path = require('path');
 const { LogParser } = require('./parser');
-const { Tracker, zoneLabel, TARTARUS_ENTRY, TARTARUS_MAX, STAR_MAX } = require('./tracker');
+const { Tracker, zoneLabel, isHardcoreSeason, TARTARUS_ENTRY, TARTARUS_MAX, STAR_MAX } = require('./tracker');
 const { StatsBook } = require('./stats');
 const { ItemDb, PriceBook } = require('./prices');
 const { LogWatcher, findLogPath, findGameDir, expectedLogDir, resolveGameDir } = require('./logwatcher');
@@ -126,11 +126,17 @@ const parser = new LogParser((ev) => { tracker.handle(ev); stats.handle(ev); });
 const community = new CommunityClient(settings, () => saveSettings());
 const builds = new BuildStore(path.join(userDir, 'builds'));
 // Chaque prix vu à l'hôtel des ventes est partagé (anonymement) avec le serveur.
-tracker.on('price', (id) => { const e = prices.exchange[id]; if (e) community.queuePrice(id, e.price, e.ts); });
+tracker.on('price', (id) => { const e = prices.exchange[id]; if (e) community.queuePrice(id, e.price, e.ts, prices.hardcore); });
+// Perso Hardcore : économie à part (hôtel des ventes séparé), donc prix séparés. On bascule et on recharge
+// les prix du serveur pour ce mode.
+tracker.on('season', (id) => {
+  if (!prices.setHardcore(isHardcoreSeason(id))) return;
+  syncServerPrices().then(broadcast);
+});
 
 async function syncServerPrices() {
   try { await community.flushPrices(); } catch { /* serveur injoignable : on réessaiera */ }
-  try { prices.setServerPrices(await community.fetchPrices()); } catch { /* idem */ }
+  try { prices.setServerPrices(await community.fetchPrices(prices.hardcore)); } catch { /* idem */ }
 }
 let watcher = null;
 // Santé du log lu (pour expliquer un « sac inconnu ») : lignes lues, lignes du jeu, lignes du sac.
@@ -213,6 +219,7 @@ function listReports() {
     return {
       id: r.id, title: r.title, startedAt: r.startedAt, endedAt: r.endedAt, hero: r.hero,
       totals: r.totals, maps: r.strategy.maps.slice(0, 3).map((m) => m.name), shared: r.shared || null, strategyTag: r.strategyTag || null,
+      hardcore: r.hardcore ?? null,
       cats: lootByCat(r.loot),
     };
   }).filter(Boolean).sort((a, b) => b.startedAt - a.startedAt);
@@ -235,6 +242,7 @@ if (!settings.anonId) { settings.anonId = require('crypto').randomUUID(); saveSe
 // Stats anonymes d'une session : seulement des chiffres et des numéros d'objets, ni pseudo, ni titre, ni notes.
 async function sendFarmStats(report) {
   if (!settings.shareFarmStats || !report || report.statsSent) return false;
+  if (report.hardcore) return false; // Hardcore : pas encore séparé sur le site, on ne mélange pas les FE/h
   const t = report.totals;
   if (t.runs < 3 || t.realMs < 5 * 60000) return false;
   // Prix du marché seulement : les prix tapés par le joueur et le loot ajouté à la main restent sur son PC.
@@ -593,6 +601,7 @@ function autoStatsFlush() {
   const runs = autoRuns;
   autoRuns = [];
   if (runs.length < 3 || !settings.shareFarmStats) return null;
+  if (runs.some((r) => isHardcoreSeason(r.seasonId))) return null; // Hardcore : pas dans les stats partagées
   const first = runs[0], last = runs[runs.length - 1];
   const realMs = Math.max(0, last.endedAt - first.startedAt);
   if (realMs < 5 * 60000) return null;

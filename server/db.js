@@ -177,6 +177,16 @@ function openDb(dataDir) {
     );
     CREATE INDEX IF NOT EXISTS price_obs_anon_item ON price_obs_anon(item_id, ts);
 
+    -- Prix vus par des persos Hardcore (économie à part) : jamais mélangés aux autres, ni aux pages du site.
+    CREATE TABLE IF NOT EXISTS price_obs_hc (
+      contributor TEXT NOT NULL,
+      item_id     INTEGER NOT NULL,
+      price       REAL NOT NULL,
+      ts          INTEGER NOT NULL,
+      PRIMARY KEY (contributor, item_id)
+    );
+    CREATE INDEX IF NOT EXISTS price_obs_hc_item ON price_obs_hc(item_id, ts);
+
     -- Noms de héros proposés par les joueurs (le jeu ne donne qu'un numéro).
     CREATE TABLE IF NOT EXISTS hero_names (
       hero_id INTEGER NOT NULL,

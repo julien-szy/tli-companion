@@ -26,6 +26,8 @@ const LEGEND_TYPE = '传奇装备';
 // Prismes : un même objet existe en violet et en doré (prix ×50). Le log ne donne pas la rareté : le joueur la choisit
 // dans le widget. Sans réponse, un prisme compte au prix des violets (prix « bas » envoyé par le serveur).
 const PRISM_TYPE = '异度棱镜';
+// Saison du perso (GetPlayerData) : 16 01 = saison 16 normale, 16 31 = saison 16 Hardcore.
+const isHardcoreSeason = (id) => id != null && id % 100 === 31;
 // Équipement ramassé : le log ne donne que sa base, la même pour la pièce rare et sa version légendaire.
 // Quand le joueur regarde la pièce, le jeu calcule la comparaison et écrit « SetPlayerEquipment(BaseId, GoldId) » :
 // GoldId = le légendaire (0 pour une pièce rare). On relie les deux s'ils arrivent moins de 30 min après.
@@ -261,6 +263,9 @@ class Tracker extends EventEmitter {
       }
       case 'voidNode': this.pendingNode = { areaId: ev.areaId, mapOrder: ev.mapOrder }; return;
       case 'gliderAlert': if (!this.replay) this.emit('gliderAlert', ev); return;
+      case 'season':
+        if (this.seasonId !== ev.id) { this.seasonId = ev.id; this.emit('season', ev.id); if (!this.replay) this.emit('changed'); }
+        return;
       // Nouveau personnage : on oublie le sac (et les Star Shards) de l'ancien. Le jeu renvoie ensuite le sac
       // complet du nouveau perso ; ses pages vides n'envoient rien, d'où la remise à zéro.
       // Équipement porté : le légendaire est celui que le jeu a annoncé pour cette base juste avant.
@@ -494,7 +499,7 @@ class Tracker extends EventEmitter {
     const run = {
       name: shortName(path, levelId), path, startedAt: ts, endedAt: null,
       zones: [shortName(path, levelId)], loot: {}, cost: s.pendingCost,
-      heroId: this.heroId, node: this.pendingNode, modifiers: {},
+      heroId: this.heroId, node: this.pendingNode, modifiers: {}, seasonId: this.seasonId ?? null,
       segs: [{ zone: shortName(path, levelId), path, loot: {}, ms: 0 }], seg: 0, segSince: ts,
     };
     s.pendingCost = {};
@@ -792,6 +797,7 @@ class Tracker extends EventEmitter {
         key: (this.meta.data.heroKeys || {})[this.heroId] || ((this.heroLookup && this.heroLookup(this.heroId)) || {}).key || null,
       } : null,
       recording: s.recording,
+      hardcore: isHardcoreSeason(this.seasonId), // perso Hardcore : prix de l'économie Hardcore
       tartarus: this.tartarus != null ? { value: this.tartarus, entry: TARTARUS_ENTRY, max: TARTARUS_MAX } : null,
       netWorth: this.snapshotReady ? this.netWorth() : null,
       session: {
@@ -882,4 +888,4 @@ function shortName(path, levelId) {
   return zoneLabel(parts[parts.length - 1] || path, levelId);
 }
 
-module.exports = { Tracker, zoneLabel, shortName, modeOf, TARTARUS_ENTRY, TARTARUS_MAX, STAR_MAX };
+module.exports = { Tracker, zoneLabel, shortName, modeOf, isHardcoreSeason, TARTARUS_ENTRY, TARTARUS_MAX, STAR_MAX };

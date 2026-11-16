@@ -225,10 +225,12 @@ async function loadSessions() {
   renderSessions();
 }
 function renderSessions() {
-  const tier = $('sfTier').value, map = $('sfMap').value, tag = $('sfTag').value;
+  const tier = $('sfTier').value, map = $('sfMap').value, tag = $('sfTag').value, mode = $('sfMode').value;
   const list = sessCache.filter((r) => {
     const m = parseMap(r.maps[0]);
-    return (!tier || m.tier === tier) && (!map || m.region === map) && (!tag || r.strategyTag === tag);
+    // Mode : sessions d'avant la détection (hardcore inconnu) comptées comme normales.
+    const okMode = !mode || (mode === 'hc' ? r.hardcore === true : r.hardcore !== true);
+    return (!tier || m.tier === tier) && (!map || m.region === map) && (!tag || r.strategyTag === tag) && okMode;
   });
   const sorts = { perHour: (a, b) => b.totals.perHourReal - a.totals.perHourReal, profit: (a, b) => b.totals.profit - a.totals.profit };
   if (sorts[$('sfSort').value]) list.sort(sorts[$('sfSort').value]);
@@ -237,7 +239,7 @@ function renderSessions() {
   $('sessRows').innerHTML = list.map((r) => {
     const tot = r.totals;
     return `<tr class="click" data-id="${r.id}"><td class="muted">${dateTime(r.startedAt)}</td>
-      <td>${r.title ? `<b>${esc(r.title)}</b><br>` : ''}<span class="muted">${esc(r.maps.join(' · '))}</span>${r.strategyTag ? ` <span class="tag">${esc(t('tag.' + r.strategyTag))}</span>` : ''}</td>
+      <td>${r.title ? `<b>${esc(r.title)}</b><br>` : ''}<span class="muted">${esc(r.maps.join(' · '))}</span>${r.strategyTag ? ` <span class="tag">${esc(t('tag.' + r.strategyTag))}</span>` : ''}${r.hardcore ? ` <span class="tag hc">${esc(t('qf.hcTag'))}</span>` : ''}</td>
       <td>${esc(r.hero ? r.hero.name : '–')}</td><td class="r">${dur(tot.realMs)}</td><td class="r">${tot.runs}</td>
       <td class="r ${cls(tot.profit)}"><b>${fe(tot.profit, true)}</b></td><td class="r">${fe(tot.perHourReal)}</td></tr>`;
   }).join('') || `<tr><td colspan="7" class="muted">${esc(t('sess.empty'))}</td></tr>`;
@@ -1012,6 +1014,8 @@ async function loadPrices(more = false) {
   priceLimit = more ? priceLimit + 200 : 200;
   const r = await tli.searchPrices({ q: $('pSearch').value.trim(), source: $('pSource').value, sort: $('pSort').value, showUnknown: $('pUnknown').checked, limit: priceLimit });
   $('pCount').textContent = t('prices.count', { n: nf0.format(r.total) });
+  $('pHc').hidden = !(last && last.hardcore);
+  if (last && last.hardcore) $('pHc').textContent = t('hc.tip');
   $('pUnknownLbl').textContent = t('prices.showUnknown', { n: nf0.format(r.unknownCount) });
   $('pMore').hidden = r.rows.length >= r.total;
   const list = r.rows;
@@ -1191,7 +1195,7 @@ function renderUpdateBar(s) {
     : u.state === 'downloading' ? t('upd.downloading', { v: u.version || '', pct: u.percent || 0 }) : u.state === 'ready' ? t('upd.ready', { v: u.version }) : u.state === 'error' ? t('upd.error') : '';
 }
 
-['sfTier', 'sfMap', 'sfTag', 'sfSort'].forEach((id) => ($(id).onchange = renderSessions));
+['sfTier', 'sfMap', 'sfTag', 'sfMode', 'sfSort'].forEach((id) => ($(id).onchange = renderSessions));
 ['hfTier', 'hfMap'].forEach((id) => ($(id).onchange = () => renderHistory()));
 
 // ---------- Analyser mon sac (bêta) ----------

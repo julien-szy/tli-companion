@@ -21,7 +21,7 @@ function accountCacheDir(logPath) {
 // (Le jeu garde de vieux fichiers d'anciennes saisons, et le Hero Ranking peut ne pas se charger : on ne
 // doit jamais afficher ni partager une méta périmée.)
 const MAX_AGE_MS = 48 * 3600 * 1000;
-const seasonOf = (s) => Math.floor(s / 100); // 1601 -> 16 (les 2 derniers chiffres : 01 = SC, 21 = SSF)
+const seasonOf = (s) => Math.floor(s / 100); // 1601 -> 16 (les 2 derniers chiffres : 01 = SC, 21 = SSF, 31 = Hardcore)
 
 function listRankingFiles(logPath, { includeStale = false } = {}) {
   const root = accountCacheDir(logPath);

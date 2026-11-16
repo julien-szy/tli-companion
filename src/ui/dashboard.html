@@ -66,6 +66,7 @@
       </div>
       <div class="tools qf">
         <select id="sfTier"></select><select id="sfMap"></select><select id="sfTag"></select>
+        <select id="sfMode"><option value="" data-i18n="qf.allModes"></option><option value="normal" data-i18n="qf.modeNormal"></option><option value="hc" data-i18n="qf.modeHc"></option></select>
         <select id="sfSort"><option value="recent" data-i18n="qf.sortRecent"></option><option value="perHour" data-i18n="qf.sortPerHour"></option><option value="profit" data-i18n="qf.sortProfit"></option></select>
         <span class="muted" id="sfCount"></span>
       </div>
@@ -100,6 +101,7 @@
       <select id="pSort"><option value="name" data-i18n="prices.sortName"></option><option value="priceDesc" data-i18n="prices.sortPriceDesc"></option><option value="priceAsc" data-i18n="prices.sortPriceAsc"></option><option value="recent" data-i18n="prices.sortRecent"></option></select>
       <label><input type="checkbox" id="pUnknown"> <span id="pUnknownLbl"></span></label>
     </div>
+    <p class="hcbanner" id="pHc" hidden></p>
     <p class="muted" style="margin:-4px 0 10px"><span id="pCount"></span> <span data-i18n="prices.help"></span></p>
     <table><thead><tr><th data-i18n="col.item"></th><th data-i18n="col.id"></th><th class="r" data-i18n="col.priceFe"></th><th data-i18n="col.source"></th><th data-i18n="col.updated"></th><th class="r" data-i18n="col.manual"></th></tr></thead><tbody id="priceList"></tbody></table>
     <div style="text-align:center;margin:12px 0"><button class="btn" id="pMore" hidden data-i18n="prices.more"></button></div>

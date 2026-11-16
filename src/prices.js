@@ -47,24 +47,45 @@ class ItemDb {
   }
 }
 
+// Deux économies séparées : la saison normale et la saison Hardcore (persos HC, hôtel des ventes à part).
+// Chacune a ses propres prix vus à l'HdV, prix manuels et prix du serveur ; la base TITrack est celle du normal.
+// exchange / exHistory / manual / server pointent sur l'économie du perso connecté (voir setHardcore).
+const emptyBook = () => ({ exchange: {}, exHistory: {}, manual: {}, server: {} });
 class PriceBook {
   constructor(file) {
     this.file = file;
-    this.exchange = {};  // id -> { price, ts }
-    this.exHistory = {}; // id -> [[ts, prix], …] tes vérifications à l'HdV (courbe de prix)
-    this.manual = {};    // id -> price
-    this.community = {}; // id -> { price, ts, devices }  (base TITrack)
-    this.server = {};    // id -> { price, ts, n }        (notre serveur, n = nb de joueurs)
+    this.books = { normal: emptyBook(), hc: emptyBook() };
+    this.hardcore = false;
+    this.community = {}; // id -> { price, ts, devices }  (base TITrack, saison normale)
     this.communityFetchedAt = 0;
     try {
       const d = JSON.parse(fs.readFileSync(file, 'utf8'));
-      Object.assign(this.exchange, d.exchange || {});
-      Object.assign(this.exHistory, d.exHistory || {});
-      Object.assign(this.manual, d.manual || {});
+      const n = this.books.normal, h = this.books.hc;
+      Object.assign(n.exchange, d.exchange || {});
+      Object.assign(n.exHistory, d.exHistory || {});
+      Object.assign(n.manual, d.manual || {});
+      Object.assign(h.exchange, (d.hc && d.hc.exchange) || {});
+      Object.assign(h.exHistory, (d.hc && d.hc.exHistory) || {});
+      Object.assign(h.manual, (d.hc && d.hc.manual) || {});
       Object.assign(this.community, d.community || {});
       this.communityFetchedAt = d.communityFetchedAt || 0;
     } catch { /* premier lancement */ }
     this._saveTimer = null;
+  }
+  get book() { return this.books[this.hardcore ? 'hc' : 'normal']; }
+  get exchange() { return this.book.exchange; }
+  set exchange(v) { this.book.exchange = v || {}; }
+  get exHistory() { return this.book.exHistory; }
+  set exHistory(v) { this.book.exHistory = v || {}; }
+  get manual() { return this.book.manual; }
+  set manual(v) { this.book.manual = v || {}; }
+  get server() { return this.book.server; }
+  set server(v) { this.book.server = v || {}; }
+  // Perso Hardcore connecté : on passe sur les prix de l'économie Hardcore (true si ça change).
+  setHardcore(v) {
+    if (this.hardcore === !!v) return false;
+    this.hardcore = !!v;
+    return true;
   }
 
   // Prix unitaire en FE + source. market = true : prix du marché seul, sans le prix manuel du joueur
@@ -80,7 +101,7 @@ class PriceBook {
     // Ton propre prix vu à l'HdV gagne pendant 24 h : c'est le prix de TON objet (bonne rareté, bonne qualité),
     // il ne doit pas être écrasé 15 min plus tard par le prix communautaire d'une autre version de l'objet.
     // Ensuite, le prix le plus récent gagne, quelle que soit sa source (HdV, joueurs TLI Companion, communauté).
-    const ex = this.exchange[id], sv = this.server[id], tc = this.community[id];
+    const ex = this.exchange[id], sv = this.server[id], tc = this.hardcore ? null : this.community[id]; // TITrack = normal
     if (ex && ex.price > 0 && Date.now() - ex.ts < OWN_PRICE_MS) return { price: ex.price, source: 'hdv', ts: ex.ts };
     const cands = [
       ex && { price: ex.price, source: 'hdv', ts: ex.ts },
@@ -165,8 +186,10 @@ class PriceBook {
   save() {
     try {
       fs.mkdirSync(path.dirname(this.file), { recursive: true });
+      const n = this.books.normal, h = this.books.hc;
       fs.writeFileSync(this.file, JSON.stringify({
-        exchange: this.exchange, exHistory: this.exHistory, manual: this.manual,
+        exchange: n.exchange, exHistory: n.exHistory, manual: n.manual,
+        hc: { exchange: h.exchange, exHistory: h.exHistory, manual: h.manual },
         community: this.community, communityFetchedAt: this.communityFetchedAt,
       }));
     } catch (e) { console.error('Sauvegarde des prix impossible :', e.message); }

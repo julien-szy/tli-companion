@@ -2,6 +2,7 @@
 // c'est ce document qui est sauvegardé localement et, si le joueur accepte, partagé.
 // Il ne contient aucun identifiant de joueur.
 const crypto = require('crypto');
+const { isHardcoreSeason } = require('./tracker');
 
 const REPORT_VERSION = 1;
 
@@ -55,9 +56,17 @@ function buildReport(sess, tracker, { appVersion, title = '' } = {}) {
   const prices = {};
   for (const id of usedIds) prices[id] = tracker.unitPrice(+id);
 
+  // Mode de jeu : Hardcore si la plupart des cartes ont été jouées avec un perso de la saison Hardcore
+  // (null = inconnu, sessions d'avant la 1.1.16 ou saison pas encore lue dans le log).
+  const seasons = runs.map((r) => r.seasonId).filter((v) => v != null);
+  const hcRuns = seasons.filter(isHardcoreSeason).length;
+  const hardcore = seasons.length ? hcRuns * 2 > seasons.length : (tracker.seasonId != null ? isHardcoreSeason(tracker.seasonId) : null);
+
   return {
     version: REPORT_VERSION,
     id: crypto.randomUUID(),
+    hardcore,
+    seasonId: seasons[0] ?? tracker.seasonId ?? null,
     appVersion,
     title,
     startedAt: sess.startedAt,

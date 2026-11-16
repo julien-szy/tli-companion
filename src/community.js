@@ -96,7 +96,8 @@ class CommunityClient {
   unshare(id) { return this._req('DELETE', `/api/reports/${id}`); }
   siteUrl(path = '/') { return this.cfg.url.replace(/\/$/, '') + path; }
 
-  queuePrice(id, price, ts) { this.queue.set(id, { id, price, ts }); }
+  // hc : prix vu par un perso Hardcore (économie à part, rangée à part sur le serveur).
+  queuePrice(id, price, ts, hc = false) { this.queue.set((hc ? 'hc:' : '') + id, { id, price, ts, ...(hc ? { hc: true } : {}) }); }
 
   // Prix vus à l'hôtel des ventes (lus dans le log). Avec un compte : envoyés avec le compte.
   // Sans compte : envoyés anonymement si les stats anonymes sont activées.
@@ -111,13 +112,13 @@ class CommunityClient {
         : await this._req('POST', '/api/prices', { observations });
       return r.accepted;
     } catch (e) {
-      for (const o of observations) if (!this.queue.has(o.id)) this.queue.set(o.id, o); // on réessaiera
+      for (const o of observations) { const k = (o.hc ? 'hc:' : '') + o.id; if (!this.queue.has(k)) this.queue.set(k, o); } // on réessaiera
       throw e;
     }
   }
 
-  async fetchPrices() {
-    const r = await this._req('GET', '/api/prices', null, false);
+  async fetchPrices(hardcore = false) {
+    const r = await this._req('GET', hardcore ? '/api/prices?mode=hc' : '/api/prices', null, false);
     return r.prices || {};
   }
 }

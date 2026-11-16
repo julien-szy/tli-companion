@@ -1,6 +1,20 @@
 {
   "releases": [
     {
+      "version": "1.1.16",
+      "date": "2026-11-16",
+      "en": [
+        "Hardcore: the app now knows when you play a Hardcore character. Sessions are tagged HC, with a new Normal / Hardcore filter in Farm sessions. Thanks Aefryn!",
+        "Hardcore prices: on a Hardcore character, prices come from the Hardcore Auction House only (separate economy): your own checks, and those of other Hardcore players. The widget and the Prices tab show \"HC · Hardcore prices\". Hardcore sessions are not mixed into the community farm stats.",
+        "Meta: Hardcore leaderboards now show as \"Hardcore (HC)\" instead of being mixed with Seasonal (SC)."
+      ],
+      "fr": [
+        "Hardcore : l'app sait maintenant quand tu joues un perso Hardcore. Les sessions sont marquées HC, avec un nouveau filtre Normal / Hardcore dans Sessions de farm. Merci Aefryn !",
+        "Prix Hardcore : sur un perso Hardcore, les prix viennent uniquement de l'hôtel des ventes Hardcore (économie à part) : tes vérifications et celles des autres joueurs Hardcore. Le widget et l'onglet Prix affichent « HC · prix Hardcore ». Les sessions Hardcore ne sont pas mélangées aux stats de farm de la communauté.",
+        "Méta : les classements Hardcore s'affichent en « Hardcore (HC) » au lieu d'être mélangés avec le Saisonnier (SC)."
+      ]
+    },
+    {
       "version": "1.1.15",
       "date": "2026-11-10",
       "en": [

@@ -81,7 +81,7 @@ const MetaTab = (() => {
     server: (f) => f.server || '?',
     season: (f) => String(Math.floor(f.season / 100)),
     board: (f) => String(f.mode),
-    ssf: (f) => (f.season % 100 === 21 ? 'ssf' : 'sc'),
+    ssf: (f) => ((s) => (s % 100 === 21 ? 'ssf' : s % 100 === 31 ? 'hc' : 'sc'))(f.season), // 01 = SC, 21 = SSF, 31 = Hardcore
   };
   const dimLabel = {
     src: (v) => t(v === 'r' ? 'm.groupCommunity' : 'm.groupMine'),
@@ -89,7 +89,7 @@ const MetaTab = (() => {
     season: (v) => t('m.seasonN', { n: v }),
     // Le n° de classement ne parle à personne : on affiche la date de capture.
     board: (v, pool) => fmtDate(boardAt(v, pool)),
-    ssf: (v) => t(v === 'ssf' ? 'm.modeSsf' : 'm.modeSc'),
+    ssf: (v) => t(v === 'ssf' ? 'm.modeSsf' : v === 'hc' ? 'm.modeHc' : 'm.modeSc'),
   };
   const fmtDate = (ms) => new Date(ms).toLocaleString(LOCALE, { dateStyle: 'medium', timeStyle: 'short' });
   const boardAt = (v, pool) => Math.max(...pool.filter((f) => String(f.mode) === v).map((f) => f.mtime));

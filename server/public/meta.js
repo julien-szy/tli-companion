@@ -19,7 +19,7 @@ async function init() {
   const q = new URLSearchParams(location.search);
   const legacy = (q.get('src') || '').split('|');
   // La date de classement n'est jamais reprise de l'adresse : on arrive toujours sur la plus récente.
-  const want = { server: q.get('server') || legacy[0], season: q.get('season') || (legacy[1] && String(Math.floor(legacy[1] / 100))), ssf: q.get('mode') || (legacy[1] && (legacy[1] % 100 === 21 ? 'ssf' : 'sc')) };
+  const want = { server: q.get('server') || legacy[0], season: q.get('season') || (legacy[1] && String(Math.floor(legacy[1] / 100))), ssf: q.get('mode') || (legacy[1] && ((s) => (s % 100 === 21 ? 'ssf' : s % 100 === 31 ? 'hc' : 'sc'))(+legacy[1])) };
   for (const k of FILTERS) {
     // Changer un autre filtre revient à la date la plus récente ; choisir une date la garde.
     $('f_' + k).onchange = () => { fillFilters(k === 'board' ? { board: $('f_board').value } : {}); load(); };
@@ -36,14 +36,14 @@ const keyOf = {
   server: (s) => s.server,
   season: (s) => String(Math.floor(s.season / 100)),
   board: (s) => String(s.mode),
-  ssf: (s) => (s.season % 100 === 21 ? 'ssf' : 'sc'),
+  ssf: (x) => ((s) => (s % 100 === 21 ? 'ssf' : s % 100 === 31 ? 'hc' : 'sc'))(x.season), // 01 = SC, 21 = SSF, 31 = Hardcore
 };
 const labelOf = {
   server: (v) => (v === 'global' ? '🌐 ' + t('globalShort') : v),
   season: (v) => t('seasonN', { n: v }),
   // Le n° de classement ne parle à personne : on affiche la date de capture.
   board: (v, pool) => fmtDate(Math.max(...pool.filter((s) => String(s.mode) === v).map((s) => s.capturedAt))),
-  ssf: (v) => (v === 'ssf' ? t('modeSsf') : t('modeSc')),
+  ssf: (v) => (v === 'ssf' ? t('modeSsf') : v === 'hc' ? t('modeHc') : t('modeSc')),
 };
 function fillFilters(want) {
   let pool = SNAPS;

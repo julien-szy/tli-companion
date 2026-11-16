@@ -131,6 +131,8 @@ tli.onState((s) => {
   const np = recording ? s.unpriced || 0 : 0;
   $('unpriced').hidden = !np;
   if (np) { $('unpriced').textContent = t('ov.unpriced', { n: np }); $('unpriced').title = t('ov.unpricedTip'); }
+  $('hcNote').hidden = !s.hardcore;
+  if (s.hardcore) { $('hcNote').textContent = t('hc.badge'); $('hcNote').title = t('hc.tip'); }
   // Prisme ramassé : violet ou doré ?
   const pa = s.prismAsk;
   $('prismAsk').hidden = !pa;
