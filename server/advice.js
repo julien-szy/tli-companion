@@ -157,50 +157,76 @@ module.exports = function ({ db, route, statsFilters, reliablePrices, MIN_PLAYER
     // Médianes « avec / sans » sans re-trier pour chaque mécanique : les sessions sont triées une fois par profit
     // par carte et par FE/h, puis la médiane d'un sous-ensemble se lit en parcourant la liste triée (mêmes valeurs
     // que median() : moyenne des deux du milieu pour un nombre pair).
-    const byPerMap = rows.slice().sort((a, b) => a.perMap - b.perMap);
-    const byPerHour = rows.slice().sort((a, b) => a.perHour - b.perHour);
-    const medianIn = (sorted, field, has, want, n) => {
+    // Chaque comparaison reçoit la liste des sessions « avec » (indices) : le côté « avec » coûte sa taille, et le
+    // côté « sans » se déduit par complément (marqueurs dans des tableaux typés, aucun tri ni Set par mécanique).
+    const N = rows.length;
+    const cid = new Map();
+    const who = new Int32Array(N);
+    rows.forEach((r, i) => { if (!cid.has(r.contributor)) cid.set(r.contributor, cid.size); who[i] = cid.get(r.contributor); });
+    const P = cid.size;
+    const perPlayer = new Int32Array(P);
+    for (let i = 0; i < N; i++) perPlayer[who[i]]++;
+    const order = (field) => Int32Array.from(rows.keys()).sort((a, b) => rows[a][field] - rows[b][field]);
+    const byPerMap = order('perMap'), byPerHour = order('perHour');
+    const mark = new Uint8Array(N), yesPerPlayer = new Int32Array(P);
+    const medianIn = (sorted, field, want, n) => {
       if (!n) return null;
       const lo = (n - 1) >> 1, hi = n >> 1;
       let k = 0, a = null;
-      for (const r of sorted) {
-        if (!!has(r) !== want) continue;
-        if (k === lo) a = r[field];
-        if (k === hi) return (a + r[field]) / 2;
+      for (let j = 0; j < N; j++) {
+        const i = sorted[j];
+        if (mark[i] !== want) continue;
+        if (k === lo) a = rows[i][field];
+        if (k === hi) return (a + rows[i][field]) / 2;
         k++;
       }
       return null;
     };
-    const compare = (has) => {
-      const py = new Set(), pn = new Set();
-      let ny = 0;
-      for (const r of rows) { if (has(r)) { ny++; py.add(r.contributor); } else pn.add(r.contributor); }
-      const nn = rows.length - ny;
-      if (py.size < MIN_PLAYERS || pn.size < MIN_PLAYERS) return null;
-      const yPerMap = round(medianIn(byPerMap, 'perMap', has, true, ny)), nPerMap = round(medianIn(byPerMap, 'perMap', has, false, nn));
-      return { withPerMap: yPerMap, withoutPerMap: nPerMap, uplift: round(yPerMap - nPerMap),
-        withPerHour: round(medianIn(byPerHour, 'perHour', has, true, ny), 0), withoutPerHour: round(medianIn(byPerHour, 'perHour', has, false, nn), 0),
-        players: Math.min(py.size, pn.size), sessions: ny };
+    const compare = (yes) => {
+      const ny = yes.length, nn = N - ny;
+      let py = 0, gone = 0; // joueurs du côté « avec », et joueurs dont TOUTES les sessions sont « avec »
+      for (const i of yes) { const c = who[i]; if (yesPerPlayer[c]++ === 0) py++; if (yesPerPlayer[c] === perPlayer[c]) gone++; }
+      const pn = P - gone;
+      let out = null;
+      if (py >= MIN_PLAYERS && pn >= MIN_PLAYERS) {
+        for (const i of yes) mark[i] = 1;
+        const yPerMap = round(medianIn(byPerMap, 'perMap', 1, ny)), nPerMap = round(medianIn(byPerMap, 'perMap', 0, nn));
+        out = { withPerMap: yPerMap, withoutPerMap: nPerMap, uplift: round(yPerMap - nPerMap),
+          withPerHour: round(medianIn(byPerHour, 'perHour', 1, ny), 0), withoutPerHour: round(medianIn(byPerHour, 'perHour', 0, nn), 0),
+          players: Math.min(py, pn), sessions: ny };
+        for (const i of yes) mark[i] = 0;
+      }
+      for (const i of yes) yesPerPlayer[who[i]] = 0;
+      return out;
     };
-    const modNames = new Map();
-    for (const r of rows) for (const [desc] of r.mods) modNames.set(desc, (modNames.get(desc) || 0) + 1);
+    // Mécanique retenue si présente dans au moins 5 sessions ; « avec » = présente au moins une carte sur deux.
+    const modSeen = new Map(), modYes = new Map();
+    rows.forEach((r, i) => {
+      for (const [desc, v] of r.mods) {
+        modSeen.set(desc, (modSeen.get(desc) || 0) + 1);
+        if ((v || 0) >= 0.5) { if (!modYes.has(desc)) modYes.set(desc, []); modYes.get(desc).push(i); }
+      }
+    });
     const mechanics = [];
-    for (const [desc, n] of modNames) {
+    for (const [desc, n] of modSeen) {
       if (n < 5) continue;
-      const c = compare((r) => (r.mods.get(desc) || 0) >= 0.5);
+      const c = compare(modYes.get(desc) || []);
       if (c) mechanics.push({ desc, ...c });
     }
-    const itemInfo = new Map();
-    for (const r of rows) for (const c of r.consumables) {
-      const it = itemInfo.get(c.id) || { id: c.id, name: c.name, img: c.img || null, n: 0, perMap: 0 };
-      it.n++; it.perMap += -(c.qty || 0) / r.runs;
-      itemInfo.set(c.id, it);
-    }
+    const itemInfo = new Map(), itemYes = new Map();
+    rows.forEach((r, i) => {
+      for (const c of r.consumables) {
+        const it = itemInfo.get(c.id) || { id: c.id, name: c.name, img: c.img || null, n: 0, perMap: 0 };
+        it.n++; it.perMap += -(c.qty || 0) / r.runs;
+        itemInfo.set(c.id, it);
+      }
+      for (const id of r.items) { if (!itemYes.has(id)) itemYes.set(id, []); itemYes.get(id).push(i); }
+    });
     const priceNow = reliablePrices();
     const consumables = [];
     for (const it of itemInfo.values()) {
       if (it.n < 5) continue;
-      const c = compare((r) => r.items.has(it.id));
+      const c = compare(itemYes.get(it.id) || []);
       if (!c) continue;
       const perMap = it.perMap / it.n;
       const costPerMap = perMap * priceNow(it.id, 0);
