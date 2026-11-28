@@ -1037,4 +1037,64 @@ aside.side .util.discord svg { color: #7983f5; }
 
 .hcbanner { margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; font-size: 13px; color: #d70000; background: rgba(255,90,90,.1); border: 1px solid rgba(255,90,90,.35); }
 
+/* Conseiller de farm (Stratégies) */
+.fa-head h2 { margin: 0 0 4px; }
+.fa-head .tools { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.fa-head label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: 13px; }
+.fa-me { margin-top: 8px; }
+.fa-pick { display: flex; align-items: center; gap: 14px; }
+.fa-rank { font-size: 22px; font-weight: 800; color: var(--accent); width: 28px; text-align: center; }
+.fa-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.fa-main .tag { align-self: flex-start; }
+.fa-num { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 120px; }
+.fa-num b { font-size: 20px; }
+.fa-num small { color: var(--muted); font-size: 11px; }
+.fa-note { font-size: 12px; margin: 6px 2px 14px; }
+.fa-tier { display: flex; gap: 14px; align-items: flex-start; }
+.fa-tbadge { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 900; color: #f5f5f5; flex: none; }
+.fa-tbadge.tS { background: #ff7a7a; } .fa-tbadge.tA { background: #ffb36b; } .fa-tbadge.tB { background: #ffe07a; } .fa-tbadge.tC { background: #9fd49a; }
+.fa-tlist { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.fa-trow { display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; }
+.fa-tnum { margin-left: auto; font-weight: 700; }
+.fa-items { margin-top: 10px; }
+.fa-items .ico { width: 18px; height: 18px; vertical-align: -4px; margin-right: 4px; }
+.fa-sims { display: flex; flex-wrap: wrap; gap: 24px; }
+.fa-sim { display: flex; flex-direction: column; gap: 4px; min-width: 220px; }
+.fa-sim b { font-size: 24px; }
+.fa-goal { display: flex; flex-direction: column; gap: 6px; }
+.fa-ghead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.fa-bar { height: 10px; border-radius: 6px; background: rgba(0,0,0,.08); overflow: hidden; }
+.fa-bar i { display: block; height: 100%; background: var(--accent); border-radius: 6px; }
+.fa-coach table { margin: 8px 0; }
+.fa-tips { margin: 6px 0 0 18px; display: flex; flex-direction: column; gap: 4px; }
+
+/* Budget d'un build et « Mon perso face à la méta » */
+.b-budget { display: flex; flex-wrap: wrap; gap: 24px; align-items: baseline; }
+.b-budget div { display: flex; flex-direction: column; gap: 2px; }
+.b-budget b { font-size: 18px; }
+.b-budget p { flex-basis: 100%; margin: 0; }
+.mm-score { display: flex; flex-wrap: wrap; gap: 24px; }
+.mm-score div { display: flex; flex-direction: column; gap: 2px; }
+.mm-score b { font-size: 22px; }
+.mm-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid rgba(0,0,0,.05); }
+.mm-row .n { flex: 1; min-width: 0; }
+.mm-pct { width: 120px; height: 8px; border-radius: 4px; background: rgba(0,0,0,.08); overflow: hidden; flex: none; }
+.mm-pct i { display: block; height: 100%; background: var(--accent); }
+.mm-row.have .n { color: var(--pos); }
+.mm-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+
+/* Marché : Bourse, drops */
+.mk-spark polyline { fill: none; stroke-width: 1.6; }
+.mk-spark .up { stroke: var(--pos); } .mk-spark .down { stroke: var(--neg); }
+
+/* ---------- Choix du style du widget (Réglages › Apparence du widget) ---------- */
+.skinpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.skinpick button { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px; text-align: left; cursor: pointer; font: inherit; color: var(--text);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.skinpick button:hover { border-color: var(--muted); }
+.skinpick button.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.skinpick .sk-prev { display: flex; align-items: center; justify-content: center; width: 100%; height: 46px; font-size: 22px; margin-bottom: 4px; }
+.skinpick b { font-size: 13px; }
+.skinpick small { color: var(--muted); font-size: 11.5px; line-height: 1.35; }
+
 html { color-scheme: light; }

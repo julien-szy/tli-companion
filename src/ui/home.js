@@ -228,7 +228,7 @@ const Home = (() => {
     box.dataset.open = '1'; box.dataset.step = String(step); box.dataset.lang = LANG;
     const steps = [
       () => `<h1>${esc(t('o.welcome'))}</h1><p class="muted">${esc(t('o.welcomeText'))}</p>
-        <div class="langpick"><button class="btn ${LANG === 'en' ? 'on' : ''}" data-lang="en">English</button><button class="btn ${LANG === 'fr' ? 'on' : ''}" data-lang="fr">Français</button></div>`,
+        <div class="langpick">${Object.entries(I18N.LANGS).map(([k, v]) => `<button class="btn ${LANG === k ? 'on' : ''}" data-lang="${k}">${v}</button>`).join('')}</div>`,
       () => `<h1>${esc(t('o.logTitle'))}</h1><p>${esc(t('o.logText'))}</p>
         <ol><li>${esc(t('h.setup1'))}</li><li>${esc(t('h.setup2'))}</li><li>${esc(t('h.setup3'))}</li></ol>
         <p style="margin-top:12px" id="oLive"></p>`,

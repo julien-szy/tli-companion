@@ -45,6 +45,8 @@ nav.top a:hover, nav.top a.on { color: var(--text); }
 .tier.tC { background: #4a8fd8; color: #06101a; } .tier.tD { background: #d1d4db; color: var(--muted); }
 button.lang { margin-left: auto; background: var(--panel); border: 1px solid var(--line); color: var(--text); border-radius: 6px; padding: 5px 10px; font: inherit; font-size: 12px; cursor: pointer; }
 button.lang:hover { border-color: var(--accent); }
+select.lang { background: var(--panel); border: 1px solid var(--line); color: var(--text); border-radius: 6px; padding: 5px 6px; font: inherit; font-size: 12px; cursor: pointer; }
+select.lang:hover { border-color: var(--accent); }
 .cta { background: var(--accent); color: #1a1006; border-radius: 6px; padding: 7px 14px; text-decoration: none; font-weight: 600; margin-left: auto; }
 @media (max-width: 700px) { .hide-sm { display: none; } td, th { padding: 6px 4px; } }
 
@@ -59,6 +61,7 @@ header.site nav a { color: var(--muted); text-decoration: none; font-weight: 500
 header.site nav a:hover { color: var(--text); background: #fafbfc; }
 header.site nav a.on { color: var(--text); background: rgba(255,138,61,.12); }
 header.site .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+@media (max-width: 700px) { header.site .right { flex-wrap: wrap; } }
 header.site button.lang { margin-left: 0; }
 .btn { display: inline-flex; align-items: center; gap: 8px; background: var(--panel2); border: 1px solid var(--line); color: var(--text); border-radius: 10px; padding: 8px 16px; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
 .btn:hover { border-color: var(--accent); }
@@ -457,5 +460,14 @@ header.site .btn.discord { background: #5865f2; border-color: #5865f2; color: #1
 header.site .btn.discord:hover { background: #4752c4; border-color: #4752c4; }
 header.site .btn.discord svg { width: 18px; height: 18px; }
 @media (max-width: 760px) { header.site .btn.discord span { display: none; } }
+
+/* Ligue, profils, pourquoi TLI Companion */
+.lg-podium { margin: 8px 0 0 18px; display: flex; flex-direction: column; gap: 4px; }
+.why-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.why-ico { font-size: 28px; }
+.why-cta { margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 12px 0; }
+.kpis .kpi { background: var(--panel, #fafafc); border: 1px solid var(--line, #e3e5ea); border-radius: 10px; padding: 10px 12px; }
+.kpis .kpi .k { color: var(--muted); font-size: 12px; } .kpis .kpi .v { font-size: 22px; font-weight: 700; } /* pf-kpis */
 
 html { color-scheme: light; }

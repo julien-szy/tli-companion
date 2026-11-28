@@ -10,11 +10,11 @@ let openReportId = null; // fiche de session affichée, pour la retraduire si la
 const GROUPS = {
   home: ['home'],
   farm: ['live', 'bag', 'sessions', 'runs', 'items', 'history'],
-  strat: ['stratBest', 'stratRoutes'],
+  strat: ['stratForMe', 'stratBest', 'stratTiers', 'stratValue', 'stratSim', 'stratRoutes', 'stratLeague', 'stratGoals'],
   builds: ['build', 'bfollow', 'bmine'],
-  char: ['meta'],
-  stats: ['stats'],
-  market: ['prices'],
+  char: ['meta', 'metaMe'],
+  stats: ['stats', 'recap'],
+  market: ['prices', 'mkBourse', 'mkDrops', 'mkAlerts'],
   settings: ['settings', 'scalc', 'salerts', 'sshare', 'widget', 'wlook', 'spopup', 'skeys'],
 };
 const groupOf = (name) => Object.keys(GROUPS).find((g) => GROUPS[g].includes(name)) || 'home';
@@ -47,10 +47,13 @@ function showTab(name) {
   if (name === 'prices') loadPrices();
   if (GROUPS.builds.includes(name)) Build.show(name);
   if (name === 'meta') MetaTab.show();
+  if (name === 'metaMe') MetaMe.show();
+  if (['mkBourse', 'mkDrops', 'mkAlerts'].includes(name)) Market.show(name);
   if (name === 'advisor') showAdvisor();
   if (name === 'bag') Bag.show();
   if (name === 'stats') Stats.show();
   if (name === 'stratBest' || name === 'stratRoutes') Strategies.show(name);
+  if (['stratForMe', 'stratTiers', 'stratValue', 'stratSim', 'stratGoals', 'stratLeague', 'recap'].includes(name)) FarmAdvisor.show(name);
   refresh(true);
 }
 document.querySelectorAll('aside.side button[data-grp]').forEach((b) => (b.onclick = () => showGroup(b.dataset.grp)));
@@ -344,6 +347,9 @@ async function openSession(id) {
   };
   renderShare(r);
   loadCompare(id);
+  // Coach de fin de session : tes chiffres face à la médiane et aux meilleurs de la même stratégie.
+  $('cmpBox').insertAdjacentHTML('afterend', '<div class="card fa-coach" id="coachBox"><p class="muted">…</p></div>');
+  FarmAdvisor.coach(id, $('coachBox'));
 }
 
 // ---------- Loot de la session : anneau (part de chaque objet dans la valeur), liste complète, export CSV ----------
@@ -398,7 +404,7 @@ function bindLootSection(r) {
   box.querySelectorAll('[data-k]').forEach((el) => { el.onmouseenter = () => hl(el.dataset.k); el.onmouseleave = () => hl(null); });
   $('lootCsv').onclick = async () => {
     // Séparateurs selon la langue : « ; » et virgule décimale en français (Excel FR), « , » et point sinon.
-    const fr = LANG === 'fr';
+    const fr = LANG === 'fr' || LANG === 'ru';
     const sep = fr ? ';' : ',';
     const num = (v, d = 2) => String(Math.round(v * 10 ** d) / 10 ** d).replace('.', fr ? ',' : '.');
     const cell = (s) => (/[";,\n]/.test(String(s)) ? `"${String(s).replace(/"/g, '""')}"` : String(s));
@@ -581,6 +587,19 @@ $('sCheckUpd').onclick = () => tli.action('checkUpdates');
 $('sTartarus').onchange = (e) => tli.action('tartarusAlerts', e.target.checked);
 $('sStar').onchange = (e) => tli.action('starAlerts', e.target.checked);
 $('sGlider').onchange = (e) => tli.action('gliderAlerts', e.target.checked);
+$('sMapSummary').onchange = (e) => tli.action('mapSummary', e.target.checked);
+$('sSmart').onchange = (e) => tli.action('smartAlerts', e.target.checked);
+$('sHcAlerts').onchange = (e) => tli.action('hcAlerts', e.target.checked);
+// Page live : adresses à ouvrir sur le téléphone (même Wi-Fi) ou dans OBS (source navigateur).
+async function renderLiveUrls() {
+  const u = await tli.livePageUrls();
+  const line = (k, v) => `<div>${esc(t(k))} <code>${esc(v)}</code> <button class="btn sm" data-copy="${esc(v)}">${esc(t('lpg.copy'))}</button></div>`;
+  $('liveUrls').innerHTML = !u ? esc(t('lpg.off')) : line('lpg.obsUrl', u.obs) + (u.phone ? line('lpg.phoneUrl', u.phone) : `<div>${esc(t(last && last.settings.livePage && last.settings.livePage.lan ? 'lpg.noLan' : 'lpg.lanHint'))}</div>`) + `<div>${esc(t('lpg.keyHelp'))} <button class="btn sm" id="liveNewKey">${esc(t('lpg.newKey'))}</button></div>`;
+  $('liveUrls').querySelectorAll('[data-copy]').forEach((b) => (b.onclick = () => { navigator.clipboard.writeText(b.dataset.copy); b.textContent = '✓'; }));
+  if ($('liveNewKey')) $('liveNewKey').onclick = async () => { await tli.action('livePage', { newKey: true }); renderLiveUrls(); };
+}
+$('sLive').onchange = async (e) => { await tli.action('livePage', { enabled: e.target.checked }); renderLiveUrls(); };
+$('sLiveLan').onchange = async (e) => { await tli.action('livePage', { lan: e.target.checked }); renderLiveUrls(); };
 $('sMinLoot').onchange = (e) => tli.action('minLootValue', e.target.value);
 $('sAfterTax').onchange = (e) => tli.action('afterTax', e.target.checked);
 $('sTaxRate').onchange = (e) => tli.action('taxRate', e.target.value);
@@ -628,7 +647,8 @@ document.querySelectorAll('#ultraLines [data-ul]').forEach((cb) => (cb.onchange 
   tli.action('ultraLines', on);
 }));
 $('sRate').onchange = (e) => tli.action('rateUnit', e.target.value);
-for (const [id, act] of [['sUnitPrice', 'unitPrice'], ['sNoFlash', 'noFlash'], ['sCompact', 'compact']]) $(id).onchange = (e) => tli.action(act, e.target.checked);
+document.querySelectorAll('#skinPick [data-skin]').forEach((b) => (b.onclick = () => tli.action('skin', b.dataset.skin)));
+for (const [id, act] of [['sUnitPrice', 'unitPrice'], ['sNoFlash', 'noFlash'], ['sCompact', 'compact'], ['sOutline', 'outline'], ['sHc', 'hc']]) $(id).onchange = (e) => tli.action(act, e.target.checked);
 $('sPopup').onchange = (e) => tli.action('popup', e.target.checked);
 $('popPlace').onclick = () => tli.action(last && last.popupPlacing ? 'popupPlaced' : 'popupPlace');
 $('popTest').onclick = () => tli.action('popupTest');
@@ -775,9 +795,11 @@ $('scReset').onclick = () => { scErr(''); tli.action('resetShortcuts'); };
 
 tli.onState((s) => {
   last = s;
-  // Thème clair (Réglages) : feuille de style claire générée à partir de app.css.
+  // Thèmes (Réglages) : Reliquaire (défaut 2.0, par-dessus app.css), Classique (app.css seul) ou Clair.
   const light = s.settings.theme === 'light';
   if ($('lightCss').disabled === light) $('lightCss').disabled = !light;
+  const reliq = s.settings.theme === 'reliquaire';
+  if ($('reliqCss').disabled === reliq) $('reliqCss').disabled = !reliq;
   // Après ce passage (la langue choisie est appliquée plus bas) : sinon les fenêtres s'affichent en anglais.
   if (!whatsNewChecked && s.settings.onboarded) { whatsNewChecked = true; setTimeout(whatsNewModal, 0); }
   // Session de farm qui démarre sans réponse : on demande (la question disparaît si le widget a répondu).
@@ -827,7 +849,7 @@ tli.onState((s) => {
     $('sModeTime').checked = s.settings.countModeTime !== false;
     renderShortcuts(s);
     $('sLang').value = LANG;
-    $('sTheme').value = s.settings.theme === 'light' ? 'light' : 'dark';
+    $('sTheme').value = s.settings.theme || 'reliquaire';
     $('sCommunity').checked = s.settings.communityPrices;
     $('sShareMeta').checked = s.settings.shareMeta !== false;
     $('sStock').checked = s.settings.stockAlerts !== false;
@@ -850,6 +872,9 @@ tli.onState((s) => {
     $('sUnitPrice').checked = !!s.settings.overlay.unitPrice;
     $('sNoFlash').checked = !!s.settings.overlay.noFlash;
     $('sCompact').checked = !!s.settings.overlay.compact;
+    $('sOutline').checked = !!s.settings.overlay.outline;
+    $('sHc').checked = !!s.settings.overlay.hc;
+    document.querySelectorAll('#skinPick [data-skin]').forEach((b) => b.classList.toggle('on', b.dataset.skin === (s.settings.overlay.skin || 'reliquaire')));
     $('sRate').value = ['min', 'day'].includes(s.settings.overlay.rateUnit) ? s.settings.overlay.rateUnit : 'hour';
     $('sPopup').checked = !!(s.settings.popup && s.settings.popup.enabled);
     $('popPlace').textContent = t(s.popupPlacing ? 'pop.placeDone' : 'pop.place');
@@ -865,6 +890,10 @@ tli.onState((s) => {
     $('popColors').querySelectorAll('[data-c]').forEach((b) => b.classList.toggle('on', b.dataset.c === (pp.color || '#ffd447')));
     $('sStar').checked = s.settings.starAlerts !== false;
     $('sGlider').checked = s.settings.gliderAlerts !== false;
+    $('sMapSummary').checked = s.settings.mapSummary !== false;
+    $('sSmart').checked = s.settings.smartAlerts !== false;
+    $('sHcAlerts').checked = s.settings.hcAlerts !== false;
+    { const lp = s.settings.livePage || {}; const was = $('sLive').checked; $('sLive').checked = !!lp.enabled; $('sLiveLan').checked = !!lp.lan; $('sLiveLan').disabled = !lp.enabled; if (!$('liveUrls').dataset.init || was !== !!lp.enabled) { $('liveUrls').dataset.init = '1'; renderLiveUrls(); } }
     $('sAutoPause').checked = s.settings.autoPause !== false;
     $('sLock').checked = !!s.settings.overlay.locked;
     // Comptes (bêta) : visibles seulement quand ils sont activés.
@@ -1214,7 +1243,7 @@ const Bag = (() => {
   async function render() {
     const v = $('bagView');
     if (!v || tab !== 'bag') return;
-    const d = await tli.bagScan({ min });
+    const [d, trend] = await Promise.all([tli.bagScan({ min }), Market.trends()]);
     if (!d.ready && !d.rows.length) {
       // Diagnostic : le bon fichier ? le jeu y écrit-il ses infos (Enable Log) ? des lignes du sac ?
       const g = d.log;
@@ -1252,7 +1281,7 @@ const Bag = (() => {
           <td>${icon(r.img)}${esc(r.name)}</td><td class="r">${nf0.format(r.qty)}</td><td class="r muted" title="${r.verdict === 'variable' ? esc(t('bag.varTip')) : ''}">${r.verdict === 'variable' ? (r.unit ? esc(t('bag.upTo', { p: unit(r.unit) })) : '–') : unit(r.unit)}</td>
           <td class="r"><b class="${r.verdict === 'sell' ? 'pos' : ''}">${r.unit && r.verdict !== 'variable' ? fe(r.value) : '–'}</b></td>
           <td class="muted" style="font-size:12px">${r.unit ? `${esc(srcLabel(r.source))}${r.players ? ' · ' + esc(t('prices.players', { n: r.players })) : ''}${r.ts ? ` · <span class="${r.stale ? 'neg' : ''}">${esc(ago(r.ts))}</span>` : ''}` : ''}</td>
-          <td><span class="tag ${VERDICT[r.verdict]}">${esc(t('bag.v.' + r.verdict))}</span></td>
+          <td><span class="tag ${VERDICT[r.verdict]}">${esc(t('bag.v.' + r.verdict))}</span>${((ch) => (ch == null || Math.abs(ch) < 0.1 ? '' : ` <span class="tag ${ch < 0 ? 'cost' : 'loot'}" title="${esc(t(ch < 0 ? 'mk.sellFastTip' : 'mk.risingTip'))}">${ch < 0 ? '↓' : '↑'} ${Math.round(Math.abs(ch) * 100)} % ${esc(t('mk.d3'))}${ch < 0 && r.verdict === 'sell' ? ' · ' + esc(t('mk.sellFast')) : ''}</span>`))(trend.get(r.id))}</td>
           <td class="r nowrap">${r.where.length ? `<button class="btn sm" data-where="${r.id}" title="${esc(t('bag.whereTip'))}">📍 ${esc(t('bag.where'))}</button> ` : ''}<button class="btn sm bag-keep${r.kept ? ' on' : ''}" data-keep="${r.id}" title="${esc(t(r.kept ? 'bag.unkeepTip' : 'bag.keepTip'))}">${esc(t(r.kept ? 'bag.unkeep' : 'bag.keep'))}</button></td></tr>`).join('')
         || `<tr><td colspan="7" class="muted">${esc(t('bag.none'))}</td></tr>`}
       </tbody></table>

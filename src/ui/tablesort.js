@@ -23,7 +23,7 @@
     m = /^(\d+)h(\d{2})$/.exec(s);
     if (m) return { n: +m[1] * 3600 + +m[2] * 60, s };
     // Nombre : espaces de milliers retirés, virgule décimale en français, suffixes FE / % / × / k / M.
-    const fr = (typeof LANG !== 'undefined' && LANG === 'fr');
+    const fr = (typeof LANG !== 'undefined' && (LANG === 'fr' || LANG === 'ru'));
     let x = s.replace(/[\s  ]/g, '').replace('−', '-').replace(/(FE|%|×)$/, '');
     let mult = 1;
     if (/[0-9]M$/.test(x)) { mult = 1e6; x = x.slice(0, -1); } else if (/[0-9]k$/.test(x)) { mult = 1e3; x = x.slice(0, -1); }

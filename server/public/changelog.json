@@ -1,6 +1,36 @@
 {
   "releases": [
     {
+      "version": "2.0.0",
+      "date": "2026-11-28",
+      "en": [
+        "New farm advisor in Strategies, calculated on hundreds of thousands of real shared maps: For me (the best strategies you can run, adjusted to your class and your speed), Tier list (S/A/B/C per depth), What pays (the real gain of each compass, probe and map mechanic, cost included), Route simulator, and FE goals with the time left at your pace.",
+        "Coach in each session sheet: your FE/h, map time, time in maps and costs compared to the median and to the best players of the same strategy, with concrete tips.",
+        "Builds: « From my character » creates a full build from the character you play (skills, supports, gear with affixes), and every build now shows its essential and full budget at today's prices.",
+        "New « Me vs the meta » tab (Character): what the best ranked players of your class use, what you already have, and what to buy first with the cost.",
+        "Market: Season stock market (biggest rises and drops, market news), Drop chances (1 every N maps for each item, per strategy), Price alerts, and Good deal alerts during your price checks. « Analyse my bag » now flags items whose price is falling (sell soon).",
+        "Widget: a short summary after each map (profit, rank of the day, vs your average), smart alerts (FE/h well under your usual pace, an item in your bag shooting up), and for Hardcore an alert when you enter a map where your character already died.",
+        "Live page for your phone (same Wi-Fi) or OBS (streamer mode): your session, latest drops and alerts. Off by default, protected by a secret key.",
+        "Season recap (Stats) and Season league (Strategies, and on the website with weekly challenge and public player profiles).",
+        "The app is now available in Russian and Simplified Chinese (Settings → Language). Native players: tell us on Discord if a translation sounds wrong.",
+        "New look: the Reliquary theme (brass, dark leather and engraved gold), with its own fonts. Prefer the old style? Settings › Theme › Classic (or Light).",
+        "In-game widget and OBS page: 5 styles to choose from (Reliquary, Classic, HUD, Terminal, Minimal) in Settings › Widget appearance, plus two readability options: a black outline around text (readable over any game scene, even with a transparent background) and high contrast. Every style is checked for contrast."
+      ],
+      "fr": [
+        "Nouveau conseiller de farm dans Stratégies, calculé sur des centaines de milliers de vraies cartes partagées : Pour moi (les meilleures stratégies que tu peux faire, ajustées à ta classe et à ta vitesse), Tier list (S/A/B/C par profondeur), Ce qui rapporte (le vrai gain de chaque compas, sonde et mécanique de carte, coût déduit), Simulateur de route, et Objectifs de FE avec le temps restant à ton rythme.",
+        "Coach dans chaque fiche de session : ton FE/h, ta durée de carte, ton temps en carte et tes coûts face à la médiane et aux meilleurs joueurs de la même stratégie, avec des conseils concrets.",
+        "Builds : « Depuis mon perso » crée un build complet à partir du perso que tu joues (compétences, soutiens, équipement avec ses affixes), et chaque build affiche son budget essentiel et complet au prix du jour.",
+        "Nouvel onglet « Moi face à la méta » (Personnage) : ce qu'utilisent les meilleurs joueurs classés de ta classe, ce que tu as déjà, et quoi acheter en premier avec le coût.",
+        "Marché : Bourse de la saison (plus fortes hausses et baisses, actualités du marché), Chances de drop (1 toutes les N cartes pour chaque objet, par stratégie), Alertes de prix, et alertes de bonnes affaires pendant tes vérifications de prix. « Analyser mon sac » signale les objets dont le prix baisse (vends vite).",
+        "Widget : un petit résumé après chaque carte (profit, rang du jour, face à ta moyenne), des alertes intelligentes (FE/h bien sous ton rythme, objet de ton sac qui flambe), et en Hardcore une alerte quand tu entres dans une carte où ton perso est déjà mort.",
+        "Page live pour ton téléphone (même Wi-Fi) ou OBS (mode streamer) : ta session, tes derniers drops et tes alertes. Désactivée par défaut, protégée par une clé secrète.",
+        "Récap de saison (Stats) et Ligue saisonnière (Stratégies, et sur le site avec défi de la semaine et profils publics des joueurs).",
+        "L'app est maintenant disponible en russe et en chinois simplifié (Réglages → Langue). Joueurs natifs : dites-nous sur Discord si une traduction sonne faux.",
+        "Nouveau look : le thème Reliquaire (laiton, cuir sombre et or gravé), avec ses propres polices. Tu préfères l’ancien style ? Réglages › Thème › Classique (ou Clair).",
+        "Widget en jeu et page OBS : 5 styles au choix (Reliquaire, Classique, HUD, Terminal, Minimal) dans Réglages › Apparence du widget, et deux options de lisibilité : contour noir autour du texte (lisible sur n’importe quelle scène du jeu, même fond transparent) et contraste renforcé. Le contraste de chaque style est contrôlé."
+      ]
+    },
+    {
       "version": "1.1.17",
       "date": "2026-11-28",
       "en": [

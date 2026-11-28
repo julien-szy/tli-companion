@@ -1,0 +1,99 @@
+// Ligue saisonnière : classement du FE/h des routes publiées (une par joueur), par stratégie, sur la saison ou
+// la semaine, et le défi de la semaine (stratégie la plus jouée, podium).
+const LG = {
+  en: {
+    title: 'Season league', sub: 'The best FE/h of shared farm routes, one route per player (at least 10 maps and 20 minutes). Share a route from the app to enter.',
+    season: 'This season', week: 'This week', normal: 'Normal', hc: 'Hardcore', allMaps: 'All maps', allTiers: 'All Timemarks', allDepths: 'All depths',
+    challenge: 'Challenge of the week', challengeOn: 'Most played strategy this week: {map}. Best FE/h until Sunday wins the podium!', noChallenge: 'No route shared this week yet: be the first!',
+    rank: '#', player: 'Player', cls: 'Class', map: 'Map', feh: 'FE/h', maps: 'Maps', hours: 'Hours', none: 'No route matches these filters yet.',
+    join: 'How to enter: in TLI Companion, finish a farm session, then « Share with the community ».',
+  },
+  fr: {
+    title: 'Ligue saisonnière', sub: 'Les meilleurs FE/h des routes de farm partagées, une route par joueur (au moins 10 cartes et 20 minutes). Partage une route depuis l’app pour participer.',
+    season: 'Cette saison', week: 'Cette semaine', normal: 'Normal', hc: 'Hardcore', allMaps: 'Toutes les cartes', allTiers: 'Tous les Timemarks', allDepths: 'Toutes les profondeurs',
+    challenge: 'Défi de la semaine', challengeOn: 'Stratégie la plus jouée cette semaine : {map}. Le meilleur FE/h jusqu’à dimanche monte sur le podium !', noChallenge: 'Aucune route partagée cette semaine : sois le premier !',
+    rank: 'n°', player: 'Joueur', cls: 'Classe', map: 'Carte', feh: 'FE/h', maps: 'Cartes', hours: 'Heures', none: 'Aucune route pour ces filtres pour le moment.',
+    join: 'Pour participer : dans TLI Companion, termine une session de farm, puis « Partager à la communauté ».',
+  },
+  // Русский (à faire relire par des joueurs natifs)
+  ru: {
+    title: "Лига сезона",
+    sub: "Лучший FE/h среди опубликованных маршрутов фарма, один маршрут на игрока (минимум 10 карт и 20 минут). Поделись маршрутом из приложения, чтобы участвовать.",
+    season: "Этот сезон",
+    week: "Эта неделя",
+    normal: "Обычный",
+    hc: "Хардкор",
+    allMaps: "Все карты",
+    allTiers: "Все Timemark",
+    allDepths: "Любая глубина",
+    challenge: "Испытание недели",
+    challengeOn: "Самая популярная стратегия недели: {map}. Лучший FE/h до воскресенья забирает пьедестал!",
+    noChallenge: "На этой неделе ещё никто не поделился маршрутом: будь первым!",
+    rank: "#",
+    player: "Игрок",
+    cls: "Герой",
+    map: "Карта",
+    feh: "FE/h",
+    maps: "Карты",
+    hours: "Часы",
+    none: "Под эти фильтры пока нет маршрутов.",
+    join: "Как участвовать: в TLI Companion заверши сессию фарма, затем нажми «Поделиться с сообществом».",
+  },
+  // 简体中文 (à faire relire par des joueurs natifs)
+  zh: {
+    title: "赛季联赛",
+    sub: "分享的刷图路线中最高的 FE/h，每位玩家取一条路线（至少 10 张地图、20 分钟）。在应用中分享路线即可参赛。",
+    season: "本赛季",
+    week: "本周",
+    normal: "普通",
+    hc: "专家模式",
+    allMaps: "全部地图",
+    allTiers: "全部 Timemark",
+    allDepths: "全部深度",
+    challenge: "本周挑战",
+    challengeOn: "本周最热门攻略：{map}。周日前 FE/h 最高者登上领奖台！",
+    noChallenge: "本周还没有人分享路线：来做第一个吧！",
+    rank: "#",
+    player: "玩家",
+    cls: "英雄",
+    map: "地图",
+    feh: "FE/h",
+    maps: "地图",
+    hours: "小时",
+    none: "暂无符合筛选条件的路线。",
+    join: "参赛方式：在 TLI Companion 中完成一次刷图，然后点击「分享到社区」。",
+  },
+};
+const LL = LG[LANG] || LG.en;
+const lt = (k, v) => String(LL[k] ?? LG.en[k] ?? k).replace(/\{(\w+)\}/g, (m, n) => (v && v[n] != null ? v[n] : m));
+document.title = `TLI Companion — ${lt('title')}`;
+const f = { period: 'season', mode: '', region: '', tier: '', depth: '' };
+const DEPTHS = { '8-0': 'T8-0', '8-1': 'T8-1', '8-2': 'T8-2', profound: 'Profound', deep: 'Deep Space' };
+const mapName = (x) => `${x.region || x.map || '?'}${x.timemark ? ' · T' + x.timemark : ''}${x.depth && DEPTHS[x.depth] ? ' · ' + DEPTHS[x.depth] : ''}`;
+
+async function load() {
+  const p = new URLSearchParams();
+  for (const k of Object.keys(f)) if (f[k]) p.set(k, f[k]);
+  const [lg, ch, st] = await Promise.all([api('/api/league?' + p), api('/api/league/challenge' + (f.mode ? '?mode=' + f.mode : '')), api('/api/stats').catch(() => ({ regions: [], tiers: [] }))]);
+  const opt = (v, label, cur) => `<option value="${esc(v)}" ${String(v) === String(cur) ? 'selected' : ''}>${esc(label)}</option>`;
+  const c = ch.challenge;
+  document.getElementById('content').innerHTML = `
+    <section class="pagehead"><h1>${esc(lt('title'))}</h1><p class="muted">${esc(lt('sub'))}</p></section>
+    <div class="card"><h2>🏆 ${esc(lt('challenge'))}</h2>
+      ${c ? `<p>${esc(lt('challengeOn', { map: mapName(c) }))}</p><ol class="lg-podium">${(ch.podium || []).map((x) => `<li><a href="/u/${encodeURIComponent(x.name)}"><b>${esc(x.name)}</b></a> · ${esc(x.hero || '')} · <b>${fe(x.perHour)} FE/h</b> · <a href="/s/${x.id}">→</a></li>`).join('')}</ol>` : `<p class="muted">${esc(lt('noChallenge'))}</p>`}</div>
+    <div class="filters">
+      <div class="fchips">${['season', 'week'].map((k) => `<button class="fchip ${f.period === k ? 'on' : ''}" data-p="${k}">${esc(lt(k))}</button>`).join('')}
+        ${['', 'hc'].map((k) => `<button class="fchip ${f.mode === k ? 'on' : ''}" data-m="${k}">${esc(lt(k || 'normal'))}</button>`).join('')}</div>
+      <select data-f="region">${opt('', lt('allMaps'), f.region)}${(st.regions || []).map((r) => opt(r.region, r.region, f.region)).join('')}</select>
+      <select data-f="tier">${opt('', lt('allTiers'), f.tier)}${(st.tiers || []).map((r) => opt(r.timemark, 'T' + r.timemark, f.tier)).join('')}</select>
+      <select data-f="depth">${opt('', lt('allDepths'), f.depth)}${Object.entries(DEPTHS).map(([k, v]) => opt(k, v, f.depth)).join('')}</select>
+    </div>
+    <div class="card">${lg.top.length ? `<table><thead><tr><th>${esc(lt('rank'))}</th><th>${esc(lt('player'))}</th><th>${esc(lt('cls'))}</th><th>${esc(lt('map'))}</th><th class="r">${esc(lt('feh'))}</th><th class="r">${esc(lt('maps'))}</th><th class="r">${esc(lt('hours'))}</th></tr></thead><tbody>
+      ${lg.top.map((x) => `<tr><td>${x.rank <= 3 ? ['🥇', '🥈', '🥉'][x.rank - 1] : x.rank}</td><td><a href="/u/${encodeURIComponent(x.name)}">${esc(x.name)}</a></td><td class="muted">${esc(x.hero || '–')}</td><td><a href="/s/${x.id}">${esc(mapName(x))}</a></td><td class="r"><b>${fe(x.perHour)}</b></td><td class="r">${x.runs}</td><td class="r muted">${x.hours}</td></tr>`).join('')}
+      </tbody></table>` : `<p class="muted">${esc(lt('none'))}</p>`}</div>
+    <p class="muted">${esc(lt('join'))}</p>`;
+  document.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => { f.period = b.dataset.p; load(); }));
+  document.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => { f.mode = b.dataset.m; load(); }));
+  document.querySelectorAll('[data-f]').forEach((s) => (s.onchange = () => { f[s.dataset.f] = s.value; load(); }));
+}
+load().catch(() => { document.getElementById('content').innerHTML = '<p class="muted">Error</p>'; });

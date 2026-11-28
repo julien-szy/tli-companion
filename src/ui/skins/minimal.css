@@ -1,0 +1,32 @@
+/* Style « Minimal » du widget et de la page OBS : pas de cadres, de gros chiffres blancs, très lisible en stream. */
+@import url("../fonts/fonts.css");
+:root {
+  --bg: rgba(0, 0, 0, calc(0.62 * var(--bga))); --card: rgba(0,0,0,.62); --page: #000;
+  --outline: 1; /* contour noir toujours actif : lisible même fond transparent (pris en compte par scripts/skin-contrast.js) */
+  --line: rgba(255,255,255,.12); --text: #ffffff; --muted: #c8c8c8;
+  --accent: #ffb757; --pos: #6bf5a3; --neg: #ff9393; --rec: #5ff09a;
+  --f-num: "Barlow Condensed", "Bahnschrift SemiCondensed", "Bahnschrift", "Arial Narrow", sans-serif;
+}
+body.solid { --bg: rgba(0, 0, 0, calc(0.8 * var(--bga))); }
+html, body { font-family: "Barlow", "Segoe UI", system-ui, sans-serif; }
+
+/* ---------- Widget ---------- */
+.panel { border: 0; box-shadow: none; }
+.bar { border-bottom: 0; }
+.now, .stat { background: transparent; border: 0; padding-left: 2px; padding-right: 2px; }
+.k { font-family: var(--f-num); font-size: 12px; font-weight: 600; letter-spacing: .1em; color: var(--muted); }
+.mini b { font-family: var(--f-num); font-size: 19px; font-weight: 700; }
+.now .big b { font-family: var(--f-num); font-size: 34px; font-weight: 700; }
+.stat .v { font-family: var(--f-num); font-size: 22px; font-weight: 700; }
+.line b, .tart b, .row .val, .now .time { font-family: var(--f-num); font-size: 14px; font-weight: 600; }
+.row { font-size: 13px; }
+.tbar i { background: var(--accent); }
+
+/* ---------- Page OBS / téléphone ---------- */
+.lp-c { background: transparent !important; border: 0; padding-left: 2px; }
+.lp-k { font-family: var(--f-num); font-weight: 600; letter-spacing: .1em; font-size: 13px; }
+.lp-v { font-family: var(--f-num); font-weight: 700; font-size: 36px; }
+.lp-title { color: var(--accent); }
+
+/* Contour noir permanent sur tout le texte */
+.panel, .uwrap, body.lp { text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 4px rgba(0,0,0,.9); }

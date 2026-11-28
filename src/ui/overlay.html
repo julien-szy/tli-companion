@@ -7,7 +7,7 @@
 <style>
   :root {
     --bga: 1; /* opacité du fond seulement (réglage), le texte reste opaque */
-    --bg: rgba(14, 16, 21, calc(0.86 * var(--bga))); --line: rgba(255,255,255,0.08); --text: #e8e6e3; --muted: #8b8f98;
+    --bg: rgba(14, 16, 21, calc(0.86 * var(--bga))); --line: rgba(255,255,255,0.08); --text: #e8e6e3; --muted: #979ba4;
     --accent: #ff8a3d; --pos: #5fd38d; --neg: #ff6b6b; --rec: #2fbf71;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -142,6 +142,10 @@
   .unpriced[hidden] { display: none; }
   .hcnote { align-self: flex-start; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; color: #ff9a9a; background: rgba(255,90,90,0.14); border: 1px solid rgba(255,90,90,0.4); }
   .hcnote[hidden] { display: none; }
+  /* Résumé de la carte qu'on vient de finir (quelques secondes). */
+  .mapsum { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: 12px; padding: 6px 8px; border-radius: 6px; background: rgba(255,255,255,0.05); border: 1px solid var(--line); }
+  .mapsum[hidden] { display: none; }
+  .mapsum b { font-size: 13px; }
   @keyframes stockPulse { 50% { box-shadow: 0 0 0 3px rgba(255,90,90,0.25); } }
   .pubask { display: flex; align-items: center; gap: 6px; background: rgba(255,138,61,0.12); border: 1px solid rgba(255,138,61,0.35); border-radius: 6px; padding: 6px 8px; font-size: 12px; }
   .pubask span { flex: 1; min-width: 0; }
@@ -176,6 +180,8 @@
   ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.25); }
   [hidden], .woff { display: none !important; }
 </style>
+<link rel="stylesheet" href="skins/reliquaire.css" id="skinCss">
+<link rel="stylesheet" href="skins/a11y.css">
 </head>
 <body>
 <div class="uwrap" id="ultra">
@@ -209,6 +215,7 @@
     <div id="warn" class="warn" hidden></div>
     <div id="updReady" class="updready" hidden><span id="updText"></span><button id="updBtn" class="yes"></button></div>
     <div id="stockAlert" class="stock" hidden></div>
+    <div id="mapSum" class="mapsum" hidden></div>
     <div id="hcNote" class="hcnote" hidden></div>
     <button id="unpriced" class="unpriced" hidden></button>
     <div id="prismAsk" class="pubask prismask" hidden><img id="prismImg" alt=""><span id="prismTxt"></span><button id="prismPurple" class="purple"></button><button id="prismGold" class="gold"></button></div>

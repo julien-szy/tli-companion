@@ -329,7 +329,7 @@ function sanitizeFeedback(b) {
     type: FEEDBACK_TYPES.includes(b.type) ? b.type : 'other',
     message, contact,
     source: b.source === 'app' ? 'app' : 'site',
-    lang: b.lang === 'fr' ? 'fr' : 'en',
+    lang: ['fr', 'ru', 'zh'].includes(b.lang) ? b.lang : 'en',
   };
 }
 

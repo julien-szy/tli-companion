@@ -1,0 +1,35 @@
+/* Style « Terminal » du widget et de la page OBS : noir mat, chiffres monospace, un seul accent. */
+:root {
+  --bg: rgba(10, 10, 10, calc(0.92 * var(--bga))); --card: #0f0f0f; --page: #0a0a0a;
+  --line: rgba(255,255,255,.1); --text: #e2e2e2; --muted: #a0a0a0;
+  --accent: #ff8a2a; --pos: #4fd18b; --neg: #ff6b5f; --rec: #4fd18b;
+  --f-mono: "Cascadia Mono", Consolas, "Courier New", monospace;
+}
+body.solid { --bg: rgba(10, 10, 10, var(--bga)); }
+html, body { font-family: var(--f-mono); font-size: 12.5px; }
+.panel *, .panel, .lp-c, .rec, .pausebtn { border-radius: 0 !important; }
+
+/* ---------- Widget ---------- */
+.panel { border: 1px solid rgba(255,255,255,calc(0.14 * var(--bga) + .04)); box-shadow: none; }
+.rec { font-family: var(--f-mono); font-size: 12px; background: transparent; border: 1px solid #333; color: var(--accent); }
+.rec.on { background: var(--accent); color: #0a0a0a; border-color: var(--accent); }
+.rec.on:hover { background: #ffa04f; }
+.rec.on .ic { background: #0a0a0a; }
+.mini b { font-family: var(--f-mono); font-size: 15px; font-weight: 600; color: var(--accent); }
+.k { font-family: var(--f-mono); font-size: 11px; letter-spacing: 0; text-transform: lowercase; }
+.now, .stat { background: transparent; border: 1px solid var(--line); }
+.now .big b { font-family: var(--f-mono); font-size: 24px; font-weight: 600; letter-spacing: -.02em; }
+.now .big b.pos { color: var(--accent); }
+.stat .v { font-family: var(--f-mono); font-size: 16px; font-weight: 600; }
+.line, .row { font-family: var(--f-mono); }
+.tbar { height: 6px; background: #2c2c2c; }
+.tbar i { background: var(--accent); }
+.unpriced, .hcnote { font-family: var(--f-mono); }
+.smenu { background: #0f0f0f; border: 1px solid #333; }
+
+/* ---------- Page OBS / téléphone ---------- */
+.lp-c { border: 1px solid var(--line); }
+.lp-k { text-transform: lowercase; letter-spacing: 0; }
+.lp-v { font-family: var(--f-mono); font-weight: 600; font-size: 24px; }
+#lProfit.pos { color: var(--accent); }
+.lp-title { color: var(--accent); font-weight: 600; }

@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TLI Companion 2.0 — Forge, version riche</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Barlow+Condensed:wght@400;500;600;700&family=Barlow:wght@400;500;600&family=Spectral:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #1c1c1c; color: #ddd; font: 14px/1.5 system-ui, sans-serif; padding: 28px 24px 60px; }
+  .intro { max-width: 1180px; margin: 0 auto 26px; }
+  .intro h1 { font-size: 20px; margin: 0 0 4px; font-weight: 600; }
+  .intro p { margin: 0; color: #999; }
+  .jump { margin-top: 10px; display: flex; gap: 8px; }
+  .jump a { color: #ddd; border: 1px solid #444; padding: 4px 10px; text-decoration: none; font-size: 13px; }
+  section.mk { max-width: 1180px; margin: 0 auto 50px; }
+  .cap { display: flex; align-items: baseline; gap: 12px; margin: 0 0 10px; }
+  .cap h2 { margin: 0; font-size: 18px; font-weight: 600; }
+  .cap span { color: #999; font-size: 13px; }
+  .stage { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
+  .wcap { color: #888; font-size: 12px; margin: 6px 0 0; }
+
+  /* Palette commune (celle de A) */
+  .f { --leather: #120e0a; --leather2: #1b150f; --panel: #1d1610; --panel2: #261c13; --line: #4a3a24; --line2: #2f2618;
+       --text: #ece0c8; --muted: #9a8768; --brass: #d6a45a; --brass2: #f0c681; --brass3: #8a6630; --ember: #ff8a3d; --pos: #a7cc6e; --epic: #b07ce8; --rare: #5aa6e8;
+       --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+       --gold-text: linear-gradient(180deg, #fff1cf 0%, #f0c681 38%, #c48a3c 62%, #f3cf8c 100%);
+       --brass-metal: linear-gradient(180deg, #f4d08c 0%, #c99449 45%, #8a6630 55%, #d6a45a 100%); }
+  .f .app { display: grid; grid-template-columns: 206px minmax(0, 1fr); height: 680px; overflow: hidden; color: var(--text); font-family: Barlow, sans-serif; position: relative; }
+  .f .rail { display: flex; flex-direction: column; gap: 3px; padding: 14px 12px; position: relative; }
+  .f .brand { display: flex; align-items: center; gap: 10px; padding: 4px 4px 16px; }
+  .f .rail a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; text-decoration: none; color: var(--muted); position: relative; }
+  .f .rail a svg { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.5; }
+  .f .grow { flex: 1; }
+  .f main { display: flex; flex-direction: column; min-width: 0; position: relative; }
+  .f .content { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; overflow: hidden; }
+  .f .top { display: flex; align-items: center; gap: 12px; }
+  .f .top .who { flex: 1; }
+  .f .row { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; }
+  .f table { width: 100%; border-collapse: collapse; }
+  .f td, .f th { text-align: left; padding: 6px 6px; white-space: nowrap; }
+  .f .r { text-align: right; }
+  .f .gold { background: var(--gold-text); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 600; }
+  .f .pos { color: var(--pos); }
+  .f .drops { list-style: none; margin: 0; padding: 0; }
+  .f .drops li { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+  .f .drops .n { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .f .drops .n small { display: block; color: var(--muted); font-size: 11.5px; }
+
+  /* Icône d'objet avec cadre de rareté */
+  .f .item { width: 34px; height: 34px; flex: none; display: grid; place-items: center; position: relative; }
+  .f .item svg { width: 18px; height: 18px; }
+
+  /* ================================================================
+     A2 · RELIQUAIRE — cadres ornés, filigrane aux coins, or gravé
+     ================================================================ */
+  .rel .app { background: var(--noise), radial-gradient(120% 80% at 70% 0%, #2a1e12 0%, transparent 60%), radial-gradient(90% 70% at 0% 100%, #1f150c 0%, transparent 60%), var(--leather);
+              border: 1px solid #000; box-shadow: 0 0 0 1px var(--brass3), 0 0 0 4px #0b0806, 0 0 0 5px var(--line), 0 30px 60px rgba(0,0,0,.6); }
+  .rel .rail { background: linear-gradient(90deg, rgba(0,0,0,.35), rgba(0,0,0,.15)); border-right: 1px solid var(--line); box-shadow: inset -1px 0 0 rgba(240,198,129,.06); }
+  .rel .rail::after { content: ''; position: absolute; top: 0; bottom: 0; right: -4px; width: 7px; background: linear-gradient(90deg, transparent 3px, var(--brass3) 3px, var(--brass3) 4px, transparent 4px); }
+  .rel .crest { width: 38px; height: 38px; display: grid; place-items: center; position: relative; }
+  .rel .crest::before { content: ''; position: absolute; inset: 4px; transform: rotate(45deg); background: radial-gradient(circle at 35% 30%, #3a2a17, #120d08); border: 1px solid var(--brass); box-shadow: 0 0 0 3px #120d08, 0 0 0 4px var(--brass3), 0 0 14px rgba(214,164,90,.25); }
+  .rel .crest b { position: relative; font-family: Cinzel, serif; font-size: 16px; font-weight: 700; background: var(--gold-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .rel .brand .name { white-space: nowrap; font-family: Cinzel, serif; font-weight: 600; font-size: 12.5px; letter-spacing: .08em; line-height: 1.15; background: var(--gold-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .rel .brand .name small { display: block; font-family: Spectral, serif; font-style: italic; font-size: 11.5px; letter-spacing: .02em; color: var(--muted); -webkit-text-fill-color: var(--muted); }
+  .rel .orn { height: 12px; margin: 0 4px 10px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 12'%3E%3Cg fill='none' stroke='%23a67a3e' stroke-width='1'%3E%3Cpath d='M0 6H76M104 6H180'/%3E%3Cpath d='M90 1L95 6L90 11L85 6Z' fill='%23d6a45a'/%3E%3Cpath d='M76 6C80 2 83 2 84 6C83 10 80 10 76 6ZM104 6C100 2 97 2 96 6C97 10 100 10 104 6Z'/%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat; }
+  .rel .rail a { font-family: 'Barlow Condensed', sans-serif; font-size: 15px; font-weight: 500; letter-spacing: .07em; text-transform: uppercase; }
+  .rel .rail a:hover { color: var(--text); }
+  .rel .rail a.on { color: #2a1a08; background: var(--brass-metal); box-shadow: inset 0 1px 0 rgba(255,240,200,.7), inset 0 -1px 0 rgba(60,35,10,.6), 0 2px 6px rgba(0,0,0,.5); text-shadow: 0 1px 0 rgba(255,235,190,.5); font-weight: 600;
+                     clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%); }
+  .rel .sub { display: flex; gap: 4px; padding: 0 18px; border-bottom: 1px solid var(--line); background: linear-gradient(180deg, rgba(0,0,0,.3), transparent); position: relative; }
+  .rel .sub::after { content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 1px; background: linear-gradient(90deg, transparent, var(--line2) 20%, var(--line2) 80%, transparent); }
+  .rel .sub a { padding: 11px 14px 10px; text-decoration: none; color: var(--muted); font-family: Cinzel, serif; font-size: 12.5px; font-weight: 600; letter-spacing: .1em; position: relative; }
+  .rel .sub a.on { color: var(--brass2); }
+  .rel .sub a.on::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; background: linear-gradient(90deg, transparent, var(--brass2), transparent); box-shadow: 0 0 10px rgba(240,198,129,.6); }
+  .rel .sub a.on::before { content: ''; position: absolute; left: 50%; bottom: -5px; width: 7px; height: 7px; margin-left: -3.5px; transform: rotate(45deg); background: var(--brass2); }
+  .rel .who b { font-family: Cinzel, serif; font-size: 21px; font-weight: 600; letter-spacing: .04em; display: block; background: var(--gold-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .rel .who span { font-family: Spectral, serif; font-style: italic; color: var(--muted); font-size: 13.5px; }
+  .rel .seal { display: inline-flex; align-items: center; gap: 6px; font-family: 'Barlow Condensed', sans-serif; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 3px 10px 3px 6px; border: 1px solid var(--line); background: rgba(0,0,0,.25); }
+  .rel .seal i { width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #d9f0a8, #5f8a2c); box-shadow: 0 0 6px rgba(167,204,110,.7); }
+  .rel .seal.off i { background: radial-gradient(circle at 35% 30%, #c9b48c, #5a4a30); box-shadow: none; }
+  /* Cadre orné */
+  .rel .frame { position: relative; padding: 14px 16px; background: linear-gradient(180deg, rgba(38,28,19,.92), rgba(24,18,12,.95)), var(--noise);
+                border: 1px solid var(--brass3); box-shadow: inset 0 0 0 3px #140f0a, inset 0 0 0 4px var(--line2), inset 0 1px 30px rgba(0,0,0,.5), 0 4px 14px rgba(0,0,0,.45); }
+  .rel .frame::before, .rel .frame::after, .rel .frame > .c1, .rel .frame > .c2 { content: ''; position: absolute; width: 22px; height: 22px; pointer-events: none;
+                background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cg fill='none' stroke='%23e0b066' stroke-width='1.2'%3E%3Cpath d='M1 21V5Q1 1 5 1H21'/%3E%3Cpath d='M5 13V8Q5 5 8 5H13' stroke-width='.9' stroke='%23a67a3e'/%3E%3Ccircle cx='5' cy='5' r='1.6' fill='%23f0c681' stroke='none'/%3E%3C/g%3E%3C/svg%3E") no-repeat; }
+  .rel .frame::before { top: -2px; left: -2px; }
+  .rel .frame::after { top: -2px; right: -2px; transform: scaleX(-1); }
+  .rel .frame > .c1 { bottom: -2px; left: -2px; transform: scaleY(-1); }
+  .rel .frame > .c2 { bottom: -2px; right: -2px; transform: scale(-1); }
+  .rel h3 { margin: 0 0 10px; display: flex; align-items: center; gap: 10px; font-family: Cinzel, serif; font-weight: 600; font-size: 13.5px; letter-spacing: .12em; color: var(--brass2); }
+  .rel h3::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--brass3), transparent); }
+  .rel h3 em { font-style: normal; font-family: 'Barlow Condensed', sans-serif; font-weight: 500; letter-spacing: .06em; color: var(--muted); font-size: 12px; order: 3; }
+  .rel .big { white-space: nowrap; font-family: Cinzel, serif; font-weight: 700; font-size: 42px; line-height: 1; letter-spacing: .01em; background: var(--gold-text); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 0 rgba(0,0,0,.8)) drop-shadow(0 0 18px rgba(240,170,80,.25)); }
+  .rel .big small { font-family: 'Barlow Condensed', sans-serif; font-size: 17px; font-weight: 500; letter-spacing: .1em; }
+  .rel .bigline { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+  .rel .trend { font-family: 'Barlow Condensed', sans-serif; font-size: 13px; letter-spacing: .05em; color: var(--pos); text-align: right; }
+  .rel .trend { white-space: nowrap; }
+  .rel .trend svg { display: block; width: 110px; height: 34px; margin-bottom: 2px; }
+  .rel .divider { height: 12px; margin: 10px 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 12' preserveAspectRatio='none'%3E%3Cpath d='M0 6H192M208 6H400' stroke='%234a3a24'/%3E%3Cpath d='M200 2L204 6L200 10L196 6Z' fill='%23d6a45a'/%3E%3C/svg%3E") center/100% 100% no-repeat; }
+  .rel .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .rel .kpi { padding: 7px 9px 6px; background: linear-gradient(180deg, rgba(0,0,0,.35), rgba(0,0,0,.15)); border: 1px solid var(--line2); border-top-color: #3a2d1c; box-shadow: inset 0 1px 0 rgba(240,198,129,.05); min-width: 0; }
+  .rel .kpi .k { font-family: 'Barlow Condensed', sans-serif; color: var(--muted); font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
+  .rel .kpi .v { font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 600; white-space: nowrap; }
+  .rel .btn { font-family: Cinzel, serif; font-weight: 700; font-size: 13px; letter-spacing: .12em; color: #2a1a08; background: var(--brass-metal); border: 1px solid #5a3f1c; padding: 9px 18px; cursor: pointer;
+              box-shadow: inset 0 1px 0 rgba(255,240,200,.75), inset 0 -2px 0 rgba(60,35,10,.45), 0 0 0 1px #0d0906, 0 3px 8px rgba(0,0,0,.55); text-shadow: 0 1px 0 rgba(255,235,190,.55); }
+  .rel .btn.ghost { background: linear-gradient(180deg, #2a1f14, #17110b); color: var(--brass2); text-shadow: none; box-shadow: inset 0 1px 0 rgba(240,198,129,.12), 0 0 0 1px #0d0906, 0 3px 8px rgba(0,0,0,.55); border-color: var(--brass3); }
+  .rel .item { background: radial-gradient(circle at 50% 35%, #2b2014, #0f0b07); border: 1px solid; }
+  .rel .item::after { content: ''; position: absolute; inset: 2px; border: 1px solid rgba(255,255,255,.06); }
+  .rel .item.leg { border-color: #d6a45a; box-shadow: 0 0 10px rgba(240,170,80,.35), inset 0 0 10px rgba(240,170,80,.25); }
+  .rel .item.epic { border-color: #8a5cc0; box-shadow: 0 0 8px rgba(176,124,232,.3), inset 0 0 10px rgba(176,124,232,.22); }
+  .rel .item.rare { border-color: #3c76a8; box-shadow: inset 0 0 10px rgba(90,166,232,.2); }
+  .rel .item.norm { border-color: var(--line); }
+  .rel .drops li { border-bottom: 1px solid var(--line2); }
+  .rel .drops li:last-child { border-bottom: 0; }
+  .rel th { font-family: 'Barlow Condensed', sans-serif; color: var(--muted); font-weight: 500; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; border-bottom: 1px solid var(--brass3); }
+  .rel td { border-bottom: 1px solid var(--line2); }
+  .rel tr.hl td { background: linear-gradient(90deg, rgba(214,164,90,.12), transparent 70%); }
+  .rel .shield { display: inline-grid; place-items: center; width: 24px; height: 27px; font-family: Cinzel, serif; font-weight: 700; font-size: 13px; clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%); padding-bottom: 4px; }
+  .rel .sS { background: linear-gradient(180deg, #ffe7ad, #d6a45a 50%, #8a6630); color: #2a1a08; }
+  .rel .sA { background: linear-gradient(180deg, #eef0f2, #a9b0b8 50%, #5d646c); color: #1c2026; }
+  .rel .sB { background: linear-gradient(180deg, #e6b48a, #a8683a 50%, #5e3418); color: #2a1206; }
+  .rel .meter { display: inline-block; width: 64px; height: 6px; vertical-align: middle; background: #0d0a07; border: 1px solid var(--line2); }
+  .rel .meter i { display: block; height: 100%; background: linear-gradient(90deg, #8a6630, #f0c681); }
+
+  /* Widget Reliquaire */
+  .rel .w { position: relative; padding: 12px 14px; color: var(--text); font-family: Barlow, sans-serif; background: linear-gradient(180deg, rgba(30,22,15,.96), rgba(16,12,8,.97)), var(--noise);
+            border: 1px solid var(--brass3); box-shadow: inset 0 0 0 3px #140f0a, inset 0 0 0 4px var(--line2), 0 10px 30px rgba(0,0,0,.6); }
+  .rel .w .hd { display: flex; align-items: center; gap: 10px; }
+  .rel .w .rec { width: 30px; height: 30px; display: grid; place-items: center; transform: rotate(45deg); background: radial-gradient(circle, #3a2414, #150d07); border: 1px solid var(--ember); box-shadow: 0 0 10px rgba(255,138,61,.45); }
+  .rel .w .rec i { width: 9px; height: 9px; background: var(--ember); box-shadow: 0 0 8px var(--ember); }
+  .rel .w .rate { font-family: Cinzel, serif; font-size: 24px; font-weight: 700; background: var(--gold-text); -webkit-background-clip: text; background-clip: text; color: transparent; line-height: 1; }
+  .rel .w .unit { font-family: 'Barlow Condensed', sans-serif; color: var(--muted); letter-spacing: .1em; font-size: 12px; }
+  .rel .w .tools { margin-left: auto; display: flex; gap: 6px; color: var(--muted); }
+  .rel .w .tools svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.6; }
+  .rel .w .zone { font-family: Cinzel, serif; font-size: 13px; letter-spacing: .08em; color: var(--brass2); font-weight: 600; }
+  .rel .w .kpis { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .rel .w .kpi .v { font-size: 19px; }
+  .rel .gauge { margin-top: 12px; }
+  .rel .gauge .lbl { display: flex; justify-content: space-between; font-family: 'Barlow Condensed', sans-serif; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+  .rel .gauge .trk { height: 10px; position: relative; background: #0b0806; border: 1px solid var(--brass3); box-shadow: inset 0 1px 3px rgba(0,0,0,.8); }
+  .rel .gauge .trk i { position: absolute; left: 1px; top: 1px; bottom: 1px; width: 62%; background: linear-gradient(180deg, #ffd18c, #ff8a3d 55%, #b4501a); box-shadow: 0 0 10px rgba(255,138,61,.55); }
+  .rel .gauge .trk b { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(12.5% - 1px), rgba(0,0,0,.55) calc(12.5% - 1px) 12.5%); }
+
+  /* ================================================================
+     A3 · FONDERIE — plaques de fer rivetées, laiton, braises, cadrans
+     ================================================================ */
+  .fon { --iron: #17130f; --iron2: #201a14; }
+  .fon .app { background: radial-gradient(70% 45% at 60% 110%, rgba(255,110,40,.16), transparent 70%), var(--noise), repeating-linear-gradient(90deg, rgba(255,255,255,.012) 0 1px, transparent 1px 3px), #0f0c09;
+              border: 2px solid #050403; box-shadow: 0 0 0 1px #3a2c1b, 0 30px 60px rgba(0,0,0,.6); }
+  .fon .rivets { position: relative; }
+  .fon .rivets::before { content: ''; position: absolute; inset: 6px; pointer-events: none;
+                         background: radial-gradient(circle at 3px 3px, #e8c48a 0 1px, #8a6630 1.5px, #3a2a17 3px, transparent 3.5px) top left / 7px 7px no-repeat,
+                                     radial-gradient(circle at 3px 3px, #e8c48a 0 1px, #8a6630 1.5px, #3a2a17 3px, transparent 3.5px) top right / 7px 7px no-repeat,
+                                     radial-gradient(circle at 3px 3px, #e8c48a 0 1px, #8a6630 1.5px, #3a2a17 3px, transparent 3.5px) bottom left / 7px 7px no-repeat,
+                                     radial-gradient(circle at 3px 3px, #e8c48a 0 1px, #8a6630 1.5px, #3a2a17 3px, transparent 3.5px) bottom right / 7px 7px no-repeat; }
+  .fon .rail { background: linear-gradient(180deg, #1c1611, #120e0a), var(--noise); border-right: 3px solid #070504; box-shadow: inset -1px 0 0 #3a2c1b, 1px 0 0 #2a2016; }
+  .fon .badge { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #f6d79a, #b07a36 55%, #5a3c18); box-shadow: inset 0 -2px 3px rgba(0,0,0,.5), 0 0 0 2px #0a0705, 0 0 0 3px #6b4e26; position: relative; }
+  .fon .badge::before { content: ''; position: absolute; inset: 5px; border-radius: 50%; border: 1px dashed rgba(60,35,10,.6); }
+  .fon .badge b { font-family: Cinzel, serif; font-weight: 700; color: #2a1a08; font-size: 17px; text-shadow: 0 1px 0 rgba(255,235,190,.6); }
+  .fon .brand .name { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 18px; letter-spacing: .12em; text-transform: uppercase; color: var(--brass2); line-height: 1.05; }
+  .fon .brand .name small { display: block; font-weight: 500; font-size: 11px; letter-spacing: .2em; color: var(--muted); }
+  .fon .rail a { font-family: 'Barlow Condensed', sans-serif; font-size: 15px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; border: 1px solid transparent; }
+  .fon .rail a:hover { color: var(--text); }
+  .fon .rail a.on { color: var(--brass2); background: linear-gradient(180deg, #2b2117, #1a140e); border-color: #4a3a24; box-shadow: inset 0 1px 0 rgba(240,198,129,.1), inset 0 -8px 16px -10px rgba(255,138,61,.45); }
+  .fon .rail a.on::before { content: ''; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 3px; background: var(--ember); box-shadow: 0 0 10px var(--ember), 0 0 2px #fff3; }
+  .fon .rail .sec { font-family: 'Barlow Condensed', sans-serif; font-size: 10.5px; letter-spacing: .24em; color: #5f513c; padding: 12px 10px 4px; text-transform: uppercase; }
+  .fon .sub { display: flex; gap: 0; padding: 0 18px; background: linear-gradient(180deg, #1a140f, #120e0a); border-bottom: 3px solid #070504; box-shadow: 0 1px 0 #3a2c1b; }
+  .fon .sub a { padding: 11px 16px; text-decoration: none; color: var(--muted); font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; border-right: 1px solid #070504; box-shadow: 1px 0 0 #2a2016; }
+  .fon .sub a.on { color: var(--brass2); background: linear-gradient(180deg, transparent, rgba(255,138,61,.12)); box-shadow: 1px 0 0 #2a2016, inset 0 -2px 0 var(--ember); }
+  .fon .who b { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 26px; letter-spacing: .06em; text-transform: uppercase; display: block; line-height: 1.1; }
+  .fon .who span { color: var(--muted); font-size: 13px; }
+  .fon .lamp { display: inline-flex; align-items: center; gap: 7px; font-family: 'Barlow Condensed', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding: 4px 10px 4px 5px; background: #0c0a07; border: 1px solid #2f2618; box-shadow: inset 0 1px 2px rgba(0,0,0,.7); }
+  .fon .lamp i { width: 11px; height: 11px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #eaffc0, #6fa034 60%, #2c4410); box-shadow: 0 0 8px rgba(167,204,110,.8), 0 0 0 1px #0a0705, 0 0 0 2px #6b4e26; }
+  .fon .lamp.amber i { background: radial-gradient(circle at 35% 30%, #ffe2b0, #ff8a3d 60%, #6a2a08); box-shadow: 0 0 8px rgba(255,138,61,.9), 0 0 0 1px #0a0705, 0 0 0 2px #6b4e26; }
+  .fon .plate { position: relative; padding: 16px 18px; background: linear-gradient(180deg, var(--iron2), var(--iron)), var(--noise); border: 1px solid #070504; box-shadow: inset 0 1px 0 rgba(255,230,180,.06), inset 0 0 0 1px #2c2218, 0 3px 0 #070504, 0 6px 14px rgba(0,0,0,.5); }
+  .fon h3 { margin: -16px -18px 12px; padding: 7px 18px; display: flex; align-items: center; gap: 10px; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 14px; letter-spacing: .16em; text-transform: uppercase; color: #2a1a08;
+            background: var(--brass-metal); box-shadow: inset 0 1px 0 rgba(255,240,200,.7), inset 0 -1px 0 rgba(60,35,10,.6), 0 2px 0 #070504; text-shadow: 0 1px 0 rgba(255,235,190,.5); }
+  .fon h3 em { margin-left: auto; font-style: normal; font-weight: 600; letter-spacing: .08em; font-size: 12px; color: #4a300f; }
+  .fon .readout { display: flex; align-items: center; gap: 16px; }
+  .fon .dial { width: 112px; height: 112px; flex: none; border-radius: 50%; position: relative; background: radial-gradient(circle at 50% 50%, #120e0a 0 54%, transparent 55%), conic-gradient(from 225deg, #ff8a3d 0deg, #ffb36b 190deg, #2a2016 190deg 270deg, transparent 270deg);
+             box-shadow: 0 0 0 4px #0a0705, 0 0 0 6px #7a5a2c, 0 0 0 7px #0a0705, inset 0 0 12px rgba(0,0,0,.8), 0 0 24px rgba(255,138,61,.18); }
+  .fon .dial::before { content: ''; position: absolute; inset: 8px; border-radius: 50%; background: repeating-conic-gradient(from 225deg, rgba(240,198,129,.55) 0 1.2deg, transparent 1.2deg 27deg); -webkit-mask: radial-gradient(circle, transparent 0 39px, #000 40px 46px, transparent 47px); mask: radial-gradient(circle, transparent 0 39px, #000 40px 46px, transparent 47px); }
+  .fon .dial .val { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .fon .dial .val b { font-family: 'Barlow Condensed', sans-serif; font-size: 25px; font-weight: 700; color: var(--brass2); line-height: 1; }
+  .fon .dial .val span { font-family: 'Barlow Condensed', sans-serif; font-size: 11px; letter-spacing: .16em; color: var(--muted); }
+  .fon .big { white-space: nowrap; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 50px; line-height: .95; color: #ffe2b0; text-shadow: 0 0 1px #fff8, 0 0 14px rgba(255,138,61,.55), 0 0 32px rgba(255,110,40,.3); letter-spacing: .01em; }
+  .fon .big small { font-size: 18px; letter-spacing: .14em; color: var(--muted); text-shadow: none; font-weight: 500; }
+  .fon .biglbl { font-family: 'Barlow Condensed', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); font-size: 12px; }
+  .fon .nix { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+  .fon .cell { background: #0b0907; border: 1px solid #2c2218; box-shadow: inset 0 1px 4px rgba(0,0,0,.8); padding: 5px 8px; min-width: 0; }
+  .fon .cell .k { font-family: 'Barlow Condensed', sans-serif; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+  .fon .cell .v { font-family: 'Barlow Condensed', sans-serif; font-size: 20px; font-weight: 600; color: #f3dcb4; white-space: nowrap; }
+  .fon .btn { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 15px; letter-spacing: .14em; text-transform: uppercase; padding: 9px 18px; cursor: pointer; color: #fff1dc; border: 1px solid #070504;
+              background: linear-gradient(180deg, #c4541c, #8a3210); box-shadow: inset 0 1px 0 rgba(255,200,150,.5), inset 0 -2px 0 rgba(0,0,0,.35), 0 3px 0 #070504, 0 0 16px rgba(255,110,40,.3); text-shadow: 0 -1px 0 rgba(0,0,0,.5); }
+  .fon .btn.ghost { background: linear-gradient(180deg, #2b2117, #1a140e); color: var(--brass2); box-shadow: inset 0 1px 0 rgba(240,198,129,.12), 0 3px 0 #070504; text-shadow: none; }
+  .fon .item { background: linear-gradient(180deg, #1a140f, #0b0907); border: 1px solid #070504; box-shadow: inset 0 0 0 1px #3a2c1b; }
+  .fon .item::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; }
+  .fon .item.leg::before { background: #f0b45a; box-shadow: 0 0 8px #f0b45a; }
+  .fon .item.epic::before { background: var(--epic); box-shadow: 0 0 8px var(--epic); }
+  .fon .item.rare::before { background: var(--rare); }
+  .fon .item.norm::before { background: #5a4a35; }
+  .fon .drops li { border-bottom: 1px solid #070504; box-shadow: 0 1px 0 #2a2016; }
+  .fon .drops li:last-child { border: 0; box-shadow: none; }
+  .fon .amt { font-family: 'Barlow Condensed', sans-serif; font-size: 17px; font-weight: 600; color: var(--brass2); }
+  .fon th { font-family: 'Barlow Condensed', sans-serif; color: var(--muted); font-weight: 600; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; border-bottom: 1px solid #070504; box-shadow: 0 1px 0 #2a2016; }
+  .fon td { border-bottom: 1px solid rgba(7,5,4,.9); }
+  .fon td.num { font-family: 'Barlow Condensed', sans-serif; font-size: 16px; font-weight: 600; }
+  .fon .tag { display: inline-grid; place-items: center; width: 26px; height: 24px; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 15px; border: 1px solid #070504; }
+  .fon .tS { background: linear-gradient(180deg, #ffd18c, #ff8a3d 60%, #b4501a); color: #2a1206; box-shadow: 0 0 10px rgba(255,138,61,.5), inset 0 1px 0 rgba(255,240,200,.6); }
+  .fon .tA { background: var(--brass-metal); color: #2a1a08; box-shadow: inset 0 1px 0 rgba(255,240,200,.6); }
+  .fon .tB { background: linear-gradient(180deg, #3a2d1f, #211911); color: var(--muted); }
+  .fon .heat { display: inline-flex; gap: 2px; vertical-align: middle; }
+  .fon .heat i { width: 6px; height: 12px; background: #241c14; border: 1px solid #070504; }
+  .fon .heat i.on { background: linear-gradient(180deg, #ffd18c, #ff8a3d); box-shadow: 0 0 5px rgba(255,138,61,.6); }
+
+  /* Widget Fonderie */
+  .fon .w { position: relative; color: var(--text); font-family: Barlow, sans-serif; background: linear-gradient(180deg, #1e1813, #120e0a), var(--noise); border: 1px solid #070504; box-shadow: inset 0 0 0 1px #3a2c1b, 0 10px 30px rgba(0,0,0,.6); }
+  .fon .w .bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--brass-metal); box-shadow: inset 0 1px 0 rgba(255,240,200,.7), 0 2px 0 #070504; color: #2a1a08; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; letter-spacing: .14em; font-size: 13px; text-transform: uppercase; }
+  .fon .w .bar span { margin-left: auto; letter-spacing: .3em; }
+  .fon .w .bd { padding: 12px 14px 14px; }
+  .fon .w .readout { gap: 12px; }
+  .fon .w .dial { width: 84px; height: 84px; box-shadow: 0 0 0 3px #0a0705, 0 0 0 5px #7a5a2c, 0 0 0 6px #0a0705, inset 0 0 10px rgba(0,0,0,.8), 0 0 18px rgba(255,138,61,.2); }
+  .fon .w .dial::before { inset: 6px; -webkit-mask: radial-gradient(circle, transparent 0 29px, #000 30px 35px, transparent 36px); mask: radial-gradient(circle, transparent 0 29px, #000 30px 35px, transparent 36px); }
+  .fon .w .dial .val b { font-size: 19px; }
+  .fon .w .zone { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--brass2); font-size: 15px; }
+  .fon .w .nix { grid-template-columns: 1fr 1fr; }
+  .fon .tube { margin-top: 12px; }
+  .fon .tube .lbl { display: flex; justify-content: space-between; font-family: 'Barlow Condensed', sans-serif; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+  .fon .tube .t { display: grid; grid-template-columns: repeat(16, 1fr); gap: 2px; padding: 3px; background: #070504; box-shadow: 0 0 0 1px #3a2c1b; }
+  .fon .tube .t i { height: 9px; background: #241c14; }
+  .fon .tube .t i.on { background: linear-gradient(180deg, #ffd18c, #ff8a3d 60%, #b4501a); box-shadow: 0 0 6px rgba(255,138,61,.55); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></symbol>
+    <symbol id="i-farm" viewBox="0 0 24 24"><path d="M14 4l6 6-9 9H5v-6z"/><path d="M12 6l6 6"/></symbol>
+    <symbol id="i-strat" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+    <symbol id="i-build" viewBox="0 0 24 24"><path d="M12 2l3 6 6 1-4.5 4.5L18 20l-6-3-6 3 1.5-6.5L3 9l6-1z"/></symbol>
+    <symbol id="i-char" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></symbol>
+    <symbol id="i-stats" viewBox="0 0 24 24"><path d="M3 17l5-5 4 4 8-9"/><path d="M15 7h5v5"/></symbol>
+    <symbol id="i-market" viewBox="0 0 24 24"><path d="M4 9h16l-1.5 11h-13z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 13v8"/></symbol>
+    <symbol id="i-min" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol>
+    <symbol id="g-shard" viewBox="0 0 24 24"><path d="M12 2l5 8-5 12-5-12z" fill="#f0c681" stroke="#fff3d0" stroke-width=".8"/><path d="M12 2v20M7 10h10" stroke="#8a6630" stroke-width=".8"/></symbol>
+    <symbol id="g-sand" viewBox="0 0 24 24"><path d="M3 18c3-5 6-7 9-7s6 2 9 7z" fill="#e0763a"/><circle cx="9" cy="8" r="1.4" fill="#ffb36b"/><circle cx="14" cy="6" r="1" fill="#ffb36b"/><circle cx="16" cy="10" r="1.2" fill="#ffb36b"/></symbol>
+    <symbol id="g-ember" viewBox="0 0 24 24"><path d="M12 2c2 5 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 3 3 3 0-3-1-5 0-8z" fill="#b07ce8"/><path d="M12 13c1 2 3 2 3 4a3 3 0 0 1-6 0c0-1 1-2 3-4z" fill="#e6d0ff"/></symbol>
+    <symbol id="g-res" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="#5aa6e8" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="#bfe0ff"/></symbol>
+    <symbol id="g-vial" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3" fill="none" stroke="#b8a888" stroke-width="1.6"/><path d="M7 16h10l1.5 3H5.5z" fill="#9a8768"/></symbol>
+  </defs>
+</svg>
+
+<div class="intro">
+  <h1>Forge, version riche : deux pistes</h1>
+  <p>Mêmes couleurs que A (laiton, cuir sombre, braise). A2 joue sur l'ornement et l'or gravé, A3 sur le métal riveté et les cadrans.</p>
+  <div class="jump"><a href="#a2">A2 · Reliquaire</a><a href="#a3">A3 · Fonderie</a><a href="maquettes.html">Revoir les 3 premières</a></div>
+</div>
+
+<!-- ============================ A2 · RELIQUAIRE ============================ -->
+<section class="mk f rel" id="a2">
+  <div class="cap"><h2>A2 · Reliquaire</h2><span>Cadres à double filet avec filigrane aux coins, titres gravés en capitales romaines, or en dégradé, boucliers or/argent/bronze pour les rangs, cadres de rareté sur les objets.</span></div>
+  <div class="stage">
+    <div class="app">
+      <aside class="rail">
+        <div class="brand"><div class="crest"><b>T</b></div><div class="name">TLI Companion<small>compagnon de Torchlight</small></div></div>
+        <div class="orn"></div>
+        <a class="on" href="#"><svg><use href="#i-home"/></svg>Accueil</a>
+        <a href="#"><svg><use href="#i-farm"/></svg>Farm</a>
+        <a href="#"><svg><use href="#i-strat"/></svg>Stratégies</a>
+        <a href="#"><svg><use href="#i-build"/></svg>Builds</a>
+        <a href="#"><svg><use href="#i-char"/></svg>Personnage</a>
+        <a href="#"><svg><use href="#i-stats"/></svg>Statistiques</a>
+        <a href="#"><svg><use href="#i-market"/></svg>Marché</a>
+        <div class="grow"></div>
+        <div class="orn"></div>
+        <a href="#"><svg><use href="#i-chat"/></svg>Discord</a>
+        <a href="#"><svg><use href="#i-gear"/></svg>Réglages</a>
+      </aside>
+      <main>
+        <nav class="sub"><a class="on" href="#">Vue d'ensemble</a><a href="#">Session en cours</a><a href="#">Historique</a></nav>
+        <div class="content">
+          <div class="top">
+            <div class="who"><b>Bon retour, Youga</b><span>Spacetime Witness, niveau 96, saison 16</span></div>
+            <span class="seal"><i></i>Journal relié</span><span class="seal"><i></i>Sac synchronisé</span><span class="seal off"><i></i>En ville</span>
+          </div>
+          <div class="row">
+            <div class="frame"><span class="c1"></span><span class="c2"></span>
+              <h3>Session en cours <em>42 min</em></h3>
+              <div class="bigline">
+                <div class="big">+18 420 <small>FE</small></div>
+                <div class="trend"><svg viewBox="0 0 120 34"><defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0c681" stop-opacity=".35"/><stop offset="1" stop-color="#f0c681" stop-opacity="0"/></linearGradient></defs><path d="M0 30L12 26L24 28L36 20L48 22L60 15L72 17L84 10L96 12L108 5L120 3V34H0Z" fill="url(#tg)"/><path d="M0 30L12 26L24 28L36 20L48 22L60 15L72 17L84 10L96 12L108 5L120 3" fill="none" stroke="#f0c681" stroke-width="1.5"/><circle cx="120" cy="3" r="2.5" fill="#fff1cf"/></svg>▲ 4,1 % sur ta moyenne</div>
+              </div>
+              <div class="divider"></div>
+              <div class="kpis">
+                <div class="kpi"><div class="k">FE / heure</div><div class="v gold">26 310</div></div>
+                <div class="kpi"><div class="k">Cartes</div><div class="v">14</div></div>
+                <div class="kpi"><div class="k">Par carte</div><div class="v">3:01</div></div>
+                <div class="kpi"><div class="k">Coût</div><div class="v">1 200</div></div>
+              </div>
+              <div style="display:flex;gap:10px;margin-top:14px"><button class="btn">Arrêter la session</button><button class="btn ghost">Widget</button></div>
+            </div>
+            <div class="frame"><span class="c1"></span><span class="c2"></span>
+              <h3>Derniers drops</h3>
+              <ul class="drops">
+                <li><span class="item leg"><svg><use href="#g-shard"/></svg></span><span class="n">Divinity Shard ×2<small>il y a 1 min</small></span><span class="gold">+4 800</span></li>
+                <li><span class="item rare"><svg><use href="#g-sand"/></svg></span><span class="n">Flame Sand ×38<small>il y a 4 min</small></span><span class="gold">+1 140</span></li>
+                <li><span class="item epic"><svg><use href="#g-ember"/></svg></span><span class="n">Ember of Rage<small>il y a 11 min</small></span><span class="gold">+620</span></li>
+                <li><span class="item norm"><svg><use href="#g-res"/></svg></span><span class="n">Netherrealm Resonance<small>il y a 15 min</small></span><span class="gold">+410</span></li>
+              </ul>
+            </div>
+          </div>
+          <div class="frame"><span class="c1"></span><span class="c2"></span>
+            <h3>Tier list des stratégies · T8-1 <em>482 sessions cette semaine</em></h3>
+            <table>
+              <tr><th>Rang</th><th>Stratégie</th><th class="r">FE / h</th><th>Popularité</th><th class="r">Coût / carte</th></tr>
+              <tr class="hl"><td><span class="shield sS">S</span></td><td>Thunder Wastes · Sandlord</td><td class="r"><span class="gold">31 900</span></td><td><span class="meter"><i style="width:68%"></i></span></td><td class="r">96</td></tr>
+              <tr><td><span class="shield sA">A</span></td><td>Glacial Abyss · Netherrealm</td><td class="r">27 400</td><td><span class="meter"><i style="width:100%"></i></span></td><td class="r">120</td></tr>
+              <tr><td><span class="shield sA">A</span></td><td>Steel Forge · Vorax</td><td class="r">25 800</td><td><span class="meter"><i style="width:46%"></i></span></td><td class="r">85</td></tr>
+              <tr><td><span class="shield sB">B</span></td><td>Voidlands · Clockwork</td><td class="r">19 200</td><td><span class="meter"><i style="width:31%"></i></span></td><td class="r">60</td></tr>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+    <div>
+      <div class="w"><span class="c1"></span>
+        <div class="hd"><span class="rec"><i></i></span><span class="rate">26 310</span><span class="unit">FE / H</span>
+          <span class="tools"><svg><use href="#i-pin"/></svg><svg><use href="#i-min"/></svg><svg><use href="#i-x"/></svg></span></div>
+        <div class="divider"></div>
+        <div class="zone">Thunder Wastes · T8-1</div>
+        <div style="font-family:Spectral,serif;font-style:italic;font-size:12.5px;color:var(--muted);margin-bottom:8px">Carte 15, depuis 2 min 14</div>
+        <div class="kpis">
+          <div class="kpi"><div class="k">Session</div><div class="v gold">18 420</div></div>
+          <div class="kpi"><div class="k">Carte</div><div class="v pos">+1 310</div></div>
+          <div class="kpi"><div class="k">Cartes</div><div class="v">14</div></div>
+        </div>
+        <div class="gauge"><div class="lbl"><span>Tartarus</span><span>30 / 48</span></div><div class="trk"><i></i><b></b></div></div>
+      </div>
+      <p class="wcap">Widget en jeu</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ A3 · FONDERIE ============================ -->
+<section class="mk f fon" id="a3">
+  <div class="cap"><h2>A3 · Fonderie</h2><span>Plaques de fer rivetées, bandeaux en laiton poli, voyants lumineux, cadran pour les FE/h, chiffres qui rougeoient comme des braises.</span></div>
+  <div class="stage">
+    <div class="app">
+      <aside class="rail rivets">
+        <div class="brand"><div class="badge"><b>T</b></div><div class="name">TLI Companion<small>Torchlight</small></div></div>
+        <div class="sec">Atelier</div>
+        <a class="on" href="#"><svg><use href="#i-home"/></svg>Accueil</a>
+        <a href="#"><svg><use href="#i-farm"/></svg>Farm</a>
+        <a href="#"><svg><use href="#i-strat"/></svg>Stratégies</a>
+        <a href="#"><svg><use href="#i-build"/></svg>Builds</a>
+        <div class="sec">Héros</div>
+        <a href="#"><svg><use href="#i-char"/></svg>Personnage</a>
+        <a href="#"><svg><use href="#i-stats"/></svg>Statistiques</a>
+        <a href="#"><svg><use href="#i-market"/></svg>Marché</a>
+        <div class="grow"></div>
+        <a href="#"><svg><use href="#i-chat"/></svg>Discord</a>
+        <a href="#"><svg><use href="#i-gear"/></svg>Réglages</a>
+      </aside>
+      <main>
+        <nav class="sub"><a class="on" href="#">Vue d'ensemble</a><a href="#">Session en cours</a><a href="#">Historique</a></nav>
+        <div class="content">
+          <div class="top">
+            <div class="who"><b>Youga</b><span>Spacetime Witness · niveau 96 · saison 16</span></div>
+            <span class="lamp"><i></i>Journal</span><span class="lamp"><i></i>Sac</span><span class="lamp amber"><i></i>En carte</span>
+          </div>
+          <div class="row">
+            <div class="plate rivets">
+              <h3>Session en cours <em>00:42:10</em></h3>
+              <div class="readout">
+                <div class="dial"><div class="val"><b>26 310</b><span>FE / H</span></div></div>
+                <div style="min-width:0">
+                  <div class="biglbl">Profit net</div>
+                  <div class="big">+18 420 <small>FE</small></div>
+                  <div class="nix">
+                    <div class="cell"><div class="k">Cartes</div><div class="v">14</div></div>
+                    <div class="cell"><div class="k">Par carte</div><div class="v">3:01</div></div>
+                    <div class="cell"><div class="k">Coût</div><div class="v">1 200</div></div>
+                  </div>
+                </div>
+              </div>
+              <div style="display:flex;gap:10px;margin-top:14px"><button class="btn">Arrêter la session</button><button class="btn ghost">Widget</button></div>
+            </div>
+            <div class="plate rivets">
+              <h3>Derniers drops</h3>
+              <ul class="drops">
+                <li><span class="item leg"><svg><use href="#g-shard"/></svg></span><span class="n">Divinity Shard ×2<small>il y a 1 min</small></span><span class="amt">+4 800</span></li>
+                <li><span class="item rare"><svg><use href="#g-sand"/></svg></span><span class="n">Flame Sand ×38<small>il y a 4 min</small></span><span class="amt">+1 140</span></li>
+                <li><span class="item epic"><svg><use href="#g-ember"/></svg></span><span class="n">Ember of Rage<small>il y a 11 min</small></span><span class="amt">+620</span></li>
+                <li><span class="item norm"><svg><use href="#g-res"/></svg></span><span class="n">Netherrealm Resonance<small>il y a 15 min</small></span><span class="amt">+410</span></li>
+              </ul>
+            </div>
+          </div>
+          <div class="plate rivets">
+            <h3>Tier list des stratégies · T8-1 <em>482 sessions</em></h3>
+            <table>
+              <tr><th>Rang</th><th>Stratégie</th><th class="r">FE / h</th><th>Popularité</th><th class="r">Coût / carte</th></tr>
+              <tr><td><span class="tag tS">S</span></td><td>Thunder Wastes · Sandlord</td><td class="r num" style="color:#ffe2b0;text-shadow:0 0 10px rgba(255,138,61,.6)">31 900</td><td><span class="heat"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span></td><td class="r num">96</td></tr>
+              <tr><td><span class="tag tA">A</span></td><td>Glacial Abyss · Netherrealm</td><td class="r num">27 400</td><td><span class="heat"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></td><td class="r num">120</td></tr>
+              <tr><td><span class="tag tA">A</span></td><td>Steel Forge · Vorax</td><td class="r num">25 800</td><td><span class="heat"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span></td><td class="r num">85</td></tr>
+              <tr><td><span class="tag tB">B</span></td><td>Voidlands · Clockwork</td><td class="r num">19 200</td><td><span class="heat"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></span></td><td class="r num">60</td></tr>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+    <div>
+      <div class="w">
+        <div class="bar">● Enregistrement<span>⌖ ▢ ✕</span></div>
+        <div class="bd rivets">
+          <div class="readout">
+            <div class="dial"><div class="val"><b>26 310</b><span>FE / H</span></div></div>
+            <div style="min-width:0">
+              <div class="zone">Thunder Wastes · T8-1</div>
+              <div style="font-size:12px;color:var(--muted)">Carte 15 · 2:14</div>
+              <div class="nix">
+                <div class="cell"><div class="k">Session</div><div class="v">18 420</div></div>
+                <div class="cell"><div class="k">Carte</div><div class="v pos">+1 310</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="tube"><div class="lbl"><span>Tartarus</span><span>30 / 48</span></div>
+            <div class="t"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+        </div>
+      </div>
+      <p class="wcap">Widget en jeu</p>
+    </div>
+  </div>
+</section>
+</body>
+</html>

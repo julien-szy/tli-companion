@@ -51,7 +51,7 @@ const Build = (() => {
     const names = await Promise.all(list.map((b) => Talents.treeNames(b.trees)));
     root().innerHTML = `<div class="tools">
         ${kind === 'followed' ? `<button class="btn primary" id="bFind">${esc(t('b.findOne'))}</button><span class="muted">${esc(t('b.followHelp'))}</span>`
-          : `<button class="btn primary" id="bNew">${esc(t('b.new'))}</button><button class="btn" id="bCode">${esc(t('code.import'))}</button><span class="muted">${esc(t('b.help'))}</span>`}
+          : `<button class="btn primary" id="bNew">${esc(t('b.new'))}</button><button class="btn" id="bFromChar" title="${esc(t('bf.help'))}">${esc(t('bf.button'))}</button><button class="btn" id="bCode">${esc(t('code.import'))}</button><span class="muted">${esc(t('b.help'))}</span>`}
       </div>
       <table><thead><tr><th>${esc(t('b.colBuild'))}</th><th>${esc(t('col.class'))}</th><th>${esc(t('b.colTrees'))}</th><th class="r">${esc(t('b.colPoints'))}</th><th>${esc(t('b.colStatus'))}</th></tr></thead><tbody>
       ${list.map((b, i) => `<tr class="click" data-id="${b.id}">
@@ -63,6 +63,12 @@ const Build = (() => {
         || `<tr><td colspan="5" class="muted">${esc(t(kind === 'followed' ? 'b.followEmpty' : 'b.empty'))}</td></tr>`}
       </tbody></table>`;
     if ($('bNew')) $('bNew').onclick = newBuild;
+    // Un build complet depuis le perso connecté (classe, compétences, équipement porté avec ses affixes).
+    if ($('bFromChar')) $('bFromChar').onclick = async () => {
+      const r = await tli.buildFromChar();
+      if (!r || r.error) { flash(t('bf.empty')); return; }
+      openDetail(r.id);
+    };
     if ($('bCode')) $('bCode').onclick = importCode;
     if (kind === 'mine') onlineBuilds(all);
     if ($('bFind')) $('bFind').onclick = () => showTab('build');
@@ -208,7 +214,7 @@ const Build = (() => {
     view = 'detail'; currentId = id;
     const res = await tli.getBuild(id);
     if (!res) return backToList();
-    const { build: b, advice: a, loadout: lo } = res;
+    const { build: b, advice: a, loadout: lo, budget } = res;
     const active = last && last.settings.activeBuild === id;
     const stepLabel = a.currentIndex == null ? t('b.allDone') : t('b.stepOf', { n: a.currentIndex + 1, total: b.steps.length, title: b.steps[a.currentIndex].title || '' });
     root().innerHTML = `
@@ -225,6 +231,7 @@ const Build = (() => {
       </div>
       <div class="muted" id="bShareMsg" style="margin:-6px 0 12px">${b.shared ? `${esc(t('share.visible'))} <a href="#" id="bOpen">${esc(b.shared.url)}</a> · <a href="#" id="bUnshare">${esc(t('share.remove'))}</a>` : ''}</div>
       ${b.description ? `<div class="card notes">${esc(b.description)}</div>` : ''}
+      ${budget && budget.full > 0 ? `<div class="card b-budget"><div><span class="muted">${esc(t('bb.core'))}</span><b>${fe(budget.core)} FE</b></div><div><span class="muted">${esc(t('bb.full'))}</span><b>${fe(budget.full)} FE</b></div><p class="muted small">${esc(t('bb.help'))}${budget.unknown ? ' ' + esc(t('bb.unknown', { n: budget.unknown })) : ''}</p></div>` : ''}
       ${plannerHtml('d', b, true)}
       <div class="card adv"><h2>${esc(t('b.advisor'))} <span class="tag">${esc(t('adv.beta'))}</span></h2>
         ${b.steps.length > 1 ? `<div class="adv-stage"><span class="muted">${esc(t('adv.where'))}</span><div class="fchips">

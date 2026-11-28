@@ -316,6 +316,7 @@ class Tracker extends EventEmitter {
         return;
       }
       case 'price':
+        if (!this.replay) this.emit('priceCheck', { id: ev.id, prices: ev.prices });
         if (this.prices.setFromExchange(ev.id, ev.prices, ev.ts) && !this.replay) {
           this.emit('price', ev.id);
           this.emit('changed');
@@ -512,6 +513,7 @@ class Tracker extends EventEmitter {
     // Toute zone hors repaire compte pendant une session de farm (balise, boss, oasis, carte d'un ami…).
     // Les stats de stratégie, elles, ne gardent que les cartes ouvertes avec une balise (filtre côté serveur).
     s.currentRun = run;
+    if (!this.replay) this.emit('runStarted', run);
   }
 
   _endRun(ts) {

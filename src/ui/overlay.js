@@ -81,7 +81,15 @@ tli.onState((s) => {
   $('icCollapse').innerHTML = collapsed ? IC_EXPAND : IC_COLLAPSE;
   $('btnCollapse').title = t(collapsed ? 'ov.expand' : 'ov.collapse.title');
   document.body.classList.toggle('solid', !!s.settings.overlay.solid);
-  const bga = s.settings.overlay.bgOpacity ?? 1;
+  // Style du widget (Réglages › Apparence) et options de lisibilité : contour des chiffres, contraste renforcé.
+  const ov = s.settings.overlay, skin = ov.skin || 'reliquaire';
+  const href = skin === 'classic' ? null : 'skins/' + skin + '.css';
+  if ($('skinCss').getAttribute('href') !== href) { if (href) $('skinCss').setAttribute('href', href); else $('skinCss').removeAttribute('href'); }
+  document.body.classList.toggle('hc', !!ov.hc);
+  document.body.classList.toggle('outline', !!ov.outline);
+  document.body.classList.toggle('plain', !!(ov.hc || ov.outline)); // texte plein : pas de dorure en dégradé
+  // Contraste renforcé : fond presque opaque quoi qu'indique le réglage d'opacité.
+  const bga = ov.hc ? Math.max(0.9, ov.bgOpacity ?? 1) : (ov.bgOpacity ?? 1);
   document.documentElement.style.setProperty('--bga', bga);
   document.body.classList.toggle('thinbg', bga < 0.6);
   document.body.classList.toggle('unitp', !!s.settings.overlay.unitPrice);
@@ -237,6 +245,18 @@ tli.onState((s) => {
   firstRender = false;
 });
 
+
+// Résumé de la carte qu'on vient de finir : profit, rang parmi les cartes du jour, écart avec la moyenne de la session.
+let mapSumTimer = null;
+tli.onMapSummary((m) => {
+  const box = $('mapSum');
+  const rank = m.of > 1 && m.rank > 0 && m.rank <= 3 ? t('ms.rank', { n: m.rank, of: m.of }) : '';
+  const vs = m.avg != null ? `<span class="${m.profit >= m.avg ? 'pos' : 'neg'}">${t(m.profit >= m.avg ? 'ms.above' : 'ms.below')}</span>` : '';
+  box.innerHTML = `<span>${esc(t('ms.done'))}</span><b class="${cls(m.profit)}">${fe(m.profit, true)} FE</b><span class="muted">${dur(m.durationMs)}</span>${rank ? `<span class="pos">${esc(rank)}</span>` : ''}${vs}`;
+  box.hidden = false;
+  clearTimeout(mapSumTimer);
+  mapSumTimer = setTimeout(() => (box.hidden = true), 7000);
+});
 
 // Alerte de stock (balises, compas, sondes…) : bandeau quelques secondes + son.
 let stockTimer = null;

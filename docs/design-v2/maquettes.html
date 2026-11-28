@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TLI Companion 2.0 — maquettes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&family=Barlow:wght@400;500;600&family=Spectral:wght@500;600&family=IBM+Plex+Mono:wght@400;500;600&family=Rajdhani:wght@500;600;700&family=Chakra+Petch:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* Page de présentation (neutre) */
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #1c1c1c; color: #ddd; font: 14px/1.5 system-ui, sans-serif; padding: 28px 24px 60px; }
+  .intro { max-width: 1180px; margin: 0 auto 26px; }
+  .intro h1 { font-size: 20px; margin: 0 0 4px; font-weight: 600; }
+  .intro p { margin: 0; color: #999; }
+  .jump { margin-top: 10px; display: flex; gap: 8px; }
+  .jump a { color: #ddd; border: 1px solid #444; padding: 4px 10px; text-decoration: none; font-size: 13px; }
+  section.mk { max-width: 1180px; margin: 0 auto 46px; }
+  .cap { display: flex; align-items: baseline; gap: 12px; margin: 0 0 10px; }
+  .cap h2 { margin: 0; font-size: 18px; font-weight: 600; }
+  .cap span { color: #999; font-size: 13px; }
+  .stage { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
+  .stage .wcap { color: #888; font-size: 12px; margin: 6px 0 0; }
+
+  /* Structure commune (chaque thème l'habille) */
+  .app { display: grid; grid-template-columns: 196px minmax(0, 1fr); height: 660px; overflow: hidden; }
+  .rail { display: flex; flex-direction: column; padding: 14px 10px; gap: 2px; }
+  .brand { display: flex; align-items: center; gap: 9px; padding: 2px 6px 16px; }
+  .brand .logo { width: 30px; height: 30px; display: grid; place-items: center; }
+  .rail a { display: flex; align-items: center; gap: 10px; padding: 7px 8px; text-decoration: none; }
+  .rail .ico { width: 18px; text-align: center; flex: none; }
+  .rail .grow { flex: 1; }
+  main { display: flex; flex-direction: column; min-width: 0; }
+  .sub { display: flex; gap: 2px; padding: 0 18px; }
+  .sub a { padding: 10px 12px; text-decoration: none; }
+  .content { padding: 16px 18px; overflow: hidden; display: flex; flex-direction: column; gap: 14px; }
+  .top { display: flex; align-items: center; gap: 12px; }
+  .top .who { flex: 1; }
+  .chips { display: flex; gap: 6px; }
+  .row { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { text-align: left; padding: 6px 4px; }
+  .r { text-align: right; }
+  .drops { list-style: none; margin: 0; padding: 0; }
+  .drops li { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
+  .drops .it { width: 22px; height: 22px; flex: none; }
+  .drops .n { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi { min-width: 0; }
+  .kpi .v, .kpi .d, .kpi .k, td { white-space: nowrap; }
+
+  /* Widget en jeu (commun) */
+  .w { width: 300px; }
+  .w .wh { display: flex; align-items: center; gap: 8px; }
+  .w .wh .sp { flex: 1; }
+  .w .wk { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .w .bar { height: 6px; }
+  .w .bar i { display: block; height: 100%; width: 62%; }
+
+  /* =========================================================
+     A · FORGE — laiton, cuir sombre, angles droits, empattements
+     ========================================================= */
+  .t-forge { --bg: #120f0b; --panel: #1a1510; --panel2: #221b13; --line: #4a3a24; --line2: #2f2618; --text: #ece0c8; --muted: #9a8768; --brass: #d6a45a; --brass2: #f0c681; --pos: #9fc46a; --neg: #d9715a; }
+  .t-forge .app { background: var(--bg); color: var(--text); font-family: Barlow, sans-serif; border: 1px solid var(--line); }
+  .t-forge .rail { background: var(--panel); border-right: 1px solid var(--line); }
+  .t-forge .brand { border-bottom: 1px solid var(--line2); margin-bottom: 8px; }
+  .t-forge .brand .logo { border: 1px solid var(--brass); color: var(--brass); font-family: Spectral, serif; font-size: 15px; transform: rotate(45deg); width: 24px; height: 24px; margin: 3px; }
+  .t-forge .brand .logo b { transform: rotate(-45deg); font-weight: 600; }
+  .t-forge .brand .name { font-family: Spectral, serif; font-size: 16px; color: var(--brass2); letter-spacing: .02em; }
+  .t-forge .rail a { color: var(--muted); font-family: 'Barlow Condensed', sans-serif; font-size: 15px; letter-spacing: .06em; text-transform: uppercase; border-left: 2px solid transparent; }
+  .t-forge .rail a.on { color: var(--brass2); border-left-color: var(--brass); background: linear-gradient(90deg, rgba(214,164,90,.12), transparent); }
+  .t-forge .rail a:hover { color: var(--text); }
+  .t-forge .rail .ico { color: var(--brass); font-size: 12px; }
+  .t-forge .sub { border-bottom: 1px solid var(--line); background: var(--panel); }
+  .t-forge .sub a { color: var(--muted); font-family: 'Barlow Condensed', sans-serif; font-size: 14px; letter-spacing: .05em; text-transform: uppercase; border-bottom: 2px solid transparent; }
+  .t-forge .sub a.on { color: var(--brass2); border-bottom-color: var(--brass); }
+  .t-forge h3 { font-family: Spectral, serif; font-weight: 600; font-size: 15px; color: var(--brass2); margin: 0 0 8px; letter-spacing: .02em; display: flex; align-items: center; gap: 8px; }
+  .t-forge h3::before { content: '◆'; font-size: 9px; color: var(--brass); }
+  .t-forge .top .who b { font-family: Spectral, serif; font-size: 22px; font-weight: 600; display: block; }
+  .t-forge .top .who span { color: var(--muted); font-size: 13px; }
+  .t-forge .chip { border: 1px solid var(--line); color: var(--muted); font-size: 12px; padding: 2px 8px; font-family: 'Barlow Condensed', sans-serif; letter-spacing: .05em; text-transform: uppercase; }
+  .t-forge .chip.ok { color: var(--pos); border-color: #4d5e33; }
+  .t-forge .box { background: var(--panel); border: 1px solid var(--line); padding: 12px 14px; position: relative; }
+  .t-forge .box::after { content: ''; position: absolute; inset: 3px; border: 1px solid var(--line2); pointer-events: none; }
+  .t-forge .big { font-family: 'Barlow Condensed', sans-serif; font-size: 52px; font-weight: 700; color: var(--brass2); line-height: 1; }
+  .t-forge .big small { font-size: 18px; color: var(--muted); font-weight: 500; }
+  .t-forge .rule { height: 1px; background: repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 10px); margin: 10px 0; }
+  .t-forge .kpi { border: 1px solid var(--line2); padding: 6px 8px; }
+  .t-forge .kpi .k { color: var(--muted); font-family: 'Barlow Condensed', sans-serif; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+  .t-forge .kpi .v { font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 600; }
+  .t-forge .btn { font-family: 'Barlow Condensed', sans-serif; font-size: 16px; letter-spacing: .08em; text-transform: uppercase; border: 1px solid var(--brass); color: #1a1208; background: var(--brass); padding: 9px 16px; cursor: pointer; font-weight: 600; }
+  .t-forge .btn.ghost { background: transparent; color: var(--brass2); }
+  .t-forge th { color: var(--muted); font-family: 'Barlow Condensed', sans-serif; font-weight: 500; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; border-bottom: 1px solid var(--line); }
+  .t-forge td { border-bottom: 1px solid var(--line2); font-size: 14px; }
+  .t-forge .tier { display: inline-grid; place-items: center; width: 22px; height: 22px; font-family: Spectral, serif; font-weight: 600; border: 1px solid; }
+  .t-forge .tS { color: #f0c681; border-color: #8a6a35; background: #2a2013; }
+  .t-forge .tA { color: #c8d49a; border-color: #5a6338; }
+  .t-forge .tB { color: var(--muted); border-color: var(--line); }
+  .t-forge .drops li { border-bottom: 1px solid var(--line2); }
+  .t-forge .drops .it { border: 1px solid var(--line); background: #2a2013; }
+  .t-forge .pos { color: var(--pos); } .t-forge .gold { color: var(--brass2); font-weight: 600; }
+  .t-forge .w { background: rgba(18,15,11,.94); border: 1px solid var(--line); color: var(--text); font-family: Barlow, sans-serif; padding: 10px 12px; position: relative; }
+  .t-forge .w::after { content: ''; position: absolute; inset: 3px; border: 1px solid var(--line2); pointer-events: none; }
+  .t-forge .w .play { width: 28px; height: 28px; border: 1px solid var(--brass); color: var(--brass); display: grid; place-items: center; font-size: 11px; }
+  .t-forge .w .rate { font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 700; color: var(--brass2); }
+  .t-forge .w .bar { background: var(--line2); } .t-forge .w .bar i { background: var(--brass); }
+
+  /* =========================================================
+     B · TERMINAL — noir mat, monospace, données denses, un accent
+     ========================================================= */
+  .t-term { --bg: #0a0a0a; --panel: #0f0f0f; --line: #262626; --line2: #1a1a1a; --text: #d8d8d8; --muted: #7a7a7a; --acc: #ff7a1a; --pos: #4fd18b; --neg: #ff5f56; }
+  .t-term .app { background: var(--bg); color: var(--text); font-family: 'IBM Plex Mono', monospace; font-size: 13px; border: 1px solid var(--line); }
+  .t-term .rail { border-right: 1px solid var(--line); padding: 10px 0; gap: 0; }
+  .t-term .brand { padding: 2px 14px 12px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+  .t-term .brand .logo { width: auto; height: auto; color: var(--acc); font-weight: 600; }
+  .t-term .brand .name { font-weight: 500; letter-spacing: .02em; }
+  .t-term .rail a { color: var(--muted); padding: 6px 14px; font-size: 13px; }
+  .t-term .rail a .ico { color: #444; width: 14px; }
+  .t-term .rail a.on { color: var(--text); background: #161616; }
+  .t-term .rail a.on .ico { color: var(--acc); }
+  .t-term .rail a .key { margin-left: auto; color: #444; font-size: 11px; }
+  .t-term .sub { border-bottom: 1px solid var(--line); padding: 0 12px; }
+  .t-term .sub a { color: var(--muted); font-size: 12px; padding: 9px 10px; }
+  .t-term .sub a.on { color: var(--text); box-shadow: inset 0 -1px 0 var(--acc); }
+  .t-term h3 { font-size: 11px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; margin: 0 0 8px; display: flex; justify-content: space-between; }
+  .t-term h3 em { font-style: normal; color: #4a4a4a; }
+  .t-term .top .who b { font-size: 16px; font-weight: 500; display: block; }
+  .t-term .top .who span { color: var(--muted); font-size: 12px; }
+  .t-term .chip { font-size: 11px; color: var(--muted); }
+  .t-term .chip::before { content: '● '; color: #444; }
+  .t-term .chip.ok::before { color: var(--pos); }
+  .t-term .box { border: 1px solid var(--line); padding: 12px 14px; background: var(--panel); }
+  .t-term .big { font-size: 44px; font-weight: 500; color: var(--acc); line-height: 1; letter-spacing: -.02em; }
+  .t-term .big small { font-size: 13px; color: var(--muted); font-weight: 400; letter-spacing: 0; }
+  .t-term .rule { height: 1px; background: var(--line); margin: 10px 0; }
+  .t-term .kpis { gap: 0; border: 1px solid var(--line); }
+  .t-term .kpi { padding: 6px 8px; border-right: 1px solid var(--line); }
+  .t-term .kpi:last-child { border-right: 0; }
+  .t-term .kpi .k { color: var(--muted); font-size: 11px; }
+  .t-term .kpi .v { font-size: 16px; font-weight: 500; }
+  .t-term .kpi .d { font-size: 11px; color: var(--pos); }
+  .t-term .btn { font: inherit; font-size: 13px; background: var(--acc); color: #0a0a0a; border: 0; padding: 8px 14px; cursor: pointer; font-weight: 600; }
+  .t-term .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); font-weight: 400; }
+  .t-term th { color: var(--muted); font-weight: 400; font-size: 11px; border-bottom: 1px solid var(--line); text-transform: lowercase; }
+  .t-term td { border-bottom: 1px solid var(--line2); font-size: 12.5px; padding: 5px 4px; }
+  .t-term tr:hover td { background: #141414; }
+  .t-term .tier { font-weight: 600; }
+  .t-term .tS { color: var(--acc); } .t-term .tA { color: var(--text); } .t-term .tB { color: var(--muted); }
+  .t-term .spark { letter-spacing: -1px; color: #555; }
+  .t-term .drops li { border-bottom: 1px solid var(--line2); font-size: 12.5px; padding: 5px 0; }
+  .t-term .drops .it { width: 8px; height: 8px; background: var(--acc); }
+  .t-term .drops .t { color: #4a4a4a; font-size: 11px; width: 40px; }
+  .t-term .pos { color: var(--pos); } .t-term .gold { color: var(--acc); }
+  .t-term .w { background: rgba(10,10,10,.95); border: 1px solid var(--line); color: var(--text); font-family: 'IBM Plex Mono', monospace; font-size: 12px; padding: 10px 12px; }
+  .t-term .w .play { color: var(--acc); }
+  .t-term .w .rate { font-size: 18px; font-weight: 500; color: var(--acc); }
+  .t-term .w .bar { background: #1c1c1c; height: 4px; } .t-term .w .bar i { background: var(--acc); }
+
+  /* =========================================================
+     C · HUD DE JEU — coins biseautés, typo condensée, barres
+     ========================================================= */
+  .t-hud { --bg: #0b1016; --panel: #111922; --panel2: #18222e; --line: #24323f; --text: #e2eaf2; --muted: #7b8c9c; --acc: #ff8a3d; --acc2: #ffb36b; --cyan: #57c7d4; --pos: #6fd39a; }
+  .t-hud .cut { clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px); }
+  .t-hud .cut-s { clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px); }
+  .t-hud .app { background: var(--bg); color: var(--text); font-family: 'Chakra Petch', sans-serif; font-size: 13.5px; background-image: linear-gradient(rgba(87,199,212,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(87,199,212,.035) 1px, transparent 1px); background-size: 24px 24px; }
+  .t-hud .rail { background: rgba(17,25,34,.9); border-right: 1px solid var(--line); }
+  .t-hud .brand .logo { background: var(--acc); color: #1a0e04; font-family: Rajdhani, sans-serif; font-weight: 700; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+  .t-hud .brand .name { font-family: Rajdhani, sans-serif; font-weight: 700; font-size: 17px; letter-spacing: .06em; text-transform: uppercase; }
+  .t-hud .rail a { color: var(--muted); font-family: Rajdhani, sans-serif; font-weight: 600; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%, 0 8px); }
+  .t-hud .rail a .ico { color: #3f5263; font-size: 11px; }
+  .t-hud .rail a.on { background: linear-gradient(90deg, rgba(255,138,61,.22), rgba(255,138,61,.04)); color: var(--acc2); }
+  .t-hud .rail a.on .ico { color: var(--acc); }
+  .t-hud .sub { border-bottom: 1px solid var(--line); gap: 4px; padding-top: 8px; }
+  .t-hud .sub a { color: var(--muted); font-family: Rajdhani, sans-serif; font-weight: 600; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; padding: 7px 14px; clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%, 0 8px); }
+  .t-hud .sub a.on { background: var(--panel2); color: var(--text); box-shadow: inset 0 -2px 0 var(--acc); }
+  .t-hud h3 { font-family: Rajdhani, sans-serif; font-weight: 700; font-size: 14px; letter-spacing: .14em; text-transform: uppercase; color: var(--acc); margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+  .t-hud h3::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--line), transparent); }
+  .t-hud .top .who b { font-family: Rajdhani, sans-serif; font-weight: 700; font-size: 24px; letter-spacing: .04em; display: block; text-transform: uppercase; }
+  .t-hud .top .who span { color: var(--muted); font-size: 12.5px; }
+  .t-hud .chip { font-family: Rajdhani, sans-serif; font-weight: 600; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; padding: 3px 10px; background: var(--panel2); color: var(--muted); clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+  .t-hud .chip.ok { color: var(--pos); }
+  .t-hud .box { background: var(--panel); padding: 12px 14px; border-left: 2px solid var(--line); }
+  .t-hud .box.hot { border-left-color: var(--acc); }
+  .t-hud .big { font-family: Rajdhani, sans-serif; font-size: 56px; font-weight: 700; line-height: 1; }
+  .t-hud .big small { font-size: 18px; color: var(--muted); }
+  .t-hud .rule { height: 1px; background: var(--line); margin: 10px 0; }
+  .t-hud .kpi { background: var(--panel2); padding: 6px 9px; }
+  .t-hud .kpi .k { color: var(--muted); font-family: Rajdhani, sans-serif; font-weight: 600; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+  .t-hud .kpi .v { font-family: Rajdhani, sans-serif; font-size: 22px; font-weight: 700; }
+  .t-hud .btn { font-family: Rajdhani, sans-serif; font-weight: 700; font-size: 16px; letter-spacing: .1em; text-transform: uppercase; background: var(--acc); color: #1a0e04; border: 0; padding: 10px 18px; cursor: pointer; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+  .t-hud .btn.ghost { background: var(--panel2); color: var(--text); }
+  .t-hud th { color: var(--muted); font-family: Rajdhani, sans-serif; font-weight: 600; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; border-bottom: 1px solid var(--line); }
+  .t-hud td { border-bottom: 1px solid rgba(36,50,63,.6); }
+  .t-hud .tier { display: inline-grid; place-items: center; width: 24px; height: 22px; font-family: Rajdhani, sans-serif; font-weight: 700; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
+  .t-hud .tS { background: var(--acc); color: #1a0e04; } .t-hud .tA { background: var(--cyan); color: #06222a; } .t-hud .tB { background: var(--panel2); color: var(--muted); }
+  .t-hud .meter { height: 4px; background: var(--panel2); width: 70px; display: inline-block; vertical-align: middle; }
+  .t-hud .meter i { display: block; height: 100%; background: var(--cyan); }
+  .t-hud .drops li { border-bottom: 1px solid rgba(36,50,63,.6); }
+  .t-hud .drops .it { background: var(--panel2); clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px); border-left: 2px solid var(--acc); }
+  .t-hud .pos { color: var(--pos); } .t-hud .gold { color: var(--acc2); font-weight: 600; }
+  .t-hud .w { background: rgba(11,16,22,.94); color: var(--text); font-family: 'Chakra Petch', sans-serif; font-size: 12.5px; padding: 10px 12px; border-left: 3px solid var(--acc); }
+  .t-hud .w .play { width: 28px; height: 28px; background: var(--acc); color: #1a0e04; display: grid; place-items: center; font-size: 11px; clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px); }
+  .t-hud .w .rate { font-family: Rajdhani, sans-serif; font-size: 24px; font-weight: 700; }
+  .t-hud .w .bar { background: var(--panel2); } .t-hud .w .bar i { background: linear-gradient(90deg, var(--acc), var(--acc2)); }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>TLI Companion 2.0 : trois directions de design</h1>
+  <p>Même contenu dans les trois : menu, page d'accueil avec la session, tier list, derniers drops et widget en jeu. Tout le style est écrit à la main, sans librairie.</p>
+  <div class="jump"><a href="#a">A · Forge</a><a href="#b">B · Terminal</a><a href="#c">C · HUD de jeu</a></div>
+</div>
+
+<!-- ============================ A · FORGE ============================ -->
+<section class="mk t-forge" id="a">
+  <div class="cap"><h2>A · Forge</h2><span>Laiton et cuir sombre, angles droits, double filet, titres à empattements. Colle à l'univers du jeu.</span></div>
+  <div class="stage">
+    <div class="app">
+      <aside class="rail">
+        <div class="brand"><div class="logo"><b>T</b></div><div class="name">TLI Companion</div></div>
+        <a class="on" href="#"><span class="ico">◆</span>Accueil</a>
+        <a href="#"><span class="ico">◇</span>Farm</a>
+        <a href="#"><span class="ico">◇</span>Stratégies</a>
+        <a href="#"><span class="ico">◇</span>Builds</a>
+        <a href="#"><span class="ico">◇</span>Personnage</a>
+        <a href="#"><span class="ico">◇</span>Statistiques</a>
+        <a href="#"><span class="ico">◇</span>Marché</a>
+        <div class="grow"></div>
+        <a href="#"><span class="ico">◇</span>Discord</a>
+        <a href="#"><span class="ico">◇</span>Réglages</a>
+      </aside>
+      <main>
+        <nav class="sub"><a class="on" href="#">Vue d'ensemble</a><a href="#">Session en cours</a><a href="#">Historique</a></nav>
+        <div class="content">
+          <div class="top">
+            <div class="who"><b>Bon retour, Youga</b><span>Spacetime Witness · niveau 96 · saison 16</span></div>
+            <div class="chips"><span class="chip ok">Journal relié</span><span class="chip ok">Sac synchronisé</span><span class="chip">En carte</span></div>
+          </div>
+          <div class="row">
+            <div class="box">
+              <h3>Session en cours</h3>
+              <div class="big">+18 420 <small>FE</small></div>
+              <div class="rule"></div>
+              <div class="kpis">
+                <div class="kpi"><div class="k">FE / heure</div><div class="v">26 310</div></div>
+                <div class="kpi"><div class="k">Cartes</div><div class="v">14</div></div>
+                <div class="kpi"><div class="k">Par carte</div><div class="v">3:01</div></div>
+                <div class="kpi"><div class="k">Coût</div><div class="v">1 200</div></div>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:12px"><button class="btn">Arrêter la session</button><button class="btn ghost">Widget</button></div>
+            </div>
+            <div class="box">
+              <h3>Derniers drops</h3>
+              <ul class="drops">
+                <li><span class="it"></span><span class="n">Divinity Shard ×2</span><span class="gold">+4 800</span></li>
+                <li><span class="it"></span><span class="n">Flame Sand ×38</span><span class="gold">+1 140</span></li>
+                <li><span class="it"></span><span class="n">Ember of Rage</span><span class="gold">+620</span></li>
+                <li><span class="it"></span><span class="n">Netherrealm Resonance</span><span class="gold">+410</span></li>
+              </ul>
+            </div>
+          </div>
+          <div class="box">
+            <h3>Tier list des stratégies · T8-1</h3>
+            <table>
+              <tr><th>Rang</th><th>Stratégie</th><th class="r">FE / h</th><th class="r">Joueurs</th><th class="r">Coût / carte</th></tr>
+              <tr><td><span class="tier tS">S</span></td><td>Thunder Wastes · Sandlord</td><td class="r gold">31 900</td><td class="r">48</td><td class="r">96</td></tr>
+              <tr><td><span class="tier tA">A</span></td><td>Glacial Abyss · Netherrealm</td><td class="r">27 400</td><td class="r">71</td><td class="r">120</td></tr>
+              <tr><td><span class="tier tA">A</span></td><td>Steel Forge · Vorax</td><td class="r">25 800</td><td class="r">33</td><td class="r">85</td></tr>
+              <tr><td><span class="tier tB">B</span></td><td>Voidlands · Clockwork</td><td class="r">19 200</td><td class="r">22</td><td class="r">60</td></tr>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+    <div>
+      <div class="w">
+        <div class="wh"><span class="play">■</span><span class="rate">26 310</span><span style="color:var(--muted);font-size:12px">FE/h</span><span class="sp"></span><span style="color:var(--muted)">⌖ ▢ ✕</span></div>
+        <div class="rule"></div>
+        <div style="font-family:Spectral,serif;color:var(--brass2);font-size:14px">Thunder Wastes · T8-1</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:8px">Carte 15 · 2 min 14</div>
+        <div class="wk">
+          <div class="kpi"><div class="k">Session</div><div class="v" style="font-size:18px">18 420</div></div>
+          <div class="kpi"><div class="k">Carte</div><div class="v" style="font-size:18px">1 310</div></div>
+          <div class="kpi"><div class="k">Cartes</div><div class="v" style="font-size:18px">14</div></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:10px 0 4px;font-family:'Barlow Condensed';letter-spacing:.06em;text-transform:uppercase"><span>Tartarus</span><span>30 / 48</span></div>
+        <div class="bar"><i></i></div>
+      </div>
+      <p class="wcap">Widget en jeu</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ B · TERMINAL ============================ -->
+<section class="mk t-term" id="b">
+  <div class="cap"><h2>B · Terminal</h2><span>Noir mat, monospace, tableaux denses façon salle de marché, un seul accent orange. Très « outil ».</span></div>
+  <div class="stage">
+    <div class="app">
+      <aside class="rail">
+        <div class="brand"><span class="logo">▲</span> <span class="name">tli_companion</span></div>
+        <a class="on" href="#"><span class="ico">›</span>accueil<span class="key">1</span></a>
+        <a href="#"><span class="ico">›</span>farm<span class="key">2</span></a>
+        <a href="#"><span class="ico">›</span>stratégies<span class="key">3</span></a>
+        <a href="#"><span class="ico">›</span>builds<span class="key">4</span></a>
+        <a href="#"><span class="ico">›</span>personnage<span class="key">5</span></a>
+        <a href="#"><span class="ico">›</span>stats<span class="key">6</span></a>
+        <a href="#"><span class="ico">›</span>marché<span class="key">7</span></a>
+        <div class="grow"></div>
+        <a href="#"><span class="ico">›</span>discord</a>
+        <a href="#"><span class="ico">›</span>réglages<span class="key">,</span></a>
+      </aside>
+      <main>
+        <nav class="sub"><a class="on" href="#">vue d'ensemble</a><a href="#">session</a><a href="#">historique</a></nav>
+        <div class="content">
+          <div class="top">
+            <div class="who"><b>youga@spacetime-witness</b><span>niv. 96 · s16 · eu</span></div>
+            <div class="chips" style="gap:14px"><span class="chip ok">journal</span><span class="chip ok">sac</span><span class="chip ok">en carte</span></div>
+          </div>
+          <div class="row">
+            <div class="box">
+              <h3>session en cours <em>00:42:10</em></h3>
+              <div class="big">+18 420 <small>fe net</small></div>
+              <div class="rule"></div>
+              <div class="kpis">
+                <div class="kpi"><div class="k">fe/h</div><div class="v">26 310</div><div class="d">▲ 4,1 %</div></div>
+                <div class="kpi"><div class="k">cartes</div><div class="v">14</div><div class="d" style="color:var(--muted)">3:01 moy.</div></div>
+                <div class="kpi"><div class="k">coût</div><div class="v">1 200</div><div class="d" style="color:var(--muted)">86 / carte</div></div>
+                <div class="kpi"><div class="k">record</div><div class="v">31 050</div><div class="d" style="color:var(--muted)">12 nov.</div></div>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:12px"><button class="btn">■ arrêter</button><button class="btn ghost">widget</button></div>
+            </div>
+            <div class="box">
+              <h3>derniers drops <em>14 cartes</em></h3>
+              <ul class="drops">
+                <li><span class="t">00:41</span><span class="n">divinity shard ×2</span><span class="gold">4 800</span></li>
+                <li><span class="t">00:38</span><span class="n">flame sand ×38</span><span>1 140</span></li>
+                <li><span class="t">00:31</span><span class="n">ember of rage</span><span>620</span></li>
+                <li><span class="t">00:27</span><span class="n">netherrealm resonance</span><span>410</span></li>
+                <li><span class="t">00:22</span><span class="n">elixir of oblivion ×3</span><span>270</span></li>
+              </ul>
+            </div>
+          </div>
+          <div class="box">
+            <h3>tier list · t8-1 <em>maj il y a 6 min · 482 sessions</em></h3>
+            <table>
+              <tr><th>rg</th><th>stratégie</th><th class="r">fe/h</th><th class="r">7 j</th><th class="r">joueurs</th><th class="r">coût/carte</th></tr>
+              <tr><td class="tier tS">S</td><td>thunder wastes / sandlord</td><td class="r gold">31 900</td><td class="r spark">▂▃▅▆█</td><td class="r">48</td><td class="r">96</td></tr>
+              <tr><td class="tier tA">A</td><td>glacial abyss / netherrealm</td><td class="r">27 400</td><td class="r spark">▅▅▄▆▆</td><td class="r">71</td><td class="r">120</td></tr>
+              <tr><td class="tier tA">A</td><td>steel forge / vorax</td><td class="r">25 800</td><td class="r spark">▆▅▄▃▃</td><td class="r">33</td><td class="r">85</td></tr>
+              <tr><td class="tier tB">B</td><td>voidlands / clockwork</td><td class="r">19 200</td><td class="r spark">▃▃▂▃▂</td><td class="r">22</td><td class="r">60</td></tr>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+    <div>
+      <div class="w">
+        <div class="wh"><span class="play">■</span><span class="rate">26 310</span><span style="color:var(--muted)">fe/h</span><span class="sp"></span><span style="color:#555">pin · ▢ · ✕</span></div>
+        <div style="border-top:1px solid var(--line);margin:8px 0;"></div>
+        <div style="display:flex;justify-content:space-between"><span>thunder wastes t8-1</span><span style="color:var(--muted)">#15 2:14</span></div>
+        <table style="margin-top:6px">
+          <tr><td style="color:var(--muted);padding:3px 0">session</td><td class="r">18 420</td></tr>
+          <tr><td style="color:var(--muted);padding:3px 0">carte</td><td class="r" style="color:var(--pos)">+1 310</td></tr>
+          <tr><td style="color:var(--muted);padding:3px 0">cartes</td><td class="r">14</td></tr>
+          <tr><td style="color:var(--muted);padding:3px 0">tartarus</td><td class="r">30/48</td></tr>
+        </table>
+        <div class="bar" style="margin-top:8px"><i></i></div>
+      </div>
+      <p class="wcap">Widget en jeu</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ C · HUD DE JEU ============================ -->
+<section class="mk t-hud" id="c">
+  <div class="cap"><h2>C · HUD de jeu</h2><span>Coins coupés en biseau, typo condensée, barres et jauges. L'app ressemble à une interface du jeu.</span></div>
+  <div class="stage">
+    <div class="app cut">
+      <aside class="rail">
+        <div class="brand"><div class="logo">T</div><div class="name">TLI Companion</div></div>
+        <a class="on" href="#"><span class="ico">▶</span>Accueil</a>
+        <a href="#"><span class="ico">▶</span>Farm</a>
+        <a href="#"><span class="ico">▶</span>Stratégies</a>
+        <a href="#"><span class="ico">▶</span>Builds</a>
+        <a href="#"><span class="ico">▶</span>Personnage</a>
+        <a href="#"><span class="ico">▶</span>Stats</a>
+        <a href="#"><span class="ico">▶</span>Marché</a>
+        <div class="grow"></div>
+        <a href="#"><span class="ico">▶</span>Discord</a>
+        <a href="#"><span class="ico">▶</span>Réglages</a>
+      </aside>
+      <main>
+        <nav class="sub"><a class="on" href="#">Vue d'ensemble</a><a href="#">Session</a><a href="#">Historique</a></nav>
+        <div class="content">
+          <div class="top">
+            <div class="who"><b>Youga</b><span>Spacetime Witness · Niv. 96 · Saison 16</span></div>
+            <div class="chips"><span class="chip ok">Journal</span><span class="chip ok">Sac</span><span class="chip">En carte</span></div>
+          </div>
+          <div class="row">
+            <div class="box hot cut-s">
+              <h3>Session en cours</h3>
+              <div class="big">+18 420 <small>FE</small></div>
+              <div class="rule"></div>
+              <div class="kpis">
+                <div class="kpi cut-s"><div class="k">FE/h</div><div class="v">26 310</div></div>
+                <div class="kpi cut-s"><div class="k">Cartes</div><div class="v">14</div></div>
+                <div class="kpi cut-s"><div class="k">Moy.</div><div class="v">3:01</div></div>
+                <div class="kpi cut-s"><div class="k">Coût</div><div class="v">1 200</div></div>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:12px"><button class="btn">Arrêter</button><button class="btn ghost">Widget</button></div>
+            </div>
+            <div class="box cut-s">
+              <h3>Derniers drops</h3>
+              <ul class="drops">
+                <li><span class="it"></span><span class="n">Divinity Shard ×2</span><span class="gold">+4 800</span></li>
+                <li><span class="it"></span><span class="n">Flame Sand ×38</span><span class="gold">+1 140</span></li>
+                <li><span class="it"></span><span class="n">Ember of Rage</span><span class="gold">+620</span></li>
+                <li><span class="it"></span><span class="n">Netherrealm Resonance</span><span class="gold">+410</span></li>
+              </ul>
+            </div>
+          </div>
+          <div class="box cut-s">
+            <h3>Tier list · T8-1</h3>
+            <table>
+              <tr><th>Rang</th><th>Stratégie</th><th class="r">FE/h</th><th>Popularité</th><th class="r">Coût/carte</th></tr>
+              <tr><td><span class="tier tS">S</span></td><td>Thunder Wastes · Sandlord</td><td class="r gold">31 900</td><td><span class="meter"><i style="width:68%"></i></span></td><td class="r">96</td></tr>
+              <tr><td><span class="tier tA">A</span></td><td>Glacial Abyss · Netherrealm</td><td class="r">27 400</td><td><span class="meter"><i style="width:100%"></i></span></td><td class="r">120</td></tr>
+              <tr><td><span class="tier tA">A</span></td><td>Steel Forge · Vorax</td><td class="r">25 800</td><td><span class="meter"><i style="width:46%"></i></span></td><td class="r">85</td></tr>
+              <tr><td><span class="tier tB">B</span></td><td>Voidlands · Clockwork</td><td class="r">19 200</td><td><span class="meter"><i style="width:31%"></i></span></td><td class="r">60</td></tr>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+    <div>
+      <div class="w cut">
+        <div class="wh"><span class="play">■</span><span class="rate">26 310</span><span style="color:var(--muted);font-family:Rajdhani;font-weight:600;letter-spacing:.08em">FE/H</span><span class="sp"></span><span style="color:var(--muted)">⌖ ▢ ✕</span></div>
+        <div style="font-family:Rajdhani;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--acc);margin-top:8px">Thunder Wastes · T8-1</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:8px">Carte 15 · 2:14</div>
+        <div class="wk">
+          <div class="kpi cut-s"><div class="k">Session</div><div class="v" style="font-size:19px">18 420</div></div>
+          <div class="kpi cut-s"><div class="k">Carte</div><div class="v" style="font-size:19px;color:var(--pos)">+1 310</div></div>
+          <div class="kpi cut-s"><div class="k">Cartes</div><div class="v" style="font-size:19px">14</div></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:10px 0 4px;font-family:Rajdhani;font-weight:600;letter-spacing:.1em;text-transform:uppercase"><span>Tartarus</span><span>30 / 48</span></div>
+        <div class="bar"><i></i></div>
+      </div>
+      <p class="wcap">Widget en jeu</p>
+    </div>
+  </div>
+</section>
+</body>
+</html>

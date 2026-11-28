@@ -1,0 +1,12 @@
+/* Options de lisibilité du widget et de la page OBS, valables pour tous les styles.
+   .outline : contour noir autour du texte, lisible sur n'importe quelle scène du jeu (fond transparent compris).
+   .hc : contraste renforcé (texte blanc, gris éclaircis, gras, ni dorure ni effet). */
+body.outline .panel, body.outline .uwrap, body.outline.lp {
+  text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 4px rgba(0,0,0,.9); }
+body.outline .k, body.outline .lp-k { font-weight: 600; }
+body.hc { --text: #ffffff; --muted: #dedede; --line: rgba(255,255,255,.3); --accent: #ffc070; }
+body.hc .k, body.hc .lp-k, body.hc .line, body.hc .row { font-weight: 600; }
+body.hc .pos { color: #7dffb0; }
+body.hc .neg { color: #ffa090; }
+body.hc .panel *, body.hc .lp-c * { filter: none !important; }
+body.hc .tbar::after { display: none; }

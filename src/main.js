@@ -54,8 +54,8 @@ function gameNamed(cat, id) {
 const DEFAULTS = {
   logPath: null,
   gameDir: null, // dossier du jeu choisi à la main (le log est cherché dedans à chaque lancement)
-  lang: 'en',            // langue de l'interface : 'en' (défaut) ou 'fr'
-  theme: 'dark',         // thème de la fenêtre principale : 'dark' (défaut) ou 'light' (le widget reste sombre)
+  lang: 'en',            // langue de l'interface : 'en' (défaut), 'fr', 'ru' ou 'zh'
+  theme: 'reliquaire',   // thème de la fenêtre principale : 'reliquaire' (défaut 2.0), 'dark' (classique) ou 'light'
   mode: 'farm',          // 'farm' = loot en carte - coût des cartes ; 'all' = tout ce qui entre/sort du sac
   timeMode: 'real',      // 'real' = temps réel de session ; 'map' = temps passé en carte
   shortcuts: Object.fromEntries(I18N.SC_KEYS.map((k) => [k, I18N.scDefault(k)])), // raccourcis globaux (modifiables)
@@ -63,7 +63,7 @@ const DEFAULTS = {
   communityPrices: true,
   hubPatterns: ['/XZ_'], // chemins de map considérés comme repaire / ville
   popup: { enabled: false, x: null, y: null, size: 1, color: '#ffd447', glow: 1, rainbow: true, hold: 5, fly: true }, // hold : secondes d'affichage ; fly : les gains volent jusqu'au total // taille (0.3 à 2 = 14 à 92 px), couleur, halo (0 à 1), arc-en-ciel au-dessus de 100 FE // popup des gains « +X FE » (fenêtre transparente, clics traversants)
-  overlay: { x: null, y: null, collapsed: false, opacity: 0.92, scale: 1, solid: false, locked: false, dropsSort: 'recent', ultra: false, ultraLines: ['rec', 'map', 'ph', 'sess'], unitPrice: false, noFlash: false, compact: false, rateUnit: 'hour', bgOpacity: 1 },
+  overlay: { x: null, y: null, collapsed: false, opacity: 0.92, scale: 1, solid: false, locked: false, dropsSort: 'recent', ultra: false, ultraLines: ['rec', 'map', 'ph', 'sess'], unitPrice: false, noFlash: false, compact: false, rateUnit: 'hour', bgOpacity: 1, skin: 'reliquaire', outline: false, hc: false },
   server: { url: 'https://tlicompanion.com', token: null, userId: null, name: null },
   activeBuild: null,     // id du build suivi par le conseiller d'achat
   shareMeta: true,       // partage auto du Hero Ranking consulté (pseudos sauf profils masqués)
@@ -72,6 +72,14 @@ const DEFAULTS = {
   // Son de chaque alerte : « builtin » (son intégré : bips pour le stock, sons créés pour Tartarus) ou « file:<chemin> » (fichier du joueur).
   starAlerts: true, // alerte quand les Star Shards d'une région arrivent à 80, et rappel si on lance une carte déjà à 80
   gliderAlerts: true, // Sandlord : alerte quand les gliders reviennent d'un raid
+  farmDepth: '8-1', // conseiller de farm : profondeur la plus haute que le joueur fait (choisie dans l'onglet Pour moi)
+  goals: [], // objectifs de FE : [{ id, title, target, itemId, createdAt }]
+  priceAlerts: [], // alertes de prix : [{ id, below, above, firedAt }]
+  dealAlerts: true, // bonne affaire repérée pendant une vérification de prix à l'hôtel des ventes
+  mapSummary: true, // résumé de chaque carte terminée dans le widget (profit, rang du jour)
+  smartAlerts: true, // alertes intelligentes : FE/h sous ta moyenne, objet du sac qui flambe
+  livePage: { enabled: false, lan: false, token: null }, // page live (téléphone, OBS), désactivée par défaut
+  hcAlerts: true, // Hardcore : alerte en entrant dans une carte où ce perso est déjà mort
   sounds: { tartarusReady: 'builtin', tartarusFull: 'builtin', stock: 'builtin', beacon: 'builtin', beaconEmpty: 'builtin', starFull: 'builtin', gliders: 'builtin' },
   volumes: { tartarusReady: 100, tartarusFull: 100, stock: 100, beacon: 100, beaconEmpty: 100, starFull: 100, gliders: 50 }, // volume de chaque son d'alerte, en %
   minLootValue: 0,       // loot qui vaut moins de X FE pièce : ignoré dans le profit (0 = tout compter)
@@ -534,6 +542,159 @@ tracker.on('gliderAlert', () => {
   sendAlert({ kind: 'gliders', text: tr()('glider.back'), level: 5, qty: 5 });
 });
 
+// ---------------- Alertes de prix et bonnes affaires ----------------
+// Alerte quand un objet suivi passe sous (ou au-dessus d') un prix : au plus une fois toutes les 6 h par objet.
+function checkPriceAlerts() {
+  let changed = false;
+  for (const a of settings.priceAlerts || []) {
+    const p = prices.value(a.id);
+    if (!(p > 0) || Date.now() - (a.firedAt || 0) < 6 * 3600000) continue;
+    const kind = a.below && p <= a.below ? 'below' : a.above && p >= a.above ? 'above' : null;
+    if (!kind) continue;
+    a.firedAt = Date.now(); changed = true;
+    const it = items.get(a.id);
+    sendAlert({ kind: 'price', id: a.id, name: it.name, img: it.img, text: tr()('pa.msg_' + kind, { name: it.name, fe: fmtFe(p), limit: fmtFe(kind === 'below' ? a.below : a.above) }), level: 5, qty: 5 });
+  }
+  if (changed) saveSettings();
+}
+const fmtFe = (v) => (v >= 100 ? Math.round(v).toLocaleString('fr-FR') : (Math.round(v * 100) / 100).toString());
+setInterval(() => { try { checkPriceAlerts(); } catch { /* jamais bloquant */ } }, 5 * 60000).unref();
+tracker.on('price', () => { try { checkPriceAlerts(); } catch { /* idem */ } });
+// Liste des alertes de prix avec nom, icône et prix actuel (onglet Alertes).
+ipcMain.handle('priceAlertsView', () => (settings.priceAlerts || []).map((a) => ({ ...a, ...items.get(a.id), price: prices.value(a.id) })));
+// Bonne affaire : pendant une vérification à l'hôtel des ventes, l'annonce la moins chère est à 60 % ou moins du
+// prix de référence des joueurs (au moins 5 FE, prix confirmé par 2 joueurs ou plus).
+const dealSeen = new Map();
+tracker.on('priceCheck', ({ id, prices: list }) => {
+  if (!settings.dealAlerts || !Array.isArray(list) || !list.length || !tracker.visible(id)) return;
+  const ref = prices.server && prices.server[id];
+  if (!ref || !(ref.price >= 5) || (ref.n || 0) < 2) return;
+  const min = Math.min(...list);
+  if (!(min > 0) || min > ref.price * 0.6) return;
+  if (Date.now() - (dealSeen.get(id) || 0) < 10 * 60000) return;
+  dealSeen.set(id, Date.now());
+  const it = items.get(id);
+  sendAlert({ kind: 'deal', id, name: it.name, img: it.img, text: tr()('pa.deal', { name: it.name, fe: fmtFe(min), ref: fmtFe(ref.price), pct: Math.round((1 - min / ref.price) * 100) }), level: 5, qty: 5 });
+});
+
+// ---------------- Survie Hardcore ----------------
+// Perso Hardcore : en entrant dans une carte (même nom) où il est déjà mort, une alerte rappelle combien de fois.
+tracker.on('runStarted', (run) => {
+  if (!settings.hcAlerts || !isHardcoreSeason(tracker.seasonId)) return;
+  const deaths = (stats.d.deaths || []).filter((d) => d.map === run.name || d.zone === run.name);
+  if (!deaths.length) return;
+  sendAlert({ kind: 'hc', text: tr()('hc.danger', { map: run.name, n: deaths.length }), level: 1, qty: 1 });
+});
+
+// ---------------- Récap de saison ----------------
+// Tes cartes (historique, 5 000 dernières) et tes sessions enregistrées : de quoi faire un bilan à partager.
+ipcMain.handle('seasonRecap', () => {
+  const hist = loadJson(HISTORY_FILE, []);
+  const reports = listReports();
+  if (!hist.length && !reports.length) return null;
+  const first = Math.min(...hist.map((r) => r.startedAt), ...reports.map((r) => r.startedAt));
+  const profit = hist.reduce((a, r) => a + (r.profit || 0), 0);
+  const mapMs = hist.reduce((a, r) => a + (r.durationMs || 0), 0);
+  const days = new Set(hist.map((r) => new Date(r.startedAt).toDateString())).size;
+  const bestMap = hist.slice().sort((a, b) => b.profit - a.profit)[0] || null;
+  const byName = {};
+  for (const r of hist) byName[r.name] = (byName[r.name] || 0) + 1;
+  const fav = Object.entries(byName).sort((a, b) => b[1] - a[1])[0] || null;
+  let bestDrop = null;
+  for (const r of hist) for (const i of r.items || []) if (i.qty > 0 && (!bestDrop || i.value > bestDrop.value)) bestDrop = { name: i.name, img: i.img, value: i.value, map: r.name, at: r.startedAt };
+  const bestSession = reports.filter((r) => r.totals && r.totals.runs >= 5).sort((a, b) => b.totals.perHourReal - a.totals.perHourReal)[0] || null;
+  return {
+    since: first, maps: hist.length, mapHours: mapMs / 3600000, profit, days, sessions: reports.length,
+    bestMap: bestMap && { name: bestMap.name, profit: bestMap.profit, at: bestMap.startedAt },
+    favorite: fav && { name: fav[0], maps: fav[1] }, bestDrop,
+    bestSession: bestSession && { title: bestSession.title || bestSession.maps[0], perHour: bestSession.totals.perHourReal, at: bestSession.startedAt },
+    deaths: (stats.d.deaths || []).length,
+  };
+});
+
+// ---------------- Thèmes 2.0 ----------------
+// Passage en 2.0 : l'ancien thème sombre par défaut devient le Reliquaire (une seule fois ; « Classique » le remet).
+const THEMES = ['reliquaire', 'dark', 'light'];
+const SKINS = ['reliquaire', 'classic', 'hud', 'terminal', 'minimal']; // styles du widget et de la page OBS
+if (!settings.themeV2) {
+  if (settings.theme !== 'light') settings.theme = 'reliquaire';
+  if (!SKINS.includes(settings.overlay.skin)) settings.overlay.skin = 'reliquaire';
+  settings.themeV2 = true; saveSettings();
+}
+if (!THEMES.includes(settings.theme)) settings.theme = 'reliquaire';
+if (!SKINS.includes(settings.overlay.skin)) settings.overlay.skin = 'reliquaire';
+const lookOf = () => ({ skin: settings.overlay.skin, outline: !!settings.overlay.outline, hc: !!settings.overlay.hc });
+
+// ---------------- Page live (téléphone, OBS) ----------------
+if (!settings.livePage || typeof settings.livePage !== 'object') settings.livePage = { enabled: false, lan: false, token: null };
+if (!settings.livePage.token) { settings.livePage.token = require('crypto').randomBytes(12).toString('hex'); saveSettings(); }
+const livePage = require('./livepage').createLivePage({
+  getConfig: () => settings.livePage,
+  getLang: () => settings.lang || 'en',
+  getState: () => {
+    const s = tracker.snapshot();
+    return {
+      recording: s.recording, profit: s.recording ? s.session.profit : null, perHour: s.recording ? s.session.perHour : null,
+      runs: s.session.runs, timeMs: s.session.realTimeMs,
+      current: s.current ? { name: s.current.name, profit: s.current.profit } : null,
+      drops: (s.recent || []).slice(0, 8).map((e) => ({ name: e.name, qty: e.delta, value: e.value })),
+      alerts: recentAlerts.filter((a) => Date.now() - a.ts < 30 * 60000).slice(0, 5),
+      look: lookOf(),
+    };
+  },
+});
+livePage.apply();
+ipcMain.handle('livePageUrls', () => livePage.urls());
+
+// ---------------- Résumé de carte et alertes intelligentes (widget) ----------------
+// En sortant d'une carte : son profit, son rang parmi les cartes du jour, et l'écart avec la moyenne de la session.
+function mapSummary(run) {
+  if (!settings.mapSummary || tracker.replay || !overlay || overlay.isDestroyed()) return;
+  const s = tracker.runSummary(run);
+  const day = new Date(); day.setHours(0, 0, 0, 0);
+  const today = loadJson(HISTORY_FILE, []).filter((r) => r.startedAt >= day.getTime()).map((r) => r.profit).sort((a, b) => b - a);
+  const rank = today.indexOf(s.profit) + 1;
+  const runs = tracker.session.runs.map((r) => tracker.runSummary(r).profit);
+  const avg = runs.length > 1 ? runs.reduce((a, b) => a + b, 0) / runs.length : null;
+  overlay.webContents.send('mapSummary', { name: s.name, profit: s.profit, durationMs: s.durationMs, rank, of: today.length, avg });
+}
+// Toutes les 5 min pendant une session : FE/h des 30 dernières minutes sous 70 % de ton FE/h habituel (une fois par
+// heure), et objet du sac qui vaut au moins 50 FE et a pris +50 % en 3 jours (une fois par jour et par objet).
+const smartSeen = { slow: 0, items: {} };
+async function smartAlerts() {
+  if (!settings.smartAlerts || tracker.replay || !tracker.session.recording) return;
+  const now = Date.now();
+  // 1) Rythme : cartes terminées depuis 30 min contre la médiane de tes sessions enregistrées.
+  const recent = tracker.session.runs.filter((r) => r.endedAt && now - r.endedAt < 30 * 60000);
+  const mine = listReports().filter((r) => !r.hardcore && r.totals && r.totals.runs >= 3).slice(0, 10).map((r) => r.totals.perHourReal).sort((a, b) => a - b);
+  if (recent.length >= 3 && mine.length >= 3 && now - smartSeen.slow > 3600000) {
+    const ref = mine[mine.length >> 1];
+    const fe = recent.reduce((a, r) => a + tracker.runSummary(r).profit, 0) / 0.5;
+    if (ref > 0 && fe < ref * 0.7) {
+      smartSeen.slow = now;
+      sendAlert({ kind: 'smart', text: tr()('sa.slow', { fe: Math.round(fe), ref: Math.round(ref) }), level: 5, qty: 5 });
+    }
+  }
+  // 2) Objet du sac qui flambe : tendance sur 3 jours (serveur), seulement les tas qui valent au moins 50 FE.
+  let movers = null;
+  try { movers = await community._req('GET', '/api/prices/movers', null, false); } catch { return; }
+  const ch = new Map((movers.items || []).map((i) => [i.id, i.ch3]));
+  const day = Math.floor(now / 86400000);
+  const seen = new Set();
+  for (const { id } of tracker.slots.values()) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const c = ch.get(id);
+    if (!(c >= 0.5) || smartSeen.items[id] === day || !tracker.visible(id)) continue;
+    const value = tracker.bagQty(id) * prices.value(id);
+    if (value < 50) continue;
+    smartSeen.items[id] = day;
+    const it = items.get(id);
+    sendAlert({ kind: 'smart', id, name: it.name, img: it.img, text: tr()('sa.rising', { name: it.name, pct: Math.round(c * 100), fe: Math.round(value) }), level: 5, qty: 5 });
+  }
+}
+setInterval(() => { smartAlerts().catch(() => {}); }, 5 * 60000).unref();
+
 // ---------------- Alertes de stock ----------------
 // Objets consommés à l'ouverture des cartes (balises, compas, sondes…) : alerte à 10, 5 puis au dernier.
 const STOCK_LEVELS = [10, 5, 1];
@@ -555,7 +716,11 @@ function checkStock(id) {
 }
 // Son joué par une seule fenêtre : le widget s'il est affiché (en jeu), sinon la fenêtre principale.
 const soundVolume = (key) => Math.min(100, Math.max(0, +((settings.volumes || {})[key] ?? 100))) / 100;
+// Dernières alertes (page live sur le téléphone).
+const recentAlerts = [];
 function sendAlert(alert) {
+  recentAlerts.unshift({ ts: Date.now(), text: alert.text || `${alert.name || ''} : ${alert.qty ?? ''}`.trim() });
+  if (recentAlerts.length > 10) recentAlerts.length = 10;
   const key = alert.kind === 'gliders' ? 'gliders' : alert.kind === 'star-full' ? 'starFull' : alert.kind === 'tartarus-full' ? 'tartarusFull' : alert.kind === 'tartarus-ready' ? 'tartarusReady'
     : alert.beacon ? (alert.level === 0 ? 'beaconEmpty' : 'beacon') : 'stock';
   alert = { ...alert, soundSpec: soundSpecFor(key), volume: soundVolume(key) };
@@ -565,6 +730,7 @@ function sendAlert(alert) {
 }
 tracker.on('runEnded', (run) => {
   try { appendHistory(run); } catch (e) { console.error(e); }
+  try { mapSummary(run); } catch (e) { console.error(e); }
   // Les cartes ne sont comptées que pendant une session de farm : les stats anonymes partent à la fin de la session.
 });
 
@@ -1057,7 +1223,7 @@ function statsGearView(g) {
     if (!it) return { slot, base: baseId, known: false };
     const uniq = it.unique ? items.get(it.unique) : null;
     const affixes = it.affixes.map((a) => ({ sec: SEC[a.sec] || 'other', ...gearAffixText(a.id, a.args || []) }));
-    return { slot, base: it.base, known: true, level: it.level, corroded: it.corroded, name: uniq && uniq.name && !/^#/.test(uniq.name) ? uniq.name : null, img: uniq ? uniq.img || null : null, affixes };
+    return { slot, base: it.base, unique: it.unique || null, known: true, level: it.level, corroded: it.corroded, name: uniq && uniq.name && !/^#/.test(uniq.name) ? uniq.name : null, img: uniq ? uniq.img || null : null, affixes };
   });
 }
 ipcMain.handle('getStats', () => {
@@ -1078,6 +1244,97 @@ ipcMain.handle('getStats', () => {
     skills.push({ kind: g.kind, skill: sk(slots[g.main]), supports: g.sup.filter((s) => slots[s]).map((s) => sk(slots[s])) });
   }
   return { ...sum, skills, gear: statsGearView(sum.gear), heroName: sum.hero ? tracker.heroName(sum.hero) : null };
+});
+// ---------------- Mon perso → build, et comparaison avec la méta ----------------
+// Emplacements du jeu (page -1) → emplacements d'un build.
+const GAME_SLOT_TO_BUILD = { 1: 'helmet', 4: 'chest', 9: 'gloves', 10: 'boots', 8: 'belt', 5: 'necklace', 6: 'ring1', 7: 'ring2', 2: 'weapon1', 3: 'weapon2' };
+// Ce que le log sait du perso connecté : classe, compétences (avec soutiens), équipement porté (avec affixes).
+function currentCharacter() {
+  const sum = stats.summary(Date.now(), 0);
+  const slots = (sum.loadout && sum.loadout.slots) || {};
+  const skill = (id) => { const s = buildData().skills.find((x) => x.itemId === id); return { id, skill: s ? s.slug : null }; };
+  const groups = [...[1, 2, 3, 4, 5].map((n) => ({ kind: 'active', main: n, sup: [1, 2, 3, 4, 5].map((i) => n * 100 + i) })),
+    ...[1001, 1007, 1013, 1019].map((n) => ({ kind: 'passive', main: n, sup: [1, 2, 3, 4, 5].map((i) => n + i) }))];
+  const loadout = { active: [], passive: [] };
+  for (const g of groups) {
+    if (!slots[g.main]) continue;
+    loadout[g.kind].push({ ...skill(slots[g.main]), supports: g.sup.filter((s) => slots[s]).map((s) => skill(slots[s])) });
+  }
+  const gear = {};
+  for (const p of statsGearView(sum.gear) || []) {
+    const key = GAME_SLOT_TO_BUILD[p.slot];
+    if (!key || !p.known) continue;
+    const txt = (sec) => p.affixes.filter((a) => a.sec === sec).map((a) => a.text);
+    gear[key] = p.unique
+      ? { rarity: 'legendary', id: p.unique, name: p.name || '', img: p.img, stats: p.affixes.map((a) => a.text) }
+      : { rarity: 'rare', name: tr()('bf.rare'), base: '', implicit: txt('base'), prefixes: txt('prefix'), suffixes: txt('suffix') };
+  }
+  const heroId = sum.hero || tracker.heroId;
+  const key = heroId != null ? ((meta.data.heroKeys || {})[heroId] || ((tracker.heroLookup && tracker.heroLookup(heroId)) || {}).key || '') : '';
+  return { heroId, heroKey: key, heroName: heroId != null ? tracker.heroName(heroId) : null, loadout, gear,
+    uniques: Object.values(gear).filter((g) => g.rarity === 'legendary').map((g) => g.id),
+    skillIds: [...loadout.active, ...loadout.passive].flatMap((s) => [s.id, ...s.supports.map((x) => x.id)]).filter(Boolean) };
+}
+// « Créer un build depuis mon perso » : un build complet (classe, compétences, équipement) en un clic.
+ipcMain.handle('buildFromChar', () => {
+  const c = currentCharacter();
+  if (!c.loadout.active.length && !Object.keys(c.gear).length) return { error: 'empty' };
+  const legendary = Object.values(c.gear).filter((g) => g.rarity === 'legendary');
+  const b = builds.save({
+    title: `${tr()('bf.title')} — ${c.heroName || '?'} — ${new Date().toLocaleDateString(I18N.LOCALES[settings.lang] || 'en-US')}`,
+    heroKey: c.heroKey, description: tr()('bf.desc'),
+    steps: [{ title: tr()('bf.step'), notes: '', items: [
+      ...legendary.map((g) => ({ id: g.id, qty: 1, priority: 'core', note: '' })),
+      ...c.skillIds.map((id) => ({ id, qty: 1, priority: 'core', note: '' })),
+    ].filter((x, i, a) => a.findIndex((y) => y.id === x.id) === i) }],
+    loadout: c.loadout, gear: c.gear,
+    progress: { owned: Object.fromEntries([...legendary.map((g) => g.id), ...c.skillIds].map((id) => [id, true])) },
+  });
+  return { id: b.id };
+});
+// Méta la plus utile pour comparer : classement global de la saison en cours, même mode (normal / Hardcore).
+async function bestMetaKey() {
+  let remote = [];
+  try { remote = (await community.metaIndex()).snapshots || []; } catch { /* hors ligne */ }
+  const hc = isHardcoreSeason(tracker.seasonId);
+  const sameMode = remote.filter((r) => (r.season % 100 === 31) === hc);
+  const pool = sameMode.length ? sameMode : remote;
+  if (pool.length) {
+    const top = Math.max(...pool.map((r) => Math.floor(r.season / 100)));
+    const cur = pool.filter((r) => Math.floor(r.season / 100) === top);
+    const pick = cur.find((r) => r.server === 'global') || cur.sort((a, b) => (b.capturedAt || 0) - (a.capturedAt || 0))[0];
+    return `r:${pick.server}|${pick.season}|${pick.mode}`;
+  }
+  return null; // classements de ce PC (metaSource prend le plus complet)
+}
+// « Mon perso face à la méta » : légendaires et compétences des meilleurs joueurs de ta classe, ce que tu as déjà,
+// ce qui te manque avec son prix, et un ordre d'achat (le plus joué par FE dépensé d'abord).
+ipcMain.handle('metaCompare', async () => {
+  const c = currentCharacter();
+  if (c.heroId == null) return { error: 'nohero' };
+  const src = await metaSource(await bestMetaKey());
+  const d = src && src.detail(c.heroId, 100);
+  if (!d || !d.sample) return { error: 'nometa', heroName: c.heroName };
+  const mine = new Set([...c.uniques, ...c.skillIds]);
+  const ownedSkills = readOwnedSkills();
+  const view = (kind) => (r) => {
+    const it = items.get(r.id);
+    const have = mine.has(r.id);
+    const owned = have || tracker.bagQty(r.id) > 0 || (kind !== 'unique' && ownedSkills.has(r.id));
+    return { id: r.id, kind, name: it.name, img: it.img, pct: r.pct, price: prices.value(r.id), equipped: have, owned };
+  };
+  const uniques = d.uniques.slice(0, 25).map(view('unique'));
+  const skills = d.skills.slice(0, 15).map(view('skill'));
+  const supports = d.supports.slice(0, 25).map(view('support'));
+  // Ordre d'achat : objets portés par au moins 25 % des meilleurs, pas encore à toi, du plus rentable au moins rentable.
+  const missing = [...uniques, ...skills, ...supports].filter((x) => !x.owned && x.pct >= 0.25);
+  const score = (x) => x.pct / Math.max(1, x.price || 1);
+  let total = 0;
+  const path_ = missing.sort((a, b) => score(b) - score(a)).map((x) => { total += x.price || 0; return { ...x, cumul: total }; });
+  return {
+    heroName: c.heroName, heroKey: c.heroKey, sample: d.sample, file: src.info,
+    uniques, skills, supports, path: path_, myUniques: c.uniques.length, matchUniques: uniques.filter((x) => x.equipped).length,
+  };
 });
 // Liens externes autorisés : uniquement les pages de classe tlidb.
 const SUPPORT_URL = 'https://buymeacoffee.com/snoopiisz';
@@ -1106,7 +1363,18 @@ ipcMain.handle('getBuild', (_e, id) => {
     active: lo.active.map((sl) => ({ ...view(sl), supports: sl.supports.map(view) })),
     passive: lo.passive.map((sl) => ({ ...view(sl), supports: sl.supports.map(view) })),
   };
-  return { build: b, advice: adviceFor(b, { ...tracker.snapshot() }), loadout, gear: gearView(b.gear) };
+  // Budget du build au prix du jour : l'essentiel (objets « core ») et le build complet (options comprises).
+  const budget = { core: 0, full: 0, unknown: 0 };
+  const seen = new Set();
+  for (const st of b.steps) for (const it of st.items) {
+    if (seen.has(it.id)) continue;
+    seen.add(it.id);
+    const v = prices.value(it.id) * (it.qty || 1);
+    if (!(v > 0)) budget.unknown++;
+    budget.full += v;
+    if (it.priority !== 'optional') budget.core += v;
+  }
+  return { build: b, advice: adviceFor(b, { ...tracker.snapshot() }), loadout, gear: gearView(b.gear), budget };
 });
 ipcMain.handle('saveBuild', (_e, b) => { const saved = builds.save(b); broadcast(); return saved; });
 ipcMain.handle('deleteBuild', (_e, id) => {
@@ -1155,7 +1423,7 @@ ipcMain.handle('unshareBuild', async (_e, id) => {
   if (b) { b.shared = null; builds.save(b); }
 });
 // Stratégies de farm (onglets Meilleur FE/h et Routes partagées) : lecture seule, chemins autorisés uniquement.
-const SITE_GET = /^\/api\/(stats|strategies\/best|reports|reports\/[0-9a-f-]{36})(\?[\w=&%.\-|+]*)?$/;
+const SITE_GET = /^\/api\/(stats|strategies\/best|reports|reports\/[0-9a-f-]{36}|advice\/(tiers|forme|value|simulate|coach|drops)|prices\/movers|league|league\/challenge)(\?[\w=&%.\-|+,]*)?$/;
 ipcMain.handle('siteGet', (_e, p) => {
   if (typeof p !== 'string' || !SITE_GET.test(p)) throw new Error('invalid path');
   return community._req('GET', p, null, 'optional');
@@ -1285,7 +1553,7 @@ ipcMain.handle('sendFeedback', async (_e, f) => {
     type: ['bug', 'idea', 'question', 'other'].includes(f.type) ? f.type : 'other',
     message: String(f.message || '').slice(0, 2000),
     contact: String(f.contact || '').slice(0, 100),
-    source: 'app', lang: settings.lang === 'fr' ? 'fr' : 'en',
+    source: 'app', lang: I18N.LANGS[settings.lang] ? settings.lang : 'en',
   };
   try { await community.sendFeedback(body); return { ok: true }; }
   catch (e) { return { ok: false, error: String(e.message || e).slice(0, 200) }; }
@@ -1299,6 +1567,29 @@ ipcMain.handle('compareStats', async (_e, id) => {
   try {
     const c = await community.compareStats({ region, tier: m ? m[2] : '' });
     return { ...c, region, tier: m ? +m[2] : null, mine: r.totals.perHourReal };
+  } catch { return null; }
+});
+// Coach de fin de session : repères de la communauté pour la stratégie de la session (même carte, Timemark, type),
+// face aux chiffres de la session.
+ipcMain.handle('coachStats', async (_e, id) => {
+  const r = loadJson(reportPath(id), null);
+  if (!r || !r.strategy.maps[0] || !r.totals.runs) return null;
+  const m = /^(.*?)\s*Beacon\s*\(Timemark\s*(\d+)\)/i.exec(r.strategy.maps[0].name || '');
+  const region = m ? m[1].trim() : r.strategy.maps[0].name;
+  const p = new URLSearchParams({ region: region || '' });
+  if (m) p.set('tier', m[2]);
+  if (r.strategyTag) p.set('tag', r.strategyTag);
+  try {
+    const coach = await community._req('GET', '/api/advice/coach?' + p.toString(), null, false);
+    const t = r.totals;
+    return {
+      coach, region, tier: m ? +m[2] : null, tag: r.strategyTag || null,
+      mine: {
+        perHour: t.perHourReal, perMap: t.avgPerMap, mapMin: t.avgMapMs / 60000,
+        efficiency: t.realMs ? t.mapMs / t.realMs : null, afkShare: t.realMs ? (t.afkMs || 0) / t.realMs : 0,
+        costPerMap: t.runs ? -t.cost / t.runs : 0, items: (r.strategy.consumables || []).map((c) => c.id),
+      },
+    };
   } catch { return null; }
 });
 // Arbre du Void Chart de la saison (forme : tlidb.com), pour l'éditeur de la fiche de session.
@@ -1860,6 +2151,36 @@ ipcMain.handle('action', async (_e, name, arg) => {
     case 'stockAlerts': settings.stockAlerts = !!arg; saveSettings(); break;
     case 'starAlerts': settings.starAlerts = !!arg; saveSettings(); break;
     case 'gliderAlerts': settings.gliderAlerts = !!arg; saveSettings(); break;
+    // Alerte de prix d'un objet : sous / au-dessus d'un prix (null = retirer l'alerte).
+    case 'priceAlert': {
+      const id = Math.trunc(+(arg && arg.id));
+      if (!(id > 0)) break;
+      const below = +arg.below > 0 ? +arg.below : null, above = +arg.above > 0 ? +arg.above : null;
+      settings.priceAlerts = (settings.priceAlerts || []).filter((a) => a.id !== id);
+      if (below || above) settings.priceAlerts.push({ id, below, above, firedAt: 0 });
+      settings.priceAlerts = settings.priceAlerts.slice(-50);
+      saveSettings(); broadcast(); checkPriceAlerts(); break;
+    }
+    case 'dealAlerts': settings.dealAlerts = !!arg; saveSettings(); break;
+    case 'mapSummary': settings.mapSummary = !!arg; saveSettings(); break;
+    // Page live : activer, et l'ouvrir au réseau local (téléphone). Nouvelle clé = les anciennes adresses ne marchent plus.
+    case 'livePage': {
+      const lp = settings.livePage;
+      if (arg && 'enabled' in arg) lp.enabled = !!arg.enabled;
+      if (arg && 'lan' in arg) lp.lan = !!arg.lan;
+      if (arg && arg.newKey) lp.token = require('crypto').randomBytes(12).toString('hex');
+      saveSettings(); livePage.apply(); broadcast(); break;
+    }
+    case 'smartAlerts': settings.smartAlerts = !!arg; saveSettings(); break;
+    case 'hcAlerts': settings.hcAlerts = !!arg; saveSettings(); break;
+    case 'farmDepth': if (['8-0', '8-1', '8-2', 'profound', 'deep'].includes(arg)) { settings.farmDepth = arg; saveSettings(); } break;
+    // Objectifs de FE (onglet Objectifs) : liste bornée, texte court.
+    case 'goals': settings.goals = (Array.isArray(arg) ? arg : []).slice(0, 20).map((g) => ({
+      id: /^[\w-]{4,40}$/.test(g && g.id) ? g.id : require('crypto').randomUUID(),
+      title: String((g && g.title) || '').slice(0, 80), target: Math.max(1, Math.min(1e9, +(g && g.target) || 0)),
+      itemId: Number.isInteger(+(g && g.itemId)) && +g.itemId > 0 ? +g.itemId : null,
+      createdAt: Number.isFinite(+(g && g.createdAt)) ? +g.createdAt : Date.now(),
+    })).filter((g) => g.target > 0); saveSettings(); broadcast(); break;
     // Rareté d'un prisme ramassé, choisie dans le widget.
     case 'prismRarity': if (arg && arg.id) { tracker.setPrismRarity(+arg.id, !!arg.gold); saveLiveSession(); } break;
     case 'tartarusAlerts': settings.tartarusAlerts = !!arg; saveSettings(); break;
@@ -1884,7 +2205,8 @@ ipcMain.handle('action', async (_e, name, arg) => {
     case 'opacity': settings.overlay.opacity = arg; saveSettings(); applyOpacity(); break;
     // Opacité du fond seulement : le texte reste net (0 = fond invisible).
     case 'bgOpacity': settings.overlay.bgOpacity = Math.min(1, Math.max(0, +arg || 0)); saveSettings(); broadcast(); break;
-    case 'theme': settings.theme = arg === 'light' ? 'light' : 'dark'; saveSettings(); broadcast(); break;
+    case 'theme': settings.theme = THEMES.includes(arg) ? arg : 'reliquaire'; saveSettings(); broadcast(); break;
+    case 'skin': settings.overlay.skin = SKINS.includes(arg) ? arg : 'reliquaire'; saveSettings(); broadcast(); break;
     case 'lang':
       settings.lang = I18N.LANGS[arg] ? arg : 'en'; saveSettings(); buildTrayMenu();
       if (dashboard && !dashboard.isDestroyed()) dashboard.setTitle(tr()('dash.windowTitle'));
@@ -1924,7 +2246,7 @@ ipcMain.handle('action', async (_e, name, arg) => {
       saveSettings();
       break;
     }
-    case 'unitPrice': case 'noFlash': case 'compact': settings.overlay[name] = !!arg; saveSettings(); broadcast(); break;
+    case 'unitPrice': case 'noFlash': case 'compact': case 'outline': case 'hc': settings.overlay[name] = !!arg; saveSettings(); broadcast(); break;
     case 'rateUnit': if (['min', 'hour', 'day'].includes(arg)) { settings.overlay.rateUnit = arg; saveSettings(); broadcast(); } break;
     case 'ultra': setUltra(arg); break;
     case 'ultraLines': {
@@ -2001,10 +2323,17 @@ async function debugScreenshots(dir) {
   fs.writeFileSync(path.join(dir, 'dashboard-live.png'), (await dashboard.webContents.capturePage()).toPNG());
   // TLI_DASH_EVAL : expression évaluée dans la fenêtre principale, puis captures (haut et bas de la page).
   if (process.env.TLI_DASH_EVAL) {
-    await dashboard.webContents.executeJavaScript(process.env.TLI_DASH_EVAL); await wait(2000);
+    console.log('DASH_EVAL', JSON.stringify(await dashboard.webContents.executeJavaScript(process.env.TLI_DASH_EVAL))); await wait(2000);
     for (const y of [0, 700, 1400]) {
       await dashboard.webContents.executeJavaScript(`document.querySelector('main').scrollTop = ${y}`); await wait(400);
       fs.writeFileSync(path.join(dir, `eval-${y}.png`), (await dashboard.webContents.capturePage()).toPNG());
+    }
+  }
+  // TLI_TABS : liste d'onglets séparés par des virgules, une capture (haut de page) par onglet.
+  if (process.env.TLI_TABS) {
+    for (const name of process.env.TLI_TABS.split(',')) {
+      await dashboard.webContents.executeJavaScript(`showTab(${JSON.stringify(name)}); document.querySelector('main').scrollTop = 0`); await wait(3000);
+      fs.writeFileSync(path.join(dir, `tabs-${name}.png`), (await dashboard.webContents.capturePage()).toPNG());
     }
   }
   // TLI_TAB : capture d'un onglet précis (haut puis bas de la page).

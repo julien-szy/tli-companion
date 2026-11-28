@@ -1,0 +1,62 @@
+/* Style « Reliquaire » du widget et de la page OBS : laiton, cuir sombre, or gravé.
+   Les règles du widget visent ses classes (.panel, .now…), celles de la page OBS les classes .lp-*.
+   Dorure en dégradé seulement hors du mode « plain » (contour ou contraste renforcé). */
+@import url("../fonts/fonts.css");
+:root {
+  --bg: rgba(20, 15, 10, calc(0.9 * var(--bga))); --card: #1b140e; --page: #120e0a;
+  --line: rgba(214,164,90,.18); --text: #ece0c8; --muted: #a8977a;
+  --accent: #f0c681; --pos: #a7cc6e; --neg: #e8806a; --rec: #a7cc6e;
+  --f-title: "Cinzel", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --f-num: "Barlow Condensed", "Bahnschrift SemiCondensed", "Bahnschrift", "Arial Narrow", sans-serif;
+  --f-body: "Barlow", "Segoe UI", system-ui, sans-serif;
+  --gold-text: linear-gradient(180deg, #fff1cf 0%, #f0c681 38%, #c48a3c 62%, #f3cf8c 100%);
+  --brass-metal: linear-gradient(180deg, #f4d08c 0%, #c99449 45%, #8a6630 55%, #d6a45a 100%);
+}
+body.solid { --bg: rgba(20, 15, 10, var(--bga)); }
+html, body { font-family: var(--f-body); }
+.panel *, .panel *::before, .panel *::after, .panel, .lp-c, .rec, .pausebtn { border-radius: 0 !important; }
+
+/* ---------- Widget ---------- */
+.panel { border: 1px solid rgba(138,102,48,calc(0.9 * var(--bga) + .1));
+  box-shadow: inset 0 0 0 3px rgba(20,15,10,calc(0.9 * var(--bga))), inset 0 0 0 4px rgba(74,58,36,calc(0.8 * var(--bga))), 0 6px 24px rgba(0,0,0,calc(0.5 * var(--bga))); }
+.bar { border-bottom: 1px solid var(--line); }
+.rec { font-family: var(--f-num); font-size: 13px; letter-spacing: .08em; background: rgba(214,164,90,.12); color: var(--accent); border-color: rgba(214,164,90,.5); }
+.rec:hover { background: rgba(214,164,90,.22); }
+.rec.on { color: #2a1a08; background: var(--brass-metal); border: 1px solid #5a3f1c; box-shadow: inset 0 1px 0 rgba(255,240,200,.7); }
+.rec.on:hover { filter: brightness(1.08); background: var(--brass-metal); }
+.rec.on .ic { background: #c4541c; box-shadow: 0 0 6px #ff8a3d; transform: rotate(45deg); }
+.rec.paused { color: #ffc46a; background: rgba(255,138,61,.12); border-color: rgba(255,138,61,.5); }
+.pausebtn { border-color: rgba(214,164,90,.3); color: var(--accent); }
+.mini b { font-family: var(--f-num); font-size: 17px; color: var(--accent); }
+.k { font-family: var(--f-num); font-size: 11.5px; letter-spacing: .1em; }
+.now, .stat { background: linear-gradient(180deg, rgba(0,0,0,calc(0.35 * var(--bga))), rgba(0,0,0,calc(0.15 * var(--bga)))); border: 1px solid rgba(74,58,36,calc(0.7 * var(--bga) + .2)); }
+.now .big b { font-family: var(--f-title); font-size: 26px; letter-spacing: .01em; color: var(--accent); }
+.now .sub span:first-child { font-family: var(--f-num); font-size: 14px; font-weight: 600; letter-spacing: .03em; color: var(--accent); }
+.now .sub span:last-child { white-space: nowrap; }
+.now .time { font-family: var(--f-num); font-size: 14px; }
+.stat .v { font-family: var(--f-num); font-size: 18px; font-weight: 600; }
+.line b, .tart b, .row .val { font-family: var(--f-num); font-size: 13px; }
+.row { border-bottom: 1px solid rgba(47,38,24,calc(0.8 * var(--bga))); }
+.tbar { height: 8px; background: rgba(11,8,6,calc(0.9 * var(--bga) + .1)); border: 1px solid rgba(138,102,48,.7); box-shadow: inset 0 1px 3px rgba(0,0,0,.8); }
+.tbar i { background: linear-gradient(180deg, #ffd18c, #ff8a3d 55%, #b4501a); box-shadow: 0 0 8px rgba(255,138,61,.5); }
+.tbar::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(90deg, transparent 0 calc(12.5% - 1px), rgba(0,0,0,.55) calc(12.5% - 1px) 12.5%); }
+.unpriced { font-family: var(--f-num); letter-spacing: .05em; color: #f0c681; background: rgba(214,164,90,.1); border-color: rgba(214,164,90,.4); }
+.hcnote { font-family: var(--f-num); letter-spacing: .05em; }
+.warn { color: var(--accent); background: rgba(214,164,90,.1); border: 1px solid rgba(214,164,90,.3); }
+.dsw { border: 1px solid rgba(214,164,90,.3); color: var(--accent); }
+.smenu { background: #17110b; border: 1px solid #8a6630; }
+.smenu button:hover { background: rgba(214,164,90,.1); }
+.uwrap { font-family: var(--f-num); }
+
+/* ---------- Page OBS / téléphone ---------- */
+.lp-c { border: 1px solid #8a6630; box-shadow: inset 0 0 0 3px rgba(20,15,10,.9), inset 0 0 0 4px rgba(74,58,36,.8); }
+.lp-k { font-family: var(--f-num); letter-spacing: .12em; font-size: 12px; }
+.lp-v { font-family: var(--f-num); font-weight: 600; font-size: 28px; }
+#lProfit { font-family: var(--f-title); font-weight: 700; }
+.lp-title { font-family: var(--f-title); color: var(--accent); letter-spacing: .08em; }
+.lp-drops b { font-family: var(--f-num); font-size: 16px; }
+
+/* Dorure (désactivée en mode plain) */
+body:not(.plain) .mini b, body:not(.plain) .now .big b:not(.neg), body:not(.plain) #lProfit.pos, body:not(.plain) .lp-title {
+  background: var(--gold-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
+body:not(.plain) .now .big b:not(.neg) { filter: drop-shadow(0 1px 0 rgba(0,0,0,.8)); }

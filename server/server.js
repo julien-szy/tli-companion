@@ -520,6 +520,11 @@ function groupLootPacts() {
   return out;
 }
 
+// Conseiller de farm (tier list, « pour moi », valeur des mécaniques et consommables, simulateur, coach) : advice.js.
+require('./advice')({ db, route, statsFilters, reliablePrices, MIN_PLAYERS, heroNameMap, DEPTHS });
+// Ligue saisonnière, défi de la semaine et profils publics (routes publiées) : league.js.
+require('./league')({ db, route, HttpError });
+
 // ---------------- Builds ----------------
 
 route('POST', /^\/api\/builds$/, async (req) => {
@@ -1075,12 +1080,19 @@ function appOnly(req) {
   if (!ok) throw new HttpError(403, 'forbidden');
 }
 // Tableau de la page Prix : seulement depuis une page de notre site (le navigateur l'indique), et pas en boucle.
-function siteOnly(req) {
+function siteOnly(req, limit = 30, bucket = 'table') {
   const site = String(req.headers['sec-fetch-site'] || '');
   const ref = String(req.headers.referer || '');
   const fromSite = site ? site === 'same-origin' : /^https:\/\/(www\.)?tlicompanion\.com\//.test(ref);
   if (!fromSite) throw new HttpError(403, 'forbidden');
-  rateLimit('table:' + clientIp(req), 30, 600000);
+  rateLimit(bucket + ':' + clientIp(req), limit, 600000);
+}
+// Données de la communauté (stratégies, routes, stats, méta, builds, courbes de prix) : seulement pour notre app
+// (demande signée) ou pour les pages de notre site. Un script extérieur reçoit 403.
+const GUARDED_GET = /^\/api\/(reports(\/[0-9a-f-]{36})?|stats(\/compare)?|strategies\/best|advice\/(tiers|forme|value|simulate|coach|drops)|builds(\/[0-9a-f-]{36})?|heromap|meta(\/index|\/players)?|prices\/(history\/\d+|movers|item\/\d+)|pacts\/usage|league(\/challenge)?|profile\/[^/]{2,40})$/;
+function guardData(req) {
+  if (req.headers['x-tli-version']) return appOnly(req);
+  siteOnly(req, 300, 'site');
 }
 
 function checkClientVersion(req, pathname) {
@@ -1123,7 +1135,7 @@ function serveDownload(req, res, name) {
 
 const PAGES = {
   '/': '/home.html', '/strategies': '/strategies.html', '/meta': '/meta.html',
-  '/download': '/download.html', '/prices': '/prices.html', '/pacts': '/pacts.html', '/guide': '/guide.html', '/account': '/account.html', '/planner': '/planner.html', '/privacy': '/privacy.html', '/terms': '/terms.html',
+  '/download': '/download.html', '/prices': '/prices.html', '/pacts': '/pacts.html', '/guide': '/guide.html', '/account': '/account.html', '/planner': '/planner.html', '/privacy': '/privacy.html', '/terms': '/terms.html', '/league': '/league.html', '/why': '/why.html',
 };
 // TOB, le planificateur façon POB (alpha publique, application d'une seule page) : servi sous /builds/, ses
 // propres routes renvoient vers son index.html ; les fichiers de assets/ ont un nom unique, donc gardés en
@@ -1162,6 +1174,7 @@ function serveStatic(req, res, pathname) {
   if (PAGES[pathname]) pathname = PAGES[pathname];
   else if (/^\/s\/[0-9a-f-]{36}$/.test(pathname)) pathname = '/strategy.html';
   else if (/^\/b\/[0-9a-f-]{36}$/.test(pathname)) pathname = '/build.html';
+  else if (/^\/u\/[^/]{2,40}$/.test(pathname)) pathname = '/profile.html';
   else if (/^\/b\/[A-Za-z0-9]{8}$/.test(pathname)) { res.writeHead(302, { Location: `/builds/?share=${pathname.slice(3)}` }); return res.end(); }
   else if (/^\/prices\/\d+$/.test(pathname)) pathname = '/price.html';
   // Les noms d'icônes contiennent des caractères encodés (%27, %28…).
@@ -1192,6 +1205,7 @@ const server = http.createServer(async (req, res) => {
       rateLimit('ip:' + clientIp(req), 600, 60000);
       if (ext.onApiRequest) ext.onApiRequest(req); // avant le contrôle : le compteur voit aussi les demandes refusées
       checkClientVersion(req, url.pathname);
+      if (req.method === 'GET' && GUARDED_GET.test(url.pathname)) guardData(req);
       for (const r of routes) {
         if (r.method !== req.method) continue;
         const m = r.pattern.exec(url.pathname);

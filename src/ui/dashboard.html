@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' tliicon: https://cdn.tlidb.com https://tlicompanion.com; style-src 'self' 'unsafe-inline'; script-src 'self'; media-src 'self' data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: tliicon: https://cdn.tlidb.com https://tlicompanion.com; style-src 'self' 'unsafe-inline'; script-src 'self'; media-src 'self' data:">
 <title>TLI Companion</title>
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="reliquaire.css" id="reliqCss">
 <link rel="stylesheet" href="app.light.css" id="lightCss" disabled>
 
 </head>
@@ -79,7 +80,18 @@
   <section id="build"><div id="buildView"></div></section>
   <section id="stratBest"><div id="stratBestView"></div></section>
   <section id="stratRoutes"><div id="stratRoutesView"></div></section>
+  <section id="stratForMe"><div id="stratForMeView"></div></section>
+  <section id="stratTiers"><div id="stratTiersView"></div></section>
+  <section id="stratValue"><div id="stratValueView"></div></section>
+  <section id="stratSim"><div id="stratSimView"></div></section>
+  <section id="stratGoals"><div id="stratGoalsView"></div></section>
+  <section id="stratLeague"><div id="stratLeagueView"></div></section>
+  <section id="recap"><div id="recapView"></div></section>
   <section id="meta"><div id="metaView"></div></section>
+  <section id="metaMe"><div id="metaMeView"></div></section>
+  <section id="mkBourse"><div id="mkBourseView"></div></section>
+  <section id="mkDrops"><div id="mkDropsView"></div></section>
+  <section id="mkAlerts"><div id="mkAlertsView"></div></section>
   <section id="stats"><div id="statsView"></div></section>
   <section id="advisor"><div id="advisorView"></div></section>
   <section id="runs">
@@ -110,10 +122,10 @@
     <p class="set-intro" data-i18n="setp.general"></p>
     <div class="settings">
       <div data-i18n="set.language"></div>
-      <div><select id="sLang"><option value="en">English</option><option value="fr">Français</option></select></div>
+      <div><select id="sLang"><option value="en">English</option><option value="fr">Français</option><option value="ru">Русский</option><option value="zh">简体中文</option></select></div>
 
       <div data-i18n="set.theme"></div>
-      <div><select id="sTheme"><option value="dark" data-i18n="set.themeDark"></option><option value="light" data-i18n="set.themeLight"></option></select> <span class="muted" data-i18n="set.themeHelp"></span></div>
+      <div><select id="sTheme"><option value="reliquaire" data-i18n="set.themeReliq"></option><option value="dark" data-i18n="set.themeClassic"></option><option value="light" data-i18n="set.themeLight"></option></select> <span class="muted" data-i18n="set.themeHelp"></span></div>
 
       <div data-i18n="set.hero"></div>
       <div><select id="sHeroClass"></select> <button class="btn" id="saveHero" data-i18n="btn.save"></button> <span class="muted" id="heroMsg"></span></div>
@@ -199,6 +211,16 @@
 
       <div data-i18n="set.shareMeta"></div>
       <div><label><input type="checkbox" id="sShareMeta"> <span data-i18n="set.shareMetaLabel"></span></label></div>
+
+      <div data-i18n="lpg.title"></div>
+      <div><label><input type="checkbox" id="sLive"> <span data-i18n="lpg.enable"></span></label>
+        <label style="margin-left:12px"><input type="checkbox" id="sLiveLan"> <span data-i18n="lpg.lan"></span></label>
+        <div id="liveUrls" class="muted small" style="margin-top:6px"></div></div>
+
+      <div data-i18n="set.widgetExtras"></div>
+      <div><label><input type="checkbox" id="sMapSummary"> <span data-i18n="set.mapSummaryLabel"></span></label><br>
+        <label><input type="checkbox" id="sSmart"> <span data-i18n="set.smartLabel"></span></label><br>
+        <label><input type="checkbox" id="sHcAlerts"> <span data-i18n="set.hcLabel"></span></label></div>
     </div>
   </section>
   <section id="widget">
@@ -221,6 +243,20 @@
   <section id="wlook">
     <p class="set-intro" data-i18n="setp.wlook"></p>
     <div class="settings">
+      <div data-i18n="wl.skin"></div>
+      <div class="skinpick" id="skinPick">
+        <button data-skin="reliquaire"><span class="sk-prev" style="background:linear-gradient(180deg,#221a12,#120e0a);color:#f0c681;font-family:Cinzel,'Palatino Linotype',serif;box-shadow:inset 0 0 0 1px #8a6630,inset 0 0 0 3px #120e0a,inset 0 0 0 4px #3a2d1c;font-weight:700">+18 420</span><b data-i18n="skin.reliquaire"></b><small data-i18n="skin.reliquaireD"></small></button>
+        <button data-skin="classic"><span class="sk-prev" style="background:#141821;color:#eceae6;font-family:'Segoe UI',sans-serif;border:1px solid #2a3140;border-radius:8px;font-weight:700">+18 420</span><b data-i18n="skin.classic"></b><small data-i18n="skin.classicD"></small></button>
+        <button data-skin="hud"><span class="sk-prev" style="background:#111922;color:#e8eef4;font-family:'Barlow Condensed',Bahnschrift,sans-serif;border-left:3px solid #ff9a4d;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);font-weight:700;letter-spacing:.02em">+18 420</span><b data-i18n="skin.hud"></b><small data-i18n="skin.hudD"></small></button>
+        <button data-skin="terminal"><span class="sk-prev" style="background:#0a0a0a;color:#ff8a2a;font-family:'Cascadia Mono',Consolas,monospace;border:1px solid #333;font-weight:600">+18 420</span><b data-i18n="skin.terminal"></b><small data-i18n="skin.terminalD"></small></button>
+        <button data-skin="minimal"><span class="sk-prev" style="background:repeating-conic-gradient(#3a3f47 0 25%,#2b2f36 0 50%) 0 0/12px 12px;color:#fff;font-family:'Barlow Condensed',Bahnschrift,sans-serif;font-weight:700;text-shadow:0 0 3px #000,0 0 6px #000">+18 420</span><b data-i18n="skin.minimal"></b><small data-i18n="skin.minimalD"></small></button>
+      </div>
+      <div class="help" data-i18n="wl.skinHelp"></div>
+
+      <div data-i18n="wl.read"></div>
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap"><label><input type="checkbox" id="sOutline"> <span data-i18n="wl.outline"></span></label><label><input type="checkbox" id="sHc"> <span data-i18n="wl.hc"></span></label></div>
+      <div class="help" data-i18n="wl.readHelp"></div>
+
       <div data-i18n="set.opacity"></div>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><input type="range" id="sOpacity" min="0.4" max="1" step="0.02"> <label><input type="checkbox" id="sSolid"> <span data-i18n="set.solid"></span></label></div>
 
@@ -283,6 +319,9 @@
 <script src="planner.js"></script>
 <script src="social.js"></script>
 <script src="strategies.js"></script>
+<script src="farmadvisor.js"></script>
+<script src="metame.js"></script>
+<script src="market.js"></script>
 <script src="build.js"></script>
 <script src="profile.js"></script>
 <script src="meta.js"></script>
