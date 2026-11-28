@@ -1,6 +1,18 @@
 {
   "releases": [
     {
+      "version": "2.0.1",
+      "date": "2026-11-28",
+      "en": [
+        "Strategies › What pays and Drop chances load much faster, and opening them no longer slows down the website for everyone.",
+        "Fixed: on Home, the « My class in the meta » card drew a misaligned frame over the top player (Reliquary theme)."
+      ],
+      "fr": [
+        "Stratégies › Ce qui rapporte et Chances de drop se chargent beaucoup plus vite, et les ouvrir ne ralentit plus le site pour tout le monde.",
+        "Corrigé : sur l’Accueil, la carte « Ma classe dans la méta » dessinait un cadre décalé par-dessus le meilleur joueur (thème Reliquaire)."
+      ]
+    },
+    {
       "version": "2.0.0",
       "date": "2026-11-28",
       "en": [
