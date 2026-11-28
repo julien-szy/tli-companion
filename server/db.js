@@ -291,6 +291,10 @@ function migrateLeagues(db) {
           SELECT 'ss14-hc', contributor, item_id, price, ts FROM price_obs_hc WHERE contributor LIKE 'a:%';
         INSERT OR REPLACE INTO price_obs (league, user_id, item_id, price, ts)
           SELECT 'ss14-hc', contributor, item_id, price, ts FROM price_obs_hc WHERE contributor IN (SELECT id FROM users);
+        -- Compte supprimé depuis : le prix est gardé, comme celui d'un contributeur anonyme (rien n'est perdu).
+        INSERT OR REPLACE INTO price_obs_anon (league, contributor, item_id, price, ts)
+          SELECT 'ss14-hc', contributor, item_id, price, ts FROM price_obs_hc
+          WHERE contributor NOT LIKE 'a:%' AND contributor NOT IN (SELECT id FROM users);
         DROP TABLE price_obs_hc;`);
     }
     db.exec(`
