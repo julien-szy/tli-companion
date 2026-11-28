@@ -73,7 +73,11 @@ class CommunityClient {
   priceHistory(id, days) { return this._req('GET', `/api/prices/history/${+id}?days=${+days || 30}`, null, false); }
   sendFeedback(body) { return this._req('POST', '/api/feedback', body, false); }
   sendFarmStats(body) { return this._req('POST', '/api/stats/farm', body, false); }
-  compareStats({ region, tier }) { return this._req('GET', `/api/stats/compare?region=${encodeURIComponent(region || '')}&tier=${encodeURIComponent(tier || '')}`, null, false); }
+  compareStats({ region, tier, league }) {
+    return this._req('GET', `/api/stats/compare?region=${encodeURIComponent(region || '')}&tier=${encodeURIComponent(tier || '')}${league ? '&league=' + encodeURIComponent(league) : ''}`, null, false);
+  }
+  // Ligues proposées (saison + mode) et ligue par défaut.
+  leagues() { return this._req('GET', '/api/leagues', null, false); }
   communityPrices() { return this._req('GET', '/api/prices/community', null, false); }
   version() { return this._req('GET', '/api/version', null, false); }
   metaIndex() { return this._req('GET', '/api/meta/index', null, false); }
@@ -104,8 +108,10 @@ class CommunityClient {
   unshare(id) { return this._req('DELETE', `/api/reports/${id}`); }
   siteUrl(path = '/') { return this.cfg.url.replace(/\/$/, '') + path; }
 
-  // hc : prix vu par un perso Hardcore (économie à part, rangée à part sur le serveur).
-  queuePrice(id, price, ts, hc = false) { this.queue.set((hc ? 'hc:' : '') + id, { id, price, ts, ...(hc ? { hc: true } : {}) }); }
+  // seasonId : saison du perso (le serveur range le prix dans sa ligue). hc : perso Hardcore (serveurs d'avant les ligues).
+  queuePrice(id, price, ts, hc = false, seasonId = null) {
+    this.queue.set(`${seasonId ?? (hc ? 'hc' : '')}:${id}`, { id, price, ts, ...(hc ? { hc: true } : {}), ...(seasonId != null ? { seasonId } : {}) });
+  }
 
   // Prix vus à l'hôtel des ventes (lus dans le log). Avec un compte : envoyés avec le compte.
   // Sans compte : envoyés anonymement si les stats anonymes sont activées.
@@ -120,13 +126,18 @@ class CommunityClient {
         : await this._req('POST', '/api/prices', { observations });
       return r.accepted;
     } catch (e) {
-      for (const o of observations) { const k = (o.hc ? 'hc:' : '') + o.id; if (!this.queue.has(k)) this.queue.set(k, o); } // on réessaiera
+      for (const o of observations) { const k = `${o.seasonId ?? (o.hc ? 'hc' : '')}:${o.id}`; if (!this.queue.has(k)) this.queue.set(k, o); } // on réessaiera
       throw e;
     }
   }
 
-  async fetchPrices(hardcore = false) {
-    const r = await this._req('GET', hardcore ? '/api/prices?mode=hc' : '/api/prices', null, false);
+  // Prix d'une ligue ; mode=hc en plus pour un serveur d'avant les ligues (il l'ignore sinon).
+  async fetchPrices(league = null, hardcore = false) {
+    const q = new URLSearchParams();
+    if (league) q.set('league', league);
+    if (hardcore) q.set('mode', 'hc');
+    const qs = q.toString();
+    const r = await this._req('GET', '/api/prices' + (qs ? '?' + qs : ''), null, false);
     return r.prices || {};
   }
 }

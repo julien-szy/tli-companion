@@ -154,7 +154,6 @@ function openDb(dataDir) {
       ts      INTEGER NOT NULL,
       PRIMARY KEY (item_id, user_id, ts)
     );
-    CREATE INDEX IF NOT EXISTS price_hist_item ON price_hist(item_id, ts);
 
     -- Dernier prix observé à l'hôtel des ventes, par joueur et par objet.
     CREATE TABLE IF NOT EXISTS price_obs (
@@ -164,7 +163,6 @@ function openDb(dataDir) {
       ts       INTEGER NOT NULL,
       PRIMARY KEY (user_id, item_id)
     );
-    CREATE INDEX IF NOT EXISTS price_obs_item ON price_obs(item_id, ts);
 
     -- Même chose pour les apps sans compte : prix lus dans le log seulement (jamais les prix saisis à la main).
     -- contributor = empreinte de l'identifiant anonyme de l'app.
@@ -175,17 +173,9 @@ function openDb(dataDir) {
       ts          INTEGER NOT NULL,
       PRIMARY KEY (contributor, item_id)
     );
-    CREATE INDEX IF NOT EXISTS price_obs_anon_item ON price_obs_anon(item_id, ts);
 
-    -- Prix vus par des persos Hardcore (économie à part) : jamais mélangés aux autres, ni aux pages du site.
-    CREATE TABLE IF NOT EXISTS price_obs_hc (
-      contributor TEXT NOT NULL,
-      item_id     INTEGER NOT NULL,
-      price       REAL NOT NULL,
-      ts          INTEGER NOT NULL,
-      PRIMARY KEY (contributor, item_id)
-    );
-    CREATE INDEX IF NOT EXISTS price_obs_hc_item ON price_obs_hc(item_id, ts);
+    -- (Ancienne table price_obs_hc des prix Hardcore : fondue dans price_obs / price_obs_anon, ligue ss14-hc,
+    -- par migrateLeagues. Les index avec la ligue sont créés par la migration.)
 
     -- Noms de héros proposés par les joueurs (le jeu ne donne qu'un numéro).
     CREATE TABLE IF NOT EXISTS hero_names (
@@ -250,7 +240,74 @@ function openDb(dataDir) {
     CREATE INDEX IF NOT EXISTS comments_target ON comments(kind, target_id, created_at);
     CREATE INDEX IF NOT EXISTS comments_user ON comments(user_id);
   `);
+  migrateLeagues(db);
   return db;
 }
 
-module.exports = { openDb };
+// ---------------- Ligues (saison + mode) ----------------
+// Version 1 du schéma : chaque route, stat de farm et prix porte sa ligue (voir leagues.js). Les données d'avant
+// vont dans SS14 Tartarus (ss14), ou SS14 Tartarus HC (ss14-hc) pour ce qui était déjà marqué Hardcore :
+// les prix de l'ancienne table price_obs_hc et les routes dont le JSON dit hardcore = 1.
+// Les tables « dernier prix par joueur et par objet » changent de clé (ligue, joueur, objet) : elles sont
+// recréées. Tout se fait dans une transaction : en cas d'erreur, la base reste comme avant.
+const SCHEMA_LEAGUES = 1;
+function migrateLeagues(db) {
+  const version = db.prepare('PRAGMA user_version').get().user_version;
+  if (version >= SCHEMA_LEAGUES) return;
+  const has = (tbl) => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(tbl);
+  const colsOf = (tbl) => new Set(db.prepare(`PRAGMA table_info(${tbl})`).all().map((c) => c.name));
+  db.exec('BEGIN');
+  try {
+    // Colonne avec valeur par défaut : SQLite ne réécrit aucune ligne (rapide même sur une grosse base).
+    for (const tbl of ['reports', 'farm_stats']) if (!colsOf(tbl).has('league')) db.exec(`ALTER TABLE ${tbl} ADD COLUMN league TEXT NOT NULL DEFAULT 'ss14'`);
+    db.exec(`UPDATE reports SET league = 'ss14-hc' WHERE json_extract(json, '$.hardcore') = 1`);
+    // Historique : simple colonne, sans réécrire la table (la plus grosse). Sa clé (objet, joueur, instant) ne peut
+    // pas se recouper entre deux ligues : un joueur ne joue qu'un perso à la fois, l'instant vient de la ligne du log.
+    if (!colsOf('price_hist').has('league')) db.exec(`ALTER TABLE price_hist ADD COLUMN league TEXT NOT NULL DEFAULT 'ss14'`);
+    // Derniers prix (un par joueur et par objet) : nouvelle clé avec la ligue, car un joueur peut avoir un perso
+    // normal et un perso Hardcore et voir le même objet dans les deux économies.
+    for (const [tbl, col, fk, key] of [
+      ['price_obs', 'user_id', ' REFERENCES users(id) ON DELETE CASCADE', `league, user_id, item_id`],
+      ['price_obs_anon', 'contributor', '', `league, contributor, item_id`],
+    ]) {
+      if (colsOf(tbl).has('league')) continue;
+      db.exec(`
+        CREATE TABLE ${tbl}_new (
+          league  TEXT NOT NULL,
+          ${col}  TEXT NOT NULL${fk},
+          item_id INTEGER NOT NULL,
+          price   REAL NOT NULL,
+          ts      INTEGER NOT NULL,
+          PRIMARY KEY (${key})
+        );
+        INSERT INTO ${tbl}_new (league, ${col}, item_id, price, ts) SELECT 'ss14', ${col}, item_id, price, ts FROM ${tbl};
+        DROP TABLE ${tbl};
+        ALTER TABLE ${tbl}_new RENAME TO ${tbl};`);
+    }
+    if (has('price_obs_hc')) {
+      // Contributeur « a:… » = app sans compte ; sinon identifiant de compte (s'il existe encore).
+      db.exec(`
+        INSERT OR REPLACE INTO price_obs_anon (league, contributor, item_id, price, ts)
+          SELECT 'ss14-hc', contributor, item_id, price, ts FROM price_obs_hc WHERE contributor LIKE 'a:%';
+        INSERT OR REPLACE INTO price_obs (league, user_id, item_id, price, ts)
+          SELECT 'ss14-hc', contributor, item_id, price, ts FROM price_obs_hc WHERE contributor IN (SELECT id FROM users);
+        DROP TABLE price_obs_hc;`);
+    }
+    db.exec(`
+      DROP INDEX IF EXISTS price_hist_item;
+      CREATE INDEX IF NOT EXISTS price_hist_league ON price_hist(league, item_id, ts);
+      CREATE INDEX IF NOT EXISTS price_hist_league_ts ON price_hist(league, ts);
+      CREATE INDEX IF NOT EXISTS price_obs_item ON price_obs(league, item_id, ts);
+      CREATE INDEX IF NOT EXISTS price_obs_anon_item ON price_obs_anon(league, item_id, ts);
+      CREATE INDEX IF NOT EXISTS farm_stats_league ON farm_stats(league, created_at);
+      CREATE INDEX IF NOT EXISTS farm_stats_league_group ON farm_stats(league, region, timemark, strategy_tag);
+      CREATE INDEX IF NOT EXISTS reports_league ON reports(league, created_at);`);
+    db.exec(`PRAGMA user_version = ${SCHEMA_LEAGUES}`);
+    db.exec('COMMIT');
+  } catch (e) {
+    db.exec('ROLLBACK');
+    throw e;
+  }
+}
+
+module.exports = { openDb, migrateLeagues };

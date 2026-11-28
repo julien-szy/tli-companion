@@ -5,7 +5,7 @@ const SITE = 'https://tlicompanion.com';
 const MIN_PLAYERS = 3;
 const CACHE_S = 600;
 
-module.exports = function ({ db, priceTable, itemName, ITEM_CATS, rateLimit, clientIp, send, HttpError, TobShare }) {
+module.exports = function ({ db, priceTable, league = 'ss14', itemName, ITEM_CATS, rateLimit, clientIp, send, HttpError, TobShare }) {
   const CORS = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, OPTIONS',
@@ -49,8 +49,8 @@ module.exports = function ({ db, priceTable, itemName, ITEM_CATS, rateLimit, cli
     if (hit && Date.now() - hit.at < CACHE_S * 1000) return hit.body;
     const cur = priceTable().items.find((i) => i.id === id && i.players >= MIN_PLAYERS);
     if (!cur) throw new HttpError(404, 'unknown item, or seen by fewer than 3 players in the last 7 days');
-    const rows = db.prepare('SELECT price, ts, user_id FROM price_hist WHERE item_id = ? AND ts > ? ORDER BY ts')
-      .all(id, Date.now() - days * 86400000);
+    const rows = db.prepare('SELECT price, ts, user_id FROM price_hist WHERE league = ? AND item_id = ? AND ts > ? ORDER BY ts')
+      .all(league, id, Date.now() - days * 86400000);
     const byDay = new Map();
     for (const r of rows) {
       const day = new Date(r.ts).toISOString().slice(0, 10);

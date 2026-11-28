@@ -70,6 +70,7 @@ contextBridge.exposeInMainWorld('tli', {
   remoteBuild: (id) => ipcRenderer.invoke('remoteBuild', id),
   buildData: () => ipcRenderer.invoke('buildData'),
   siteGet: (p) => ipcRenderer.invoke('siteGet', p),
+  leagueInfo: () => ipcRenderer.invoke('leagueInfo'),
   googleLogin: () => ipcRenderer.invoke('googleLogin'),
   accountLogout: () => ipcRenderer.invoke('accountLogout'),
   myOnlineBuilds: () => ipcRenderer.invoke('myOnlineBuilds'),

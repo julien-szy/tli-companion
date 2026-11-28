@@ -3,8 +3,8 @@
 //  - /api/league/challenge      défi de la semaine : la stratégie la plus jouée, et son meneur
 //  - /api/profile/<pseudo>      profil public : routes publiées, builds partagés, records
 // Une route ne compte que si elle a au moins 10 cartes et 20 minutes (pas de record sur 2 cartes chanceuses).
-// Les comptes bannis et les sessions Hardcore (mode à part) sont écartés, sauf mode=hc.
-module.exports = function ({ db, route, HttpError }) {
+// Une seule ligue à la fois (?league=…, ou l'ancien mode=hc ; sinon la ligue par défaut). Comptes bannis écartés.
+module.exports = function ({ db, route, HttpError, L }) {
   const SEASON_MS = 120 * 86400000;
   const WEEK_MS = 7 * 86400000;
   const round = (v) => (v == null ? null : Math.round(v));
@@ -13,8 +13,7 @@ module.exports = function ({ db, route, HttpError }) {
   function filters(q) {
     const where = ['u.banned = 0', 'r.runs >= 10', 'r.real_ms >= 1200000'];
     const args = [];
-    const hc = q.get('mode') === 'hc';
-    where.push(hc ? "json_extract(r.json, '$.hardcore') = 1" : "COALESCE(json_extract(r.json, '$.hardcore'), 0) = 0");
+    where.push('r.league = ?'); args.push(L.fromQuery(q));
     if (q.get('region')) { where.push('r.region = ?'); args.push(q.get('region')); }
     if (q.get('tier')) { where.push('r.timemark = ?'); args.push(+q.get('tier')); }
     if (q.get('depth')) { where.push('r.depth = ?'); args.push(q.get('depth')); }
@@ -39,24 +38,23 @@ module.exports = function ({ db, route, HttpError }) {
         perHour: round(r.per_hour_real), runs: r.runs, hours: Math.round(r.real_ms / 360000) / 10, at: r.started_at, likes: r.likes });
       if (top.length >= 50) break;
     }
-    return { top, period: q.get('period') === 'week' ? 'week' : 'season' };
+    return { top, league: L.fromQuery(q), period: q.get('period') === 'week' ? 'week' : 'season' };
   });
 
   // Défi de la semaine : la stratégie (région + Timemark + profondeur) la plus publiée depuis lundi, et son meneur.
   route('GET', /^\/api\/league\/challenge$/, (req, url) => {
-    const hc = url.searchParams.get('mode') === 'hc';
+    const lg = L.fromQuery(url.searchParams);
     const since = startOfWeek();
-    const mode = hc ? "json_extract(r.json, '$.hardcore') = 1" : "COALESCE(json_extract(r.json, '$.hardcore'), 0) = 0";
     const g = db.prepare(`SELECT r.region, r.timemark, r.depth, COUNT(*) n FROM reports r JOIN users u ON u.id = r.user_id
-      WHERE u.banned = 0 AND r.runs >= 10 AND r.real_ms >= 1200000 AND r.started_at > ? AND ${mode} AND r.region IS NOT NULL
-      GROUP BY r.region, r.timemark, r.depth ORDER BY n DESC LIMIT 1`).get(since);
-    if (!g) return { challenge: null, weekStart: since };
+      WHERE u.banned = 0 AND r.runs >= 10 AND r.real_ms >= 1200000 AND r.started_at > ? AND r.league = ? AND r.region IS NOT NULL
+      GROUP BY r.region, r.timemark, r.depth ORDER BY n DESC LIMIT 1`).get(since, lg);
+    if (!g) return { challenge: null, league: lg, weekStart: since };
     const leaders = db.prepare(`SELECT u.name, r.id, r.hero_name, r.per_hour_real, r.runs FROM reports r JOIN users u ON u.id = r.user_id
-      WHERE u.banned = 0 AND r.runs >= 10 AND r.real_ms >= 1200000 AND r.started_at > ? AND ${mode} AND r.region = ? AND r.timemark IS ? AND r.depth IS ?
-      ORDER BY r.per_hour_real DESC LIMIT 30`).all(since, g.region, g.timemark, g.depth);
+      WHERE u.banned = 0 AND r.runs >= 10 AND r.real_ms >= 1200000 AND r.started_at > ? AND r.league = ? AND r.region = ? AND r.timemark IS ? AND r.depth IS ?
+      ORDER BY r.per_hour_real DESC LIMIT 30`).all(since, lg, g.region, g.timemark, g.depth);
     const seen = new Set();
     const podium = leaders.filter((x) => (seen.has(x.name) ? false : seen.add(x.name))).slice(0, 3).map((x) => ({ name: x.name, id: x.id, hero: x.hero_name, perHour: round(x.per_hour_real), runs: x.runs }));
-    return { challenge: { region: g.region, timemark: g.timemark, depth: g.depth, routes: g.n }, podium, weekStart: since, weekEnd: since + WEEK_MS };
+    return { challenge: { region: g.region, timemark: g.timemark, depth: g.depth, routes: g.n }, league: lg, podium, weekStart: since, weekEnd: since + WEEK_MS };
   });
 
   route('GET', /^\/api\/profile\/([^/]{2,40})$/, (req, url, m) => {
@@ -64,13 +62,14 @@ module.exports = function ({ db, route, HttpError }) {
     try { name = decodeURIComponent(m[1]); } catch { throw new HttpError(400, 'bad name'); }
     const u = db.prepare('SELECT id, name, created_at FROM users WHERE name = ? COLLATE NOCASE AND banned = 0').get(name);
     if (!u) throw new HttpError(404, 'player not found');
-    const routes = db.prepare(`SELECT id, title, main_map, hero_name, per_hour_real, runs, real_ms, started_at, likes FROM reports WHERE user_id = ?
-      ORDER BY started_at DESC LIMIT 50`).all(u.id).map((r) => ({ id: r.id, title: r.title, map: r.main_map, hero: r.hero_name, perHour: round(r.per_hour_real), runs: r.runs, hours: Math.round(r.real_ms / 360000) / 10, at: r.started_at, likes: r.likes }));
+    const lg = L.fromQuery(url.searchParams);
+    const routes = db.prepare(`SELECT id, title, main_map, hero_name, per_hour_real, runs, real_ms, started_at, likes FROM reports WHERE user_id = ? AND league = ?
+      ORDER BY started_at DESC LIMIT 50`).all(u.id, lg).map((r) => ({ id: r.id, title: r.title, map: r.main_map, hero: r.hero_name, perHour: round(r.per_hour_real), runs: r.runs, hours: Math.round(r.real_ms / 360000) / 10, at: r.started_at, likes: r.likes }));
     const builds = db.prepare('SELECT id, title, hero_key, likes, updated_at FROM builds WHERE user_id = ? ORDER BY updated_at DESC LIMIT 30').all(u.id)
       .map((b) => ({ id: b.id, title: b.title, heroKey: b.hero_key, likes: b.likes, at: b.updated_at }));
     const best = routes.filter((r) => r.runs >= 10).sort((a, b) => b.perHour - a.perHour)[0] || null;
     return {
-      name: u.name, since: u.created_at, routes, builds,
+      name: u.name, since: u.created_at, league: lg, routes, builds,
       totals: { routes: routes.length, builds: builds.length, hours: Math.round(routes.reduce((a, r) => a + r.hours, 0) * 10) / 10, likes: routes.reduce((a, r) => a + r.likes, 0) + builds.reduce((a, b) => a + b.likes, 0) },
       best,
     };

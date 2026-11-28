@@ -11,6 +11,7 @@ const { LogWatcher, findLogPath, findGameDir, expectedLogDir, resolveGameDir } =
 const { JsonStore } = require('./store');
 const { buildReport, setReportPrice, addReportLoot, removeReportLoot, sharedView, publicView } = require('./report');
 const { CommunityClient } = require('./community');
+const Leagues = require('./leagues');
 const { BuildStore, cleanBuild, publicBuild, advise } = require('./builds');
 const Meta = require('./meta');
 const { buildAdvisorContext } = require('./advisor');
@@ -80,6 +81,8 @@ const DEFAULTS = {
   smartAlerts: true, // alertes intelligentes : FE/h sous ta moyenne, objet du sac qui flambe
   livePage: { enabled: false, lan: false, token: null }, // page live (téléphone, OBS), désactivée par défaut
   hcAlerts: true, // Hardcore : alerte en entrant dans une carte où ce perso est déjà mort
+  league: '',     // ligue des données communautaires affichées ('' = automatique : celle du perso joué)
+  leagueInfo: null, // dernière liste des ligues reçue du serveur (hors ligne : celle de src/leagues.js)
   sounds: { tartarusReady: 'builtin', tartarusFull: 'builtin', stock: 'builtin', beacon: 'builtin', beaconEmpty: 'builtin', starFull: 'builtin', gliders: 'builtin' },
   volumes: { tartarusReady: 100, tartarusFull: 100, stock: 100, beacon: 100, beaconEmpty: 100, starFull: 100, gliders: 50 }, // volume de chaque son d'alerte, en %
   minLootValue: 0,       // loot qui vaut moins de X FE pièce : ignoré dans le profit (0 = tout compter)
@@ -133,18 +136,44 @@ stats.prune();
 const parser = new LogParser((ev) => { tracker.handle(ev); stats.handle(ev); });
 const community = new CommunityClient(settings, () => saveSettings());
 const builds = new BuildStore(path.join(userDir, 'builds'));
-// Chaque prix vu à l'hôtel des ventes est partagé (anonymement) avec le serveur.
-tracker.on('price', (id) => { const e = prices.exchange[id]; if (e) community.queuePrice(id, e.price, e.ts, prices.hardcore); });
-// Perso Hardcore : économie à part (hôtel des ventes séparé), donc prix séparés. On bascule et on recharge
-// les prix du serveur pour ce mode.
-tracker.on('season', (id) => {
-  if (!prices.setHardcore(isHardcoreSeason(id))) return;
-  syncServerPrices().then(broadcast);
-});
+// ---------------- Ligues (saison + mode) ----------------
+// Données communautaires séparées par ligue (SS14 Tartarus, SS14 Tartarus HC…). Ce qu'on envoie (sessions, prix)
+// part avec la saison du perso qui l'a joué ; le serveur le range dans sa ligue. Ce qu'on affiche (stratégies,
+// conseiller, marché) vient de la ligue choisie dans les réglages, par défaut celle du perso joué.
+let leagueInfo = Leagues.cleanInfo(settings.leagueInfo) || Leagues.FALLBACK;
+let leaguesFromServer = false; // le serveur connaît les ligues (sinon : pas de stats Hardcore, il les mélangerait)
+const playLeague = () => Leagues.leagueOfSeason(tracker.seasonId, leagueInfo);
+const viewLeague = () => Leagues.viewLeague(settings.league, playLeague(), leagueInfo);
+const reportLeague = (r) => Leagues.leagueOfSeason(r && r.seasonId, leagueInfo, r ? r.hardcore === true : null);
+const withLeague = (p, lg = viewLeague()) => (/[?&]league=/.test(p) ? p : p + (p.includes('?') ? '&' : '?') + 'league=' + encodeURIComponent(lg));
+function leaguesView() {
+  return { list: leagueInfo.leagues, auto: Leagues.viewLeague('', playLeague(), leagueInfo), current: viewLeague(), playing: playLeague(), setting: settings.league || '' };
+}
+async function syncLeagues() {
+  try {
+    const info = Leagues.cleanInfo(await community.leagues());
+    if (!info) return;
+    leagueInfo = info; leaguesFromServer = true;
+    prices.titrackLeague = info.default;
+    if (JSON.stringify(settings.leagueInfo) !== JSON.stringify(info)) { settings.leagueInfo = info; saveSettings(); }
+    applyPlayLeague();
+  } catch { /* hors ligne : dernière liste connue */ }
+}
+// Prix : économie de la ligue du perso connecté (hôtel des ventes séparé par saison et par mode).
+function applyPlayLeague() {
+  if (prices.setLeague(playLeague(), isHardcoreSeason(tracker.seasonId))) syncServerPrices().then(broadcast);
+}
+prices.titrackLeague = leagueInfo.default;
+prices.setLeague(playLeague(), false);
+
+// Chaque prix vu à l'hôtel des ventes est partagé (anonymement) avec le serveur, avec la saison du perso.
+tracker.on('price', (id) => { const e = prices.exchange[id]; if (e) community.queuePrice(id, e.price, e.ts, prices.hardcore, tracker.seasonId); });
+// Changement de perso (autre saison ou Hardcore) : on bascule sur les prix de sa ligue et on recharge ceux du serveur.
+tracker.on('season', () => applyPlayLeague());
 
 async function syncServerPrices() {
   try { await community.flushPrices(); } catch { /* serveur injoignable : on réessaiera */ }
-  try { prices.setServerPrices(await community.fetchPrices(prices.hardcore)); } catch { /* idem */ }
+  try { prices.setServerPrices(await community.fetchPrices(prices.league, prices.hardcore)); } catch { /* idem */ }
 }
 let watcher = null;
 // Santé du log lu (pour expliquer un « sac inconnu ») : lignes lues, lignes du jeu, lignes du sac.
@@ -228,6 +257,7 @@ function listReports() {
       id: r.id, title: r.title, startedAt: r.startedAt, endedAt: r.endedAt, hero: r.hero,
       totals: r.totals, maps: r.strategy.maps.slice(0, 3).map((m) => m.name), shared: r.shared || null, strategyTag: r.strategyTag || null,
       hardcore: r.hardcore ?? null,
+      league: reportLeague(r),
       cats: lootByCat(r.loot),
     };
   }).filter(Boolean).sort((a, b) => b.startedAt - a.startedAt);
@@ -250,7 +280,8 @@ if (!settings.anonId) { settings.anonId = require('crypto').randomUUID(); saveSe
 // Stats anonymes d'une session : seulement des chiffres et des numéros d'objets, ni pseudo, ni titre, ni notes.
 async function sendFarmStats(report) {
   if (!settings.shareFarmStats || !report || report.statsSent) return false;
-  if (report.hardcore) return false; // Hardcore : pas encore séparé sur le site, on ne mélange pas les FE/h
+  // Hardcore : seulement vers un serveur qui sépare les ligues (sinon ses FE/h se mêleraient aux autres).
+  if (report.hardcore && !leaguesFromServer) return false;
   const t = report.totals;
   if (t.runs < 3 || t.realMs < 5 * 60000) return false;
   // Prix du marché seulement : les prix tapés par le joueur et le loot ajouté à la main restent sur son PC.
@@ -261,6 +292,7 @@ async function sendFarmStats(report) {
     mainMap: report.strategy.maps[0] ? report.strategy.maps[0].name : null,
     strategyTag: report.strategyTag || null,
     server: report.context ? report.context.server : null, season: report.context ? report.context.season : null,
+    seasonId: report.seasonId ?? null, hardcore: report.hardcore ?? null, league: reportLeague(report),
     runs: t.runs, realMs: t.realMs, mapMs: t.mapMs, afkMs: t.afkMs || 0, profit: sv.profit, perHour: sv.perHour,
     loot: sv.loot.map((i, k) => ({ id: i.id, qty: i.qty, unit: i.unit, ...(k < 40 ? { name: i.name, img: i.img } : {}) })),
     // Mécanique de farm : modificateurs de carte (talents Netherrealm, compas, sondes…) et leur fréquence par carte.
@@ -447,6 +479,7 @@ function broadcast() {
   snap.appVersion = app.getVersion();
   snap.advice = adviceSummary(snap);
   snap.features = { accounts: FEATURES.accounts };
+  snap.leagues = leaguesView();
   snap.buildRecap = buildRecap(snap);
   if (overlay && !overlay.isDestroyed()) overlay.webContents.send('state', snap);
   if (dashboard && !dashboard.isDestroyed()) dashboard.webContents.send('state', snap);
@@ -666,7 +699,7 @@ async function smartAlerts() {
   const now = Date.now();
   // 1) Rythme : cartes terminées depuis 30 min contre la médiane de tes sessions enregistrées.
   const recent = tracker.session.runs.filter((r) => r.endedAt && now - r.endedAt < 30 * 60000);
-  const mine = listReports().filter((r) => !r.hardcore && r.totals && r.totals.runs >= 3).slice(0, 10).map((r) => r.totals.perHourReal).sort((a, b) => a - b);
+  const mine = listReports().filter((r) => r.league === playLeague() && r.totals && r.totals.runs >= 3).slice(0, 10).map((r) => r.totals.perHourReal).sort((a, b) => a - b);
   if (recent.length >= 3 && mine.length >= 3 && now - smartSeen.slow > 3600000) {
     const ref = mine[mine.length >> 1];
     const fe = recent.reduce((a, r) => a + tracker.runSummary(r).profit, 0) / 0.5;
@@ -677,7 +710,7 @@ async function smartAlerts() {
   }
   // 2) Objet du sac qui flambe : tendance sur 3 jours (serveur), seulement les tas qui valent au moins 50 FE.
   let movers = null;
-  try { movers = await community._req('GET', '/api/prices/movers', null, false); } catch { return; }
+  try { movers = await community._req('GET', withLeague('/api/prices/movers', playLeague()), null, false); } catch { return; }
   const ch = new Map((movers.items || []).map((i) => [i.id, i.ch3]));
   const day = Math.floor(now / 86400000);
   const seen = new Set();
@@ -767,7 +800,11 @@ function autoStatsFlush() {
   const runs = autoRuns;
   autoRuns = [];
   if (runs.length < 3 || !settings.shareFarmStats) return null;
-  if (runs.some((r) => isHardcoreSeason(r.seasonId))) return null; // Hardcore : pas dans les stats partagées
+  // Un lot = une seule ligue (changement de perso au milieu : on n'envoie rien). Hardcore : seulement vers un
+  // serveur qui sépare les ligues.
+  const seasonIds = new Set(runs.map((r) => r.seasonId ?? null));
+  if (seasonIds.size > 1) return null;
+  if (runs.some((r) => isHardcoreSeason(r.seasonId)) && !leaguesFromServer) return null;
   const first = runs[0], last = runs[runs.length - 1];
   const realMs = Math.max(0, last.endedAt - first.startedAt);
   if (realMs < 5 * 60000) return null;
@@ -791,6 +828,8 @@ function autoStatsSend(runs, first, realMs, mapMs, loot, cost) {
     id: require('crypto').randomUUID(), anonId: settings.anonId,
     heroId: heroId != null ? +heroId : null, mainMap: first.name, strategyTag: null,
     server: ctx.server, season: ctx.season,
+    seasonId: first.seasonId ?? null, hardcore: first.seasonId != null ? isHardcoreSeason(first.seasonId) : null,
+    league: Leagues.leagueOfSeason(first.seasonId, leagueInfo),
     runs: runs.length, realMs, mapMs, afkMs: 0, profit, perHour: profit / (realMs / 3600000),
     loot: tracker.itemList(loot).filter((i) => i.qty > 0).slice(0, 150).map((i, k) => ({ id: i.id, qty: i.qty, unit: i.unit, ...(k < 40 ? { name: i.name, img: i.img } : {}) })),
     modifiers: autoModifiers(runs),
@@ -1426,8 +1465,9 @@ ipcMain.handle('unshareBuild', async (_e, id) => {
 const SITE_GET = /^\/api\/(stats|strategies\/best|reports|reports\/[0-9a-f-]{36}|advice\/(tiers|forme|value|simulate|coach|drops)|prices\/movers|league|league\/challenge)(\?[\w=&%.\-|+,]*)?$/;
 ipcMain.handle('siteGet', (_e, p) => {
   if (typeof p !== 'string' || !SITE_GET.test(p)) throw new Error('invalid path');
-  return community._req('GET', p, null, 'optional');
+  return community._req('GET', withLeague(p), null, 'optional');
 });
+ipcMain.handle('leagueInfo', () => leaguesView());
 ipcMain.handle('browseBuilds', (_e, f) => community.listBuilds(f && typeof f === 'object' ? f : { hero: f }));
 ipcMain.handle('likeBuild', (_e, id) => community.likeBuild(id));
 // Aperçu d'un build publié, sans l'importer.
@@ -1507,7 +1547,7 @@ ipcMain.handle('shareReport', async (_e, id) => {
   if (r.hero) r.hero.name = tracker.heroName(r.hero.id); // nom donné à la classe depuis
   // Prix tapés à la main et loot ajouté à la main : jamais publiés (prix du marché seulement).
   const { prices: _p, shared: _s, ...payload } = publicView(r);
-  const res = await community.share({ ...payload, prices: _p });
+  const res = await community.share({ ...payload, prices: _p, league: reportLeague(r) }); // le serveur se fie d'abord à seasonId
   r.shared = { url: community.siteUrl(res.url), at: Date.now() };
   saveReport(r);
   return r.shared;
@@ -1565,7 +1605,7 @@ ipcMain.handle('compareStats', async (_e, id) => {
   const m = /^(.*?)\s*Beacon\s*\(Timemark\s*(\d+)\)/i.exec(r.strategy.maps[0].name || '');
   const region = m ? m[1].trim() : r.strategy.maps[0].name;
   try {
-    const c = await community.compareStats({ region, tier: m ? m[2] : '' });
+    const c = await community.compareStats({ region, tier: m ? m[2] : '', league: reportLeague(r) });
     return { ...c, region, tier: m ? +m[2] : null, mine: r.totals.perHourReal };
   } catch { return null; }
 });
@@ -1576,7 +1616,7 @@ ipcMain.handle('coachStats', async (_e, id) => {
   if (!r || !r.strategy.maps[0] || !r.totals.runs) return null;
   const m = /^(.*?)\s*Beacon\s*\(Timemark\s*(\d+)\)/i.exec(r.strategy.maps[0].name || '');
   const region = m ? m[1].trim() : r.strategy.maps[0].name;
-  const p = new URLSearchParams({ region: region || '' });
+  const p = new URLSearchParams({ region: region || '', league: reportLeague(r) });
   if (m) p.set('tier', m[2]);
   if (r.strategyTag) p.set('tag', r.strategyTag);
   try {
@@ -2173,6 +2213,8 @@ ipcMain.handle('action', async (_e, name, arg) => {
     }
     case 'smartAlerts': settings.smartAlerts = !!arg; saveSettings(); break;
     case 'hcAlerts': settings.hcAlerts = !!arg; saveSettings(); break;
+    // Ligue des données communautaires affichées ('' = automatique : celle du perso joué).
+    case 'league': settings.league = typeof arg === 'string' && leagueInfo.leagues.some((l) => l.id === arg) ? arg : ''; saveSettings(); broadcast(); break;
     case 'farmDepth': if (['8-0', '8-1', '8-2', 'profound', 'deep'].includes(arg)) { settings.farmDepth = arg; saveSettings(); } break;
     // Objectifs de FE (onglet Objectifs) : liste bornée, texte court.
     case 'goals': settings.goals = (Array.isArray(arg) ? arg : []).slice(0, 20).map((g) => ({
@@ -2587,7 +2629,8 @@ if (!app.requestSingleInstanceLock()) {
     if (settings.popup.enabled) createPopup();
     if (settings.communityPrices && Date.now() - prices.communityFetchedAt > 15 * 60000) refreshCommunity();
     setInterval(refreshCommunity, 15 * 60000);
-    syncServerPrices();
+    syncLeagues().then(syncServerPrices);
+    setInterval(syncLeagues, 60 * 60000);
     syncHeroMap();
     setInterval(syncHeroMap, 30 * 60000);
     setInterval(syncServerPrices, 5 * 60000);

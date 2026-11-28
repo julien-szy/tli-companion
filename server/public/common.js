@@ -699,6 +699,7 @@ function applyI18n() {
   document.querySelectorAll('[data-i18n-html]').forEach((el) => { el.innerHTML = t(el.dataset.i18nHtml); }); // textes de confiance (dictionnaire)
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = t(el.dataset.i18nTitle); });
+  fillLeagueSwitch();
   const sw = $('langSwitch');
   if (sw) {
     sw.innerHTML = Object.entries(LANG_NAMES).filter(([k]) => STR[k]).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
@@ -730,8 +731,40 @@ function cls(v) { return v > 0.05 ? 'pos' : v < -0.05 ? 'neg' : 'zero'; }
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function icon(img) { return img ? `<img class="ico" src="${esc(img)}" loading="lazy" alt="">` : '<span class="ico"></span>'; }
 document.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true);
+// ---------- Ligue (saison + mode) ----------
+// Les données communautaires sont séparées par ligue. Choix gardé dans ce navigateur ('' = ligue par défaut du
+// serveur) et ajouté à chaque appel /api/ (api()). La liste vient du serveur (/api/leagues, sans les ligues masquées) ;
+// celle-ci ne sert qu'en attendant sa réponse.
+let LEAGUES = [{ id: 'ss14', name: 'SS14 Tartarus', hc: false, gameSeason: 16 }, { id: 'ss14-hc', name: 'SS14 Tartarus HC', hc: true, gameSeason: 16 }];
+let LEAGUE_DEFAULT = 'ss14';
+let LEAGUE = (() => { try { return localStorage.getItem('tlicLeague') || ''; } catch { return ''; } })();
+const curLeague = () => LEAGUES.find((l) => l.id === (LEAGUE || LEAGUE_DEFAULT)) || LEAGUES[0];
+function setLeague(id) {
+  try { if (id && id !== LEAGUE_DEFAULT) localStorage.setItem('tlicLeague', id); else localStorage.removeItem('tlicLeague'); } catch { /* stockage bloqué */ }
+  location.reload();
+}
+function fillLeagueSwitch() {
+  const sw = $('leagueSwitch');
+  if (!sw) return;
+  sw.innerHTML = LEAGUES.map((l) => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('');
+  sw.value = curLeague().id;
+  sw.title = t('leagueTip');
+  sw.onchange = () => setLeague(sw.value);
+}
+const leagueReady = fetch('/api/leagues').then((r) => r.json()).then((d) => {
+  if (!d || !Array.isArray(d.leagues) || !d.leagues.length) return;
+  LEAGUES = d.leagues; LEAGUE_DEFAULT = d.default || LEAGUES[0].id;
+  // Ligue gardée qui n'est plus proposée (fin de saison…) : retour à la ligue par défaut.
+  if (LEAGUE && !LEAGUES.some((l) => l.id === LEAGUE)) { setLeague(''); return; }
+  fillLeagueSwitch();
+  document.dispatchEvent(new Event('leagues'));
+}).catch(() => {});
+function withLeague(path) {
+  if (!LEAGUE || !/^\/api\//.test(path) || /[?&]league=/.test(path)) return path;
+  return path + (path.includes('?') ? '&' : '?') + 'league=' + encodeURIComponent(LEAGUE);
+}
 async function api(path) {
-  const r = await fetch(path);
+  const r = await fetch(withLeague(path));
   const j = await r.json();
   if (!r.ok) throw new Error(j.error || r.status);
   return j;

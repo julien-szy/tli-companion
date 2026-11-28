@@ -67,14 +67,14 @@ const LG = {
 const LL = LG[LANG] || LG.en;
 const lt = (k, v) => String(LL[k] ?? LG.en[k] ?? k).replace(/\{(\w+)\}/g, (m, n) => (v && v[n] != null ? v[n] : m));
 document.title = `TLI Companion — ${lt('title')}`;
-const f = { period: 'season', mode: '', region: '', tier: '', depth: '' };
+const f = { period: 'season', region: '', tier: '', depth: '' };
 const DEPTHS = { '8-0': 'T8-0', '8-1': 'T8-1', '8-2': 'T8-2', profound: 'Profound', deep: 'Deep Space' };
 const mapName = (x) => `${x.region || x.map || '?'}${x.timemark ? ' · T' + x.timemark : ''}${x.depth && DEPTHS[x.depth] ? ' · ' + DEPTHS[x.depth] : ''}`;
 
 async function load() {
   const p = new URLSearchParams();
   for (const k of Object.keys(f)) if (f[k]) p.set(k, f[k]);
-  const [lg, ch, st] = await Promise.all([api('/api/league?' + p), api('/api/league/challenge' + (f.mode ? '?mode=' + f.mode : '')), api('/api/stats').catch(() => ({ regions: [], tiers: [] }))]);
+  const [lg, ch, st] = await Promise.all([api('/api/league?' + p), api('/api/league/challenge'), api('/api/stats').catch(() => ({ regions: [], tiers: [] }))]);
   const opt = (v, label, cur) => `<option value="${esc(v)}" ${String(v) === String(cur) ? 'selected' : ''}>${esc(label)}</option>`;
   const c = ch.challenge;
   document.getElementById('content').innerHTML = `
@@ -83,7 +83,7 @@ async function load() {
       ${c ? `<p>${esc(lt('challengeOn', { map: mapName(c) }))}</p><ol class="lg-podium">${(ch.podium || []).map((x) => `<li><a href="/u/${encodeURIComponent(x.name)}"><b>${esc(x.name)}</b></a> · ${esc(x.hero || '')} · <b>${fe(x.perHour)} FE/h</b> · <a href="/s/${x.id}">→</a></li>`).join('')}</ol>` : `<p class="muted">${esc(lt('noChallenge'))}</p>`}</div>
     <div class="filters">
       <div class="fchips">${['season', 'week'].map((k) => `<button class="fchip ${f.period === k ? 'on' : ''}" data-p="${k}">${esc(lt(k))}</button>`).join('')}
-        ${['', 'hc'].map((k) => `<button class="fchip ${f.mode === k ? 'on' : ''}" data-m="${k}">${esc(lt(k || 'normal'))}</button>`).join('')}</div>
+        ${LEAGUES.map((l) => `<button class="fchip ${curLeague().id === l.id ? 'on' : ''}" data-lg="${esc(l.id)}">${esc(l.name)}</button>`).join('')}</div>
       <select data-f="region">${opt('', lt('allMaps'), f.region)}${(st.regions || []).map((r) => opt(r.region, r.region, f.region)).join('')}</select>
       <select data-f="tier">${opt('', lt('allTiers'), f.tier)}${(st.tiers || []).map((r) => opt(r.timemark, 'T' + r.timemark, f.tier)).join('')}</select>
       <select data-f="depth">${opt('', lt('allDepths'), f.depth)}${Object.entries(DEPTHS).map(([k, v]) => opt(k, v, f.depth)).join('')}</select>
@@ -93,7 +93,8 @@ async function load() {
       </tbody></table>` : `<p class="muted">${esc(lt('none'))}</p>`}</div>
     <p class="muted">${esc(lt('join'))}</p>`;
   document.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => { f.period = b.dataset.p; load(); }));
-  document.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => { f.mode = b.dataset.m; load(); }));
+  document.querySelectorAll('[data-lg]').forEach((b) => (b.onclick = () => setLeague(b.dataset.lg)));
   document.querySelectorAll('[data-f]').forEach((s) => (s.onchange = () => { f[s.dataset.f] = s.value; load(); }));
 }
-load().catch(() => { document.getElementById('content').innerHTML = '<p class="muted">Error</p>'; });
+// Après la liste des ligues du serveur (boutons de ligue à jour).
+leagueReady.then(load).catch(() => { document.getElementById('content').innerHTML = '<p class="muted">Error</p>'; });

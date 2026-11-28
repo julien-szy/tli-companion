@@ -26,9 +26,10 @@ const FarmAdvisor = (() => {
   async function needStats() { if (!stats) stats = await get('/api/stats').catch(() => null); return stats; }
   const heroLabel = (id) => { const h = (heroes || []).find((x) => x.gameId === +id); return h ? `${h.hero} — ${h.trait}` : t('st.unknownClass', { id }); };
 
-  // Ton profil de farm : tes 10 dernières sessions (hors Hardcore) → durée de carte et FE/h médians.
+  // Ton profil de farm : tes 10 dernières sessions de la ligue affichée → durée de carte et FE/h médians.
   async function profile() {
-    const list = (await tli.listReports()).filter((r) => !r.hardcore && r.totals && r.totals.runs >= 3).slice(0, 10);
+    const lg = await tli.leagueInfo().catch(() => null);
+    const list = (await tli.listReports()).filter((r) => (lg ? r.league === lg.current : !r.hardcore) && r.totals && r.totals.runs >= 3).slice(0, 10);
     const med = (a) => { const s = a.filter((v) => Number.isFinite(v)).sort((x, y) => x - y); if (!s.length) return null; const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
     return {
       sessions: list.length,

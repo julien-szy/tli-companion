@@ -20,6 +20,11 @@ async function init() {
   const legacy = (q.get('src') || '').split('|');
   // La date de classement n'est jamais reprise de l'adresse : on arrive toujours sur la plus récente.
   const want = { server: q.get('server') || legacy[0], season: q.get('season') || (legacy[1] && String(Math.floor(legacy[1] / 100))), ssf: q.get('mode') || (legacy[1] && ((s) => (s % 100 === 21 ? 'ssf' : s % 100 === 31 ? 'hc' : 'sc'))(+legacy[1])) };
+  // Même ligue que le reste du site (sélecteur de l'en-tête) quand l'adresse ne choisit rien.
+  await leagueReady;
+  const lg = curLeague();
+  if (!want.season && lg && lg.gameSeason) want.season = String(lg.gameSeason);
+  if (!want.ssf && lg) want.ssf = lg.hc ? 'hc' : 'sc';
   for (const k of FILTERS) {
     // Changer un autre filtre revient à la date la plus récente ; choisir une date la garde.
     $('f_' + k).onchange = () => { fillFilters(k === 'board' ? { board: $('f_board').value } : {}); load(); };

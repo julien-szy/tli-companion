@@ -47,32 +47,39 @@ class ItemDb {
   }
 }
 
-// Deux économies séparées : la saison normale et la saison Hardcore (persos HC, hôtel des ventes à part).
-// Chacune a ses propres prix vus à l'HdV, prix manuels et prix du serveur ; la base TITrack est celle du normal.
-// exchange / exHistory / manual / server pointent sur l'économie du perso connecté (voir setHardcore).
+// Une économie par ligue (saison + mode : SS14 Tartarus, SS14 Tartarus HC…, voir leagues.js) : prix vus à l'HdV,
+// prix manuels et prix du serveur à part. La base TITrack ne vaut que pour la ligue normale en cours (titrackLeague).
+// exchange / exHistory / manual / server pointent sur la ligue du perso connecté (voir setLeague).
+// Fichier : la ligue ss14 reste en haut et ss14-hc sous « hc » (format des versions 1.1.16 à 2.0), les autres sous « leagues ».
 const emptyBook = () => ({ exchange: {}, exHistory: {}, manual: {}, server: {} });
+const LEGACY = 'ss14', LEGACY_HC = 'ss14-hc';
 class PriceBook {
   constructor(file) {
     this.file = file;
-    this.books = { normal: emptyBook(), hc: emptyBook() };
-    this.hardcore = false;
-    this.community = {}; // id -> { price, ts, devices }  (base TITrack, saison normale)
+    this.books = { [LEGACY]: emptyBook(), [LEGACY_HC]: emptyBook() };
+    this.league = LEGACY;
+    this.leagueHc = false;
+    this.titrackLeague = LEGACY;
+    this.community = {}; // id -> { price, ts, devices }  (base TITrack, ligue normale en cours)
     this.communityFetchedAt = 0;
     try {
       const d = JSON.parse(fs.readFileSync(file, 'utf8'));
-      const n = this.books.normal, h = this.books.hc;
-      Object.assign(n.exchange, d.exchange || {});
-      Object.assign(n.exHistory, d.exHistory || {});
-      Object.assign(n.manual, d.manual || {});
-      Object.assign(h.exchange, (d.hc && d.hc.exchange) || {});
-      Object.assign(h.exHistory, (d.hc && d.hc.exHistory) || {});
-      Object.assign(h.manual, (d.hc && d.hc.manual) || {});
+      const load = (id, src) => {
+        const b = (this.books[id] = this.books[id] || emptyBook());
+        Object.assign(b.exchange, (src && src.exchange) || {});
+        Object.assign(b.exHistory, (src && src.exHistory) || {});
+        Object.assign(b.manual, (src && src.manual) || {});
+      };
+      load(LEGACY, d);
+      load(LEGACY_HC, d.hc);
+      for (const [id, b] of Object.entries(d.leagues || {})) if (/^[a-z0-9-]{2,20}$/.test(id)) load(id, b);
       Object.assign(this.community, d.community || {});
       this.communityFetchedAt = d.communityFetchedAt || 0;
     } catch { /* premier lancement */ }
     this._saveTimer = null;
   }
-  get book() { return this.books[this.hardcore ? 'hc' : 'normal']; }
+  get book() { return (this.books[this.league] = this.books[this.league] || emptyBook()); }
+  get hardcore() { return this.leagueHc; }
   get exchange() { return this.book.exchange; }
   set exchange(v) { this.book.exchange = v || {}; }
   get exHistory() { return this.book.exHistory; }
@@ -81,12 +88,14 @@ class PriceBook {
   set manual(v) { this.book.manual = v || {}; }
   get server() { return this.book.server; }
   set server(v) { this.book.server = v || {}; }
-  // Perso Hardcore connecté : on passe sur les prix de l'économie Hardcore (true si ça change).
-  setHardcore(v) {
-    if (this.hardcore === !!v) return false;
-    this.hardcore = !!v;
+  // Ligue du perso connecté : on passe sur les prix de cette économie (true si ça change).
+  setLeague(id, hc = false) {
+    if (!/^[a-z0-9-]{2,20}$/.test(String(id)) || (this.league === id && this.leagueHc === !!hc)) return false;
+    this.league = id;
+    this.leagueHc = !!hc;
     return true;
   }
+  get usesCommunity() { return this.league === this.titrackLeague; }
 
   // Prix unitaire en FE + source. market = true : prix du marché seul, sans le prix manuel du joueur
   // (stats partagées : un prix tapé à la main ne doit pas fausser les moyennes des autres).
@@ -101,7 +110,7 @@ class PriceBook {
     // Ton propre prix vu à l'HdV gagne pendant 24 h : c'est le prix de TON objet (bonne rareté, bonne qualité),
     // il ne doit pas être écrasé 15 min plus tard par le prix communautaire d'une autre version de l'objet.
     // Ensuite, le prix le plus récent gagne, quelle que soit sa source (HdV, joueurs TLI Companion, communauté).
-    const ex = this.exchange[id], sv = this.server[id], tc = this.hardcore ? null : this.community[id]; // TITrack = normal
+    const ex = this.exchange[id], sv = this.server[id], tc = this.usesCommunity ? this.community[id] : null; // TITrack = ligue normale en cours
     if (ex && ex.price > 0 && Date.now() - ex.ts < OWN_PRICE_MS) return { price: ex.price, source: 'hdv', ts: ex.ts };
     const cands = [
       ex && { price: ex.price, source: 'hdv', ts: ex.ts },
@@ -175,7 +184,7 @@ class PriceBook {
   }
 
   list() {
-    const ids = new Set([...Object.keys(this.exchange), ...Object.keys(this.manual), ...Object.keys(this.community), ...Object.keys(this.server)]);
+    const ids = new Set([...Object.keys(this.exchange), ...Object.keys(this.manual), ...Object.keys(this.usesCommunity ? this.community : {}), ...Object.keys(this.server)]);
     return [...ids].map(Number);
   }
 
@@ -186,10 +195,11 @@ class PriceBook {
   save() {
     try {
       fs.mkdirSync(path.dirname(this.file), { recursive: true });
-      const n = this.books.normal, h = this.books.hc;
+      const pick = (b) => ({ exchange: b.exchange, exHistory: b.exHistory, manual: b.manual });
+      const n = this.books[LEGACY], h = this.books[LEGACY_HC];
+      const others = Object.fromEntries(Object.entries(this.books).filter(([id]) => id !== LEGACY && id !== LEGACY_HC).map(([id, b]) => [id, pick(b)]));
       fs.writeFileSync(this.file, JSON.stringify({
-        exchange: n.exchange, exHistory: n.exHistory, manual: n.manual,
-        hc: { exchange: h.exchange, exHistory: h.exHistory, manual: h.manual },
+        ...pick(n), hc: pick(h), ...(Object.keys(others).length ? { leagues: others } : {}),
         community: this.community, communityFetchedAt: this.communityFetchedAt,
       }));
     } catch (e) { console.error('Sauvegarde des prix impossible :', e.message); }

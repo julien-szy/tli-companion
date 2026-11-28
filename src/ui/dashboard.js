@@ -590,6 +590,8 @@ $('sGlider').onchange = (e) => tli.action('gliderAlerts', e.target.checked);
 $('sMapSummary').onchange = (e) => tli.action('mapSummary', e.target.checked);
 $('sSmart').onchange = (e) => tli.action('smartAlerts', e.target.checked);
 $('sHcAlerts').onchange = (e) => tli.action('hcAlerts', e.target.checked);
+// Ligue des données communautaires : la page se recharge (stratégies, conseiller et marché gardent leurs données en mémoire).
+$('sLeague').onchange = async (e) => { await tli.action('league', e.target.value); location.reload(); };
 // Page live : adresses à ouvrir sur le téléphone (même Wi-Fi) ou dans OBS (source navigateur).
 async function renderLiveUrls() {
   const u = await tli.livePageUrls();
@@ -893,6 +895,12 @@ tli.onState((s) => {
     $('sMapSummary').checked = s.settings.mapSummary !== false;
     $('sSmart').checked = s.settings.smartAlerts !== false;
     $('sHcAlerts').checked = s.settings.hcAlerts !== false;
+    if (s.leagues) {
+      const lg = s.leagues, nameOf = (id) => (lg.list.find((l) => l.id === id) || { name: id }).name;
+      $('sLeague').innerHTML = [['', t('set.leagueAuto', { name: nameOf(lg.auto) })], ...lg.list.map((l) => [l.id, l.name])]
+        .map(([v, label]) => `<option value="${esc(v)}">${esc(label)}</option>`).join('');
+      $('sLeague').value = lg.setting;
+    }
     { const lp = s.settings.livePage || {}; const was = $('sLive').checked; $('sLive').checked = !!lp.enabled; $('sLiveLan').checked = !!lp.lan; $('sLiveLan').disabled = !lp.enabled; if (!$('liveUrls').dataset.init || was !== !!lp.enabled) { $('liveUrls').dataset.init = '1'; renderLiveUrls(); } }
     $('sAutoPause').checked = s.settings.autoPause !== false;
     $('sLock').checked = !!s.settings.overlay.locked;

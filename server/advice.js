@@ -6,18 +6,21 @@
 //  - /api/advice/coach     repères de la communauté pour une stratégie (coach de fin de session)
 // Règle de confidentialité commune : un chiffre n'est donné que s'il repose sur au moins MIN_PLAYERS joueurs.
 // Les écarts « avec / sans » sont des corrélations observées, pas des causes : l'interface le dit au joueur.
-module.exports = function ({ db, route, statsFilters, reliablePrices, MIN_PLAYERS, heroNameMap, DEPTHS }) {
+// Une seule ligue par calcul (?league=…, sinon la ligue par défaut) : elle fait partie de toutes les clés de cache.
+module.exports = function ({ db, route, statsFilters, reliablePrices, MIN_PLAYERS, heroNameMap, DEPTHS, L }) {
   const DEPTH_RANK = Object.fromEntries(DEPTHS.map((d, i) => [d, i]));
   const median = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
   const q = (a, p) => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * (s.length - 1) + 0.5))]; };
   const round = (v, d = 1) => (v == null || !Number.isFinite(v) ? null : Math.round(v * 10 ** d) / 10 ** d);
   const groupKey = (r) => `${r.region || '?'}|${r.timemark ?? ''}|${r.strategy_tag || ''}|${r.depth || ''}`;
+  // Clé de cache : ligue résolue d'abord (absente = ligue par défaut, jamais confondue avec une autre).
+  const cacheKey = (params) => L.fromQuery(params) + '|' + params.toString();
 
   // Route GET dont la réponse est gardée 10 min par jeu de paramètres (calculs lourds sur des milliers de sessions).
   function cachedRoute(re, fn) {
     const c = new Map();
     route('GET', re, (req, url) => {
-      const k = url.searchParams.toString();
+      const k = cacheKey(url.searchParams);
       const hit = c.get(k);
       if (hit && Date.now() - hit.at < 10 * 60000) return hit.out;
       const out = fn(req, url);
@@ -30,13 +33,13 @@ module.exports = function ({ db, route, statsFilters, reliablePrices, MIN_PLAYER
   // Sessions filtrées, chacune avec sa valeur au cours actuel (cache 10 min par jeu de filtres).
   const cache = new Map();
   function sessions(params) {
-    const key = params.toString();
+    const key = cacheKey(params);
     const hit = cache.get(key);
     if (hit && Date.now() - hit.at < 10 * 60000) return hit.rows;
     const { where, args } = statsFilters(params);
     const raw = db.prepare(`SELECT contributor, region, timemark, strategy_tag, depth, hero_id, runs, real_ms, map_ms, afk_ms, json
       FROM farm_stats WHERE ${where.join(' AND ')} ORDER BY created_at DESC LIMIT 8000`).all(...args);
-    const priceNow = reliablePrices();
+    const priceNow = reliablePrices(L.fromQuery(params));
     const rows = [];
     for (const r of raw) {
       let d;
@@ -117,6 +120,7 @@ module.exports = function ({ db, route, statsFilters, reliablePrices, MIN_PLAYER
     const myMapMin = +sp.get('mapMin') || null;
     const current = +sp.get('current') || null;
     const base = new URLSearchParams();
+    base.set('league', L.fromQuery(sp));
     if (sp.get('server')) base.set('server', sp.get('server'));
     const all = strategies(sessions(base)).filter((s) => maxDepth == null || s.depth == null || DEPTH_RANK[s.depth] <= maxDepth);
     const names = heroNameMap();
@@ -142,7 +146,7 @@ module.exports = function ({ db, route, statsFilters, reliablePrices, MIN_PLAYER
   // ouverture de l'onglet bloquerait le serveur (Node n'a qu'un fil d'exécution).
   const valueCache = new Map();
   route('GET', /^\/api\/advice\/value$/, (req, url) => {
-    const vkey = url.searchParams.toString();
+    const vkey = cacheKey(url.searchParams);
     const vhit = valueCache.get(vkey);
     if (vhit && Date.now() - vhit.at < 10 * 60000) return vhit.out;
     const out = adviceValue(url);
@@ -222,7 +226,7 @@ module.exports = function ({ db, route, statsFilters, reliablePrices, MIN_PLAYER
       }
       for (const id of r.items) { if (!itemYes.has(id)) itemYes.set(id, []); itemYes.get(id).push(i); }
     });
-    const priceNow = reliablePrices();
+    const priceNow = reliablePrices(L.fromQuery(url.searchParams));
     const consumables = [];
     for (const it of itemInfo.values()) {
       if (it.n < 5) continue;
@@ -270,7 +274,7 @@ module.exports = function ({ db, route, statsFilters, reliablePrices, MIN_PLAYER
     const raw = db.prepare(`SELECT contributor, runs, json FROM farm_stats WHERE ${where.join(' AND ')} ORDER BY created_at DESC LIMIT 8000`).all(...args);
     const players = new Set(raw.map((r) => r.contributor)).size;
     if (players < MIN_PLAYERS) return { enough: false, players, minPlayers: MIN_PLAYERS };
-    const priceNow = reliablePrices();
+    const priceNow = reliablePrices(L.fromQuery(p));
     let runs = 0;
     const it = new Map();
     for (const r of raw) {

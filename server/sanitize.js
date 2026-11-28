@@ -5,6 +5,9 @@ const num = (v, def = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d
 const numOrNull = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
 const int = (v) => Math.trunc(num(v));
+// Ligue (voir leagues.js) : seasonId du jeu (ex. 1601) et identifiant court (ex. ss14-hc), sinon null.
+const leagueSeason = (v) => { const n = Math.trunc(+v); return n > 100 && n < 100000 ? n : null; };
+const leagueId = (v) => (typeof v === 'string' && /^[a-z0-9-]{2,20}$/.test(v) ? v : null);
 const arr = (v, max) => (Array.isArray(v) ? v.slice(0, max) : []);
 const img = (v) => (typeof v === 'string' && /^https:\/\/(cdn\.tlidb\.com|tlicompanion\.com\/icons)\/[\w./%'()-]+$/.test(v) ? v : null);
 
@@ -135,6 +138,8 @@ function sanitizeReport(r) {
     })),
     prices: idCounts(r.prices, 2000),
     strategyTag: STRATEGY_TAGS.includes(r.strategyTag) ? r.strategyTag : null,
+    // Ligue : saison du perso lue dans le log (1601, 1631…), mode Hardcore, identifiant de ligue (le serveur décide).
+    seasonId: leagueSeason(r.seasonId), hardcore: typeof r.hardcore === 'boolean' ? r.hardcore : null, league: leagueId(r.league),
     context: r.context && typeof r.context === 'object' ? {
       server: r.context.server ? str(r.context.server, 40) : null,
       season: r.context.season ? int(r.context.season) : null,
@@ -295,6 +300,7 @@ function sanitizeFarmStats(b) {
     strategyTag: STRATEGY_TAGS.includes(b.strategyTag) ? b.strategyTag : null,
     server: b.server ? str(b.server, 40) : null,
     season: b.season ? int(b.season) : null,
+    seasonId: leagueSeason(b.seasonId), hardcore: typeof b.hardcore === 'boolean' ? b.hardcore : null, league: leagueId(b.league),
     runs: int(b.runs), realMs: int(b.realMs), mapMs: int(b.mapMs), afkMs: Math.max(0, int(b.afkMs)),
     profit: num(b.profit), perHour: num(b.perHour),
     loot: arr(b.loot, 150).map((i) => ({ id: int(i && i.id), qty: num(i && i.qty), unit: num(i && i.unit),

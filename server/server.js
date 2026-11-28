@@ -9,6 +9,8 @@ const { openDb } = require('./db');
 const AI = require('./ai');
 const TITrack = require('./titrack');
 const { sanitizeReport, sanitizeBuild, sanitizeMeta, parseMapName, sanitizeFarmStats, sanitizeFeedback, depthOf, DEPTHS } = require('./sanitize');
+// Ligues (saison + mode) : chaque donnée communautaire en a une, les lectures n'en mélangent jamais deux.
+const L = require('./leagues').configure();
 
 const PORT = +(process.env.PORT || 8080);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -115,6 +117,8 @@ const Accounts = require('./accounts')({ db, route, HttpError, sha256, clientIp,
 const Social = require('./social')({ db, route, HttpError, rateLimit, readJson, Accounts });
 
 route('GET', /^\/api\/health$/, () => ({ ok: true, time: Date.now() }));
+// Ligues affichées dans les sélecteurs (site, app) et ligue par défaut. Les ligues masquées n'y sont pas.
+route('GET', /^\/api\/leagues$/, () => ({ leagues: L.visible(), known: L.known(), default: L.DEFAULT, defaultHc: L.DEFAULT_HC }));
 
 // Inscription anonyme : renvoie un jeton secret que l'app garde.
 route('POST', /^\/api\/register$/, async (req) => {
@@ -140,23 +144,26 @@ route('POST', /^\/api\/reports$/, async (req) => {
   // Consommables (compas, sondes…) : « |id|id| » pour filtrer avec LIKE.
   const cons = r.strategy.consumables.length ? '|' + r.strategy.consumables.map((c) => c.id).join('|') + '|' : null;
   const depth = depthOf({ mainMap, timemark, areaIds: r.strategy.maps[0] ? r.strategy.maps[0].areaIds : null, consumables: r.strategy.consumables }) || '';
+  const league = L.fromWrite({ seasonId: r.seasonId, league: r.league, hardcore: r.hardcore });
+  r.league = league;
   db.prepare(`INSERT INTO reports (id, user_id, hero_id, hero_name, title, main_map, profit, per_hour_real, per_hour_map, runs, real_ms, started_at, created_at, json,
-      region, timemark, strategy_tag, server_region, season, consumables, depth)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      region, timemark, strategy_tag, server_region, season, consumables, depth, league)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET hero_id = excluded.hero_id, hero_name = excluded.hero_name, title = excluded.title,
       main_map = excluded.main_map, profit = excluded.profit, per_hour_real = excluded.per_hour_real,
       per_hour_map = excluded.per_hour_map, runs = excluded.runs, real_ms = excluded.real_ms, json = excluded.json,
       region = excluded.region, timemark = excluded.timemark, strategy_tag = excluded.strategy_tag,
-      server_region = excluded.server_region, season = excluded.season, consumables = excluded.consumables, depth = excluded.depth`)
+      server_region = excluded.server_region, season = excluded.season, consumables = excluded.consumables, depth = excluded.depth,
+      league = excluded.league`)
     .run(r.id, u.id, r.hero ? r.hero.id : null, r.hero ? r.hero.name : null, r.title, mainMap,
       t.profit, t.perHourReal, t.perHourMap, t.runs, t.realMs, r.startedAt, Date.now(), JSON.stringify(r),
-      region, timemark, r.strategyTag, r.context ? r.context.server : null, r.context ? r.context.season : null, cons, depth);
+      region, timemark, r.strategyTag, r.context ? r.context.server : null, r.context ? r.context.season : null, cons, depth, league);
   bestCache.clear();
   if (r.hero && r.hero.name && !/^(Hero|Héros) \d+$/.test(r.hero.name)) {
     db.prepare('INSERT INTO hero_names (hero_id, user_id, name) VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET name = excluded.name')
       .run(r.hero.id, u.id, r.hero.name.slice(0, 60));
   }
-  return { id: r.id, url: `/s/${r.id}` };
+  return { id: r.id, url: `/s/${r.id}`, league };
 });
 
 const SORTS = {
@@ -178,8 +185,8 @@ function heroNameMap() {
 
 // Filtres communs : classe, région, Timemark, type de stratégie, consommable, serveur, carte exacte, joueur.
 function reportFilters(q) {
-  const where = ['u.banned = 0', 'r.runs >= ?'];
-  const args = [Math.max(1, +q.get('minRuns') || 3)];
+  const where = ['u.banned = 0', 'r.league = ?', 'r.runs >= ?'];
+  const args = [L.fromQuery(q), Math.max(1, +q.get('minRuns') || 3)];
   if (q.get('hero')) { where.push('r.hero_id = ?'); args.push(+q.get('hero')); }
   if (q.get('map')) { where.push('r.main_map = ?'); args.push(q.get('map')); }
   if (q.get('region')) { where.push('r.region = ?'); args.push(q.get('region')); }
@@ -273,13 +280,13 @@ route('GET', /^\/api\/reports$/, (req, url) => {
 });
 
 route('GET', /^\/api\/reports\/([0-9a-f-]{36})$/, (req, url, m) => {
-  const row = db.prepare(`SELECT r.json, r.user_id, r.likes, r.dislikes, r.created_at, u.name AS author FROM reports r
+  const row = db.prepare(`SELECT r.json, r.user_id, r.likes, r.dislikes, r.created_at, r.league, u.name AS author FROM reports r
     JOIN users u ON u.id = r.user_id WHERE r.id = ? AND u.banned = 0`).get(m[1]);
   if (!row) throw new HttpError(404, 'session not found');
   const names = heroNameMap();
   const report = JSON.parse(row.json);
   if (report.hero && names[report.hero.id]) report.hero.display = names[report.hero.id];
-  return { report, author: row.author, userId: row.user_id, likes: row.likes, dislikes: row.dislikes, myVote: Social.myVote(req, 'report', m[1]), createdAt: row.created_at };
+  return { report, author: row.author, userId: row.user_id, likes: row.likes, dislikes: row.dislikes, myVote: Social.myVote(req, 'report', m[1]), createdAt: row.created_at, league: row.league };
 });
 
 route('DELETE', /^\/api\/reports\/([0-9a-f-]{36})$/, (req, url, m) => {
@@ -298,30 +305,32 @@ route('POST', /^\/api\/reports\/([0-9a-f-]{36})\/like$/, (req, url, m) => {
 });
 
 // Filtres disponibles pour le site / l'app.
-route('GET', /^\/api\/stats$/, () => {
+// Tout est compté dans la ligue demandée (?league=…, défaut : la ligue par défaut).
+route('GET', /^\/api\/stats$/, (req, url) => {
+  const lg = L.fromQuery(url.searchParams);
   const names = heroNameMap();
-  const heroes = db.prepare('SELECT hero_id, COUNT(*) n, AVG(per_hour_real) avg FROM reports WHERE hero_id IS NOT NULL GROUP BY hero_id ORDER BY n DESC').all()
+  const heroes = db.prepare('SELECT hero_id, COUNT(*) n, AVG(per_hour_real) avg FROM reports WHERE league = ? AND hero_id IS NOT NULL GROUP BY hero_id ORDER BY n DESC').all(lg)
     .map((h) => ({ ...h, name: names[h.hero_id] || `Hero ${h.hero_id}` }));
-  const maps = db.prepare('SELECT main_map, COUNT(*) n, AVG(per_hour_real) avg FROM reports WHERE main_map IS NOT NULL GROUP BY main_map ORDER BY n DESC LIMIT 50').all();
-  const totals = db.prepare('SELECT COUNT(*) reports, COUNT(DISTINCT user_id) players FROM reports').get();
+  const maps = db.prepare('SELECT main_map, COUNT(*) n, AVG(per_hour_real) avg FROM reports WHERE league = ? AND main_map IS NOT NULL GROUP BY main_map ORDER BY n DESC LIMIT 50').all(lg);
+  const totals = db.prepare('SELECT COUNT(*) reports, COUNT(DISTINCT user_id) players FROM reports WHERE league = ?').get(lg);
   // Chiffres de la page d'accueil : cartes des stats anonymes et objets dont le prix vient de nos joueurs.
-  Object.assign(totals, db.prepare('SELECT COUNT(*) farmSessions, COALESCE(SUM(runs), 0) farmMaps FROM farm_stats').get());
-  totals.pricedItems = db.prepare('SELECT COUNT(*) n FROM (SELECT item_id FROM price_obs UNION SELECT item_id FROM price_obs_anon)').get().n;
-  const regions = db.prepare('SELECT region, COUNT(*) n FROM reports WHERE region IS NOT NULL GROUP BY region ORDER BY n DESC LIMIT 60').all();
-  const tiers = db.prepare('SELECT timemark, COUNT(*) n FROM reports WHERE timemark IS NOT NULL GROUP BY timemark ORDER BY timemark DESC').all();
-  const tags = db.prepare('SELECT strategy_tag tag, COUNT(*) n FROM reports WHERE strategy_tag IS NOT NULL GROUP BY strategy_tag ORDER BY n DESC').all();
-  const servers = db.prepare('SELECT server_region server, COUNT(*) n FROM reports WHERE server_region IS NOT NULL GROUP BY server_region ORDER BY n DESC').all();
-  const depthN = Object.fromEntries(db.prepare("SELECT depth, COUNT(*) n FROM reports WHERE depth IS NOT NULL AND depth != '' GROUP BY depth").all().map((x) => [x.depth, x.n]));
+  Object.assign(totals, db.prepare('SELECT COUNT(*) farmSessions, COALESCE(SUM(runs), 0) farmMaps FROM farm_stats WHERE league = ?').get(lg));
+  totals.pricedItems = db.prepare('SELECT COUNT(*) n FROM (SELECT item_id FROM price_obs WHERE league = ? UNION SELECT item_id FROM price_obs_anon WHERE league = ?)').get(lg, lg).n;
+  const regions = db.prepare('SELECT region, COUNT(*) n FROM reports WHERE league = ? AND region IS NOT NULL GROUP BY region ORDER BY n DESC LIMIT 60').all(lg);
+  const tiers = db.prepare('SELECT timemark, COUNT(*) n FROM reports WHERE league = ? AND timemark IS NOT NULL GROUP BY timemark ORDER BY timemark DESC').all(lg);
+  const tags = db.prepare('SELECT strategy_tag tag, COUNT(*) n FROM reports WHERE league = ? AND strategy_tag IS NOT NULL GROUP BY strategy_tag ORDER BY n DESC').all(lg);
+  const servers = db.prepare('SELECT server_region server, COUNT(*) n FROM reports WHERE league = ? AND server_region IS NOT NULL GROUP BY server_region ORDER BY n DESC').all(lg);
+  const depthN = Object.fromEntries(db.prepare("SELECT depth, COUNT(*) n FROM reports WHERE league = ? AND depth IS NOT NULL AND depth != '' GROUP BY depth").all(lg).map((x) => [x.depth, x.n]));
   const depths = DEPTHS.map((depth) => ({ depth, n: depthN[depth] || 0 }));
   // Consommables les plus utilisés (compas, sondes…), avec leur nom et icône.
   const items = {};
-  for (const row of db.prepare('SELECT json FROM reports ORDER BY created_at DESC LIMIT 2000').all()) {
+  for (const row of db.prepare('SELECT json FROM reports WHERE league = ? ORDER BY created_at DESC LIMIT 2000').all(lg)) {
     for (const c of JSON.parse(row.json).strategy.consumables || []) {
       const it = (items[c.id] = items[c.id] || { id: c.id, name: c.name, img: c.img, n: 0 });
       it.n++;
     }
   }
-  return { heroes, maps, totals, regions, tiers, tags, servers, depths, items: Object.values(items).sort((a, b) => b.n - a.n).slice(0, 60) };
+  return { league: lg, heroes, maps, totals, regions, tiers, tags, servers, depths, items: Object.values(items).sort((a, b) => b.n - a.n).slice(0, 60) };
 });
 
 // ---------------- Avis des joueurs ----------------
@@ -350,19 +359,22 @@ route('POST', /^\/api\/stats\/farm$/, async (req) => {
   const { region, timemark } = parseMapName(s.mainMap);
   const cons = s.consumables.length ? '|' + s.consumables.map((c) => c.id).join('|') + '|' : null;
   const depth = depthOf({ mainMap: s.mainMap, timemark, areaIds: s.areaIds, consumables: s.consumables }) || '';
+  // Ligue : saison du perso lue dans le log (seasonId) ; les apps d'avant n'envoyaient jamais de stats Hardcore.
+  const league = L.fromWrite({ seasonId: s.seasonId, league: s.league, hardcore: s.hardcore });
   db.prepare(`INSERT INTO farm_stats (id, contributor, created_at, hero_id, main_map, region, timemark, strategy_tag, server_region, season,
-      runs, real_ms, map_ms, afk_ms, profit, per_hour, consumables, json, depth) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      runs, real_ms, map_ms, afk_ms, profit, per_hour, consumables, json, depth, league) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET strategy_tag = excluded.strategy_tag, json = excluded.json, depth = excluded.depth`)
     .run(s.id, contributor, Date.now(), s.heroId, s.mainMap, region, timemark, s.strategyTag, s.server, s.season,
       s.runs, s.realMs, s.mapMs, s.afkMs, s.profit, s.perHour, cons,
-      JSON.stringify({ loot: s.loot, consumables: s.consumables, modifiers: s.modifiers, areaIds: s.areaIds }), depth);
+      JSON.stringify({ loot: s.loot, consumables: s.consumables, modifiers: s.modifiers, areaIds: s.areaIds }), depth, league);
   bestCache.clear();
-  return { ok: true };
+  return { ok: true, league };
 });
 
+// Toujours une seule ligue (q.league, sinon la ligue par défaut).
 function statsFilters(q) {
-  const where = ['1 = 1'];
-  const args = [];
+  const where = ['league = ?'];
+  const args = [L.fromQuery(q)];
   if (q.get('hero')) { where.push('hero_id = ?'); args.push(+q.get('hero')); }
   if (q.get('region')) { where.push('region = ?'); args.push(q.get('region')); }
   if (q.get('tier')) { where.push('timemark = ?'); args.push(+q.get('tier')); }
@@ -404,9 +416,10 @@ route('GET', /^\/api\/stats\/compare$/, (req, url) => {
 // Noms et icônes des objets (copie de la base de l'app), pour nommer le loot des stats anonymes.
 let ITEM_NAMES = {};
 try { ITEM_NAMES = JSON.parse(fs.readFileSync(path.join(__dirname, 'item_names_seed.json'), 'utf8')); } catch { /* facultatif */ }
-function reliablePrices() {
-  const ours = currentPrices().prices;
-  const tc = TITrack.get().prices || {};
+// Prix de la ligue demandée ; la copie TITrack ne vaut que pour l'économie normale de la saison en cours.
+function reliablePrices(league = L.DEFAULT) {
+  const ours = currentPrices(league).prices;
+  const tc = L.usesTitrack(league) ? TITrack.get().prices || {} : {};
   return (id, old) => {
     const o = ours[id], c = tc[id];
     if (o && o.n >= 2) return o.price;
@@ -420,14 +433,15 @@ function reliablePrices() {
 
 route('GET', /^\/api\/strategies\/best$/, (req, url) => {
   const q = url.searchParams;
-  const key = q.toString();
+  const lg = L.fromQuery(q);
+  const key = lg + '|' + q.toString();
   const hit = bestCache.get(key);
   if (hit && Date.now() - hit.at < 5 * 60000) return hit.body;
   const { where, args } = statsFilters(q);
   const cut = bigCut(q);
   const rows = db.prepare(`SELECT contributor, region, timemark, strategy_tag, depth, hero_id, runs, real_ms, map_ms, afk_ms, per_hour, json
     FROM farm_stats WHERE ${where.join(' AND ')} ORDER BY created_at DESC LIMIT 5000`).all(...args);
-  const priceNow = reliablePrices();
+  const priceNow = reliablePrices(lg);
   const nameStmt = db.prepare('SELECT name, img FROM item_names WHERE id = ?');
   const nameOf = { get: (id) => { const n = ITEM_NAMES[id]; return n ? { name: n[0], img: n[1] } : nameStmt.get(id); } };
   const groups = {};
@@ -466,7 +480,7 @@ route('GET', /^\/api\/strategies\/best$/, (req, url) => {
   }
   const names = heroNameMap();
   const all = Object.values(groups);
-  const pactsByGroup = groupLootPacts();
+  const pactsByGroup = groupLootPacts(lg);
   const best = all.filter((g) => g.players.size >= MIN_PLAYERS).map((g) => {
     const lootTotal = Object.values(g.loot).reduce((a, l) => a + Math.max(0, l.value), 0) || 1;
     const topLoot = Object.values(g.loot).filter((l) => l.value > 0).sort((a, b) => b.value - a.value).slice(0, 4).map((l) => {
@@ -489,7 +503,7 @@ route('GET', /^\/api\/strategies\/best$/, (req, url) => {
   }).sort((a, b) => b.perHourNow - a.perHourNow).slice(0, 30);
   // Groupes pas encore assez fournis : on dit juste combien de sessions attendent d'autres joueurs.
   const pending = all.filter((g) => g.players.size < MIN_PLAYERS).reduce((n, g) => n + g.sessions, 0);
-  const body = { best, sessions: rows.length, players: new Set(rows.map((r) => r.contributor)).size, pending, minPlayers: MIN_PLAYERS };
+  const body = { league: lg, best, sessions: rows.length, players: new Set(rows.map((r) => r.contributor)).size, pending, minPlayers: MIN_PLAYERS };
   bestCache.set(key, { at: Date.now(), body });
   if (bestCache.size > 300) bestCache.delete(bestCache.keys().next().value);
   return body;
@@ -497,11 +511,12 @@ route('GET', /^\/api\/strategies\/best$/, (req, url) => {
 
 // Pactes de loot des routes partagées, par groupe (région, Timemark, type, profondeur) : les 3 plus choisis,
 // avec la part des routes du groupe qui les utilisent. Cache 10 min.
-let lootPactsGroupCache = { at: 0, body: null };
-function groupLootPacts() {
-  if (lootPactsGroupCache.body && Date.now() - lootPactsGroupCache.at < 10 * 60000) return lootPactsGroupCache.body;
+const lootPactsGroupCache = new Map(); // ligue -> { at, body }
+function groupLootPacts(league) {
+  const hit = lootPactsGroupCache.get(league);
+  if (hit && Date.now() - hit.at < 10 * 60000) return hit.body;
   const rows = db.prepare(`SELECT region, timemark, strategy_tag, depth, json_extract(json, '$.lootPacts') AS lp FROM reports
-    WHERE created_at > ? AND json_extract(json, '$.lootPacts') IS NOT NULL`).all(Date.now() - 120 * 86400000);
+    WHERE league = ? AND created_at > ? AND json_extract(json, '$.lootPacts') IS NOT NULL`).all(league, Date.now() - 120 * 86400000);
   const g = {};
   for (const r of rows) {
     let lp;
@@ -516,14 +531,14 @@ function groupLootPacts() {
   for (const [k, x] of Object.entries(g)) {
     out[k] = { routes: x.routes, top: Object.entries(x.pacts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name, n]) => ({ name, share: n / x.routes })) };
   }
-  lootPactsGroupCache = { at: Date.now(), body: out };
+  lootPactsGroupCache.set(league, { at: Date.now(), body: out });
   return out;
 }
 
 // Conseiller de farm (tier list, « pour moi », valeur des mécaniques et consommables, simulateur, coach) : advice.js.
-require('./advice')({ db, route, statsFilters, reliablePrices, MIN_PLAYERS, heroNameMap, DEPTHS });
+require('./advice')({ db, route, statsFilters, reliablePrices, MIN_PLAYERS, heroNameMap, DEPTHS, L });
 // Ligue saisonnière, défi de la semaine et profils publics (routes publiées) : league.js.
-require('./league')({ db, route, HttpError });
+require('./league')({ db, route, HttpError, L });
 
 // ---------------- Builds ----------------
 
@@ -758,35 +773,27 @@ route('GET', /^\/api\/meta\/players$/, (req, url) => {
 // ---------------- Prix partagés ----------------
 
 // Enregistre les prix observés d'un contributeur (compte ou app anonyme).
+// Chaque observation porte sa ligue : seasonId du perso (apps récentes), sinon league, sinon hc: true (apps 1.1.16
+// à 2.0 : Hardcore de la saison par défaut), sinon la ligue par défaut. Historique gardé pour toutes les ligues.
 function savePrices(table, who, observations) {
   const all = Array.isArray(observations) ? observations.slice(0, 500) : [];
-  // Prix vus par un perso Hardcore : table à part (économie séparée), sans l'historique des pages du site.
-  const hcObs = all.filter((o) => o && o.hc === true);
-  const obs = all.filter((o) => !(o && o.hc === true));
   const now = Date.now();
-  if (hcObs.length) {
-    const st = db.prepare(`INSERT INTO price_obs_hc (contributor, item_id, price, ts) VALUES (?, ?, ?, ?)
-      ON CONFLICT(contributor, item_id) DO UPDATE SET price = excluded.price, ts = excluded.ts WHERE excluded.ts > price_obs_hc.ts`);
-    for (const o of hcObs) {
-      const id = Math.trunc(+o.id), price = +o.price, ts = Math.min(now, Math.trunc(+o.ts));
-      if (id > 0 && price > 0 && price < 1e7 && ts > now - 7 * 86400000) st.run(who, id, price, ts);
-    }
-    pricesCache.hc = null;
-  }
   const col = table === 'price_obs' ? 'user_id' : 'contributor';
-  const stmt = db.prepare(`INSERT INTO ${table} (${col}, item_id, price, ts) VALUES (?, ?, ?, ?)
-    ON CONFLICT(${col}, item_id) DO UPDATE SET price = excluded.price, ts = excluded.ts WHERE excluded.ts > ${table}.ts`);
-  const hist = db.prepare('INSERT OR IGNORE INTO price_hist (item_id, user_id, price, ts) VALUES (?, ?, ?, ?)');
+  const stmt = db.prepare(`INSERT INTO ${table} (league, ${col}, item_id, price, ts) VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(league, ${col}, item_id) DO UPDATE SET price = excluded.price, ts = excluded.ts WHERE excluded.ts > ${table}.ts`);
+  const hist = db.prepare('INSERT OR IGNORE INTO price_hist (league, item_id, user_id, price, ts) VALUES (?, ?, ?, ?, ?)');
   let n = 0;
-  for (const o of obs) {
-    const id = Math.trunc(+(o && o.id)), price = +(o && o.price), ts = Math.min(now, Math.trunc(+(o && o.ts)));
+  for (const o of all) {
+    if (!o || typeof o !== 'object') continue;
+    const id = Math.trunc(+o.id), price = +o.price, ts = Math.min(now, Math.trunc(+o.ts));
     if (!(id > 0) || !(price > 0 && price < 1e7) || !(ts > now - 7 * 86400000)) continue;
-    stmt.run(who, id, price, ts);
-    hist.run(id, who, price, ts);
+    const league = L.fromWrite({ seasonId: o.seasonId, league: o.league, hardcore: o.hc === true });
+    stmt.run(league, who, id, price, ts);
+    hist.run(league, id, who, price, ts);
+    pricesCache.delete(league);
     n++;
   }
-  pricesCache.at = 0;
-  return n + hcObs.length;
+  return n;
 }
 route('POST', /^\/api\/prices$/, async (req) => {
   const u = auth(req);
@@ -809,9 +816,10 @@ route('POST', /^\/api\/prices\/anon$/, async (req) => {
 route('GET', /^\/api\/prices\/history\/(\d+)$/, (req, url, m) => {
   const q = url.searchParams;
   const id = +m[1];
+  const lg = L.fromQuery(q);
   const days = Math.min(120, Math.max(1, +q.get('days') || 30));
-  const rows = db.prepare('SELECT price, ts, user_id FROM price_hist WHERE item_id = ? AND ts > ? ORDER BY ts')
-    .all(id, Date.now() - days * 86400000);
+  const rows = db.prepare('SELECT price, ts, user_id FROM price_hist WHERE league = ? AND item_id = ? AND ts > ? ORDER BY ts')
+    .all(lg, id, Date.now() - days * 86400000);
   const byDay = new Map();
   for (const r of rows) {
     const day = new Date(r.ts).toISOString().slice(0, 10);
@@ -823,7 +831,7 @@ route('GET', /^\/api\/prices\/history\/(\d+)$/, (req, url, m) => {
     const mid = p.length >> 1;
     return { day, median: p.length % 2 ? p[mid] : (p[mid - 1] + p[mid]) / 2, low: p[0], n: p.length, players: d.users.size };
   });
-  return { id, days, points };
+  return { id, days, league: lg, points };
 });
 // Ménage quotidien de l'historique (plus de 120 jours).
 setInterval(() => { try { db.prepare('DELETE FROM price_hist WHERE ts < ?').run(Date.now() - 120 * 86400000); } catch { /* rien */ } }, 24 * 3600000).unref();
@@ -834,10 +842,11 @@ setInterval(() => { try { db.prepare('DELETE FROM price_hist WHERE ts < ?').run(
 const moversCache = new Map();
 route('GET', /^\/api\/prices\/movers$/, (req, url) => {
   const q = url.searchParams;
-  const key = q.toString();
+  const lg = L.fromQuery(q);
+  const key = lg + '|' + q.toString();
   const hit = moversCache.get(key);
   if (hit && Date.now() - hit.at < 10 * 60000) return hit.body;
-  const table = priceTable();
+  const table = priceTable(lg);
   const byId = new Map(table.items.map((i) => [i.id, i]));
   const { where, args } = statsFilters(q);
   where.push('created_at > ?'); args.push(Date.now() - 30 * 86400000);
@@ -857,7 +866,7 @@ route('GET', /^\/api\/prices\/movers$/, (req, url) => {
     items.push({ id: it.id, name: it.name, img: it.img, cat: it.cat, price: it.price, avg3: avg(it.trend.slice(5)), old3: old,
       ch3: (it.price - old) / old, perMap, impact: perMap * (it.price - old), players: it.players, trend: it.trend });
   }
-  const body = { updatedAt: Date.now(), sessions: rows.length, players: players.size, runs, items };
+  const body = { league: lg, updatedAt: Date.now(), sessions: rows.length, players: players.size, runs, items };
   moversCache.set(key, { at: Date.now(), body });
   if (moversCache.size > 200) moversCache.delete(moversCache.keys().next().value);
   return body;
@@ -866,11 +875,13 @@ route('GET', /^\/api\/prices\/movers$/, (req, url) => {
 // Pactes : combien de routes partagées les utilisent comme pactes de loot, et leur FE/h moyen. Sert à la page
 // Pactes (petite flamme sur les plus utilisés). Routes des 120 derniers jours. FE/h sans les gros drops (objets à
 // PACT_BIG_CUT FE ou plus l'unité), comme le filtre des Stratégies : un jackpot ne doit pas faire la moyenne.
-let pactsUsageCache = { at: 0, body: null };
+const pactsUsageCache = new Map(); // ligue -> { at, body }
 const PACT_BIG_CUT = 100;
-route('GET', /^\/api\/pacts\/usage$/, () => {
-  if (pactsUsageCache.body && Date.now() - pactsUsageCache.at < 10 * 60000) return pactsUsageCache.body;
-  const rows = db.prepare('SELECT user_id, profit, per_hour_real, json FROM reports WHERE created_at > ?').all(Date.now() - 120 * 86400000);
+route('GET', /^\/api\/pacts\/usage$/, (req, url) => {
+  const lg = L.fromQuery(url.searchParams);
+  const hit = pactsUsageCache.get(lg);
+  if (hit && Date.now() - hit.at < 10 * 60000) return hit.body;
+  const rows = db.prepare('SELECT user_id, profit, per_hour_real, json FROM reports WHERE league = ? AND created_at > ?').all(lg, Date.now() - 120 * 86400000);
   const use = {}; let routes = 0;
   for (const r of rows) {
     let lp, j;
@@ -891,27 +902,30 @@ route('GET', /^\/api\/pacts\/usage$/, () => {
     .sort((a, b) => b.routes - a.routes);
   let drop = [];
   try { drop = JSON.parse(fs.readFileSync(path.join(__dirname, 'loot_pacts.json'), 'utf8')).pacts || []; } catch { /* facultatif */ }
-  pactsUsageCache = { at: Date.now(), body: { routes, pacts, drop, bigCut: PACT_BIG_CUT } };
-  return pactsUsageCache.body;
+  const body = { league: lg, routes, pacts, drop, bigCut: PACT_BIG_CUT };
+  pactsUsageCache.set(lg, { at: Date.now(), body });
+  return body;
 });
 
 // Médiane des derniers prix de chaque joueur sur 7 jours.
-let pricesCache = { at: 0, body: null };
-route('GET', /^\/api\/prices$/, (req, url) => { appOnly(req); return url.searchParams.get('mode') === 'hc' ? currentPrices('hc') : currentPrices(); });
+const pricesCache = new Map(); // ligue -> { at, body }
+// Prix de l'app : ?league=… (ou l'ancien ?mode=hc des apps 1.1.16 à 2.0).
+route('GET', /^\/api\/prices$/, (req, url) => { appOnly(req); return currentPrices(L.fromQuery(url.searchParams)); });
 // Page Prix du site : prix médian actuel de chaque objet (joueurs TLI Companion), courbe des 7 derniers jours
 // (médiane par jour), variation sur 24 h et 7 jours, nombre de joueurs. Données à nous seulement. Cache 10 min.
 let ITEM_CATS = {};
 try { ITEM_CATS = JSON.parse(fs.readFileSync(path.join(__dirname, 'item_cats.json'), 'utf8')); } catch { /* facultatif */ }
-let priceTableCache = { at: 0, body: null };
-route('GET', /^\/api\/prices\/table$/, (req) => { siteOnly(req); return priceTable(); });
-function priceTable() {
-  if (Date.now() - priceTableCache.at < 10 * 60000 && priceTableCache.body) return priceTableCache.body;
+const priceTableCache = new Map(); // ligue -> { at, body }
+route('GET', /^\/api\/prices\/table$/, (req, url) => { siteOnly(req); return priceTable(L.fromQuery(url.searchParams)); });
+function priceTable(league = L.DEFAULT) {
+  const hit = priceTableCache.get(league);
+  if (hit && Date.now() - hit.at < 10 * 60000) return hit.body;
   const now = Date.now(), DAY = 86400000;
-  const cur = currentPrices().prices;
+  const cur = currentPrices(league).prices;
   const today = Math.floor(now / DAY);
   const days = {}; // id -> { jour -> [prix] }
   const users = {}; // id -> Set(joueurs) sur 7 jours
-  for (const r of db.prepare('SELECT item_id, user_id, price, ts FROM price_hist WHERE ts > ?').all(now - 8 * DAY)) {
+  for (const r of db.prepare('SELECT item_id, user_id, price, ts FROM price_hist WHERE league = ? AND ts > ?').all(league, now - 8 * DAY)) {
     const d = today - Math.floor(r.ts / DAY);
     if (d < 0 || d > 7) continue;
     ((days[r.item_id] = days[r.item_id] || {})[d] = days[r.item_id][d] || []).push(r.price);
@@ -933,14 +947,15 @@ function priceTable() {
       d1: pct(trend[6] ?? null), d7: pct(trend[0] ?? (firstOld !== trend[7] ? firstOld : null)) });
   }
   items.sort((a, b) => b.price - a.price);
-  priceTableCache = { at: now, body: { updatedAt: now, items } };
-  return priceTableCache.body;
+  const body = { league, updatedAt: now, items };
+  priceTableCache.set(league, { at: now, body });
+  return body;
 }
 // Partage des builds du TOB (liens /b/<id>) : voir tobShare.js.
 const TobShare = require('./tobShare')({ db, route, readJson, rateLimit, clientIp, sha256, HttpError });
 // API publique fermée (prix) ; reste la lecture des builds partagés du TOB pour le planner du site : voir publicApi.js.
 const publicApi = require('./publicApi')({
-  db, priceTable, ITEM_CATS, rateLimit, clientIp, send, HttpError, TobShare,
+  db, priceTable: () => priceTable(L.DEFAULT), league: L.DEFAULT, ITEM_CATS, rateLimit, clientIp, send, HttpError, TobShare,
   itemName: (id) => (ITEM_NAMES[id] ? { name: ITEM_NAMES[id][0], img: ITEM_NAMES[id][1] } : db.prepare('SELECT name, img FROM item_names WHERE id = ?').get(id)),
 });
 // Page d'un objet (/prices/<id>) : courbe du prix sur 24 h / 7 j / 30 j / tout (120 jours), par tranches de temps :
@@ -949,12 +964,13 @@ const RANGES = { '24h': [86400000, 3600000], '7d': [7 * 86400000, 3 * 3600000], 
 const itemPageCache = new Map();
 route('GET', /^\/api\/prices\/item\/(\d+)$/, (req, url, m) => {
   const id = +m[1];
+  const lg = L.fromQuery(url.searchParams);
   const range = RANGES[url.searchParams.get('range')] ? url.searchParams.get('range') : '7d';
-  const key = `${id}|${range}`;
+  const key = `${lg}|${id}|${range}`;
   const hit = itemPageCache.get(key);
   if (hit && Date.now() - hit.at < 5 * 60000) return hit.body;
   const now = Date.now(), DAY = 86400000;
-  const rows = db.prepare('SELECT price, ts, user_id FROM price_hist WHERE item_id = ? AND ts > ? ORDER BY ts').all(id, now - 120 * DAY);
+  const rows = db.prepare('SELECT price, ts, user_id FROM price_hist WHERE league = ? AND item_id = ? AND ts > ? ORDER BY ts').all(lg, id, now - 120 * DAY);
   const med = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), k = s.length >> 1; return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; };
   const bucketize = (since, step) => {
     const b = new Map();
@@ -971,12 +987,12 @@ route('GET', /^\/api\/prices\/item\/(\d+)$/, (req, url, m) => {
   // Plus haut / plus bas : sur les médianes (par heure sur 24 h, par jour au-delà), pour ne pas garder une erreur isolée.
   const hours = bucketize(now - DAY, 3600000), days7 = bucketize(now - 7 * DAY, DAY), daysAll = bucketize(now - 120 * DAY, DAY);
   const hiLo = (l) => (l.length ? { high: Math.max(...l.map((p) => p.median)), low: Math.min(...l.map((p) => p.median)) } : { high: null, low: null });
-  const cur = currentPrices().prices[id] || null;
+  const cur = currentPrices(lg).prices[id] || null;
   const n = ITEM_NAMES[id] ? { name: ITEM_NAMES[id][0], img: ITEM_NAMES[id][1] } : db.prepare('SELECT name, img FROM item_names WHERE id = ?').get(id);
   const pct = (old) => (cur && old ? (cur.price - old) / old : null);
   const before = (ms) => { const l = daysAll.filter((p) => p.t <= now - ms + DAY / 2); return l.length ? l[l.length - 1].median : null; };
   const body = {
-    id, name: n ? n.name : null, img: n ? n.img || null : null, cat: ITEM_CATS[id] || 'other', range,
+    id, league: lg, name: n ? n.name : null, img: n ? n.img || null : null, cat: ITEM_CATS[id] || 'other', range,
     price: cur ? cur.price : null, updatedAt: rows.length ? rows[rows.length - 1].ts : null,
     d1: pct(before(DAY)), d7: pct(before(7 * DAY)),
     stats: { h24: hiLo(hours), d7: hiLo(days7), all: hiLo(daysAll),
@@ -1002,15 +1018,14 @@ function priceSplit(sorted) {
   const med = (a) => { const m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
   return { lo: med(sorted.slice(0, at)), hi: med(sorted.slice(at)) };
 }
-function currentPrices(mode) {
-  const hc = mode === 'hc';
-  if (hc && pricesCache.hc && Date.now() - pricesCache.hc.at < 60000) return pricesCache.hc.body;
-  if (!hc && Date.now() - pricesCache.at < 60000) return pricesCache.body;
+// Prix d'une ligue (comptes et apps sans compte), cache 1 min par ligue.
+function currentPrices(league = L.DEFAULT) {
+  if (!L.isId(league)) league = L.DEFAULT;
+  const hit = pricesCache.get(league);
+  if (hit && Date.now() - hit.at < 60000) return hit.body;
   const since = Date.now() - 7 * 86400000;
-  const rows = hc
-    ? db.prepare('SELECT item_id, price, ts FROM price_obs_hc WHERE ts > ? ORDER BY item_id, price').all(since)
-    : db.prepare(`SELECT item_id, price, ts FROM (SELECT item_id, price, ts FROM price_obs WHERE ts > ?
-    UNION ALL SELECT item_id, price, ts FROM price_obs_anon WHERE ts > ?) ORDER BY item_id, price`).all(since, since);
+  const rows = db.prepare(`SELECT item_id, price, ts FROM (SELECT item_id, price, ts FROM price_obs WHERE league = ? AND ts > ?
+    UNION ALL SELECT item_id, price, ts FROM price_obs_anon WHERE league = ? AND ts > ?) ORDER BY item_id, price`).all(league, since, league, since);
   // Prix = médiane des observations les plus récentes : 24 h s'il y en a assez, sinon 3 jours, sinon 7 jours.
   // Une médiane sur 7 jours restait des jours sur l'ancien prix quand un objet s'effondrait (Siege Hunting
   // Astrolabe de 21 à 7 FE fin octobre : les apps comptaient encore ~20 FE).
@@ -1034,9 +1049,10 @@ function currentPrices(mode) {
     if (split) Object.assign(out[rows[i].item_id], split);
     i = j;
   }
-  if (hc) { pricesCache.hc = { at: Date.now(), body: { prices: out, mode: 'hc' } }; return pricesCache.hc.body; }
-  pricesCache = { ...pricesCache, at: Date.now(), body: { prices: out } };
-  return pricesCache.body;
+  // mode: 'hc' gardé pour les apps 1.1.16 à 2.0 (elles ne lisent que prices).
+  const body = { prices: out, league, ...(L.get(league).hc ? { mode: 'hc' } : {}) };
+  pricesCache.set(league, { at: Date.now(), body });
+  return body;
 }
 
 // ---------------- Fichiers statiques (site) ----------------
