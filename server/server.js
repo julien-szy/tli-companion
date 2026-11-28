@@ -892,13 +892,13 @@ route('GET', /^\/api\/pacts\/usage$/, () => {
 
 // Médiane des derniers prix de chaque joueur sur 7 jours.
 let pricesCache = { at: 0, body: null };
-route('GET', /^\/api\/prices$/, (req, url) => (url.searchParams.get('mode') === 'hc' ? currentPrices('hc') : currentPrices()));
+route('GET', /^\/api\/prices$/, (req, url) => { appOnly(req); return url.searchParams.get('mode') === 'hc' ? currentPrices('hc') : currentPrices(); });
 // Page Prix du site : prix médian actuel de chaque objet (joueurs TLI Companion), courbe des 7 derniers jours
 // (médiane par jour), variation sur 24 h et 7 jours, nombre de joueurs. Données à nous seulement. Cache 10 min.
 let ITEM_CATS = {};
 try { ITEM_CATS = JSON.parse(fs.readFileSync(path.join(__dirname, 'item_cats.json'), 'utf8')); } catch { /* facultatif */ }
 let priceTableCache = { at: 0, body: null };
-route('GET', /^\/api\/prices\/table$/, () => priceTable());
+route('GET', /^\/api\/prices\/table$/, (req) => { siteOnly(req); return priceTable(); });
 function priceTable() {
   if (Date.now() - priceTableCache.at < 10 * 60000 && priceTableCache.body) return priceTableCache.body;
   const now = Date.now(), DAY = 86400000;
@@ -983,7 +983,7 @@ route('GET', /^\/api\/prices\/item\/(\d+)$/, (req, url, m) => {
   return body;
 });
 // Copie des prix communautaires TITrack (rafraîchie toutes les 15 min).
-route('GET', /^\/api\/prices\/community$/, () => TITrack.get());
+route('GET', /^\/api\/prices\/community$/, (req) => { appOnly(req); return TITrack.get(); });
 // Prix triés : coupure au plus grand écart (au moins ×4), avec au moins 3 prix de chaque côté.
 // Renvoie { lo, hi } (médiane de chaque groupe) ou null si les prix ne forment qu'un groupe.
 function priceSplit(sorted) {
@@ -1058,6 +1058,31 @@ route('GET', /^\/api\/version$/, () => ({ ...(latestRelease() || { version: null
 // L'app envoie X-TLI-Version depuis la 0.9.9. Les versions plus anciennes (sans mise à jour automatique
 // avant la 0.9.4) n'envoient rien : on refuse leurs requêtes avec un message qui demande de télécharger la nouvelle version.
 const OUTDATED_MSG = 'TLI Companion is out of date: download the new version on https://tlicompanion.com (TLI Companion n\'est plus à jour : télécharge la nouvelle version sur tlicompanion.com)';
+// ---------------- Prix réservés à l'app et au site ----------------
+// Les prix (médianes de tous les objets, copie TITrack) ne sont servis qu'à notre app : elle signe chaque demande
+// avec une clé privée (server/local/pricekey.js, jamais publiée) et la date du jour. Les versions sans signature
+// (avant la 1.1.17) reçoivent « mets à jour » : la mise à jour automatique s'en occupe.
+const PRICE_KEY = (() => { try { return require('./local/pricekey'); } catch { return null; } })();
+const PRICE_SIG_FROM = '1.1.17';
+function appOnly(req) {
+  if (!PRICE_KEY) return; // clé absente (développement) : pas de contrôle
+  const v = String(req.headers['x-tli-version'] || '');
+  if (!v) throw new HttpError(403, 'forbidden');
+  if (verNum(v) < verNum(PRICE_SIG_FROM)) throw new HttpError(426, OUTDATED_MSG);
+  const k = String(req.headers['x-tli-key'] || '');
+  const day = Math.floor(Date.now() / 86400000);
+  const ok = [day, day - 1, day + 1].some((d) => k === sha256(`${PRICE_KEY}:${v}:${d}`).slice(0, 32));
+  if (!ok) throw new HttpError(403, 'forbidden');
+}
+// Tableau de la page Prix : seulement depuis une page de notre site (le navigateur l'indique), et pas en boucle.
+function siteOnly(req) {
+  const site = String(req.headers['sec-fetch-site'] || '');
+  const ref = String(req.headers.referer || '');
+  const fromSite = site ? site === 'same-origin' : /^https:\/\/(www\.)?tlicompanion\.com\//.test(ref);
+  if (!fromSite) throw new HttpError(403, 'forbidden');
+  rateLimit('table:' + clientIp(req), 30, 600000);
+}
+
 function checkClientVersion(req, pathname) {
   if (pathname === '/api/version' || pathname === '/api/health') return;
   const v = req.headers['x-tli-version'];
@@ -1165,8 +1190,8 @@ const server = http.createServer(async (req, res) => {
     if (publicApi(req, res, url)) return;
     if (url.pathname.startsWith('/api/')) {
       rateLimit('ip:' + clientIp(req), 600, 60000);
+      if (ext.onApiRequest) ext.onApiRequest(req); // avant le contrôle : le compteur voit aussi les demandes refusées
       checkClientVersion(req, url.pathname);
-      if (ext.onApiRequest) ext.onApiRequest(req);
       for (const r of routes) {
         if (r.method !== req.method) continue;
         const m = r.pattern.exec(url.pathname);

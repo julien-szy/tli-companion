@@ -24,3 +24,6 @@ server/local/
 # TOB, le planificateur façon POB (construit depuis ../tli-pob, publié par deploy.ps1)
 server/public/pob-test/
 server/public/builds/
+
+# Clé qui signe les demandes de prix de l'app (copie côté serveur dans server/local/)
+src/pricekey.js

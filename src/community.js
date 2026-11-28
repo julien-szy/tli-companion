@@ -1,5 +1,10 @@
 // Client du serveur communautaire (partage des sessions, prix partagés).
 const zlib = require('zlib');
+// Clé privée (src/pricekey.js, jamais publiée) : signe les demandes pour prouver qu'elles viennent de l'app.
+const PRICE_KEY = (() => { try { return require('./pricekey'); } catch { return null; } })();
+const priceSig = (version, day = Math.floor(Date.now() / 86400000)) =>
+  require('crypto').createHash('sha256').update(`${PRICE_KEY}:${version}:${day}`).digest('hex').slice(0, 32);
+
 class CommunityClient {
   constructor(settings, save) {
     this.settings = settings; // settings.server = { url, token, userId, name }
@@ -11,7 +16,10 @@ class CommunityClient {
   get registered() { return !!(this.cfg && this.cfg.token); }
 
   async _req(method, path, body, authed = true, gzip = false) {
-    const headers = { 'Content-Type': 'application/json', 'X-TLI-Version': require('electron').app.getVersion() };
+    const version = require('electron').app.getVersion();
+    const headers = { 'Content-Type': 'application/json', 'X-TLI-Version': version };
+    // Signature du jour : les prix du serveur ne sont servis qu'à l'app (clé privée, hors du dépôt public).
+    if (PRICE_KEY) headers['X-TLI-Key'] = priceSig(version);
     if (gzip) headers['Content-Encoding'] = 'gzip';
     if (authed === 'optional') { if (this.registered) headers.Authorization = `Bearer ${this.cfg.token}`; }
     else if (authed) {

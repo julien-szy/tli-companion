@@ -5,6 +5,16 @@
   },
   "releases": [
     {
+      "version": "1.1.17",
+      "date": "2026-11-28",
+      "en": [
+        "Price requests are now signed by the app: TLI Companion prices are reserved for TLI Companion players."
+      ],
+      "fr": [
+        "Les demandes de prix sont maintenant signées par l'app : les prix de TLI Companion sont réservés aux joueurs de TLI Companion."
+      ]
+    },
+    {
       "version": "1.1.16",
       "date": "2026-11-16",
       "en": [
