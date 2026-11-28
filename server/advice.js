@@ -13,6 +13,20 @@ module.exports = function ({ db, route, statsFilters, reliablePrices, MIN_PLAYER
   const round = (v, d = 1) => (v == null || !Number.isFinite(v) ? null : Math.round(v * 10 ** d) / 10 ** d);
   const groupKey = (r) => `${r.region || '?'}|${r.timemark ?? ''}|${r.strategy_tag || ''}|${r.depth || ''}`;
 
+  // Route GET dont la réponse est gardée 10 min par jeu de paramètres (calculs lourds sur des milliers de sessions).
+  function cachedRoute(re, fn) {
+    const c = new Map();
+    route('GET', re, (req, url) => {
+      const k = url.searchParams.toString();
+      const hit = c.get(k);
+      if (hit && Date.now() - hit.at < 10 * 60000) return hit.out;
+      const out = fn(req, url);
+      c.set(k, { at: Date.now(), out });
+      if (c.size > 300) c.delete(c.keys().next().value);
+      return out;
+    });
+  }
+
   // Sessions filtrées, chacune avec sa valeur au cours actuel (cache 10 min par jeu de filtres).
   const cache = new Map();
   function sessions(params) {
@@ -124,15 +138,49 @@ module.exports = function ({ db, route, statsFilters, reliablePrices, MIN_PLAYER
   // ---------- Valeur des mécaniques et des consommables ----------
   // Pour une stratégie (filtres), on compare le profit par carte des sessions AVEC et SANS chaque mécanique
   // (présente au moins une carte sur deux) ou consommable. Il faut MIN_PLAYERS joueurs de chaque côté.
+  // Calcul lourd (une comparaison par mécanique) : le résultat est gardé 10 min par jeu de filtres, sinon chaque
+  // ouverture de l'onglet bloquerait le serveur (Node n'a qu'un fil d'exécution).
+  const valueCache = new Map();
   route('GET', /^\/api\/advice\/value$/, (req, url) => {
+    const vkey = url.searchParams.toString();
+    const vhit = valueCache.get(vkey);
+    if (vhit && Date.now() - vhit.at < 10 * 60000) return vhit.out;
+    const out = adviceValue(url);
+    valueCache.set(vkey, { at: Date.now(), out });
+    if (valueCache.size > 200) valueCache.delete(valueCache.keys().next().value);
+    return out;
+  });
+  function adviceValue(url) {
     const rows = sessions(new URLSearchParams(url.searchParams));
     const base = summary(rows);
     if (!base) return { enough: false, players: new Set(rows.map((r) => r.contributor)).size, minPlayers: MIN_PLAYERS };
+    // Médianes « avec / sans » sans re-trier pour chaque mécanique : les sessions sont triées une fois par profit
+    // par carte et par FE/h, puis la médiane d'un sous-ensemble se lit en parcourant la liste triée (mêmes valeurs
+    // que median() : moyenne des deux du milieu pour un nombre pair).
+    const byPerMap = rows.slice().sort((a, b) => a.perMap - b.perMap);
+    const byPerHour = rows.slice().sort((a, b) => a.perHour - b.perHour);
+    const medianIn = (sorted, field, has, want, n) => {
+      if (!n) return null;
+      const lo = (n - 1) >> 1, hi = n >> 1;
+      let k = 0, a = null;
+      for (const r of sorted) {
+        if (!!has(r) !== want) continue;
+        if (k === lo) a = r[field];
+        if (k === hi) return (a + r[field]) / 2;
+        k++;
+      }
+      return null;
+    };
     const compare = (has) => {
-      const yes = rows.filter(has), no = rows.filter((r) => !has(r));
-      const sy = summary(yes), sn = summary(no);
-      if (!sy || !sn) return null;
-      return { withPerMap: sy.perMap, withoutPerMap: sn.perMap, uplift: round(sy.perMap - sn.perMap), withPerHour: sy.median, withoutPerHour: sn.median, players: Math.min(sy.players, sn.players), sessions: yes.length };
+      const py = new Set(), pn = new Set();
+      let ny = 0;
+      for (const r of rows) { if (has(r)) { ny++; py.add(r.contributor); } else pn.add(r.contributor); }
+      const nn = rows.length - ny;
+      if (py.size < MIN_PLAYERS || pn.size < MIN_PLAYERS) return null;
+      const yPerMap = round(medianIn(byPerMap, 'perMap', has, true, ny)), nPerMap = round(medianIn(byPerMap, 'perMap', has, false, nn));
+      return { withPerMap: yPerMap, withoutPerMap: nPerMap, uplift: round(yPerMap - nPerMap),
+        withPerHour: round(medianIn(byPerHour, 'perHour', has, true, ny), 0), withoutPerHour: round(medianIn(byPerHour, 'perHour', has, false, nn), 0),
+        players: Math.min(py.size, pn.size), sessions: ny };
     };
     const modNames = new Map();
     for (const r of rows) for (const [desc] of r.mods) modNames.set(desc, (modNames.get(desc) || 0) + 1);
@@ -161,7 +209,7 @@ module.exports = function ({ db, route, statsFilters, reliablePrices, MIN_PLAYER
     mechanics.sort((a, b) => b.uplift - a.uplift);
     consumables.sort((a, b) => (b.net ?? -1e9) - (a.net ?? -1e9));
     return { enough: true, base, mechanics: mechanics.slice(0, 40), consumables: consumables.slice(0, 40), minPlayers: MIN_PLAYERS };
-  });
+  }
 
   // ---------- Simulateur de route ----------
   // Filtres de stratégie + items=1,2,3 : résultat des sessions qui ont utilisé TOUS ces consommables, face à
@@ -188,7 +236,7 @@ module.exports = function ({ db, route, statsFilters, reliablePrices, MIN_PLAYER
   // ---------- Prédicteur de drop ----------
   // Pour une stratégie (filtres) : chaque objet ramassé, sa quantité moyenne par carte et « 1 tous les N cartes »,
   // avec sa valeur au cours actuel. q=texte filtre par nom. Il faut MIN_PLAYERS joueurs qui ont trouvé l'objet.
-  route('GET', /^\/api\/advice\/drops$/, (req, url) => {
+  cachedRoute(/^\/api\/advice\/drops$/, (req, url) => {
     const p = new URLSearchParams(url.searchParams);
     const text = String(p.get('q') || '').toLowerCase().slice(0, 60);
     p.delete('q');
@@ -226,7 +274,7 @@ module.exports = function ({ db, route, statsFilters, reliablePrices, MIN_PLAYER
 
   // ---------- Coach de session ----------
   // Repères de la stratégie : médiane de tous et médiane du quart le plus rentable (« ce que font les meilleurs »).
-  route('GET', /^\/api\/advice\/coach$/, (req, url) => {
+  cachedRoute(/^\/api\/advice\/coach$/, (req, url) => {
     const rows = sessions(new URLSearchParams(url.searchParams));
     const all = summary(rows);
     if (!all) return { enough: false, minPlayers: MIN_PLAYERS };

@@ -223,3 +223,6 @@ input[type=range] { accent-color: var(--accent); background: none; border: 0; bo
 
 /* Méta : barres de part bien visibles (fines, sous le pourcentage) */
 #meta .bar-cell .bar { background: linear-gradient(90deg, #8a6630, #f0c681); box-shadow: 0 0 6px rgba(240,198,129,.25); }
+
+/* Carrousel de la carte « Ma classe dans la méta » : la diapositive est aussi une .card, sans son propre cadre */
+.carousel .cslide.card { border: 0; box-shadow: none; background: none !important; }
