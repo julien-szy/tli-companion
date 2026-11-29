@@ -1,0 +1,119 @@
+/* TLI Companion — thème « Atelier » : gris chaud sobre, touches de cuivre.
+   Fond, panneaux et lignes restent neutres (tuiles sombres) ; le cuivre est réservé à l'onglet actif, aux titres
+   en serif, aux chiffres clés, aux boutons principaux et au filigrane des blocs mis en avant.
+   Chargé après app.css, seulement quand le thème Atelier est choisi (dashboard.js). */
+@import url("fonts/fonts.css");
+:root {
+  --bg: #141312; --side: #1a1917; --panel: #1e1d1b; --panel2: #262422; --tile: #262422; --tile2: #2c2a27; --line: #33302c; --line2: #2a2825;
+  --text: #e4ddd0; --soft: #b8ae9c; --muted: #948b7e; --accent: #c08a4e; --accent2: #e0b77e; --khaki: #8c7c58; --khaki2: #4a4335;
+  --pos: #8fcf7a; --neg: #e8735f; --radius: 4px;
+  --serif: "Spectral", Georgia, "Times New Roman", serif;
+  --f-cond: "Barlow Condensed", "Bahnschrift SemiCondensed", "Arial Narrow", sans-serif;
+  --fil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cg fill='none' stroke='%23c08a4e' stroke-width='1.1'%3E%3Cpath d='M2 24V9Q2 2 9 2H24'/%3E%3Cpath d='M6 15c0-5 4-9 9-9M6 10a4 4 0 0 1 4-4'/%3E%3Ccircle cx='7.5' cy='7.5' r='2'/%3E%3C/g%3E%3C/svg%3E");
+  --fil-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cg transform='translate(26 0) scale(-1 1)' fill='none' stroke='%23c08a4e' stroke-width='1.1'%3E%3Cpath d='M2 24V9Q2 2 9 2H24'/%3E%3Cpath d='M6 15c0-5 4-9 9-9M6 10a4 4 0 0 1 4-4'/%3E%3Ccircle cx='7.5' cy='7.5' r='2'/%3E%3C/g%3E%3C/svg%3E");
+  --fil-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cg transform='translate(0 26) scale(1 -1)' fill='none' stroke='%23c08a4e' stroke-width='1.1'%3E%3Cpath d='M2 24V9Q2 2 9 2H24'/%3E%3Cpath d='M6 15c0-5 4-9 9-9M6 10a4 4 0 0 1 4-4'/%3E%3Ccircle cx='7.5' cy='7.5' r='2'/%3E%3C/g%3E%3C/svg%3E");
+  --fil-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cg transform='translate(26 26) scale(-1 -1)' fill='none' stroke='%23c08a4e' stroke-width='1.1'%3E%3Cpath d='M2 24V9Q2 2 9 2H24'/%3E%3Cpath d='M6 15c0-5 4-9 9-9M6 10a4 4 0 0 1 4-4'/%3E%3Ccircle cx='7.5' cy='7.5' r='2'/%3E%3C/g%3E%3C/svg%3E");
+  --featured: var(--fil) top -2px left -2px / 24px no-repeat, var(--fil-tr) top -2px right -2px / 24px no-repeat,
+              var(--fil-bl) bottom -2px left -2px / 24px no-repeat, var(--fil-br) bottom -2px right -2px / 24px no-repeat,
+              linear-gradient(180deg, rgba(192,138,78,.05), transparent 60%), var(--panel);
+}
+
+/* ---------- Fond et texte ---------- */
+body { font-family: "Barlow", "Segoe UI", system-ui, sans-serif; font-size: 13.5px; background: var(--bg); color: var(--text); }
+::selection { background: rgba(192,138,78,.35); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: #3a3732; border: 2px solid var(--bg); border-radius: 5px; }
+a { color: var(--accent2); }
+.muted, .zero { color: var(--muted); }
+.pos { color: var(--pos); } .neg { color: var(--neg); }
+
+/* ---------- Menu replié : sobre, onglet actif kaki avec crochet cuivré ---------- */
+aside.side { background: var(--side); border: 1px solid var(--line2); border-radius: var(--radius); }
+aside.side .brand .logo { filter: none; }
+aside.side .brand .ver { color: var(--muted); }
+aside.side nav.rail button { border-radius: 3px; color: var(--soft); }
+aside.side nav.rail button:hover { background: rgba(255,255,255,.04); color: var(--text); }
+aside.side nav.rail button.on { background: var(--khaki2); color: var(--accent2); box-shadow: none; }
+aside.side nav.rail button.on::after { content: ''; position: absolute; right: -9px; top: 50%; width: 10px; height: 22px; margin-top: -11px; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 22'%3E%3Cg fill='none' stroke='%23c08a4e' stroke-width='1.1'%3E%3Cpath d='M1 1C7 4 7 8 3 11C7 14 7 18 1 21'/%3E%3Ccircle cx='4' cy='11' r='1.6'/%3E%3C/g%3E%3C/svg%3E") no-repeat; }
+aside.side nav.rail button .lbl { background: var(--panel2); border-color: var(--line); color: var(--text); border-radius: 3px; }
+aside.side nav.rail .recdot { background: var(--accent); box-shadow: 0 0 0 2px var(--side); }
+.rail button .beta-dot { background: var(--accent); color: #1a1208; }
+aside.side .me #meAvatar { border-color: var(--khaki); }
+
+/* ---------- Sous-onglets ---------- */
+nav.subtabs { border-bottom: 1px solid var(--line2); }
+nav.subtabs button { color: var(--soft); font-weight: 500; border-radius: 0; }
+nav.subtabs button:hover { background: none; color: var(--text); }
+nav.subtabs button.on { color: var(--accent2); border-bottom-color: var(--accent); }
+
+/* ---------- Titres et chiffres clés en serif cuivré ---------- */
+.hello h1, .modal h1, .pagehead h1, .detail-head h1 { font-family: var(--serif); font-weight: 600; color: var(--accent2); letter-spacing: 0; }
+.sess-profit, .bignum, #kProfit { font-family: var(--serif); font-weight: 600; color: var(--accent2); }
+.sess-profit.neg, .bignum.neg, #kProfit.neg { color: var(--neg); }
+.sess-profit small { font-family: "Barlow", sans-serif; color: var(--muted); }
+.kpi .k, .bigstats .k, .kv .k, .sess-kpis span { color: var(--muted); letter-spacing: .03em; }
+.kpi .v, .bigstats .v, .kv .v, .sess-kpis b, .lm-profit { font-family: var(--f-cond); font-weight: 600; font-size: 19px; }
+header { background: var(--side); border-bottom: 1px solid var(--line2); }
+
+/* ---------- Panneaux : sobres ---------- */
+.card { background: var(--panel); border: 1px solid var(--line2); border-radius: var(--radius); box-shadow: none; }
+.card h2 { font-size: 15px; font-weight: 600; color: var(--text); }
+.card h2 a, .hcard h2 a { color: var(--accent2); }
+.sess-kpis div, .kpis .kpi { background: var(--tile); border: 0; border-radius: 3px; }
+.chip { border-radius: 3px; background: var(--tile); border-color: var(--line); color: var(--soft); }
+.chip.ok { color: var(--pos); border-color: rgba(143,207,122,.35); background: rgba(143,207,122,.07); }
+
+/* Blocs mis en avant : seul endroit avec le filigrane cuivré */
+.sess-hero, .sess-hero.rec, .sess-hero.rec.paused, .card.setup, .support-strip, .modal, .cfm {
+  border: 1px solid var(--khaki); border-radius: 0; background: var(--featured); box-shadow: none; }
+.sess-label { color: var(--soft); }
+.sess-hero.rec .sess-label { color: var(--pos); }
+.sess-curve .ln { stroke: var(--accent); }
+.sess-curve .area { fill: rgba(192,138,78,.12); }
+
+/* ---------- Lignes : tuiles sombres ---------- */
+.drop { background: var(--tile); border-radius: 3px; padding: 6px 8px; margin-bottom: 4px; }
+.drop b { color: var(--pos); }
+th { color: var(--muted); font-weight: 500; background: var(--bg); border-bottom: 1px solid var(--line2); }
+td { border-bottom: 1px solid var(--line2); }
+tr.click:hover td { background: var(--tile); }
+.bar-cell .bar { background: rgba(192,138,78,.22); border-radius: 2px; }
+.tag { border-radius: 3px; background: var(--tile2); color: var(--soft); }
+
+/* ---------- Boutons ---------- */
+.btn { border-radius: 3px; background: var(--panel); border: 1px solid #57524a; color: var(--text); font-weight: 600; }
+.btn:hover { border-color: var(--khaki); background: var(--panel2); }
+.btn.primary, #newSession { background: rgba(192,138,78,.12); border-color: var(--accent); color: var(--accent2); }
+.btn.primary:hover, #newSession:hover { background: rgba(192,138,78,.2); }
+.btn.stop { background: rgba(192,138,78,.16); border: 1px solid var(--accent); color: var(--accent2); box-shadow: none; }
+.btn.stop:hover { background: rgba(192,138,78,.26); }
+.btn.ghost { background: transparent; border-color: var(--line); }
+.btn.danger { color: var(--neg); border-color: rgba(232,115,95,.5); background: rgba(232,115,95,.08); }
+
+/* ---------- Champs ---------- */
+input, select, textarea { background: #171615; border: 1px solid var(--line); color: var(--text); border-radius: 3px; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--khaki); }
+input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(--accent); }
+.results { background: var(--panel2); border-color: var(--line); }
+.fchip, .wc-item, .vce-tab { border-radius: 3px; background: var(--tile); border-color: var(--line); color: var(--soft); }
+.fchip.on, .wc-item.on, .vce-tab.on { background: var(--khaki2); border-color: var(--khaki); color: var(--accent2); }
+
+/* ---------- Rangs : lettre en serif, S en cuivre ---------- */
+.tier, .fa-tbadge { border-radius: 3px; font-family: var(--serif); font-weight: 600; background: var(--tile); border: 1px solid var(--line); color: var(--soft); }
+.tier.tS, .fa-tbadge.tS { color: var(--accent2); border-color: var(--accent); background: rgba(192,138,78,.12); }
+.tier.tA, .fa-tbadge.tA { color: var(--text); }
+.tier.tB, .fa-tbadge.tB, .tier.tC, .fa-tbadge.tC, .tier.tD { color: var(--muted); }
+
+/* ---------- Barres de progression ---------- */
+.progress { background: var(--tile2); border-radius: 2px; }
+.progress > div { background: var(--accent); }
+
+/* ---------- Choix du style du widget ---------- */
+.skinpick button { border-radius: var(--radius); background: var(--panel); border-color: var(--line2); }
+.skinpick button.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+/* Carrousel de la carte méta : la diapositive est aussi une .card */
+.carousel .cslide.card { border: 0; background: var(--tile) !important; }
+.modal-bg { background: rgba(10,9,8,.8); }

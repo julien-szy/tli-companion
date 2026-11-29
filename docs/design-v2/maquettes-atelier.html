@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TLI Companion — design Atelier</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #1c1c1c; color: #ddd; font: 14px/1.5 system-ui, sans-serif; padding: 28px 24px 60px; }
+  .intro { max-width: 1240px; margin: 0 auto 18px; }
+  .intro h1 { font-size: 20px; margin: 0 0 4px; font-weight: 600; }
+  .intro p { margin: 0; color: #999; }
+  .stage { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 18px; align-items: start; }
+  .wcap { color: #888; font-size: 12px; margin: 6px 0 0; }
+
+  /* ===== Atelier : gris chaud sobre + touches de cuivre ===== */
+  .a { --bg: #141312; --side: #1a1917; --panel: #1e1d1b; --tile: #262422; --tile2: #2c2a27; --line: #33302c; --line2: #2a2825;
+       --text: #e4ddd0; --soft: #b8ae9c; --muted: #8c8478; --cu: #c08a4e; --cu2: #e0b77e; --khaki: #8c7c58; --khaki2: #4a4335;
+       --pos: #8fcf7a; --neg: #e26d5c; font-family: "Barlow", "Segoe UI", sans-serif; font-size: 13.5px; color: var(--text);
+       --serif: "Spectral", Georgia, serif;
+       --fil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cg fill='none' stroke='%23c08a4e' stroke-width='1.1'%3E%3Cpath d='M2 24V9Q2 2 9 2H24'/%3E%3Cpath d='M6 15c0-5 4-9 9-9M6 10a4 4 0 0 1 4-4'/%3E%3Ccircle cx='7.5' cy='7.5' r='2'/%3E%3C/g%3E%3C/svg%3E"); }
+  .a .app { display: grid; grid-template-columns: 170px minmax(0, 1fr); height: 700px; overflow: hidden; background: var(--bg); border: 1px solid var(--line2); }
+  /* Menu : sobre, l'onglet actif en kaki avec un crochet cuivré */
+  .a .side { background: var(--side); display: flex; flex-direction: column; padding: 8px 0; border-right: 1px solid var(--line2); }
+  .a .brand { display: flex; align-items: center; gap: 8px; padding: 6px 14px 14px; font-family: var(--serif); font-weight: 600; font-size: 15px; color: var(--cu2); }
+  .a .brand i { width: 18px; height: 18px; border: 1px solid var(--cu); display: grid; place-items: center; font-style: normal; font-size: 11px; transform: rotate(45deg); }
+  .a .brand i b { transform: rotate(-45deg); }
+  .a .side a { display: flex; align-items: center; gap: 10px; padding: 10px 14px; color: var(--soft); text-decoration: none; position: relative; }
+  .a .side a svg { width: 17px; height: 17px; fill: currentColor; opacity: .9; }
+  .a .side a:hover { color: var(--text); background: rgba(255,255,255,.03); }
+  .a .side a.on { background: var(--khaki2); color: var(--text); }
+  .a .side a.on::after { content: ''; position: absolute; right: -1px; top: 50%; width: 10px; height: 22px; margin-top: -11px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 22'%3E%3Cg fill='none' stroke='%23c08a4e' stroke-width='1.1'%3E%3Cpath d='M9 1C3 4 3 8 7 11C3 14 3 18 9 21'/%3E%3Ccircle cx='6' cy='11' r='1.6'/%3E%3C/g%3E%3C/svg%3E") no-repeat; }
+  .a .side .grow { flex: 1; }
+  .a main { overflow: hidden; display: flex; flex-direction: column; }
+  .a .content { padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; }
+  /* En-tête du perso : sobre, nom en serif cuivré */
+  .a .hero { display: flex; align-items: center; gap: 16px; padding: 14px 22px; background: var(--panel); border-bottom: 1px solid var(--line2); }
+  .a .ava { width: 60px; height: 60px; border-radius: 50%; border: 1px solid var(--khaki); box-shadow: 0 0 0 3px var(--panel), 0 0 0 4px var(--line); display: grid; place-items: center; color: var(--muted); position: relative; background: var(--tile); }
+  .a .ava b { position: absolute; bottom: -10px; font-family: var(--serif); font-size: 14px; color: var(--text); background: var(--panel); padding: 0 4px; }
+  .a .hero h2 { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 21px; color: var(--cu2); }
+  .a .hero h2 span { font-family: "Barlow", sans-serif; font-size: 14px; color: var(--soft); font-weight: 500; border-left: 1px solid var(--line); padding-left: 10px; margin-left: 8px; }
+  .a .hero p { margin: 2px 0 0; color: var(--soft); }
+  .a .hero .chips { margin-left: auto; display: flex; gap: 8px; }
+  .a .chip { font-size: 12px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 3px; color: var(--soft); background: var(--tile); }
+  .a .chip i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--pos); margin-right: 6px; vertical-align: 1px; }
+  /* Bloc mis en avant : seul endroit avec le filigrane cuivré */
+  .a .feat { position: relative; padding: 16px 22px; border: 1px solid var(--khaki); background: linear-gradient(180deg, rgba(192,138,78,.05), transparent 60%), var(--panel);
+    background-image: var(--fil), var(--fil), var(--fil), var(--fil); background-repeat: no-repeat;
+    background-position: top -2px left -2px, top -2px right -2px, bottom -2px left -2px, bottom -2px right -2px; background-size: 26px; }
+  .a .feat { background-color: var(--panel); }
+  .a .feat .tr { transform: scaleX(-1); }
+  .a .feat small { color: var(--muted); letter-spacing: .08em; text-transform: uppercase; font-size: 11px; }
+  .a .feat h3 { margin: 2px 0 2px; font-family: var(--serif); font-weight: 600; font-size: 19px; color: var(--text); }
+  .a .feat p { margin: 0; color: var(--soft); }
+  .a kbd { font: 600 12px "Barlow", sans-serif; padding: 3px 8px; border: 1px solid var(--line); border-radius: 3px; background: var(--tile); color: var(--text); }
+  /* Panneaux : sobres */
+  .a .box { background: var(--panel); border: 1px solid var(--line2); border-radius: 4px; padding: 14px 16px; }
+  .a .box h4 { margin: 0 0 10px; font-weight: 600; font-size: 15px; color: var(--text); display: flex; justify-content: space-between; align-items: center; }
+  .a .box h4 small { color: var(--muted); font-weight: 400; font-size: 12px; }
+  .a .row2 { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; }
+  .a .big { font-family: var(--serif); font-size: 34px; font-weight: 600; color: var(--cu2); line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .a .big small { font-family: "Barlow", sans-serif; font-size: 14px; color: var(--muted); margin-left: 4px; }
+  .a .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+  .a .kpi { background: var(--tile); border-radius: 3px; padding: 7px 10px; }
+  .a .kpi .k { font-size: 11.5px; color: var(--muted); }
+  .a .kpi .v { font-family: "Barlow Condensed", sans-serif; font-weight: 600; font-size: 19px; font-variant-numeric: tabular-nums; }
+  .a .timeline { margin-top: 12px; height: 26px; background: var(--khaki); border-radius: 2px; position: relative; }
+  .a .timeline i { position: absolute; top: 0; bottom: 0; width: 22%; background: var(--cu); left: 54%; }
+  .a .tl-lbl { display: flex; justify-content: space-between; color: var(--muted); font-size: 11.5px; margin-top: 4px; }
+  .a .btns { display: flex; gap: 8px; margin-top: 12px; }
+  .a .btn { font: 600 13.5px "Barlow", sans-serif; padding: 7px 14px; border-radius: 3px; border: 1px solid #5a554c; background: var(--panel); color: var(--text); cursor: pointer; }
+  .a .btn.cu { border-color: var(--cu); color: var(--cu2); background: rgba(192,138,78,.08); }
+  /* Lignes d'objets : tuiles sombres, case d'icône plus foncée */
+  .a .tiles { display: flex; flex-direction: column; gap: 6px; }
+  .a .tile { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; background: var(--tile); border-radius: 3px; min-height: 44px; }
+  .a .tile .ic { align-self: stretch; background: var(--tile2); border-radius: 3px 0 0 3px; display: grid; place-items: center; }
+  .a .tile .ic i { width: 22px; height: 22px; border-radius: 3px; background: linear-gradient(135deg, #6b5a3c, #3a3226); display: block; }
+  .a .tile .n { padding: 0 12px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .a .tile .n small { display: block; color: var(--muted); font-size: 11.5px; }
+  .a .tile .v { padding-right: 12px; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .a .pos { color: var(--pos); } .a .neg { color: var(--neg); } .a .mut { color: var(--muted); }
+  /* Tableau : en-têtes discrets, rangs en cuivre */
+  .a table { width: 100%; border-collapse: separate; border-spacing: 0 5px; font-variant-numeric: tabular-nums; }
+  .a th { text-align: left; color: var(--muted); font-weight: 500; font-size: 12px; padding: 0 12px; }
+  .a td { background: var(--tile); padding: 8px 12px; white-space: nowrap; }
+  .a td:first-child { border-radius: 3px 0 0 3px; } .a td:last-child { border-radius: 0 3px 3px 0; }
+  .a .r { text-align: right; }
+  .a .rk { font-family: var(--serif); font-weight: 600; width: 22px; height: 22px; display: inline-grid; place-items: center; border: 1px solid var(--line); border-radius: 3px; font-size: 13px; }
+  .a .rS { color: var(--cu2); border-color: var(--cu); background: rgba(192,138,78,.1); } .a .rA { color: var(--text); } .a .rB { color: var(--muted); }
+
+  /* Widget : sobre, le FE/h et la barre en cuivre */
+  .a .w { width: 290px; background: rgba(20,19,18,.94); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+  .a .w .wh { display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: var(--side); border-bottom: 1px solid var(--line2); }
+  .a .w .rec { padding: 2px 9px; border-radius: 3px; background: rgba(143,207,122,.12); border: 1px solid rgba(143,207,122,.5); color: var(--pos); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .a .w .rate { font-family: var(--serif); font-weight: 600; font-size: 17px; color: var(--cu2); font-variant-numeric: tabular-nums; }
+  .a .w .ic2 { margin-left: auto; color: var(--muted); letter-spacing: 6px; font-size: 12px; }
+  .a .w .sec { padding: 9px 10px; border-bottom: 1px solid var(--line2); }
+  .a .w .lbl { color: var(--muted); font-size: 11.5px; display: flex; justify-content: space-between; }
+  .a .w .val { font-family: var(--serif); font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .a .w .g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .a .w .g3 div { background: var(--tile); border-radius: 3px; padding: 5px 8px; }
+  .a .w .g3 b { display: block; font-family: "Barlow Condensed", sans-serif; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .a .w .bar { height: 6px; background: var(--tile2); border-radius: 2px; margin-top: 5px; overflow: hidden; }
+  .a .w .bar i { display: block; height: 100%; width: 62%; background: var(--cu); }
+  .a .w .tile { min-height: 34px; grid-template-columns: 32px minmax(0, 1fr) auto; margin-top: 4px; }
+  .a .w .tile .ic i { width: 18px; height: 18px; }
+  .a .w .tile .n { font-size: 12.5px; padding: 0 8px; }
+  .a .w .tile .v { font-size: 12.5px; padding-right: 8px; }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Design « Atelier » : sobre, avec des touches de cuivre</h1>
+  <p>Gris chaud et neutre pour le fond, les panneaux et les lignes (des tuiles sombres avec la case d'icône plus foncée). Le cuivre est réservé à l'onglet actif, aux titres en serif, aux chiffres clés et au filigrane du bloc mis en avant.</p>
+</div>
+<div class="stage a">
+  <div class="app">
+    <aside class="side">
+      <div class="brand"><i><b>T</b></i>TLI Companion</div>
+      <a class="on" href="#"><svg viewBox="0 0 24 24"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg>Accueil</a>
+      <a href="#"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4" stroke="currentColor" stroke-width="2" fill="none"/></svg>Farm</a>
+      <a href="#"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/></svg>Stratégies</a>
+      <a href="#"><svg viewBox="0 0 24 24"><path d="M12 2 4 6v6c0 5 3.5 9 8 10 4.5-1 8-5 8-10V6z"/></svg>Builds</a>
+      <a href="#"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0z"/></svg>Personnage</a>
+      <a href="#"><svg viewBox="0 0 24 24"><path d="M4 20V10h3v10zm6 0V4h3v16zm6 0v-7h3v7z"/></svg>Statistiques</a>
+      <a href="#"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>Marché</a>
+      <div class="grow"></div>
+      <a href="#"><svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm9 3h-2.1a7 7 0 0 0-.9-2.2l1.5-1.5-1.4-1.4-1.5 1.5A7 7 0 0 0 13 6.1V4h-2v2.1a7 7 0 0 0-2.2.9L7.3 5.5 5.9 6.9l1.5 1.5A7 7 0 0 0 6.1 11H4v2h2.1c.2.8.5 1.5.9 2.2l-1.5 1.5 1.4 1.4 1.5-1.5c.7.4 1.4.7 2.2.9V20h2v-2.1c.8-.2 1.5-.5 2.2-.9l1.5 1.5 1.4-1.4-1.5-1.5c.4-.7.7-1.4.9-2.2H21z"/></svg>Réglages</a>
+    </aside>
+    <main>
+      <div class="hero">
+        <div class="ava"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0z"/></svg><b>96</b></div>
+        <div><h2>Youga<span>Spacetime Witness</span></h2><p>SS14 Tartarus · Steel Forge - Beast Plains</p></div>
+        <div class="chips"><span class="chip"><i></i>Journal relié</span><span class="chip"><i></i>Sac synchronisé</span></div>
+      </div>
+      <div class="content">
+        <div class="feat">
+          <small>Conseillé</small>
+          <h3>Thunder Wastes · Sandlord rapporte 21 % de plus que ta route actuelle</h3>
+          <p>D'après 48 joueurs de ta classe cette semaine. Ouvre Stratégies › Pour moi pour le détail.</p>
+        </div>
+        <div class="row2">
+          <div class="box">
+            <h4>Session en cours <small>42 min · 14 cartes</small></h4>
+            <div class="big">+18 420<small>FE</small></div>
+            <div class="kpis"><div class="kpi"><div class="k">FE / heure</div><div class="v">26 310</div></div><div class="kpi"><div class="k">Cartes</div><div class="v">14</div></div>
+              <div class="kpi"><div class="k">Par carte</div><div class="v">3:01</div></div><div class="kpi"><div class="k">Coût</div><div class="v neg">−1 200</div></div></div>
+            <div class="timeline"><i></i></div><div class="tl-lbl"><span>00:00</span><span>◆ en carte 82 %</span><span>42:10</span></div>
+            <div class="btns"><button class="btn cu">Arrêter la session</button><button class="btn">Pause</button><button class="btn">Widget</button></div>
+          </div>
+          <div class="box">
+            <h4>Derniers drops <small>Détails</small></h4>
+            <div class="tiles">
+              <div class="tile"><div class="ic"><i></i></div><div class="n">Divinity Shard ×2<small>il y a 1 min</small></div><div class="v pos">+4 800</div></div>
+              <div class="tile"><div class="ic"><i></i></div><div class="n">Flame Sand ×38<small>il y a 4 min</small></div><div class="v pos">+1 140</div></div>
+              <div class="tile"><div class="ic"><i></i></div><div class="n">Ember of Rage<small>il y a 11 min</small></div><div class="v pos">+620</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="box">
+          <h4>Tier list · T8-1 <small>482 sessions</small></h4>
+          <table>
+            <tr><th>Rang</th><th>Stratégie</th><th class="r">FE / h</th><th class="r">Joueurs</th><th class="r">Coût / carte</th></tr>
+            <tr><td><span class="rk rS">S</span></td><td>Thunder Wastes · Sandlord</td><td class="r" style="color:var(--cu2);font-weight:600">31 900</td><td class="r mut">48</td><td class="r mut">96</td></tr>
+            <tr><td><span class="rk rA">A</span></td><td>Glacial Abyss · Netherrealm</td><td class="r">27 400</td><td class="r mut">71</td><td class="r mut">120</td></tr>
+            <tr><td><span class="rk rA">A</span></td><td>Steel Forge · Vorax</td><td class="r">25 800</td><td class="r mut">33</td><td class="r mut">85</td></tr>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+  <div>
+    <div class="w">
+      <div class="wh"><span class="rec">● 28:42</span><span class="rate">26 310</span><span class="mut" style="font-size:12px">FE/h</span><span class="ic2">⌖▢✕</span></div>
+      <div class="sec"><div class="lbl"><span>Carte en cours</span><span>2:14</span></div><div class="val pos">+1 310</div><div class="mut" style="font-size:12px">Thunder Wastes Beacon (Timemark 8)</div></div>
+      <div class="sec"><div class="g3"><div><span class="lbl">Session</span><b class="pos">18 420</b></div><div><span class="lbl">FE/h</span><b>26 310</b></div><div><span class="lbl">Cartes</span><b>14</b></div></div></div>
+      <div class="sec"><div class="lbl"><span>Tartarus</span><span>30 / 48</span></div><div class="bar"><i></i></div></div>
+      <div class="sec" style="border-bottom:0"><div class="lbl"><span>Derniers drops</span></div>
+        <div class="tile"><div class="ic"><i></i></div><div class="n">Divinity Shard ×2</div><div class="v pos">+4 800</div></div>
+        <div class="tile"><div class="ic"><i></i></div><div class="n">Flame Sand ×38</div><div class="v pos">+1 140</div></div>
+        <div class="tile"><div class="ic"><i></i></div><div class="n">Ember of Rage</div><div class="v pos">+620</div></div></div>
+    </div>
+    <p class="wcap">Widget en jeu</p>
+  </div>
+</div>
+</body>
+</html>

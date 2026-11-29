@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TLI Companion — design Sobre</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  .sec-title { max-width: 1180px; margin: 34px auto 10px; font-size: 16px; font-weight: 600; }
+  .sec-title span { color: #999; font-weight: 400; font-size: 13px; margin-left: 8px; }
+  body { margin: 0; background: #1c1c1c; color: #ddd; font: 14px/1.5 system-ui, sans-serif; padding: 28px 24px 60px; }
+  .intro { max-width: 1180px; margin: 0 auto 22px; }
+  .intro h1 { font-size: 20px; margin: 0 0 4px; font-weight: 600; }
+  .intro p { margin: 0; color: #999; }
+  .stage { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 18px; align-items: start; }
+  .wcap { color: #888; font-size: 12px; margin: 6px 0 0; }
+
+  /* ===== Sobre : anthracite uni, filets fins, un accent discret ===== */
+  .s { --bg: #121417; --panel: #191c20; --panel2: #1f2328; --line: #2a2f36; --line2: #22262c; --text: #d9dde3; --muted: #8a929c; --dim: #5f6873;
+       --acc: #c9a46a; --pos: #7fc79a; --neg: #e08a7a; font-family: "Segoe UI", system-ui, sans-serif; font-size: 13px; color: var(--text); }
+  .s .app { display: grid; grid-template-columns: 180px minmax(0, 1fr); height: 640px; overflow: hidden; background: var(--bg); border: 1px solid var(--line); }
+  .s .rail { border-right: 1px solid var(--line); padding: 12px 0; display: flex; flex-direction: column; }
+  .s .brand { display: flex; align-items: center; gap: 8px; padding: 0 14px 12px; font-weight: 600; letter-spacing: .02em; }
+  .s .brand i { width: 8px; height: 8px; background: var(--acc); display: inline-block; }
+  .s .rail a { display: flex; gap: 10px; align-items: center; padding: 7px 14px; color: var(--muted); text-decoration: none; border-left: 2px solid transparent; }
+  .s .rail a.on { color: var(--text); border-left-color: var(--acc); background: var(--panel); }
+  .s .rail a:hover { color: var(--text); }
+  .s .rail .grow { flex: 1; }
+  .s main { display: flex; flex-direction: column; min-width: 0; }
+  .s .sub { display: flex; gap: 0; border-bottom: 1px solid var(--line); padding: 0 16px; }
+  .s .sub a { padding: 9px 12px; color: var(--muted); text-decoration: none; border-bottom: 1px solid transparent; margin-bottom: -1px; }
+  .s .sub a.on { color: var(--text); border-bottom-color: var(--acc); }
+  .s .content { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+  .s .top { display: flex; align-items: baseline; gap: 12px; }
+  .s .top b { font-size: 15px; font-weight: 600; }
+  .s .top span { color: var(--muted); }
+  .s .top .st { margin-left: auto; display: flex; gap: 14px; color: var(--muted); font-size: 12px; }
+  .s .top .st i { display: inline-block; width: 6px; height: 6px; background: var(--pos); margin-right: 6px; vertical-align: 1px; }
+  .s .box { background: var(--panel); border: 1px solid var(--line); }
+  .s .bh { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line2); color: var(--muted); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+  .s .bb { padding: 10px 12px; }
+  .s .row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; }
+  .s .big { font-size: 30px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .s .big small { font-size: 13px; color: var(--muted); font-weight: 400; margin-left: 4px; }
+  .s .kpis { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line2); margin-top: 10px; }
+  .s .kpi { padding: 8px 0 0; }
+  .s .kpi + .kpi { padding-left: 12px; border-left: 1px solid var(--line2); }
+  .s .kpi .k { color: var(--muted); font-size: 11px; }
+  .s .kpi .v { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .s .btns { display: flex; gap: 8px; margin-top: 12px; }
+  .s .btn { font: inherit; padding: 6px 12px; background: var(--panel2); border: 1px solid var(--line); color: var(--text); cursor: pointer; }
+  .s .btn.pri { border-color: var(--acc); color: var(--acc); }
+  .s table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .s th { text-align: left; color: var(--dim); font-weight: 500; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; padding: 6px 12px; border-bottom: 1px solid var(--line2); }
+  .s td { padding: 6px 12px; border-bottom: 1px solid var(--line2); white-space: nowrap; }
+  .s tr:last-child td { border-bottom: 0; }
+  .s tr:hover td { background: var(--panel2); }
+  .s .r { text-align: right; }
+  .s .t { display: inline-block; width: 18px; text-align: center; font-weight: 600; font-size: 12px; }
+  .s .tS { color: var(--acc); } .s .tA { color: var(--text); } .s .tB { color: var(--muted); }
+  .s .pos { color: var(--pos); } .s .neg { color: var(--neg); } .s .mut { color: var(--muted); }
+  .s .ico { width: 16px; height: 16px; display: inline-block; vertical-align: -3px; margin-right: 8px; background: var(--line); }
+  .s .bar { height: 3px; background: var(--line2); margin-top: 4px; }
+  .s .bar i { display: block; height: 100%; width: 62%; background: var(--acc); }
+
+  /* Widget */
+  .s .w { width: 280px; background: rgba(18,20,23,.92); border: 1px solid var(--line); }
+  .s .w .wh { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid var(--line2); }
+  .s .w .rec { padding: 2px 8px; border: 1px solid var(--pos); color: var(--pos); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .s .w .rate { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .s .w .ic { margin-left: auto; color: var(--dim); letter-spacing: 6px; }
+  .s .w .sec { padding: 8px 10px; border-bottom: 1px solid var(--line2); }
+  .s .w .lbl { color: var(--muted); font-size: 11px; display: flex; justify-content: space-between; }
+  .s .w .val { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .s .w .grid { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .s .w .grid div + div { border-left: 1px solid var(--line2); padding-left: 8px; }
+  .s .w .grid b { display: block; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .s .w .drop { display: flex; justify-content: space-between; padding: 3px 0; font-size: 12px; }
+
+  /* ===== Sobre cuivré : même structure, couleurs laiton / cuir de Reliquaire ===== */
+  .s.cu { --bg: #13100c; --panel: #1a1611; --panel2: #221c15; --line: #3a2f20; --line2: #2a231a; --text: #ebe0cb; --muted: #a3927a; --dim: #776a56;
+          --acc: #d6a45a; --acc2: #f0c681; --pos: #a9cf72; --neg: #e3866f; font-family: "Barlow", "Segoe UI", sans-serif; font-size: 13.5px; }
+  .s.cu .brand { font-family: "Cinzel", Georgia, serif; font-weight: 700; letter-spacing: .06em; color: var(--acc2); }
+  .s.cu .brand i { transform: rotate(45deg); width: 7px; height: 7px; }
+  .s.cu .rail a, .s.cu .sub a, .s.cu .btn { font-family: "Barlow Condensed", "Segoe UI", sans-serif; font-size: 14.5px; font-weight: 500; letter-spacing: .05em; text-transform: uppercase; }
+  .s.cu .rail a.on { background: linear-gradient(90deg, rgba(214,164,90,.10), transparent 80%); color: var(--acc2); }
+  .s.cu .sub a.on { color: var(--acc2); }
+  .s.cu .bh, .s.cu th, .s.cu .kpi .k, .s.cu .w .lbl { font-family: "Barlow Condensed", "Segoe UI", sans-serif; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+  .s.cu .bh span:first-child { color: var(--acc); }
+  .s.cu .top b { font-family: "Cinzel", Georgia, serif; font-weight: 600; letter-spacing: .04em; color: var(--acc2); }
+  .s.cu .big, .s.cu .kpi .v, .s.cu .w .val, .s.cu .w .grid b, .s.cu .w .rate { font-family: "Barlow Condensed", "Segoe UI", sans-serif; font-weight: 600; }
+  .s.cu .big { font-size: 36px; }
+  .s.cu .kpi .v { font-size: 19px; }
+  .s.cu .box { box-shadow: inset 0 1px 0 rgba(240,198,129,.04); }
+  .s.cu .btn.pri { background: rgba(214,164,90,.12); border-color: var(--acc); color: var(--acc2); }
+  .s.cu .t { width: 20px; height: 20px; line-height: 20px; border: 1px solid var(--line); font-family: "Cinzel", Georgia, serif; }
+  .s.cu .tS { border-color: var(--acc); color: var(--acc2); background: rgba(214,164,90,.1); }
+  .s.cu .ico { background: var(--panel2); border: 1px solid var(--line); }
+  .s.cu .w { background: rgba(19,16,12,.93); }
+  .s.cu .w .rec { border-color: var(--acc); color: var(--acc2); }
+  .s.cu .w .val { font-size: 24px; }
+  .s.cu .w .grid b { font-size: 18px; }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Design « Sobre » : à proposer à côté de Reliquaire, Classique et Clair</h1>
+  <p>Anthracite uni, filets d'un pixel, texte compact et lisible, chiffres alignés, un seul accent doré discret. Pas d'ornement ni de dégradé : l'info d'abord, façon outil d'overlay.</p>
+</div>
+<h2 class="sec-title">Sobre<span>anthracite, accent doré discret</span></h2>
+<div class="stage s">
+  <div class="app">
+    <aside class="rail">
+      <div class="brand"><i></i>TLI Companion</div>
+      <a class="on" href="#">Accueil</a><a href="#">Farm</a><a href="#">Stratégies</a><a href="#">Builds</a><a href="#">Personnage</a><a href="#">Statistiques</a><a href="#">Marché</a>
+      <div class="grow"></div><a href="#">Discord</a><a href="#">Réglages</a>
+    </aside>
+    <main>
+      <nav class="sub"><a class="on" href="#">Vue d'ensemble</a><a href="#">Session en cours</a><a href="#">Historique</a></nav>
+      <div class="content">
+        <div class="top"><b>Youga</b><span>Spacetime Witness · niv. 96 · SS14 Tartarus</span>
+          <span class="st"><span><i></i>Journal</span><span><i></i>Sac</span><span><i style="background:var(--acc)"></i>En carte</span></span></div>
+        <div class="row">
+          <div class="box"><div class="bh"><span>Session en cours</span><span>00:42:10</span></div>
+            <div class="bb"><div class="big pos">+18 420<small>FE</small></div>
+              <div class="kpis"><div class="kpi"><div class="k">FE/h</div><div class="v">26 310</div></div><div class="kpi"><div class="k">Cartes</div><div class="v">14</div></div>
+                <div class="kpi"><div class="k">Par carte</div><div class="v">3:01</div></div><div class="kpi"><div class="k">Coût</div><div class="v neg">−1 200</div></div></div>
+              <div class="btns"><button class="btn pri">Arrêter la session</button><button class="btn">Pause</button><button class="btn">Widget</button></div></div></div>
+          <div class="box"><div class="bh"><span>Derniers drops</span><span>Détails</span></div>
+            <table>
+              <tr><td><span class="ico"></span>Divinity Shard ×2</td><td class="r pos">+4 800</td></tr>
+              <tr><td><span class="ico"></span>Flame Sand ×38</td><td class="r pos">+1 140</td></tr>
+              <tr><td><span class="ico"></span>Ember of Rage</td><td class="r pos">+620</td></tr>
+              <tr><td><span class="ico"></span>Netherrealm Resonance</td><td class="r pos">+410</td></tr>
+            </table></div>
+        </div>
+        <div class="box"><div class="bh"><span>Tier list · T8-1</span><span>482 sessions</span></div>
+          <table>
+            <tr><th>Rang</th><th>Stratégie</th><th class="r">FE/h</th><th class="r">Joueurs</th><th class="r">Coût/carte</th></tr>
+            <tr><td><span class="t tS">S</span></td><td>Thunder Wastes · Sandlord</td><td class="r">31 900</td><td class="r mut">48</td><td class="r mut">96</td></tr>
+            <tr><td><span class="t tA">A</span></td><td>Glacial Abyss · Netherrealm</td><td class="r">27 400</td><td class="r mut">71</td><td class="r mut">120</td></tr>
+            <tr><td><span class="t tA">A</span></td><td>Steel Forge · Vorax</td><td class="r">25 800</td><td class="r mut">33</td><td class="r mut">85</td></tr>
+            <tr><td><span class="t tB">B</span></td><td>Voidlands · Clockwork</td><td class="r">19 200</td><td class="r mut">22</td><td class="r mut">60</td></tr>
+          </table></div>
+      </div>
+    </main>
+  </div>
+  <div>
+    <div class="w">
+      <div class="wh"><span class="rec">● 28:42</span><span class="rate">26 310</span><span class="mut" style="font-size:12px">FE/h</span><span class="ic">⌖▢✕</span></div>
+      <div class="sec"><div class="lbl"><span>Carte en cours</span><span>2:14</span></div><div class="val pos">+1 310</div><div class="mut" style="font-size:12px">Thunder Wastes Beacon (Timemark 8)</div></div>
+      <div class="sec grid"><div><span class="lbl">Session</span><b class="pos">18 420</b></div><div><span class="lbl">FE/h</span><b>26 310</b></div><div><span class="lbl">Cartes</span><b>14</b></div></div>
+      <div class="sec"><div class="lbl"><span>Tartarus</span><span>30 / 48</span></div><div class="bar"><i></i></div></div>
+      <div class="sec" style="border-bottom:0"><div class="lbl" style="margin-bottom:4px"><span>Derniers drops</span></div>
+        <div class="drop"><span>Divinity Shard ×2</span><span class="pos">+4 800</span></div>
+        <div class="drop"><span>Flame Sand ×38</span><span class="pos">+1 140</span></div>
+        <div class="drop"><span>Ember of Rage</span><span class="pos">+620</span></div></div>
+    </div>
+    <p class="wcap">Widget en jeu</p>
+  </div>
+</div>
+<h2 class="sec-title">Sobre cuivré<span>même structure sobre, couleurs laiton et cuir de Reliquaire, titres Cinzel et chiffres condensés</span></h2>
+<div class="stage s cu">
+  <div class="app">
+    <aside class="rail">
+      <div class="brand"><i></i>TLI Companion</div>
+      <a class="on" href="#">Accueil</a><a href="#">Farm</a><a href="#">Stratégies</a><a href="#">Builds</a><a href="#">Personnage</a><a href="#">Statistiques</a><a href="#">Marché</a>
+      <div class="grow"></div><a href="#">Discord</a><a href="#">Réglages</a>
+    </aside>
+    <main>
+      <nav class="sub"><a class="on" href="#">Vue d'ensemble</a><a href="#">Session en cours</a><a href="#">Historique</a></nav>
+      <div class="content">
+        <div class="top"><b>Youga</b><span>Spacetime Witness · niv. 96 · SS14 Tartarus</span>
+          <span class="st"><span><i></i>Journal</span><span><i></i>Sac</span><span><i style="background:var(--acc)"></i>En carte</span></span></div>
+        <div class="row">
+          <div class="box"><div class="bh"><span>Session en cours</span><span>00:42:10</span></div>
+            <div class="bb"><div class="big pos">+18 420<small>FE</small></div>
+              <div class="kpis"><div class="kpi"><div class="k">FE/h</div><div class="v">26 310</div></div><div class="kpi"><div class="k">Cartes</div><div class="v">14</div></div>
+                <div class="kpi"><div class="k">Par carte</div><div class="v">3:01</div></div><div class="kpi"><div class="k">Coût</div><div class="v neg">−1 200</div></div></div>
+              <div class="btns"><button class="btn pri">Arrêter la session</button><button class="btn">Pause</button><button class="btn">Widget</button></div></div></div>
+          <div class="box"><div class="bh"><span>Derniers drops</span><span>Détails</span></div>
+            <table>
+              <tr><td><span class="ico"></span>Divinity Shard ×2</td><td class="r pos">+4 800</td></tr>
+              <tr><td><span class="ico"></span>Flame Sand ×38</td><td class="r pos">+1 140</td></tr>
+              <tr><td><span class="ico"></span>Ember of Rage</td><td class="r pos">+620</td></tr>
+              <tr><td><span class="ico"></span>Netherrealm Resonance</td><td class="r pos">+410</td></tr>
+            </table></div>
+        </div>
+        <div class="box"><div class="bh"><span>Tier list · T8-1</span><span>482 sessions</span></div>
+          <table>
+            <tr><th>Rang</th><th>Stratégie</th><th class="r">FE/h</th><th class="r">Joueurs</th><th class="r">Coût/carte</th></tr>
+            <tr><td><span class="t tS">S</span></td><td>Thunder Wastes · Sandlord</td><td class="r">31 900</td><td class="r mut">48</td><td class="r mut">96</td></tr>
+            <tr><td><span class="t tA">A</span></td><td>Glacial Abyss · Netherrealm</td><td class="r">27 400</td><td class="r mut">71</td><td class="r mut">120</td></tr>
+            <tr><td><span class="t tA">A</span></td><td>Steel Forge · Vorax</td><td class="r">25 800</td><td class="r mut">33</td><td class="r mut">85</td></tr>
+            <tr><td><span class="t tB">B</span></td><td>Voidlands · Clockwork</td><td class="r">19 200</td><td class="r mut">22</td><td class="r mut">60</td></tr>
+          </table></div>
+      </div>
+    </main>
+  </div>
+  <div>
+    <div class="w">
+      <div class="wh"><span class="rec">● 28:42</span><span class="rate">26 310</span><span class="mut" style="font-size:12px">FE/h</span><span class="ic">⌖▢✕</span></div>
+      <div class="sec"><div class="lbl"><span>Carte en cours</span><span>2:14</span></div><div class="val pos">+1 310</div><div class="mut" style="font-size:12px">Thunder Wastes Beacon (Timemark 8)</div></div>
+      <div class="sec grid"><div><span class="lbl">Session</span><b class="pos">18 420</b></div><div><span class="lbl">FE/h</span><b>26 310</b></div><div><span class="lbl">Cartes</span><b>14</b></div></div>
+      <div class="sec"><div class="lbl"><span>Tartarus</span><span>30 / 48</span></div><div class="bar"><i></i></div></div>
+      <div class="sec" style="border-bottom:0"><div class="lbl" style="margin-bottom:4px"><span>Derniers drops</span></div>
+        <div class="drop"><span>Divinity Shard ×2</span><span class="pos">+4 800</span></div>
+        <div class="drop"><span>Flame Sand ×38</span><span class="pos">+1 140</span></div>
+        <div class="drop"><span>Ember of Rage</span><span class="pos">+620</span></div></div>
+    </div>
+    <p class="wcap">Widget en jeu</p>
+  </div>
+</div>
+</body>
+</html>

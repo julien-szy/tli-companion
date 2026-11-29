@@ -56,7 +56,7 @@ const DEFAULTS = {
   logPath: null,
   gameDir: null, // dossier du jeu choisi à la main (le log est cherché dedans à chaque lancement)
   lang: 'en',            // langue de l'interface : 'en' (défaut), 'fr', 'ru' ou 'zh'
-  theme: 'reliquaire',   // thème de la fenêtre principale : 'reliquaire' (défaut 2.0), 'dark' (classique) ou 'light'
+  theme: 'reliquaire',   // thème de la fenêtre principale : 'reliquaire' (défaut 2.0), 'atelier', 'dark' (classique) ou 'light'
   mode: 'farm',          // 'farm' = loot en carte - coût des cartes ; 'all' = tout ce qui entre/sort du sac
   timeMode: 'real',      // 'real' = temps réel de session ; 'map' = temps passé en carte
   shortcuts: Object.fromEntries(I18N.SC_KEYS.map((k) => [k, I18N.scDefault(k)])), // raccourcis globaux (modifiables)
@@ -648,8 +648,8 @@ ipcMain.handle('seasonRecap', () => {
 
 // ---------------- Thèmes 2.0 ----------------
 // Passage en 2.0 : l'ancien thème sombre par défaut devient le Reliquaire (une seule fois ; « Classique » le remet).
-const THEMES = ['reliquaire', 'dark', 'light'];
-const SKINS = ['reliquaire', 'classic', 'hud', 'terminal', 'minimal']; // styles du widget et de la page OBS
+const THEMES = ['reliquaire', 'atelier', 'dark', 'light'];
+const SKINS = ['reliquaire', 'atelier', 'classic', 'hud', 'terminal', 'minimal']; // styles du widget et de la page OBS
 if (!settings.themeV2) {
   if (settings.theme !== 'light') settings.theme = 'reliquaire';
   if (!SKINS.includes(settings.overlay.skin)) settings.overlay.skin = 'reliquaire';

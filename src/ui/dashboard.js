@@ -798,11 +798,13 @@ $('scReset').onclick = () => { scErr(''); tli.action('resetShortcuts'); };
 
 tli.onState((s) => {
   last = s;
-  // Thèmes (Réglages) : Reliquaire (défaut 2.0, par-dessus app.css), Classique (app.css seul) ou Clair.
+  // Thèmes (Réglages) : Reliquaire (défaut 2.0) ou Atelier, par-dessus app.css ; Classique (app.css seul) ; Clair.
   const light = s.settings.theme === 'light';
   if ($('lightCss').disabled === light) $('lightCss').disabled = !light;
   const reliq = s.settings.theme === 'reliquaire';
   if ($('reliqCss').disabled === reliq) $('reliqCss').disabled = !reliq;
+  const atelier = s.settings.theme === 'atelier';
+  if ($('atelierCss').disabled === atelier) $('atelierCss').disabled = !atelier;
   // Après ce passage (la langue choisie est appliquée plus bas) : sinon les fenêtres s'affichent en anglais.
   if (!whatsNewChecked && s.settings.onboarded) { whatsNewChecked = true; setTimeout(whatsNewModal, 0); }
   // Session de farm qui démarre sans réponse : on demande (la question disparaît si le widget a répondu).
