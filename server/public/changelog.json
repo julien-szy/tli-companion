@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "2.0.5",
+      "date": "2026-11-29",
+      "en": [
+        "Alert thresholds you can change (Settings › Alerts and sounds): Tartarus « enough to enter » and « full », Star Shards per region, and the first low-stock warning. Defaults stay the game’s values (alert when it is full); set Tartarus to 45, for example, to be warned before it caps."
+      ],
+      "fr": [
+        "Seuils d’alerte réglables (Réglages › Alertes et sons) : Tartarus « assez pour entrer » et « plein », Star Shards par région, et la première alerte de stock bas. Par défaut, les valeurs du jeu (alerte quand c’est plein) ; mets par exemple Tartarus à 45 pour être prévenu avant qu’il soit plein."
+      ]
+    },
+    {
       "version": "2.0.4",
       "date": "2026-11-29",
       "en": [
