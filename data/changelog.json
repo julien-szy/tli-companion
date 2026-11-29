@@ -5,6 +5,24 @@
   },
   "releases": [
     {
+      "version": "2.0.4",
+      "date": "2026-11-29",
+      "en": [
+        "The sober « Atelier » look is now the default. Prefer Reliquary? Settings › Theme (and Settings › Widget appearance for the in-game widget).",
+        "New Fonts setting (Settings › General): pick the text font and the title font, whatever the theme. Bundled fonts, Windows fonts, or any font installed on your PC. Applies to the app, the widget and the OBS page.",
+        "League is now in Settings › General and changes the whole app: prices (profit, bag, market), strategies, farm advisor. The prices you see in game always go to the league of the character who saw them.",
+        "Phone live page: scan the QR code in Settings › Sharing instead of typing the address, and the address is much shorter.",
+        "OBS page: values under 100 FE now show one decimal (+0.1 instead of +0)."
+      ],
+      "fr": [
+        "Le look sobre « Atelier » devient le look par défaut. Tu préfères Reliquaire ? Réglages › Thème (et Réglages › Apparence du widget pour le widget en jeu).",
+        "Nouveau réglage Polices (Réglages › Général) : choisis la police du texte et celle des titres, quel que soit le thème. Polices fournies, polices de Windows, ou n’importe quelle police installée sur ton PC. S’applique à l’app, au widget et à la page OBS.",
+        "La Ligue est maintenant dans Réglages › Général et change toute l’app : prix (profit, sac, marché), stratégies, conseiller de farm. Les prix que tu vois en jeu vont toujours dans la ligue du perso qui les a vus.",
+        "Page live sur téléphone : scanne le QR code dans Réglages › Partage au lieu de recopier l’adresse, et l’adresse est beaucoup plus courte.",
+        "Page OBS : les valeurs sous 100 FE gardent une décimale (+0,1 au lieu de +0)."
+      ]
+    },
+    {
       "version": "2.0.3",
       "date": "2026-11-29",
       "en": [
