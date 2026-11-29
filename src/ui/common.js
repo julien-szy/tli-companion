@@ -195,3 +195,26 @@ function mapPlace(name, zones) {
   if (!z || z === name || !z.includes(' - ')) return '';
   return z.split(' - ').slice(1).join(' - ');
 }
+
+// ---------- Polices choisies par le joueur (Réglages › Général › Polices) ----------
+// '' = celles du thème. Le texte s'applique partout ; les titres (et gros chiffres) passent par-dessus.
+const FONT_CHOICES = {
+  bundled: ['Barlow', 'Barlow Condensed', 'Cinzel', 'Spectral'], // fournies avec l'app (src/ui/fonts)
+  windows: ['Segoe UI', 'Bahnschrift', 'Calibri', 'Cambria', 'Candara', 'Consolas', 'Constantia', 'Corbel', 'Franklin Gothic Medium',
+    'Georgia', 'Palatino Linotype', 'Segoe Print', 'Sitka Text', 'Tahoma', 'Times New Roman', 'Trebuchet MS', 'Verdana', 'Arial'],
+};
+const FONT_TITLE_SEL = 'h1, h2, h3, .sess-profit, .bignum, #kProfit, .sess-label, nav.subtabs button, .tier, .fa-tbadge, .now .big b, .mini b, .lp-title, #lProfit';
+const fontName = (v) => (typeof v === 'string' && /^[\p{L}\p{N} .'-]{1,48}$/u.test(v) ? v : '');
+function userFontCss(font) {
+  const f = font || {}, txt = fontName(f.text), ttl = fontName(f.title);
+  let css = '';
+  if (txt) css += `html body, html body * { font-family: "${txt}", system-ui, sans-serif !important; }\n`;
+  if (ttl) css += `html body :is(${FONT_TITLE_SEL}) { font-family: "${ttl}", Georgia, serif !important; }\n`;
+  return css;
+}
+function applyUserFont(font) {
+  let el = document.getElementById('userFont');
+  const css = userFontCss(font);
+  if (!el) { if (!css) return; el = document.createElement('style'); el.id = 'userFont'; document.head.appendChild(el); }
+  if (el.textContent !== css) el.textContent = css;
+}

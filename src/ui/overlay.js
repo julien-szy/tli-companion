@@ -68,6 +68,7 @@ function setVal(el, v, signed = true) {
 }
 
 tli.onState((s) => {
+  applyUserFont(s.settings.font); // polices choisies (Réglages › Général)
   if (setLang(s.settings.lang, s.settings.shortcuts)) { firstRender = true; $('recent').dataset.html = ''; }
   const collapsed = s.settings.overlay.collapsed;
   // Infos choisies dans Réglages > Contenu du widget : les autres sont masquées.

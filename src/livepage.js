@@ -46,7 +46,10 @@ const e=(s)=>String(s??'').replace(/[&<>"]/g,(c)=>({'&':'&amp;','<':'&lt;','>':'
 const SKINS=['reliquaire','atelier','hud','terminal','minimal'];
 function look(l){if(!l)return;const sk=SKINS.includes(l.skin)?'skins/'+l.skin+'.css':null;const ln=document.getElementById('skinCss');
 if(ln.getAttribute('href')!==sk){if(sk)ln.setAttribute('href',sk);else ln.removeAttribute('href');}
-const b=document.body.classList;b.toggle('outline',!!l.outline);b.toggle('hc',!!l.hc);b.toggle('plain',!!(l.outline||l.hc));}
+const b=document.body.classList;b.toggle('outline',!!l.outline);b.toggle('hc',!!l.hc);b.toggle('plain',!!(l.outline||l.hc));
+const fn=(v)=>(typeof v==='string'&&/^[\\p{L}\\p{N} .'-]{1,48}$/u.test(v)?v:'');const f=l.font||{},tx=fn(f.text),ti=fn(f.title);
+let css='';if(tx)css+='html body, html body *{font-family:"'+tx+'",system-ui,sans-serif !important}';if(ti)css+='html body :is(.lp-title,#lProfit){font-family:"'+ti+'",Georgia,serif !important}';
+let st=document.getElementById('userFont');if(!st){st=document.createElement('style');st.id='userFont';document.head.appendChild(st);}if(st.textContent!==css)st.textContent=css;}
 const K=P.get('k')||location.pathname.replace(/^\\//,'');
 async function tick(){try{const r=await fetch('/data?k='+encodeURIComponent(K),{cache:'no-store'});if(!r.ok)throw 0;const s=await r.json();look(s.look);
 const pr=document.getElementById('lProfit');pr.textContent=f(s.profit,true);pr.className='lp-v '+(s.profit>=0?'pos':'neg');

@@ -206,6 +206,34 @@ $('saveHero').onclick = async () => {
 };
 $('sLang').onchange = (e) => tli.action('lang', e.target.value);
 $('sTheme').onchange = (e) => tli.action('theme', e.target.value);
+// Polices : « celle du thème », polices fournies, polices de Windows, ou n'importe quelle police installée (nom tapé).
+let fontOtherFor = null; // 'text' | 'title' : sélecteur qui attend un nom tapé
+function fontOptions(cur) {
+  const opt = (v, label, style = '') => `<option value="${esc(v)}" ${style ? `style="font-family:'${esc(v)}'"` : ''} ${v === cur ? 'selected' : ''}>${esc(label)}</option>`;
+  const known = [...FONT_CHOICES.bundled, ...FONT_CHOICES.windows];
+  return opt('', t('set.fontDefault'))
+    + `<optgroup label="${esc(t('set.fontBundled'))}">${FONT_CHOICES.bundled.map((f) => opt(f, f, 1)).join('')}</optgroup>`
+    + `<optgroup label="${esc(t('set.fontWindows'))}">${FONT_CHOICES.windows.map((f) => opt(f, f, 1)).join('')}</optgroup>`
+    + (cur && !known.includes(cur) ? opt(cur, cur, 1) : '')
+    + opt('__other', t('set.fontOther'));
+}
+function renderFontPick(font) {
+  const f = font || {};
+  for (const [id, k] of [['sFontText', 'text'], ['sFontTitle', 'title']]) {
+    if (document.activeElement !== $(id)) $(id).innerHTML = fontOptions(f[k] || '');
+  }
+  const p = $('fontPreview');
+  p.style.fontFamily = f.text ? `"${f.text}", system-ui, sans-serif` : '';
+  p.querySelector('b').style.fontFamily = f.title ? `"${f.title}", Georgia, serif` : '';
+}
+for (const [id, k] of [['sFontText', 'text'], ['sFontTitle', 'title']]) {
+  $(id).onchange = (e) => {
+    if (e.target.value === '__other') { fontOtherFor = k; $('sFontOther').hidden = false; $('sFontOther').value = ''; $('sFontOther').focus(); return; }
+    $('sFontOther').hidden = true;
+    tli.action('font', { [k]: e.target.value });
+  };
+}
+$('sFontOther').onchange = (e) => { if (fontOtherFor) tli.action('font', { [fontOtherFor]: e.target.value.trim() }); $('sFontOther').hidden = true; fontOtherFor = null; };
 
 // Filtre rapide : Timemark, carte (région de la balise) et type de stratégie.
 const parseMap = (name) => {
@@ -813,6 +841,7 @@ tli.onState((s) => {
   // Information unique : dès que l'app est prête (toutes les cartes jouées comptent, pas seulement les sessions).
   if (s.settings.onboarded && whatsNewDone && !tipsOpen && (s.settings.tipsSeen || 0) < TIPS_V && !$('wnOk') && !$('fnOk')) setTimeout(() => { if (!tipsOpen && !$('wnOk')) tipsModal(0); }, 0);
   if (s.settings.onboarded && whatsNewDone && !tipsOpen && (s.settings.tipsSeen || 0) >= TIPS_V && !s.settings.farmStatsNotice && !$('wnOk')) setTimeout(farmStatsNotice, 0);
+  applyUserFont(s.settings.font); // polices choisies (Réglages › Général)
   if (setLang(s.settings.lang, s.settings.shortcuts)) {
     // Langue changée : on redessine ce qui est généré en JS.
     $('feed').dataset.h = '';
@@ -857,6 +886,7 @@ tli.onState((s) => {
     renderShortcuts(s);
     $('sLang').value = LANG;
     $('sTheme').value = s.settings.theme || 'atelier';
+    if (!fontOtherFor) renderFontPick(s.settings.font);
     $('sCommunity').checked = s.settings.communityPrices;
     $('sShareMeta').checked = s.settings.shareMeta !== false;
     $('sStock').checked = s.settings.stockAlerts !== false;

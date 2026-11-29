@@ -57,6 +57,7 @@ const DEFAULTS = {
   gameDir: null, // dossier du jeu choisi à la main (le log est cherché dedans à chaque lancement)
   lang: 'en',            // langue de l'interface : 'en' (défaut), 'fr', 'ru' ou 'zh'
   theme: 'atelier',      // thème de la fenêtre principale : 'atelier' (défaut depuis 2.0.4), 'reliquaire', 'dark' (classique) ou 'light'
+  font: { text: '', title: '' }, // polices choisies par le joueur ('' = celles du thème) : app, widget et page OBS
   mode: 'farm',          // 'farm' = loot en carte - coût des cartes ; 'all' = tout ce qui entre/sort du sac
   timeMode: 'real',      // 'real' = temps réel de session ; 'map' = temps passé en carte
   shortcuts: Object.fromEntries(I18N.SC_KEYS.map((k) => [k, I18N.scDefault(k)])), // raccourcis globaux (modifiables)
@@ -670,7 +671,11 @@ if (!settings.themeV3) {
 }
 if (!THEMES.includes(settings.theme)) settings.theme = 'atelier';
 if (!SKINS.includes(settings.overlay.skin)) settings.overlay.skin = 'atelier';
-const lookOf = () => ({ skin: settings.overlay.skin, outline: !!settings.overlay.outline, hc: !!settings.overlay.hc });
+const lookOf = () => ({ skin: settings.overlay.skin, outline: !!settings.overlay.outline, hc: !!settings.overlay.hc, font: settings.font });
+// Nom de police tapé ou choisi : lettres, chiffres, espaces, points, tirets, apostrophes (pas de CSS injecté).
+const cleanFont = (v) => (typeof v === 'string' && /^[\p{L}\p{N} .'-]{0,48}$/u.test(v.trim()) ? v.trim() : '');
+if (!settings.font || typeof settings.font !== 'object') settings.font = { text: '', title: '' };
+settings.font = { text: cleanFont(settings.font.text), title: cleanFont(settings.font.title) };
 
 // ---------------- Page live (téléphone, OBS) ----------------
 if (!settings.livePage || typeof settings.livePage !== 'object') settings.livePage = { enabled: false, lan: false, token: null };
@@ -2275,6 +2280,7 @@ ipcMain.handle('action', async (_e, name, arg) => {
     case 'bgOpacity': settings.overlay.bgOpacity = Math.min(1, Math.max(0, +arg || 0)); saveSettings(); broadcast(); break;
     case 'theme': settings.theme = THEMES.includes(arg) ? arg : 'atelier'; saveSettings(); broadcast(); break;
     case 'skin': settings.overlay.skin = SKINS.includes(arg) ? arg : 'atelier'; saveSettings(); broadcast(); break;
+    case 'font': if (arg && typeof arg === 'object') { for (const k of ['text', 'title']) if (k in arg) settings.font[k] = cleanFont(arg[k]); saveSettings(); broadcast(); } break;
     case 'lang':
       settings.lang = I18N.LANGS[arg] ? arg : 'en'; saveSettings(); buildTrayMenu();
       if (dashboard && !dashboard.isDestroyed()) dashboard.setTitle(tr()('dash.windowTitle'));
