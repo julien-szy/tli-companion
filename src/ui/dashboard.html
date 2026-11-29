@@ -5,8 +5,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: tliicon: https://cdn.tlidb.com https://tlicompanion.com; style-src 'self' 'unsafe-inline'; script-src 'self'; media-src 'self' data:">
 <title>TLI Companion</title>
 <link rel="stylesheet" href="app.css">
-<link rel="stylesheet" href="reliquaire.css" id="reliqCss">
-<link rel="stylesheet" href="atelier.css" id="atelierCss" disabled>
+<link rel="stylesheet" href="reliquaire.css" id="reliqCss" disabled>
+<link rel="stylesheet" href="atelier.css" id="atelierCss">
 <link rel="stylesheet" href="app.light.css" id="lightCss" disabled>
 
 </head>
@@ -129,7 +129,7 @@
       <div><select id="sLang"><option value="en">English</option><option value="fr">Français</option><option value="ru">Русский</option><option value="zh">简体中文</option></select></div>
 
       <div data-i18n="set.theme"></div>
-      <div><select id="sTheme"><option value="reliquaire" data-i18n="set.themeReliq"></option><option value="atelier" data-i18n="set.themeAtelier"></option><option value="dark" data-i18n="set.themeClassic"></option><option value="light" data-i18n="set.themeLight"></option></select> <span class="muted" data-i18n="set.themeHelp"></span></div>
+      <div><select id="sTheme"><option value="atelier" data-i18n="set.themeAtelier"></option><option value="reliquaire" data-i18n="set.themeReliq"></option><option value="dark" data-i18n="set.themeClassic"></option><option value="light" data-i18n="set.themeLight"></option></select> <span class="muted" data-i18n="set.themeHelp"></span></div>
 
       <div data-i18n="set.hero"></div>
       <div><select id="sHeroClass"></select> <button class="btn" id="saveHero" data-i18n="btn.save"></button> <span class="muted" id="heroMsg"></span></div>
@@ -253,8 +253,8 @@
     <div class="settings">
       <div data-i18n="wl.skin"></div>
       <div class="skinpick" id="skinPick">
-        <button data-skin="reliquaire"><span class="sk-prev" style="background:linear-gradient(180deg,#221a12,#120e0a);color:#f0c681;font-family:Cinzel,'Palatino Linotype',serif;box-shadow:inset 0 0 0 1px #8a6630,inset 0 0 0 3px #120e0a,inset 0 0 0 4px #3a2d1c;font-weight:700">+18 420</span><b data-i18n="skin.reliquaire"></b><small data-i18n="skin.reliquaireD"></small></button>
         <button data-skin="atelier"><span class="sk-prev" style="background:#1e1d1b;color:#e0b77e;font-family:Spectral,Georgia,serif;font-weight:600;border:1px solid #33302c;border-radius:4px;box-shadow:inset 3px 0 0 #c08a4e">+18 420</span><b data-i18n="skin.atelier"></b><small data-i18n="skin.atelierD"></small></button>
+        <button data-skin="reliquaire"><span class="sk-prev" style="background:linear-gradient(180deg,#221a12,#120e0a);color:#f0c681;font-family:Cinzel,'Palatino Linotype',serif;box-shadow:inset 0 0 0 1px #8a6630,inset 0 0 0 3px #120e0a,inset 0 0 0 4px #3a2d1c;font-weight:700">+18 420</span><b data-i18n="skin.reliquaire"></b><small data-i18n="skin.reliquaireD"></small></button>
         <button data-skin="classic"><span class="sk-prev" style="background:#141821;color:#eceae6;font-family:'Segoe UI',sans-serif;border:1px solid #2a3140;border-radius:8px;font-weight:700">+18 420</span><b data-i18n="skin.classic"></b><small data-i18n="skin.classicD"></small></button>
         <button data-skin="hud"><span class="sk-prev" style="background:#111922;color:#e8eef4;font-family:'Barlow Condensed',Bahnschrift,sans-serif;border-left:3px solid #ff9a4d;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);font-weight:700;letter-spacing:.02em">+18 420</span><b data-i18n="skin.hud"></b><small data-i18n="skin.hudD"></small></button>
         <button data-skin="terminal"><span class="sk-prev" style="background:#0a0a0a;color:#ff8a2a;font-family:'Cascadia Mono',Consolas,monospace;border:1px solid #333;font-weight:600">+18 420</span><b data-i18n="skin.terminal"></b><small data-i18n="skin.terminalD"></small></button>

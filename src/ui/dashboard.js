@@ -856,7 +856,7 @@ tli.onState((s) => {
     $('sModeTime').checked = s.settings.countModeTime !== false;
     renderShortcuts(s);
     $('sLang').value = LANG;
-    $('sTheme').value = s.settings.theme || 'reliquaire';
+    $('sTheme').value = s.settings.theme || 'atelier';
     $('sCommunity').checked = s.settings.communityPrices;
     $('sShareMeta').checked = s.settings.shareMeta !== false;
     $('sStock').checked = s.settings.stockAlerts !== false;
@@ -882,7 +882,7 @@ tli.onState((s) => {
     $('sCompact').checked = !!s.settings.overlay.compact;
     $('sOutline').checked = !!s.settings.overlay.outline;
     $('sHc').checked = !!s.settings.overlay.hc;
-    document.querySelectorAll('#skinPick [data-skin]').forEach((b) => b.classList.toggle('on', b.dataset.skin === (s.settings.overlay.skin || 'reliquaire')));
+    document.querySelectorAll('#skinPick [data-skin]').forEach((b) => b.classList.toggle('on', b.dataset.skin === (s.settings.overlay.skin || 'atelier')));
     $('sRate').value = ['min', 'day'].includes(s.settings.overlay.rateUnit) ? s.settings.overlay.rateUnit : 'hour';
     $('sPopup').checked = !!(s.settings.popup && s.settings.popup.enabled);
     $('popPlace').textContent = t(s.popupPlacing ? 'pop.placeDone' : 'pop.place');

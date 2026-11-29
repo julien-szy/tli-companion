@@ -56,7 +56,7 @@ const DEFAULTS = {
   logPath: null,
   gameDir: null, // dossier du jeu choisi à la main (le log est cherché dedans à chaque lancement)
   lang: 'en',            // langue de l'interface : 'en' (défaut), 'fr', 'ru' ou 'zh'
-  theme: 'reliquaire',   // thème de la fenêtre principale : 'reliquaire' (défaut 2.0), 'atelier', 'dark' (classique) ou 'light'
+  theme: 'atelier',      // thème de la fenêtre principale : 'atelier' (défaut depuis 2.0.4), 'reliquaire', 'dark' (classique) ou 'light'
   mode: 'farm',          // 'farm' = loot en carte - coût des cartes ; 'all' = tout ce qui entre/sort du sac
   timeMode: 'real',      // 'real' = temps réel de session ; 'map' = temps passé en carte
   shortcuts: Object.fromEntries(I18N.SC_KEYS.map((k) => [k, I18N.scDefault(k)])), // raccourcis globaux (modifiables)
@@ -64,7 +64,7 @@ const DEFAULTS = {
   communityPrices: true,
   hubPatterns: ['/XZ_'], // chemins de map considérés comme repaire / ville
   popup: { enabled: false, x: null, y: null, size: 1, color: '#ffd447', glow: 1, rainbow: true, hold: 5, fly: true }, // hold : secondes d'affichage ; fly : les gains volent jusqu'au total // taille (0.3 à 2 = 14 à 92 px), couleur, halo (0 à 1), arc-en-ciel au-dessus de 100 FE // popup des gains « +X FE » (fenêtre transparente, clics traversants)
-  overlay: { x: null, y: null, collapsed: false, opacity: 0.92, scale: 1, solid: false, locked: false, dropsSort: 'recent', ultra: false, ultraLines: ['rec', 'map', 'ph', 'sess'], unitPrice: false, noFlash: false, compact: false, rateUnit: 'hour', bgOpacity: 1, skin: 'reliquaire', outline: false, hc: false },
+  overlay: { x: null, y: null, collapsed: false, opacity: 0.92, scale: 1, solid: false, locked: false, dropsSort: 'recent', ultra: false, ultraLines: ['rec', 'map', 'ph', 'sess'], unitPrice: false, noFlash: false, compact: false, rateUnit: 'hour', bgOpacity: 1, skin: 'atelier', outline: false, hc: false },
   server: { url: 'https://tlicompanion.com', token: null, userId: null, name: null },
   activeBuild: null,     // id du build suivi par le conseiller d'achat
   shareMeta: true,       // partage auto du Hero Ranking consulté (pseudos sauf profils masqués)
@@ -654,15 +654,22 @@ ipcMain.handle('seasonRecap', () => {
 
 // ---------------- Thèmes 2.0 ----------------
 // Passage en 2.0 : l'ancien thème sombre par défaut devient le Reliquaire (une seule fois ; « Classique » le remet).
-const THEMES = ['reliquaire', 'atelier', 'dark', 'light'];
-const SKINS = ['reliquaire', 'atelier', 'classic', 'hud', 'terminal', 'minimal']; // styles du widget et de la page OBS
+const THEMES = ['atelier', 'reliquaire', 'dark', 'light'];
+const SKINS = ['atelier', 'reliquaire', 'classic', 'hud', 'terminal', 'minimal']; // styles du widget et de la page OBS
 if (!settings.themeV2) {
   if (settings.theme !== 'light') settings.theme = 'reliquaire';
   if (!SKINS.includes(settings.overlay.skin)) settings.overlay.skin = 'reliquaire';
   settings.themeV2 = true; saveSettings();
 }
-if (!THEMES.includes(settings.theme)) settings.theme = 'reliquaire';
-if (!SKINS.includes(settings.overlay.skin)) settings.overlay.skin = 'reliquaire';
+// 2.0.4 : le thème sobre Atelier devient le défaut. Une seule fois, ceux qui étaient sur Reliquaire (le défaut de la 2.0)
+// passent sur Atelier ; Classique et Clair ne bougent pas, et Reliquaire reste au choix dans Réglages › Thème.
+if (!settings.themeV3) {
+  if (settings.theme === 'reliquaire') settings.theme = 'atelier';
+  if (settings.overlay.skin === 'reliquaire') settings.overlay.skin = 'atelier';
+  settings.themeV3 = true; saveSettings();
+}
+if (!THEMES.includes(settings.theme)) settings.theme = 'atelier';
+if (!SKINS.includes(settings.overlay.skin)) settings.overlay.skin = 'atelier';
 const lookOf = () => ({ skin: settings.overlay.skin, outline: !!settings.overlay.outline, hc: !!settings.overlay.hc });
 
 // ---------------- Page live (téléphone, OBS) ----------------
@@ -2266,8 +2273,8 @@ ipcMain.handle('action', async (_e, name, arg) => {
     case 'opacity': settings.overlay.opacity = arg; saveSettings(); applyOpacity(); break;
     // Opacité du fond seulement : le texte reste net (0 = fond invisible).
     case 'bgOpacity': settings.overlay.bgOpacity = Math.min(1, Math.max(0, +arg || 0)); saveSettings(); broadcast(); break;
-    case 'theme': settings.theme = THEMES.includes(arg) ? arg : 'reliquaire'; saveSettings(); broadcast(); break;
-    case 'skin': settings.overlay.skin = SKINS.includes(arg) ? arg : 'reliquaire'; saveSettings(); broadcast(); break;
+    case 'theme': settings.theme = THEMES.includes(arg) ? arg : 'atelier'; saveSettings(); broadcast(); break;
+    case 'skin': settings.overlay.skin = SKINS.includes(arg) ? arg : 'atelier'; saveSettings(); broadcast(); break;
     case 'lang':
       settings.lang = I18N.LANGS[arg] ? arg : 'en'; saveSettings(); buildTrayMenu();
       if (dashboard && !dashboard.isDestroyed()) dashboard.setTitle(tr()('dash.windowTitle'));

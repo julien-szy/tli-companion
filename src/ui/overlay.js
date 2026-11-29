@@ -82,7 +82,7 @@ tli.onState((s) => {
   $('btnCollapse').title = t(collapsed ? 'ov.expand' : 'ov.collapse.title');
   document.body.classList.toggle('solid', !!s.settings.overlay.solid);
   // Style du widget (Réglages › Apparence) et options de lisibilité : contour des chiffres, contraste renforcé.
-  const ov = s.settings.overlay, skin = ov.skin || 'reliquaire';
+  const ov = s.settings.overlay, skin = ov.skin || 'atelier';
   const href = skin === 'classic' ? null : 'skins/' + skin + '.css';
   if ($('skinCss').getAttribute('href') !== href) { if (href) $('skinCss').setAttribute('href', href); else $('skinCss').removeAttribute('href'); }
   document.body.classList.toggle('hc', !!ov.hc);
