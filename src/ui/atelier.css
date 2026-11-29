@@ -117,3 +117,8 @@ input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(-
 /* Carrousel de la carte méta : la diapositive est aussi une .card */
 .carousel .cslide.card { border: 0; background: var(--tile) !important; }
 .modal-bg { background: rgba(10,9,8,.8); }
+
+/* Rangs A à D : fond neutre (app.css leur donne une couleur par rang, plus précise que .tier) */
+.tier.tA, .tier.tB, .tier.tC, .tier.tD, .fa-tbadge.tA, .fa-tbadge.tB, .fa-tbadge.tC { background: var(--tile); }
+/* Méta : barres de part bien visibles */
+#meta .bar-cell .bar { background: var(--accent); }

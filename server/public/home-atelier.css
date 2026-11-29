@@ -1,0 +1,35 @@
+/* Accueil du site — habillage « Atelier » : sobre, cuivre sur les titres, les chiffres clés et le filigrane du
+   bloc principal. Chargé après atelier.css sur l'accueil seulement (body.rq), thème sombre seulement. */
+body.rq .hero { padding: 56px 0 34px; gap: 52px; }
+body.rq .hero h1 { font-family: var(--serif); font-weight: 600; font-size: 50px; line-height: 1.1; color: var(--text); letter-spacing: -.01em; }
+body.rq .hero h1 em { color: var(--accent2); background: none; -webkit-text-fill-color: currentColor; }
+body.rq .hero p.lead { color: var(--soft); }
+/* Capture principale : seul bloc encadré de filigrane cuivré */
+body.rq .shotwrap { padding: 12px; border: 1px solid var(--khaki); background: var(--featured); box-shadow: 0 24px 60px rgba(0,0,0,.5); }
+body.rq .shotwrap .shot { display: block; width: 100%; border-radius: 3px; border: 1px solid var(--line2); }
+body.rq .shotwrap .overlay-shot { border-radius: 4px; border: 1px solid var(--line); box-shadow: 0 20px 44px rgba(0,0,0,.65); background: #141312; }
+/* Chiffres : bande sobre, nombres en serif cuivré */
+body.rq .numbers { gap: 10px; }
+body.rq .numbers div { background: var(--panel); border: 1px solid var(--line2); border-radius: var(--radius); text-align: center; }
+body.rq .numbers b { font-family: var(--serif); font-weight: 600; font-size: 32px; color: var(--accent2); }
+body.rq .numbers span { color: var(--muted); }
+/* Sections */
+body.rq .section { padding: 64px 0 10px; }
+body.rq .section > h2 { font-family: var(--serif); font-weight: 600; font-size: 30px; color: var(--text); text-align: center; }
+body.rq .section > h2::after { content: ''; display: block; width: 42px; height: 2px; margin: 12px auto 0; background: var(--accent); }
+body.rq .section > p.sub { text-align: center; max-width: 640px; margin: 10px auto 30px; color: var(--soft); }
+body.rq .feature { background: var(--panel); border: 1px solid var(--line2); border-radius: var(--radius); }
+body.rq .feature:hover { border-color: var(--line); }
+body.rq .feature .fi { border-radius: 3px; background: var(--khaki2); color: var(--accent2); }
+body.rq .feature h3 { color: var(--text); }
+body.rq .feature p { color: var(--soft); }
+body.rq .split h3 { font-family: var(--serif); font-weight: 600; font-size: 24px; color: var(--accent2); }
+body.rq .split ul { color: var(--soft); }
+body.rq .split > .shot, body.rq .streamer > .shot.wide { border-radius: var(--radius); border: 1px solid var(--line2); box-shadow: 0 16px 40px rgba(0,0,0,.45); }
+body.rq .steps3 div { background: var(--panel); border: 1px solid var(--line2); border-radius: var(--radius); }
+body.rq .steps3 div::before { border-radius: 3px; background: var(--khaki2); color: var(--accent2); font-family: var(--serif); content: counter(st); }
+body.rq .steps3 p { color: var(--soft); }
+body.rq .faq details { background: var(--panel); border: 1px solid var(--line2); border-radius: var(--radius); }
+body.rq .faq details[open] { border-color: var(--line); }
+body.rq .faq details p { color: var(--soft); }
+body.rq .ctaband h2, body.rq .supportband h2 { font-family: var(--serif); font-weight: 600; color: var(--accent2); }
