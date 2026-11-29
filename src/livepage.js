@@ -47,7 +47,8 @@ const SKINS=['reliquaire','atelier','hud','terminal','minimal'];
 function look(l){if(!l)return;const sk=SKINS.includes(l.skin)?'skins/'+l.skin+'.css':null;const ln=document.getElementById('skinCss');
 if(ln.getAttribute('href')!==sk){if(sk)ln.setAttribute('href',sk);else ln.removeAttribute('href');}
 const b=document.body.classList;b.toggle('outline',!!l.outline);b.toggle('hc',!!l.hc);b.toggle('plain',!!(l.outline||l.hc));}
-async function tick(){try{const r=await fetch('data?k='+encodeURIComponent(P.get('k')||''),{cache:'no-store'});if(!r.ok)throw 0;const s=await r.json();look(s.look);
+const K=P.get('k')||location.pathname.replace(/^\\//,'');
+async function tick(){try{const r=await fetch('/data?k='+encodeURIComponent(K),{cache:'no-store'});if(!r.ok)throw 0;const s=await r.json();look(s.look);
 const pr=document.getElementById('lProfit');pr.textContent=f(s.profit,true);pr.className='lp-v '+(s.profit>=0?'pos':'neg');
 document.getElementById('lPh').textContent=f(s.perHour);document.getElementById('lMaps').textContent=s.runs??'–';document.getElementById('lTime').textContent=s.timeMs?d(s.timeMs):'–';
 document.getElementById('lCur').innerHTML=!s.recording?'<span class="muted">'+L.off+'</span>':s.current?e(s.current.name)+' <b class="'+(s.current.profit>=0?'pos':'neg')+'">'+f(s.current.profit,true)+' FE</b>':'<span class="muted">'+L.hub+'</span>';
@@ -56,6 +57,23 @@ document.getElementById('lDrops').innerHTML=(s.drops||[]).map((x)=>'<li><span>'+
 }catch{document.getElementById('lCur').innerHTML='<span class="neg">'+L.lost+'</span>';}}
 tick();setInterval(tick,2000);
 </script></body></html>`;
+
+// Clé courte pour le téléphone (8 caractères, sans 0/o, 1/l/i ambigus : ~40 bits). Les essais de clé ratés
+// sont limités par adresse (le réseau local seulement voit la page) : au-delà de 20 en 10 min, refus pendant 10 min.
+const KEY_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
+function newKey() {
+  const b = require('crypto').randomBytes(8);
+  return Array.from(b, (x) => KEY_ALPHABET[x % KEY_ALPHABET.length]).join('');
+}
+const fails = new Map();
+function fail(ip) {
+  const now = Date.now(), f = fails.get(ip);
+  if (!f || now - f.since > 600000) fails.set(ip, { since: now, n: 1 }); else f.n++;
+  if (fails.size > 1000) fails.delete(fails.keys().next().value);
+}
+// Ce PC lui-même (OBS, navigateur local) n'est jamais bloqué : seul le réseau local peut deviner des clés.
+const LOOPBACK = /^(127\.|::1$|::ffff:127\.)/;
+function blocked(ip) { if (LOOPBACK.test(ip)) return false; const f = fails.get(ip); return !!f && f.n >= 20 && Date.now() - f.since < 600000; }
 
 function createLivePage({ getState, getLang, getConfig }) {
   let server = null, boundHost = null;
@@ -77,13 +95,18 @@ function createLivePage({ getState, getLang, getConfig }) {
         return;
       }
       const cfg = getConfig();
-      if (url.searchParams.get('k') !== cfg.token) { res.writeHead(403); res.end('forbidden'); return; }
+      // Clé : ?k=… (adresses d'OBS déjà configurées) ou adresse courte /<clé> (téléphone, QR code).
+      const short = /^\/([a-z0-9]{6,40})$/.exec(url.pathname);
+      const key = url.searchParams.get('k') || (short ? short[1] : '');
+      const ip = req.socket.remoteAddress || '?';
+      if (blocked(ip)) { res.writeHead(429); res.end('too many attempts'); return; }
+      if (key !== cfg.token) { if (key || short) fail(ip); res.writeHead(403); res.end('forbidden'); return; }
       if (url.pathname === '/data') {
         res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
         res.end(JSON.stringify(getState()));
         return;
       }
-      if (url.pathname === '/') {
+      if (url.pathname === '/' || short) {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY' });
         res.end(PAGE(getLang()));
         return;
@@ -98,9 +121,11 @@ function createLivePage({ getState, getLang, getConfig }) {
     const c = getConfig();
     if (!c.enabled) return null;
     const lan = c.lan ? lanAddress() : null;
-    return { local: `http://127.0.0.1:${PORT}/?k=${c.token}`, obs: `http://127.0.0.1:${PORT}/?k=${c.token}&mode=obs`, phone: lan ? `http://${lan}:${PORT}/?k=${c.token}` : null };
+    // Téléphone : adresse courte (/<clé>) si la clé s'y prête, sinon l'ancienne forme ?k=… (clés d'avant 2.0.4).
+    const phonePath = /^[a-z0-9]{6,40}$/.test(c.token) ? `/${c.token}` : `/?k=${c.token}`;
+    return { local: `http://127.0.0.1:${PORT}/?k=${c.token}`, obs: `http://127.0.0.1:${PORT}/?k=${c.token}&mode=obs`, phone: lan ? `http://${lan}:${PORT}${phonePath}` : null };
   }
   return { apply, stop, urls };
 }
 
-module.exports = { createLivePage };
+module.exports = { createLivePage, newKey };

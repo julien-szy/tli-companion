@@ -95,6 +95,11 @@ class PriceBook {
     this.leagueHc = !!hc;
     return true;
   }
+  // Ligue du perso réellement joué : les prix vus à l'HdV y sont rangés, même si le joueur affiche une autre
+  // ligue (Réglages › Général › Ligue). Sans elle, la ligue affichée.
+  setPlayLeague(id) { if (/^[a-z0-9-]{2,20}$/.test(String(id))) this.playLeague = id; }
+  bookOf(id) { return (this.books[id] = this.books[id] || emptyBook()); }
+  get playBook() { return this.bookOf(this.playLeague || this.league); }
   get usesCommunity() { return this.league === this.titrackLeague; }
 
   // Prix unitaire en FE + source. market = true : prix du marché seul, sans le prix manuel du joueur
@@ -126,10 +131,11 @@ class PriceBook {
   setFromExchange(id, prices, ts) {
     const sorted = [...prices].sort((a, b) => a - b);
     const p = sorted[Math.floor(0.1 * (sorted.length - 1))];
-    const prev = this.exchange[id];
+    const b = this.playBook; // économie du perso joué, quelle que soit la ligue affichée
+    const prev = b.exchange[id];
     if (prev && prev.ts > ts) return false;
-    this.exchange[id] = { price: p, ts };
-    const h = (this.exHistory[id] = this.exHistory[id] || []);
+    b.exchange[id] = { price: p, ts };
+    const h = (b.exHistory[id] = b.exHistory[id] || []);
     if (!h.length || h[h.length - 1][0] !== ts) { h.push([ts, p]); if (h.length > 200) h.splice(0, h.length - 200); }
     this._scheduleSave();
     return true;

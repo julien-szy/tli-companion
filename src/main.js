@@ -160,15 +160,20 @@ async function syncLeagues() {
     applyPlayLeague();
   } catch { /* hors ligne : dernière liste connue */ }
 }
-// Prix : économie de la ligue du perso connecté (hôtel des ventes séparé par saison et par mode).
+// Prix : économie de la ligue affichée (Réglages › Général › Ligue ; automatique = celle du perso connecté).
+// Les prix vus à l'HdV vont toujours dans la ligue du perso réellement joué (prices.setPlayLeague).
+const leagueIsHc = (id) => !!([...(leagueInfo.leagues || []), ...(leagueInfo.known || [])].find((l) => l.id === id) || {}).hc;
 function applyPlayLeague() {
-  if (prices.setLeague(playLeague(), isHardcoreSeason(tracker.seasonId))) syncServerPrices().then(broadcast);
+  prices.setPlayLeague(playLeague());
+  const view = viewLeague();
+  if (prices.setLeague(view, leagueIsHc(view))) syncServerPrices().then(broadcast);
 }
 prices.titrackLeague = leagueInfo.default;
-prices.setLeague(playLeague(), false);
+prices.setPlayLeague(playLeague());
+prices.setLeague(viewLeague(), leagueIsHc(viewLeague()));
 
 // Chaque prix vu à l'hôtel des ventes est partagé (anonymement) avec le serveur, avec la saison du perso.
-tracker.on('price', (id) => { const e = prices.exchange[id]; if (e) community.queuePrice(id, e.price, e.ts, prices.hardcore, tracker.seasonId); });
+tracker.on('price', (id) => { const e = prices.playBook.exchange[id]; if (e) community.queuePrice(id, e.price, e.ts, isHardcoreSeason(tracker.seasonId), tracker.seasonId); });
 // Changement de perso (autre saison ou Hardcore) : on bascule sur les prix de sa ligue et on recharge ceux du serveur.
 tracker.on('season', () => applyPlayLeague());
 
@@ -481,6 +486,7 @@ function broadcast() {
   snap.advice = adviceSummary(snap);
   snap.features = { accounts: FEATURES.accounts };
   snap.leagues = leaguesView();
+  snap.viewHc = leagueIsHc(snap.leagues.current); // bandeau « prix Hardcore » : ligue affichée, pas seulement le perso
   snap.buildRecap = buildRecap(snap);
   if (overlay && !overlay.isDestroyed()) overlay.webContents.send('state', snap);
   if (dashboard && !dashboard.isDestroyed()) dashboard.webContents.send('state', snap);
@@ -661,7 +667,7 @@ const lookOf = () => ({ skin: settings.overlay.skin, outline: !!settings.overlay
 
 // ---------------- Page live (téléphone, OBS) ----------------
 if (!settings.livePage || typeof settings.livePage !== 'object') settings.livePage = { enabled: false, lan: false, token: null };
-if (!settings.livePage.token) { settings.livePage.token = require('crypto').randomBytes(12).toString('hex'); saveSettings(); }
+if (!settings.livePage.token) { settings.livePage.token = require('./livepage').newKey(); saveSettings(); }
 const livePage = require('./livepage').createLivePage({
   getConfig: () => settings.livePage,
   getLang: () => settings.lang || 'en',
@@ -678,7 +684,18 @@ const livePage = require('./livepage').createLivePage({
   },
 });
 livePage.apply();
-ipcMain.handle('livePageUrls', () => livePage.urls());
+// Adresses de la page live, et QR code de l'adresse du téléphone (à scanner avec l'appareil photo).
+ipcMain.handle('livePageUrls', () => {
+  const u = livePage.urls();
+  if (u && u.phone) {
+    try {
+      const qr = require('qrcode-generator')(0, 'M');
+      qr.addData(u.phone); qr.make();
+      u.phoneQr = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+    } catch (e) { console.error('QR code :', e.message); }
+  }
+  return u;
+});
 
 // ---------------- Résumé de carte et alertes intelligentes (widget) ----------------
 // En sortant d'une carte : son profit, son rang parmi les cartes du jour, et l'écart avec la moyenne de la session.
@@ -2209,13 +2226,13 @@ ipcMain.handle('action', async (_e, name, arg) => {
       const lp = settings.livePage;
       if (arg && 'enabled' in arg) lp.enabled = !!arg.enabled;
       if (arg && 'lan' in arg) lp.lan = !!arg.lan;
-      if (arg && arg.newKey) lp.token = require('crypto').randomBytes(12).toString('hex');
+      if (arg && arg.newKey) lp.token = require('./livepage').newKey(); // clé courte (adresse et QR code du téléphone)
       saveSettings(); livePage.apply(); broadcast(); break;
     }
     case 'smartAlerts': settings.smartAlerts = !!arg; saveSettings(); break;
     case 'hcAlerts': settings.hcAlerts = !!arg; saveSettings(); break;
     // Ligue des données communautaires affichées ('' = automatique : celle du perso joué).
-    case 'league': settings.league = typeof arg === 'string' && leagueInfo.leagues.some((l) => l.id === arg) ? arg : ''; saveSettings(); broadcast(); break;
+    case 'league': settings.league = typeof arg === 'string' && leagueInfo.leagues.some((l) => l.id === arg) ? arg : ''; saveSettings(); applyPlayLeague(); broadcast(); break;
     case 'farmDepth': if (['8-0', '8-1', '8-2', 'profound', 'deep'].includes(arg)) { settings.farmDepth = arg; saveSettings(); } break;
     // Objectifs de FE (onglet Objectifs) : liste bornée, texte court.
     case 'goals': settings.goals = (Array.isArray(arg) ? arg : []).slice(0, 20).map((g) => ({

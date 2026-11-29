@@ -596,7 +596,9 @@ $('sLeague').onchange = async (e) => { await tli.action('league', e.target.value
 async function renderLiveUrls() {
   const u = await tli.livePageUrls();
   const line = (k, v) => `<div>${esc(t(k))} <code>${esc(v)}</code> <button class="btn sm" data-copy="${esc(v)}">${esc(t('lpg.copy'))}</button></div>`;
-  $('liveUrls').innerHTML = !u ? esc(t('lpg.off')) : line('lpg.obsUrl', u.obs) + (u.phone ? line('lpg.phoneUrl', u.phone) : `<div>${esc(t(last && last.settings.livePage && last.settings.livePage.lan ? 'lpg.noLan' : 'lpg.lanHint'))}</div>`) + `<div>${esc(t('lpg.keyHelp'))} <button class="btn sm" id="liveNewKey">${esc(t('lpg.newKey'))}</button></div>`;
+  // Téléphone : adresse courte + QR code (SVG généré par l'app) à scanner avec l'appareil photo.
+  const qr = u && u.phone && u.phoneQr ? `<div class="lp-qr"><div class="lp-qr-img">${u.phoneQr}</div><span class="muted">${esc(t('lpg.scan'))}</span></div>` : '';
+  $('liveUrls').innerHTML = !u ? esc(t('lpg.off')) : line('lpg.obsUrl', u.obs) + (u.phone ? line('lpg.phoneUrl', u.phone) + qr : `<div>${esc(t(last && last.settings.livePage && last.settings.livePage.lan ? 'lpg.noLan' : 'lpg.lanHint'))}</div>`) + `<div>${esc(t('lpg.keyHelp'))} <button class="btn sm" id="liveNewKey">${esc(t('lpg.newKey'))}</button></div>`;
   $('liveUrls').querySelectorAll('[data-copy]').forEach((b) => (b.onclick = () => { navigator.clipboard.writeText(b.dataset.copy); b.textContent = '✓'; }));
   if ($('liveNewKey')) $('liveNewKey').onclick = async () => { await tli.action('livePage', { newKey: true }); renderLiveUrls(); };
 }
@@ -1055,8 +1057,9 @@ async function loadPrices(more = false) {
   priceLimit = more ? priceLimit + 200 : 200;
   const r = await tli.searchPrices({ q: $('pSearch').value.trim(), source: $('pSource').value, sort: $('pSort').value, showUnknown: $('pUnknown').checked, limit: priceLimit });
   $('pCount').textContent = t('prices.count', { n: nf0.format(r.total) });
-  $('pHc').hidden = !(last && last.hardcore);
-  if (last && last.hardcore) $('pHc').textContent = t('hc.tip');
+  const hcView = !!(last && (last.viewHc ?? last.hardcore)); // ligue affichée (Réglages › Général › Ligue)
+  $('pHc').hidden = !hcView;
+  if (hcView) $('pHc').textContent = t('hc.tip');
   $('pUnknownLbl').textContent = t('prices.showUnknown', { n: nf0.format(r.unknownCount) });
   $('pMore').hidden = r.rows.length >= r.total;
   const list = r.rows;

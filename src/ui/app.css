@@ -1095,3 +1095,9 @@ aside.side .util.discord svg { color: #7983f5; }
 .skinpick .sk-prev { display: flex; align-items: center; justify-content: center; width: 100%; height: 46px; font-size: 22px; margin-bottom: 4px; }
 .skinpick b { font-size: 13px; }
 .skinpick small { color: var(--muted); font-size: 11.5px; line-height: 1.35; }
+
+/* QR code de l'adresse du téléphone (page live) : fond blanc, indispensable au scan */
+.lp-qr { display: flex; align-items: center; gap: 12px; margin: 8px 0 10px; }
+.lp-qr-img { width: 132px; height: 132px; padding: 6px; background: #fff; border-radius: 6px; flex: none; }
+.lp-qr-img svg { width: 100%; height: 100%; display: block; }
+.lp-qr-img svg path, .lp-qr-img svg rect[fill="black"] { fill: #000; }
