@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "2.0.3",
+      "date": "2026-11-29",
+      "en": [
+        "New « Atelier » look: a sober warm gray with copper touches (active tab, titles, key numbers). Pick it in Settings › Theme, and for the in-game widget and OBS page in Settings › Widget appearance."
+      ],
+      "fr": [
+        "Nouveau look « Atelier » : un gris chaud sobre avec des touches de cuivre (onglet actif, titres, chiffres clés). À choisir dans Réglages › Thème, et pour le widget en jeu et la page OBS dans Réglages › Apparence du widget."
+      ]
+    },
+    {
       "version": "2.0.2",
       "date": "2026-11-29",
       "en": [
