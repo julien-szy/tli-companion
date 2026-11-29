@@ -133,3 +133,6 @@ body.rq .ctaband h2 { font-size: 28px; background: var(--gold-text); -webkit-bac
   body.rq .hero { padding-top: 36px; }
 }
 @media (prefers-reduced-motion: reduce) { body.rq .feature { transition: none; } body.rq .feature:hover { transform: none; } }
+
+/* Section Mode streamer : capture pleine largeur dans un cadre orné */
+body.rq .streamer > .shot.wide { border-radius: 0; padding: 10px; background: var(--frame-bg); border: 1px solid var(--brass3); box-shadow: var(--frame-shadow), 0 20px 50px rgba(0,0,0,.5); }

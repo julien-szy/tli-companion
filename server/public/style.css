@@ -468,3 +468,6 @@ header.site .btn.discord svg { width: 18px; height: 18px; }
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 12px 0; }
 .kpis .kpi { background: var(--panel, #171a21); border: 1px solid var(--line, #262a33); border-radius: 10px; padding: 10px 12px; }
 .kpis .kpi .k { color: var(--muted); font-size: 12px; } .kpis .kpi .v { font-size: 22px; font-weight: 700; } /* pf-kpis */
+
+/* Accueil : section Mode streamer */
+.shot.wide { display: block; width: 100%; height: auto; margin: 0 0 22px; border-radius: 14px; border: 1px solid var(--line); }
