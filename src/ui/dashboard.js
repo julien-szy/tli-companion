@@ -632,6 +632,7 @@ async function renderLiveUrls() {
 }
 $('sLive').onchange = async (e) => { await tli.action('livePage', { enabled: e.target.checked }); renderLiveUrls(); };
 $('sLiveLan').onchange = async (e) => { await tli.action('livePage', { lan: e.target.checked }); renderLiveUrls(); };
+document.querySelectorAll('[data-alertat]').forEach((el) => (el.onchange = () => tli.action('alertAt', { key: el.dataset.alertat, value: el.value })));
 $('sMinLoot').onchange = (e) => tli.action('minLootValue', e.target.value);
 $('sMaxLoot').onchange = (e) => tli.action('maxLootValue', e.target.value);
 $('sAfterTax').onchange = (e) => tli.action('afterTax', e.target.checked);
@@ -895,6 +896,8 @@ tli.onState((s) => {
     renderSounds(s);
     if (document.activeElement !== $('sMinLoot')) $('sMinLoot').value = s.settings.minLootValue || 0;
     if (document.activeElement !== $('sMaxLoot')) $('sMaxLoot').value = s.settings.maxLootValue || 0;
+    { const at = { tartarusReady: 36, tartarusFull: 48, starFull: 80, stock: 10, ...(s.settings.alertAt || {}) };
+      document.querySelectorAll('[data-alertat]').forEach((el) => { if (document.activeElement !== el) el.value = at[el.dataset.alertat]; }); }
     $('sAfterTax').checked = !!s.settings.afterTax;
     if (document.activeElement !== $('sTaxRate')) $('sTaxRate').value = s.settings.taxRate ?? 12.5;
     $('sTaxRate').disabled = !s.settings.afterTax;

@@ -192,16 +192,20 @@
     <p class="set-intro" data-i18n="setp.alerts"></p>
     <div class="settings">
       <div data-i18n="set.tartarus"></div>
-      <div><label><input type="checkbox" id="sTartarus"> <span data-i18n="set.tartarusLabel"></span></label></div>
+      <div><label><input type="checkbox" id="sTartarus"> <span data-i18n="set.tartarusLabel"></span></label>
+        <div class="alert-ats"><label><span data-i18n="set.atReady"></span> <input type="number" class="alert-at" data-alertat="tartarusReady" min="1" max="48" step="1"> / 48</label><label><span data-i18n="set.atFull"></span> <input type="number" class="alert-at" data-alertat="tartarusFull" min="1" max="48" step="1"> / 48</label></div></div>
 
       <div data-i18n="set.star"></div>
-      <div><label><input type="checkbox" id="sStar"> <span data-i18n="set.starLabel"></span></label></div>
+      <div><label><input type="checkbox" id="sStar"> <span data-i18n="set.starLabel"></span></label>
+        <div class="alert-ats"><label><span data-i18n="set.atAlert"></span> <input type="number" class="alert-at" data-alertat="starFull" min="1" max="80" step="1"> / 80</label></div></div>
 
       <div data-i18n="set.glider"></div>
       <div><label><input type="checkbox" id="sGlider"> <span data-i18n="set.gliderLabel"></span></label></div>
 
       <div data-i18n="set.stock"></div>
-      <div><label><input type="checkbox" id="sStock"> <span data-i18n="set.stockLabel"></span></label> <button class="btn" id="sStockTest" data-i18n="set.stockTest" style="margin-left:8px;padding:3px 10px"></button></div>
+      <div><label><input type="checkbox" id="sStock"> <span data-i18n="set.stockLabel"></span></label> <button class="btn" id="sStockTest" data-i18n="set.stockTest" style="margin-left:8px;padding:3px 10px"></button>
+        <div class="alert-ats"><label><span data-i18n="set.atStock"></span> <input type="number" class="alert-at" data-alertat="stock" min="1" max="99" step="1"></label></div></div>
+      <div></div><div class="help" data-i18n="set.atHelp"></div>
 
       <div data-i18n="snd.title"></div>
       <div class="sounds">

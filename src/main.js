@@ -70,6 +70,7 @@ const DEFAULTS = {
   activeBuild: null,     // id du build suivi par le conseiller d'achat
   shareMeta: true,       // partage auto du Hero Ranking consulté (pseudos sauf profils masqués)
   stockAlerts: true,     // alerte (avec son) quand il reste 10, 5 puis 1 balise / compas / sonde
+  alertAt: { tartarusReady: 36, tartarusFull: 48, starFull: 80, stock: 10 }, // seuils d'alerte réglables (défauts : valeurs du jeu)
   tartarusAlerts: true,  // alerte (avec son) quand le compteur Tartarus atteint 36 (entrée possible) puis 48 (plein)
   // Son de chaque alerte : « builtin » (son intégré : bips pour le stock, sons créés pour Tartarus) ou « file:<chemin> » (fichier du joueur).
   starAlerts: true, // alerte quand les Star Shards d'une région arrivent à 80, et rappel si on lance une carte déjà à 80
@@ -543,12 +544,18 @@ ipcMain.handle('soundSpec', (_e, key) => (SOUND_KEYS.includes(key) ? soundSpecFo
 
 // ---------------- Alerte Tartarus ----------------
 // 36 = assez pour entrer dans Tartarus ; 48 = plein (les suivants sont perdus).
+// Seuils réglables (Réglages › Alertes et sons) ; un seuil « plein » plus bas que le max prévient avant (texte « presque plein »).
+const ALERT_AT_LIMITS = { tartarusReady: [1, TARTARUS_MAX, TARTARUS_ENTRY], tartarusFull: [1, TARTARUS_MAX, TARTARUS_MAX], starFull: [1, STAR_MAX, STAR_MAX], stock: [1, 99, 10] };
+const alertAt = (k) => { const [lo, hi, def] = ALERT_AT_LIMITS[k]; const v = Math.round(+((settings.alertAt || {})[k])); return Number.isFinite(v) && v >= lo && v <= hi ? v : def; };
 tracker.on('tartarus', ({ prev, value }) => {
   if (!settings.tartarusAlerts || prev == null) return;
+  const full = alertAt('tartarusFull'), ready = alertAt('tartarusReady');
   let kind = null;
-  if (prev < TARTARUS_MAX && value >= TARTARUS_MAX) kind = 'full';
-  else if (prev < TARTARUS_ENTRY && value >= TARTARUS_ENTRY) kind = 'ready';
-  if (kind) sendAlert({ kind: 'tartarus-' + kind, text: tr()('tart.' + kind, { n: value, max: TARTARUS_MAX }), level: kind === 'full' ? 1 : 5, qty: kind === 'full' ? 1 : 5 });
+  if (prev < full && value >= full) kind = 'full';
+  else if (prev < ready && value >= ready) kind = 'ready';
+  if (!kind) return;
+  const key = kind === 'full' ? (value >= TARTARUS_MAX ? 'tart.full' : 'tart.near') : 'tart.ready';
+  sendAlert({ kind: 'tartarus-' + kind, text: tr()(key, { n: value, max: TARTARUS_MAX }), level: kind === 'full' ? 1 : 5, qty: kind === 'full' ? 1 : 5 });
 });
 
 // ---------------- Star Shards (x/80 par région) ----------------
@@ -557,16 +564,18 @@ tracker.on('tartarus', ({ prev, value }) => {
 const starReminded = {};
 function starAlert(region, value, kind) {
   const name = region || tr()('star.unknownRegion');
-  sendAlert({ kind: 'star-full', text: tr()(kind === 'reached' ? 'star.reached' : 'star.already', { region: name, n: value, max: STAR_MAX }), level: 1, qty: 1 });
+  const key = kind === 'already' ? 'star.already' : value >= STAR_MAX ? 'star.reached' : 'star.near';
+  sendAlert({ kind: 'star-full', text: tr()(key, { region: name, n: value, max: STAR_MAX }), level: 1, qty: 1 });
 }
 tracker.on('starShard', ({ prev, value, region }) => {
   if (!settings.starAlerts || prev == null) return;
-  if (prev < STAR_MAX && value >= STAR_MAX) { starAlert(region, value, 'reached'); if (region) starReminded[region] = Date.now(); }
+  const at = alertAt('starFull');
+  if (prev < at && value >= at) { starAlert(region, value, 'reached'); if (region) starReminded[region] = Date.now(); }
 });
 tracker.on('beaconUsed', ({ region }) => {
   if (!settings.starAlerts || !region) return;
   const key = Object.keys(tracker.starShards).find((k) => tracker.starRegion(k) === region);
-  if (!key || tracker.starShards[key] < STAR_MAX) return;
+  if (!key || tracker.starShards[key] < alertAt('starFull')) return;
   if (Date.now() - (starReminded[region] || 0) < 30 * 60000) return;
   starReminded[region] = Date.now();
   starAlert(region, tracker.starShards[key], 'already');
@@ -760,18 +769,22 @@ setInterval(() => { smartAlerts().catch(() => {}); }, 5 * 60000).unref();
 
 // ---------------- Alertes de stock ----------------
 // Objets consommés à l'ouverture des cartes (balises, compas, sondes…) : alerte à 10, 5 puis au dernier.
-const STOCK_LEVELS = [10, 5, 1];
-const BEACON_LEVELS = [10, 5, 1, 0]; // balises : aussi une alerte quand on utilise la dernière
+// Première alerte réglable (défaut 10), puis 5 et la dernière ; balises : aussi quand on utilise la dernière.
+const stockLevels = (beacon) => {
+  const w = alertAt('stock');
+  const l = [...new Set([w, 5, 1])].filter((x) => x <= w).sort((a, b) => b - a);
+  return beacon ? [...l, 0] : l;
+};
 function checkStock(id) {
   if (!tracker.visible(id)) return; // objet sans nom : pas d'alerte « Item #1234 »
   meta.data.mapConsumables = meta.data.mapConsumables || {};
   const known = meta.data.mapConsumables;
   const qty = tracker.bagQty(id);
   const beacon = items.get(id).type === '信标';
-  const levels = beacon ? BEACON_LEVELS : STOCK_LEVELS;
+  const levels = stockLevels(beacon);
   const level = levels.slice().reverse().find((l) => qty <= l) ?? null; // 0, 1, 5 ou 10
   const prev = known[id] ? known[id].level : null;
-  known[id] = { level: qty > STOCK_LEVELS[0] ? null : (prev != null && level != null ? Math.min(prev, level) : level) };
+  known[id] = { level: qty > levels[0] ? null : (prev != null && level != null ? Math.min(prev, level) : level) };
   meta.save();
   if (!settings.stockAlerts || level == null || (prev != null && level >= prev)) return;
   const it = items.get(id);
@@ -2219,6 +2232,7 @@ ipcMain.handle('action', async (_e, name, arg) => {
     case 'countModeTime': settings.countModeTime = !!arg; saveSettings(); break;
     case 'shareMeta': settings.shareMeta = !!arg; saveSettings(); if (arg) uploadRankings(); break;
     case 'stockAlerts': settings.stockAlerts = !!arg; saveSettings(); break;
+    case 'alertAt': if (arg && ALERT_AT_LIMITS[arg.key]) { const [lo, hi, def] = ALERT_AT_LIMITS[arg.key]; const v = Math.round(+arg.value); settings.alertAt = { ...(settings.alertAt || {}), [arg.key]: Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def }; saveSettings(); broadcast(); } break;
     case 'starAlerts': settings.starAlerts = !!arg; saveSettings(); break;
     case 'gliderAlerts': settings.gliderAlerts = !!arg; saveSettings(); break;
     // Alerte de prix d'un objet : sous / au-dessus d'un prix (null = retirer l'alerte).
