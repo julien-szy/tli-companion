@@ -603,6 +603,7 @@ async function renderLiveUrls() {
 $('sLive').onchange = async (e) => { await tli.action('livePage', { enabled: e.target.checked }); renderLiveUrls(); };
 $('sLiveLan').onchange = async (e) => { await tli.action('livePage', { lan: e.target.checked }); renderLiveUrls(); };
 $('sMinLoot').onchange = (e) => tli.action('minLootValue', e.target.value);
+$('sMaxLoot').onchange = (e) => tli.action('maxLootValue', e.target.value);
 $('sAfterTax').onchange = (e) => tli.action('afterTax', e.target.checked);
 $('sTaxRate').onchange = (e) => tli.action('taxRate', e.target.value);
 $('sStockTest').onclick = () => tli.action('testStockAlert');
@@ -859,6 +860,7 @@ tli.onState((s) => {
     $('sTartarus').checked = s.settings.tartarusAlerts !== false;
     renderSounds(s);
     if (document.activeElement !== $('sMinLoot')) $('sMinLoot').value = s.settings.minLootValue || 0;
+    if (document.activeElement !== $('sMaxLoot')) $('sMaxLoot').value = s.settings.maxLootValue || 0;
     $('sAfterTax').checked = !!s.settings.afterTax;
     if (document.activeElement !== $('sTaxRate')) $('sTaxRate').value = s.settings.taxRate ?? 12.5;
     $('sTaxRate').disabled = !s.settings.afterTax;

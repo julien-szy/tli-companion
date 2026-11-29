@@ -86,6 +86,7 @@ const DEFAULTS = {
   sounds: { tartarusReady: 'builtin', tartarusFull: 'builtin', stock: 'builtin', beacon: 'builtin', beaconEmpty: 'builtin', starFull: 'builtin', gliders: 'builtin' },
   volumes: { tartarusReady: 100, tartarusFull: 100, stock: 100, beacon: 100, beaconEmpty: 100, starFull: 100, gliders: 50 }, // volume de chaque son d'alerte, en %
   minLootValue: 0,       // loot qui vaut moins de X FE pièce : ignoré dans le profit (0 = tout compter)
+  maxLootValue: 0,       // loot qui vaut X FE pièce ou plus (gros drop rare) : ignoré dans le profit (0 = tout compter)
   afterTax: true,        // valeurs de vente après la taxe de l'hôtel des ventes (1 FE sur 8 en jeu), décochable
   taxRate: 12.5,         // taxe en % (les 200 premiers FE de la saison, sans taxe, ne sont pas comptés)
   shareFarmStats: true,  // stats de farm ANONYMES envoyées à chaque session (désactivable)
@@ -2239,6 +2240,7 @@ ipcMain.handle('action', async (_e, name, arg) => {
     case 'afterTax': settings.afterTax = !!arg; saveSettings(); broadcast(); break;
     case 'taxRate': settings.taxRate = Math.max(0, Math.min(50, +String(arg).replace(',', '.') || 0)); saveSettings(); broadcast(); break;
     case 'minLootValue': settings.minLootValue = Math.max(0, Math.min(1000, +String(arg).replace(',', '.') || 0)); saveSettings(); break;
+    case 'maxLootValue': settings.maxLootValue = Math.max(0, Math.min(1e7, +String(arg).replace(',', '.') || 0)); saveSettings(); break;
     case 'testStockAlert': { const ids = Object.keys((meta.data.mapConsumables) || {}); const id = +(ids[0] || 0);
       const it = items.get(id); const a = { id, name: id ? it.name : 'Beacon', img: id ? it.img : null, qty: 5, level: 5 };
       const ovShown = overlay && !overlay.isDestroyed() && overlay.isVisible();

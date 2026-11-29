@@ -5,6 +5,20 @@
   },
   "releases": [
     {
+      "version": "2.0.2",
+      "date": "2026-11-29",
+      "en": [
+        "Leagues: community data (prices, strategies, farm advisor, market) is now split per league. SS14 Tartarus and SS14 Tartarus HC each have their own data. The app uses your character’s league automatically (Settings › Sharing › League to pick another), and the website has a league selector in its header.",
+        "New setting « Ignore big loot » (Settings › Profit and time): loot worth this much or more per item is left out of profit and FE/h, so a rare jackpot drop does not inflate the FE/h of your strategy.",
+        "Hardcore farm sessions are now shared too, in the Hardcore league only."
+      ],
+      "fr": [
+        "Ligues : les données de la communauté (prix, stratégies, conseiller de farm, marché) sont maintenant séparées par ligue. SS14 Tartarus et SS14 Tartarus HC ont chacune leurs propres données. L’app prend automatiquement la ligue de ton perso (Réglages › Partage › Ligue pour en choisir une autre), et le site a un sélecteur de ligue dans son en-tête.",
+        "Nouveau réglage « Ignorer le gros loot » (Réglages › Profit et temps) : le loot qui vaut ce montant ou plus à l’unité n’est pas compté dans le profit ni le FE/h, pour qu’un drop exceptionnel ne gonfle pas le FE/h de ta stratégie.",
+        "Les sessions de farm Hardcore sont maintenant partagées aussi, dans la ligue Hardcore seulement."
+      ]
+    },
+    {
       "version": "2.0.1",
       "date": "2026-11-28",
       "en": [

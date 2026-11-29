@@ -112,7 +112,7 @@ function sanitizeReport(r) {
       perHourReal: num(t.perHourReal), perHourMap: num(t.perHourMap),
       avgPerMap: num(t.avgPerMap), avgMapMs: num(t.avgMapMs),
       netWorthStart: numOrNull(t.netWorthStart), netWorthEnd: numOrNull(t.netWorthEnd),
-      afkMs: int(t.afkMs), hubMs: int(t.hubMs), minLootValue: num(t.minLootValue),
+      afkMs: int(t.afkMs), hubMs: int(t.hubMs), minLootValue: num(t.minLootValue), maxLootValue: num(t.maxLootValue),
     },
     voidChart: cleanVoidChart(r.voidChart),
     lootPacts: cleanLootPacts(r.lootPacts),

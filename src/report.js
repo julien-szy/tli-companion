@@ -83,6 +83,7 @@ function buildReport(sess, tracker, { appVersion, title = '' } = {}) {
       afkMs: Math.min(Math.max(0, realMs - mapMs), sess.afkMs || 0),
       hubMs: Math.max(0, realMs - mapMs - Math.min(Math.max(0, realMs - mapMs), sess.afkMs || 0)),
       minLootValue: +tracker.settings.minLootValue || 0,
+      maxLootValue: +tracker.settings.maxLootValue || 0,
       taxRate: tracker.taxRate(), // valeurs après taxe de l'hôtel des ventes (0 = prix plein)
       pausedMs: sess.pausedMs || 0,
       modes: Object.entries(modeTimes).map(([name, ms]) => ({ name, ms })).sort((a, b) => b.ms - a.ms),

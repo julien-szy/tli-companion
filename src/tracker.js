@@ -627,10 +627,14 @@ class Tracker extends EventEmitter {
     return v;
   }
 
-  // Objet de loot sous le seuil choisi (« ignorer ce qui vaut moins de X FE ») : pas compté dans le profit.
+  // Objet de loot hors des seuils choisis : « ignorer ce qui vaut moins de X FE » (petit loot) ou « plus de Y FE »
+  // (gros loot rare, pour ne pas fausser le FE/h d'une stratégie avec un drop exceptionnel). Pas compté dans le profit.
   ignored(id) {
-    const min = +this.settings.minLootValue || 0;
-    return min > 0 && +id !== FE && this.unitPrice(+id) < min;
+    if (+id === FE) return false;
+    const min = +this.settings.minLootValue || 0, max = +this.settings.maxLootValue || 0;
+    if (!(min > 0) && !(max > 0)) return false;
+    const unit = this.unitPrice(+id);
+    return (min > 0 && unit < min) || (max > 0 && unit >= max);
   }
   lootValueOf(qtyMap) {
     let v = 0;
