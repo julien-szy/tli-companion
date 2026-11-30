@@ -1,15 +1,21 @@
 {
   "unreleased": {
-    "en": [
-      "New inactivity alert (Settings › Alerts and sounds, off by default): a sound when nothing happens for a while during a farm session, 60 s by default. Thanks maxliente for the idea!",
-      "Talent trees: the link lines no longer cross the icons."
-    ],
-    "fr": [
-      "Nouvelle alerte d'inactivité (Réglages › Alertes et sons, désactivée par défaut) : un son quand il ne se passe rien pendant un moment en session de farm, 60 s par défaut. Merci maxliente pour l'idée !",
-      "Arbres de talents : les traits de liaison ne passent plus sur les icônes."
-    ]
+    "en": [],
+    "fr": []
   },
   "releases": [
+    {
+      "version": "2.0.7",
+      "date": "2026-11-30",
+      "en": [
+        "New inactivity alert (Settings › Alerts and sounds, off by default): a sound when nothing happens for a while during a farm session, 60 s by default. Thanks maxliente for the idea!",
+        "Talent trees: the link lines no longer cross the icons."
+      ],
+      "fr": [
+        "Nouvelle alerte d'inactivité (Réglages › Alertes et sons, désactivée par défaut) : un son quand il ne se passe rien pendant un moment en session de farm, 60 s par défaut. Merci maxliente pour l'idée !",
+        "Arbres de talents : les traits de liaison ne passent plus sur les icônes."
+      ]
+    },
     {
       "version": "2.0.6",
       "date": "2026-11-30",
