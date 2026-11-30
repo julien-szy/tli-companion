@@ -7,6 +7,7 @@ window.SITE_STR = {
     navHome: 'Home', navPacts: 'Pactspirits', navGuide: 'Guide', navDownload: 'Download', navApi: 'API', navAccount: 'Account',
     supButton: 'Support', supTitle: 'Support TLI Companion', supCta: 'Buy me a coffee', supFooter: 'Like the tool? Support it on Buy Me a Coffee',
     supText: 'TLI Companion is free, without ads, and made by one player in their spare time. If it helps you farm, a coffee helps pay for the server and keeps new features coming (build planner, AI advisor…).',
+    freePledge: "TLI Companion is free and will stay free forever: I commit to never making it paid.",
     footerLine: 'TLI Companion is a fan-made tool, not affiliated with XD Inc. Torchlight: Infinite and its assets belong to XD Inc.',
     footerCredits: 'Item data and icons: tlidb.com · Shared prices: TITrack community · Class IDs cross-checked with tliherorank.com',
     // Accueil
@@ -41,7 +42,7 @@ window.SITE_STR = {
     faqTitle: 'Questions',
     q1: 'Is it allowed? Can I get banned?', a1: 'The app never touches the game: no injection, no memory reading, no automation. It reads the log file the game itself writes when you enable "Enable Log", plus a few cache files. It works like other popular community trackers.',
     q2: 'What data is shared?', a2: 'Only if you choose to: farm sessions you click "Share" on, builds you publish, prices you see at the auction house (anonymously), and the Hero Ranking you browse (public in game; profiles hidden in game are never shown). Your game account and passwords are never read or sent.',
-    q3: 'Does it cost anything?', a3: 'No, it is free.',
+    q3: 'Does it cost anything?', a3: "No, it is free, and it will stay free forever: I commit to never making TLI Companion paid. No subscription, no premium version, no ads. Coffees are optional and unlock nothing.",
     q4: 'Which platforms?', a4: 'Windows 10 and 11, Steam or standalone version of the game.',
     ctaTitle: 'Ready to farm smarter?', ctaText: 'Free, safe, and it takes two minutes to set up.',
     // Téléchargement
@@ -82,6 +83,7 @@ window.SITE_STR = {
     navHome: 'Accueil', navPacts: 'Pactes', navGuide: 'Débuter', navDownload: 'Télécharger', navApi: 'API', navAccount: 'Compte',
     supButton: 'Soutenir', supTitle: 'Soutenir TLI Companion', supCta: 'Offrir un café', supFooter: "L'outil te plaît ? Soutiens-le sur Buy Me a Coffee",
     supText: "TLI Companion est gratuit, sans pub, et fait par un joueur sur son temps libre. S'il t'aide à farmer, un café aide à payer le serveur et à sortir les prochaines fonctionnalités (planificateur de build, conseiller IA…).",
+    freePledge: "TLI Companion est gratuit et le restera pour toujours : je m'engage à ne jamais le rendre payant.",
     footerLine: "TLI Companion est un outil de fan, non affilié à XD Inc. Torchlight: Infinite et ses ressources appartiennent à XD Inc.",
     footerCredits: 'Données et icônes des objets : tlidb.com · Prix partagés : communauté TITrack · Numéros de classes recoupés avec tliherorank.com',
     homeTitle: 'TLI Companion — ton compagnon Torchlight: Infinite',
@@ -115,7 +117,7 @@ window.SITE_STR = {
     faqTitle: 'Questions',
     q1: 'Est-ce autorisé ? Je risque un ban ?', a1: "L'app ne touche jamais au jeu : aucune injection, aucune lecture de mémoire, aucune automatisation. Elle lit le fichier log que le jeu écrit lui-même quand tu actives « Enable Log », plus quelques fichiers de cache. Elle fonctionne comme les autres trackers communautaires populaires.",
     q2: 'Quelles données sont partagées ?', a2: "Seulement si tu le choisis : les sessions de farm sur lesquelles tu cliques « Partager », les builds que tu publies, les prix vus à l'hôtel des ventes (anonymement) et le Hero Ranking que tu consultes (public en jeu ; les profils masqués en jeu ne sont jamais affichés). Ton compte de jeu et tes mots de passe ne sont jamais lus ni envoyés.",
-    q3: 'Est-ce payant ?', a3: "Non, c'est gratuit.",
+    q3: 'Est-ce payant ?', a3: "Non, c'est gratuit, et ça le restera pour toujours : je m'engage à ne jamais rendre TLI Companion payant. Pas d'abonnement, pas de version premium, pas de pub. Les cafés sont facultatifs et ne débloquent rien.",
     q4: 'Sur quelles plateformes ?', a4: 'Windows 10 et 11, version Steam ou autonome du jeu.',
     ctaTitle: 'Prêt à farmer plus malin ?', ctaText: 'Gratuit, sûr, et deux minutes pour démarrer.',
     dlTitle: 'Télécharger TLI Companion', dlSub: 'La dernière version pour Windows.',
@@ -164,6 +166,7 @@ window.SITE_STR = {
     supCta: "Угостить кофе",
     supFooter: "Нравится инструмент? Поддержи его на Buy Me a Coffee",
     supText: "TLI Companion бесплатный, без рекламы, и его делает один игрок в свободное время. Если он помогает тебе фармить, кофе поможет оплатить сервер и выпускать новые функции (планировщик билдов, ИИ-советник…).",
+    freePledge: "TLI Companion бесплатный и останется бесплатным навсегда: я обещаю никогда не делать его платным.",
     footerLine: "TLI Companion — фанатский инструмент, не связанный с XD Inc. Torchlight: Infinite и все её материалы принадлежат XD Inc.",
     footerCredits: "Данные и иконки предметов: tlidb.com · Общие цены: сообщество TITrack · ID героев сверены с tliherorank.com",
     homeTitle: "TLI Companion — твой помощник в Torchlight: Infinite",
@@ -225,7 +228,7 @@ window.SITE_STR = {
     q2: "Какие данные передаются?",
     a2: "Только если ты сам этого хочешь: сессии фарма, где ты нажал «Поделиться», билды, которые ты публикуешь, цены, которые ты видишь на аукционе (анонимно), и Hero Ranking, который ты просматриваешь (он публичный в игре; профили, скрытые в игре, никогда не показываются). Твой игровой аккаунт и пароли никогда не читаются и не отправляются.",
     q3: "Это платно?",
-    a3: "Нет, это бесплатно.",
+    a3: "Нет, это бесплатно и останется бесплатным навсегда: я обещаю никогда не делать TLI Companion платным. Никаких подписок, премиум-версий и рекламы. Кофе — по желанию и ничего не открывает.",
     q4: "Какие платформы?",
     a4: "Windows 10 и 11, Steam-версия или отдельный клиент игры.",
     ctaTitle: "Готов фармить с умом?",
@@ -298,6 +301,7 @@ window.SITE_STR = {
     supCta: "请我喝杯咖啡",
     supFooter: "喜欢这个工具？在 Buy Me a Coffee 上支持它",
     supText: "TLI Companion 免费、无广告，由一名玩家利用业余时间制作。如果它帮你刷图，一杯咖啡能帮忙支付服务器费用，让新功能持续上线（构筑规划器、AI 顾问…）。",
+    freePledge: "TLI Companion 免费，并将永远免费：我承诺永远不会让它收费。",
     footerLine: "TLI Companion 是粉丝自制工具，与心动网络无关。火炬之光：无限及其素材归心动网络所有。",
     footerCredits: "物品数据和图标：tlidb.com · 共享价格：TITrack 社区 · 英雄 ID 与 tliherorank.com 交叉核对",
     homeTitle: "TLI Companion — 你的火炬之光：无限助手",
@@ -359,7 +363,7 @@ window.SITE_STR = {
     q2: "会分享哪些数据？",
     a2: "仅在你选择时分享：你点击「分享」的刷图记录、你发布的构筑、你在拍卖行看到的价格（匿名），以及你浏览的英雄排行榜（游戏内公开；游戏中隐藏的资料绝不显示）。你的游戏账号和密码绝不会被读取或发送。",
     q3: "收费吗？",
-    a3: "不收费，完全免费。",
+    a3: "不收费，而且永远免费：我承诺永远不会让 TLI Companion 收费。没有订阅、没有高级版、没有广告。请喝咖啡完全自愿，不会解锁任何内容。",
     q4: "支持哪些平台？",
     a4: "Windows 10 和 11，游戏的 Steam 版或独立客户端。",
     ctaTitle: "准备好更聪明地刷图了吗？",
@@ -457,7 +461,7 @@ function renderLayout() {
     }).catch(() => {});
   }
   const footer = document.querySelector('footer.site');
-  if (footer) footer.innerHTML = `<div style="margin-bottom:8px"><a href="${SUPPORT_URL}" target="_blank" rel="noopener" style="color:#ffdd00">☕ ${esc(t('supFooter'))}</a></div><div>${esc(t('footerLine'))} · <a href="https://github.com/julien-szy/tli-companion" target="_blank" rel="noopener">${esc(t('openSource'))}</a></div><div>${esc(t('footerCredits'))}</div><div style="margin-top:6px"><a href="/privacy">${LANG === 'fr' ? 'Confidentialité' : 'Privacy'}</a> · <a href="/terms">${LANG === 'fr' ? "Conditions d'utilisation" : 'Terms of use'}</a> · <a href="/why">${esc(t('navWhy'))}</a> · <a href="${DISCORD_URL}" target="_blank" rel="noopener">Discord</a></div><div id="appVer" style="margin-top:8px"></div>`;
+  if (footer) footer.innerHTML = `<div class="free-pledge">💚 ${esc(t('freePledge'))}</div><div style="margin-bottom:8px"><a href="${SUPPORT_URL}" target="_blank" rel="noopener" style="color:#ffdd00">☕ ${esc(t('supFooter'))}</a></div><div>${esc(t('footerLine'))} · <a href="https://github.com/julien-szy/tli-companion" target="_blank" rel="noopener">${esc(t('openSource'))}</a></div><div>${esc(t('footerCredits'))}</div><div style="margin-top:6px"><a href="/privacy">${LANG === 'fr' ? 'Confidentialité' : 'Privacy'}</a> · <a href="/terms">${LANG === 'fr' ? "Conditions d'utilisation" : 'Terms of use'}</a> · <a href="/why">${esc(t('navWhy'))}</a> · <a href="${DISCORD_URL}" target="_blank" rel="noopener">Discord</a></div><div id="appVer" style="margin-top:8px"></div>`;
   // Lien « Donner mon avis » (formulaire texte seul, voir openFeedback).
   const fbl = document.createElement('div');
   fbl.style.marginTop = '6px';

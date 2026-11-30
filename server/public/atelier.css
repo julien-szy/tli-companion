@@ -39,6 +39,7 @@ header.site nav .ver { background: var(--accent); color: #1a1208; }
 header.site button, header.site select { border-radius: 3px; }
 footer.site { border-top: 1px solid var(--line2); color: var(--muted); }
 footer.site a { color: var(--muted); }
+footer.site .free-pledge { border-color: var(--line2); background: rgba(255,255,255,.03); color: var(--text); }
 @media (max-width: 700px) { header.site { position: static; } }
 
 /* ---------- Titres de page en serif cuivré ---------- */
