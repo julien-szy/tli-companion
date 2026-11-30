@@ -52,7 +52,6 @@ const Talents = (() => {
   }
 
   const img = (src, cls) => (src ? `<img class="${cls}" src="${esc(src)}" alt="" onerror="this.style.visibility='hidden'">` : '');
-  const shortEffect = (s) => (s.length > 34 ? s.slice(0, 32) + '…' : s);
   // « +9% damage » × 3 points -> « +27% damage » (premier nombre de la ligne multiplié).
   const scale = (e, n) => (n > 1 ? e.replace(/(\d+(?:\.\d+)?)/, (m) => String(Math.round(+m * n * 100) / 100)) : e);
 
@@ -134,7 +133,7 @@ const Talents = (() => {
       const grid = `<div class="tal-grid">${[0, 1, 2, 3, 4, 5, 6].map((c) => `<div class="tal-colh${below(tree, pts, c) >= colPts(c) ? ' open' : ''}" style="grid-column:${c + 1};grid-row:1">${colPts(c)}</div>`).join('')}
         ${tree.nodes.map((n) => { const v = pts[n.id] || 0; const add = !ro && canAdd(b, tree, pts, n);
           return `<button class="tal-n ${n.kind}${v ? ' on' : ''}${v >= n.max ? ' max' : ''}${add ? ' can' : ''}${n.req ? ' linked' + ((pts[n.req] || 0) > 0 ? ' hot' : '') : ''}" style="grid-column:${n.col + 1};grid-row:${n.row + 2}" data-node="${n.id}" ${Tip.attr({ t: n.name, s: `${tree.name} · ${v}/${n.max}`, l: v > 1 ? n.effects.map((e) => `${e}  (×${v} : ${scale(e, v)})`) : n.effects, k: n.kind === 'legendary' ? 'core' : 'talent' })} ${ro ? 'tabindex="-1"' : ''}>
-            <span class="tal-ef">${esc(shortEffect(n.effects[0] || n.name))}</span><b class="tal-v">${v}/${n.max}</b></button>`; }).join('')}</div>`;
+            <span class="tal-icw"><span class="tal-ico">${img(n.icon, '')}</span></span><b class="tal-v">${v}/${n.max}</b></button>`; }).join('')}</div>`;
       const bonus = [];
       for (const c of tree.core) if (cores.has(c.id)) bonus.push(`<li class="core"><b>${esc(c.name)}</b></li>`, ...c.effects.map((e) => `<li>${esc(e)}</li>`));
       for (const n of tree.nodes) if (pts[n.id]) for (const e of n.effects) bonus.push(`<li>${esc(scale(e, pts[n.id]))}</li>`);
