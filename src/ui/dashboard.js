@@ -663,6 +663,8 @@ $('sCheckUpd').onclick = () => tli.action('checkUpdates');
 $('sTartarus').onchange = (e) => tli.action('tartarusAlerts', e.target.checked);
 $('sStar').onchange = (e) => tli.action('starAlerts', e.target.checked);
 $('sGlider').onchange = (e) => tli.action('gliderAlerts', e.target.checked);
+$('sIdle').onchange = (e) => tli.action('idleAlert', e.target.checked);
+$('sIdleSec').onchange = (e) => tli.action('idleAlertSec', e.target.value);
 $('sMapSummary').onchange = (e) => tli.action('mapSummary', e.target.checked);
 $('sSmart').onchange = (e) => tli.action('smartAlerts', e.target.checked);
 $('sHcAlerts').onchange = (e) => tli.action('hcAlerts', e.target.checked);
@@ -713,7 +715,7 @@ document.querySelectorAll('[data-sndtest]').forEach((b) => (b.onclick = async ()
   // Stock : chaque clic fait entendre le palier suivant (1, 2 puis 3 bips).
   if (k === 'stock' || k === 'beacon') testLevel = testLevel === 10 ? 5 : testLevel === 5 ? 1 : 10;
   const volEl = document.querySelector(`[data-sndvol="${k}"]`);
-  alertSound({ volume: volEl ? +volEl.value / 100 : 1, soundSpec: await tli.soundSpec(k), kind: k === 'gliders' ? 'gliders' : k === 'starFull' ? 'star-full' : ['stock', 'beacon', 'beaconEmpty'].includes(k) ? 'stock' : k === 'tartarusFull' ? 'tartarus-full' : 'tartarus-ready', level: k === 'beaconEmpty' ? 0 : ['stock', 'beacon'].includes(k) ? testLevel : 5 });
+  alertSound({ volume: volEl ? +volEl.value / 100 : 1, soundSpec: await tli.soundSpec(k), kind: k === 'gliders' ? 'gliders' : k === 'idle' ? 'idle' : k === 'starFull' ? 'star-full' : ['stock', 'beacon', 'beaconEmpty'].includes(k) ? 'stock' : k === 'tartarusFull' ? 'tartarus-full' : 'tartarus-ready', level: k === 'beaconEmpty' ? 0 : ['stock', 'beacon'].includes(k) ? testLevel : 5 });
 }));
 $('refreshCommunity').onclick = () => tli.action('refreshCommunity');
 $('saveHub').onclick = () => tli.action('hubPatterns', $('sHub').value);
@@ -979,6 +981,8 @@ tli.onState((s) => {
     $('popColors').querySelectorAll('[data-c]').forEach((b) => b.classList.toggle('on', b.dataset.c === (pp.color || '#ffd447')));
     $('sStar').checked = s.settings.starAlerts !== false;
     $('sGlider').checked = s.settings.gliderAlerts !== false;
+    $('sIdle').checked = !!s.settings.idleAlert;
+    if (document.activeElement !== $('sIdleSec')) $('sIdleSec').value = s.settings.idleAlertSec || 60;
     $('sMapSummary').checked = s.settings.mapSummary !== false;
     $('sSmart').checked = s.settings.smartAlerts !== false;
     $('sHcAlerts').checked = s.settings.hcAlerts !== false;

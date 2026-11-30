@@ -75,6 +75,7 @@ const DEFAULTS = {
   // Son de chaque alerte : « builtin » (son intégré : bips pour le stock, sons créés pour Tartarus) ou « file:<chemin> » (fichier du joueur).
   starAlerts: true, // alerte quand les Star Shards d'une région arrivent à 80, et rappel si on lance une carte déjà à 80
   gliderAlerts: true, // Sandlord : alerte quand les gliders reviennent d'un raid
+  idleAlert: false, idleAlertSec: 60, // alerte d'inactivité : rien dans le log du jeu depuis X s pendant une session de farm (désactivée par défaut)
   farmDepth: '8-1', // conseiller de farm : profondeur la plus haute que le joueur fait (choisie dans l'onglet Pour moi)
   goals: [], // objectifs de FE : [{ id, title, target, itemId, createdAt }]
   priceAlerts: [], // alertes de prix : [{ id, below, above, firedAt }]
@@ -85,8 +86,8 @@ const DEFAULTS = {
   hcAlerts: true, // Hardcore : alerte en entrant dans une carte où ce perso est déjà mort
   league: '',     // ligue des données communautaires affichées ('' = automatique : celle du perso joué)
   leagueInfo: null, // dernière liste des ligues reçue du serveur (hors ligne : celle de src/leagues.js)
-  sounds: { tartarusReady: 'builtin', tartarusFull: 'builtin', stock: 'builtin', beacon: 'builtin', beaconEmpty: 'builtin', starFull: 'builtin', gliders: 'builtin' },
-  volumes: { tartarusReady: 100, tartarusFull: 100, stock: 100, beacon: 100, beaconEmpty: 100, starFull: 100, gliders: 50 }, // volume de chaque son d'alerte, en %
+  sounds: { tartarusReady: 'builtin', tartarusFull: 'builtin', stock: 'builtin', beacon: 'builtin', beaconEmpty: 'builtin', starFull: 'builtin', gliders: 'builtin', idle: 'builtin' },
+  volumes: { tartarusReady: 100, tartarusFull: 100, stock: 100, beacon: 100, beaconEmpty: 100, starFull: 100, gliders: 50, idle: 70 }, // volume de chaque son d'alerte, en %
   minLootValue: 0,       // loot qui vaut moins de X FE pièce : ignoré dans le profit (0 = tout compter)
   maxLootValue: 0,       // loot qui vaut X FE pièce ou plus (gros drop rare) : ignoré dans le profit (0 = tout compter)
   afterTax: true,        // valeurs de vente après la taxe de l'hôtel des ventes (1 FE sur 8 en jeu), décochable
@@ -513,7 +514,7 @@ tracker.on('delta', (e) => {
 
 // ---------------- Sons des alertes ----------------
 // stock = compas, sondes et autres consommables ; beacon = balises (10, 5, dernière) ; beaconEmpty = plus aucune balise.
-const SOUND_KEYS = ['tartarusReady', 'tartarusFull', 'stock', 'beacon', 'beaconEmpty', 'starFull', 'gliders'];
+const SOUND_KEYS = ['tartarusReady', 'tartarusFull', 'stock', 'beacon', 'beaconEmpty', 'starFull', 'gliders', 'idle'];
 // gliders : « Avertisseur sonore de train #3 », Joseph SARDIN, LaSonotheque.org (n° 2847, CC0, libre de droits).
 const BUILTIN_SOUNDS = { tartarusReady: 'tartarus-ready-voice.mp3', tartarusFull: 'tartarus-full.wav', beaconEmpty: 'beacon-empty-voice.mp3', starFull: 'star-full-voice.mp3', gliders: 'glider-horn.wav' }; // 36 : voix « It's time to Tartarus » (ElevenLabs)
 // Son à jouer : fichier du joueur, son intégré créé pour l'app (Tartarus) ou bips (stock).
@@ -591,6 +592,21 @@ tracker.on('gliderAlert', () => {
   lastGliderAlert = now;
   sendAlert({ kind: 'gliders', text: tr()('glider.back'), level: 5, qty: 5 });
 });
+
+// ---------------- Alerte d'inactivité ----------------
+// Pour ne pas rester planté : rien dans le log du jeu (loot, changement de zone…) depuis X s pendant une session
+// de farm en cours (pas en pause). Une alerte par période d'inactivité, la suivante après une nouvelle activité.
+const IDLE_SEC = [20, 1800];
+const idleSec = () => { const v = Math.round(+settings.idleAlertSec); return Number.isFinite(v) ? Math.min(IDLE_SEC[1], Math.max(IDLE_SEC[0], v)) : 60; };
+let idleAlertedFor = 0;
+setInterval(() => {
+  const s = tracker.session;
+  if (!settings.idleAlert || tracker.replay || !s || !s.recording || s.pausedAt) return;
+  const since = Math.max(s.lastActivity || 0, s.startedAt || 0);
+  if (since === idleAlertedFor || Date.now() - since < idleSec() * 1000) return;
+  idleAlertedFor = since;
+  sendAlert({ kind: 'idle', text: tr()('idle.alert', { n: Math.round((Date.now() - since) / 1000) }), level: 5, qty: 5 });
+}, 5000).unref();
 
 // ---------------- Alertes de prix et bonnes affaires ----------------
 // Alerte quand un objet suivi passe sous (ou au-dessus d') un prix : au plus une fois toutes les 6 h par objet.
@@ -797,7 +813,7 @@ const recentAlerts = [];
 function sendAlert(alert) {
   recentAlerts.unshift({ ts: Date.now(), text: alert.text || `${alert.name || ''} : ${alert.qty ?? ''}`.trim() });
   if (recentAlerts.length > 10) recentAlerts.length = 10;
-  const key = alert.kind === 'gliders' ? 'gliders' : alert.kind === 'star-full' ? 'starFull' : alert.kind === 'tartarus-full' ? 'tartarusFull' : alert.kind === 'tartarus-ready' ? 'tartarusReady'
+  const key = alert.kind === 'gliders' ? 'gliders' : alert.kind === 'idle' ? 'idle' : alert.kind === 'star-full' ? 'starFull' : alert.kind === 'tartarus-full' ? 'tartarusFull' : alert.kind === 'tartarus-ready' ? 'tartarusReady'
     : alert.beacon ? (alert.level === 0 ? 'beaconEmpty' : 'beacon') : 'stock';
   alert = { ...alert, soundSpec: soundSpecFor(key), volume: soundVolume(key) };
   const ovShown = overlay && !overlay.isDestroyed() && overlay.isVisible();
@@ -2235,6 +2251,8 @@ ipcMain.handle('action', async (_e, name, arg) => {
     case 'alertAt': if (arg && ALERT_AT_LIMITS[arg.key]) { const [lo, hi, def] = ALERT_AT_LIMITS[arg.key]; const v = Math.round(+arg.value); settings.alertAt = { ...(settings.alertAt || {}), [arg.key]: Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def }; saveSettings(); broadcast(); } break;
     case 'starAlerts': settings.starAlerts = !!arg; saveSettings(); break;
     case 'gliderAlerts': settings.gliderAlerts = !!arg; saveSettings(); break;
+    case 'idleAlert': settings.idleAlert = !!arg; saveSettings(); break;
+    case 'idleAlertSec': settings.idleAlertSec = Math.min(IDLE_SEC[1], Math.max(IDLE_SEC[0], Math.round(+arg) || 60)); saveSettings(); break;
     // Alerte de prix d'un objet : sous / au-dessus d'un prix (null = retirer l'alerte).
     case 'priceAlert': {
       const id = Math.trunc(+(arg && arg.id));
