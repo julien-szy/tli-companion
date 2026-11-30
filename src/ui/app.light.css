@@ -1142,4 +1142,30 @@ aside.side .util.discord svg { color: #7983f5; }
 .alert-ats label { display: flex; align-items: center; gap: 6px; }
 .alert-ats input.alert-at { width: 64px; }
 
+/* ---------- Réglages : une carte par onglet, une ligne par réglage (voir tidySettings dans dashboard.js) ---------- */
+.set-intro { max-width: 980px; margin: 0 0 14px; }
+.settings.set-card { display: block; max-width: 980px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0 22px; }
+.set-row { display: grid; grid-template-columns: minmax(200px, 330px) minmax(0, 1fr); gap: 10px 32px; align-items: start; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.set-row:last-child { border-bottom: 0; }
+.set-row:has(> .set-l > .acc-row[hidden]) { display: none; }
+.set-l > :first-child { font-weight: 600; font-size: 13.5px; color: var(--text); padding-top: 6px; }
+.set-l .set-help, .set-l .help { display: block; grid-column: auto; margin: 4px 0 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
+/* Contrôles : colonne de droite, alignés à gauche, un bloc par ligne */
+.set-c { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; }
+.set-row:not(.wide) .set-c > * { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; max-width: 100%; }
+.set-c > * > br { display: none; }
+.set-row:not(.wide) .set-c > *:has(> label + label), .set-row:not(.wide) .set-c > *:has(> label + br) { flex-direction: column; align-items: flex-start !important; gap: 8px !important; } /* le HTML centre parfois en ligne */
+.set-c label { display: inline-flex; align-items: center; gap: 8px; line-height: 1.4; margin-left: 0 !important; }
+.set-c select, .set-c input[type=text], .set-c input:not([type]) { width: 300px; max-width: 100%; }
+.set-c input[type=number], .set-c input.alert-at { width: 88px; min-width: 0; }
+/* Contrôles larges (styles, sons, polices, contenu du widget…) : sous le libellé, sur toute la largeur */
+.set-row.wide { grid-template-columns: 1fr; }
+.set-row.wide .set-l > :first-child { padding-top: 0; }
+.set-row.wide .set-c > * { width: 100%; }
+/* Boutons dans les réglages : plus discrets */
+.settings .btn { padding: 5px 12px; font-size: 12.5px; }
+.settings .btn.set-save { border-color: var(--accent); color: var(--accent); }
+#logPath { display: block; width: 100%; font-size: 12px; word-break: break-all; color: var(--muted); }
+@media (max-width: 760px) { .set-row { grid-template-columns: 1fr; } }
+
 html { color-scheme: light; }

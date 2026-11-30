@@ -1,4 +1,52 @@
 const $ = (id) => document.getElementById(id);
+
+// Réglages : chaque grille « libellé | contrôle » (div.settings de dashboard.html) devient une carte de lignes
+// propres : à gauche le nom du réglage et son explication, à droite le contrôle seul. Les nœuds sont déplacés,
+// pas recréés : identifiants et gestionnaires restent les mêmes.
+(function tidySettings() {
+  const WIDE = '.skinpick, .sounds, .font-pick, .pop-style, .wcfg, .sc-list, table, textarea';
+  const isEmpty = (el) => !el.children.length && !el.textContent.trim() && !el.id;
+  const isHelpText = (el) => el.classList.contains('help') || (el.classList.contains('muted') && /(Help|Hint)$/.test(el.dataset.i18n || ''));
+  document.querySelectorAll('.settings').forEach((grid) => {
+    const rows = [];
+    let cur = null, cont = false; // cont : cellule vide puis contrôle = suite du réglage précédent (sans libellé)
+    for (const el of [...grid.children]) {
+      if (el.tagName !== 'DIV' && el.tagName !== 'LABEL') continue;
+      if (el.classList.contains('help')) { if (cur) cur.help.push(el); cont = false; continue; }
+      if (isEmpty(el)) { cont = !!(cur && cur.controls.length); continue; }
+      if (cont) { cur.controls.push(el); cont = false; continue; }
+      if (!cur || cur.controls.length) { cur = { label: el, controls: [], help: [] }; rows.push(cur); } else cur.controls.push(el);
+    }
+    grid.classList.add('set-card');
+    grid.textContent = '';
+    for (const r of rows) {
+      const row = document.createElement('div');
+      row.className = 'set-row';
+      const l = document.createElement('div'); l.className = 'set-l';
+      const c = document.createElement('div'); c.className = 'set-c';
+      l.appendChild(r.label);
+      for (const ctl of r.controls) {
+        // Explications rangées dans le contrôle : sous le libellé, comme les autres.
+        for (const h of [...ctl.children]) if (isHelpText(h)) r.help.push(h);
+        c.appendChild(ctl);
+        if (ctl.matches(WIDE) || ctl.querySelector(WIDE)) row.classList.add('wide');
+      }
+      for (const h of r.help) { h.classList.add('set-help'); l.appendChild(h); }
+      row.append(l, c);
+      grid.appendChild(row);
+    }
+  });
+  // Boutons « Enregistrer » : visibles seulement quand la valeur a changé.
+  for (const [ctl, btn] of [['sHeroClass', 'saveHero'], ['sPseudo', 'savePseudo']]) {
+    const b = $(btn), x = $(ctl);
+    if (!b || !x) continue;
+    b.classList.add('set-save'); b.hidden = true;
+    const show = () => { b.hidden = false; };
+    x.addEventListener('input', show); x.addEventListener('change', show);
+    b.addEventListener('click', () => setTimeout(() => { b.hidden = true; }, 0));
+  }
+})();
+
 let tab = 'home';
 let last = null;
 let seenFeed = null;
