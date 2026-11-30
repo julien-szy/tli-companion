@@ -173,7 +173,7 @@ function cleanTalents(t) {
 const cleanTraits = (v) => [...new Set((Array.isArray(v) ? v : []).map((x) => Math.trunc(+x)).filter((x) => x > 0 && x < 1e8))].slice(0, 10);
 
 // Équipement : un objet par emplacement, légendaire (avec ses stats) ou rare fabriqué par le joueur
-// (base + préfixes / suffixes choisis). Tout est du texte borné : rien n'est calculé à partir de ces lignes.
+// (base + préfixes / suffixes choisis ; jusqu'à 4, vu sur de vraies pièces importées du jeu). Tout est du texte borné : rien n'est calculé à partir de ces lignes.
 const GEAR_SLOTS = ['helmet', 'chest', 'necklace', 'gloves', 'belt', 'boots', 'ring1', 'ring2', 'weapon1', 'weapon2'];
 const GEAR_IMG = /^https:\/\/cdn\.tlidb\.com\/[\w./%'()-]+$/;
 function cleanGearItem(g) {
@@ -186,7 +186,7 @@ function cleanGearItem(g) {
     rarity: g.rarity === 'rare' ? 'rare' : 'legendary',
     id, name: s(g.name, 80), img: typeof g.img === 'string' && GEAR_IMG.test(g.img) ? g.img : null,
     type: /^[\w-]{2,40}$/.test(g.type || '') ? g.type : null, base: s(g.base, 80),
-    implicit: lines(g.implicit, 4), prefixes: lines(g.prefixes, 3), suffixes: lines(g.suffixes, 3), stats: lines(g.stats, 12),
+    implicit: lines(g.implicit, 4), prefixes: lines(g.prefixes, 4), suffixes: lines(g.suffixes, 4), stats: lines(g.stats, 12),
   };
   return out.id || out.name ? out : null;
 }

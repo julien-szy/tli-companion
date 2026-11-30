@@ -9,6 +9,21 @@ const ID_RE = /^[A-Za-z0-9]{8}$/;
 const MAX_CODE = 60000;
 const MAX_JSON = 300 * 1024;
 
+// Garde seulement des données simples (objets, listes, textes courts, nombres) : le JSON est servi tel quel.
+function clean(v, depth = 0) {
+  if (depth > 8) return null;
+  if (v === null || typeof v === 'boolean') return v;
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  if (typeof v === 'string') return v.slice(0, 600);
+  if (Array.isArray(v)) return v.slice(0, 400).map((x) => clean(x, depth + 1));
+  if (typeof v === 'object') {
+    const out = {};
+    for (const [k, x] of Object.entries(v).slice(0, 80)) if (/^[A-Za-z0-9_]{1,40}$/.test(k)) out[k] = clean(x, depth + 1);
+    return out;
+  }
+  return null;
+}
+
 module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, HttpError }) {
   db.exec(`CREATE TABLE IF NOT EXISTS tob_shares (
     id          TEXT PRIMARY KEY,
@@ -33,20 +48,6 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     return o === 'https://tlicompanion.com' || /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(o);
   };
 
-  // Garde seulement des données simples (objets, listes, textes courts, nombres) : le JSON est servi tel quel.
-  function clean(v, depth = 0) {
-    if (depth > 8) return null;
-    if (v === null || typeof v === 'boolean') return v;
-    if (typeof v === 'number') return Number.isFinite(v) ? v : null;
-    if (typeof v === 'string') return v.slice(0, 600);
-    if (Array.isArray(v)) return v.slice(0, 400).map((x) => clean(x, depth + 1));
-    if (typeof v === 'object') {
-      const out = {};
-      for (const [k, x] of Object.entries(v).slice(0, 80)) if (/^[A-Za-z0-9_]{1,40}$/.test(k)) out[k] = clean(x, depth + 1);
-      return out;
-    }
-    return null;
-  }
   function checkBody(b) {
     const code = String(b.code || '');
     if (!code || code.length > MAX_CODE || !/^[A-Za-z0-9_-]+$/.test(code)) throw new HttpError(400, 'invalid build code');
@@ -98,3 +99,4 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     },
   };
 };
+module.exports.cleanOpen = clean;

@@ -55,6 +55,11 @@ class CommunityClient {
   appLoginPoll(code) { return this._req('GET', `/api/auth/app/poll?code=${encodeURIComponent(code)}`, null, false); }
   logout() { return this._req('POST', '/api/auth/logout', null, 'optional'); }
   myContent() { return this._req('GET', '/api/me/content'); }
+  // Builds privés du compte (enregistrés dans le TOB du site ou envoyés par l'app) : voir server/accountBuilds.js.
+  accountBuilds() { return this._req('GET', '/api/me/builds'); }
+  accountBuild(id) { return this._req('GET', `/api/me/builds/${encodeURIComponent(id)}`); }
+  putAccountBuild(id, body) { return this._req('PUT', `/api/me/builds/${encodeURIComponent(id)}`, body); }
+  deleteAccountBuild(id) { return this._req('DELETE', `/api/me/builds/${encodeURIComponent(id)}`); }
   // Collection de pactes du compte (page Pactes du site) : pré-remplit les pactes de loot d'une route.
   myPacts() { return this._req('GET', '/api/me/pacts'); }
   saveMyPacts(pacts) { return this._req('PUT', '/api/me/pacts', { pacts }); }

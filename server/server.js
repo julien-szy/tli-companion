@@ -953,6 +953,8 @@ function priceTable(league = L.DEFAULT) {
 }
 // Partage des builds du TOB (liens /b/<id>) : voir tobShare.js.
 const TobShare = require('./tobShare')({ db, route, readJson, rateLimit, clientIp, sha256, HttpError });
+// Builds privés du compte (enregistrés dans le TOB ou envoyés par l'app, retrouvés de l'autre côté) : accountBuilds.js.
+require('./accountBuilds')({ db, route, readJson, rateLimit, HttpError, auth, cleanOpen: require('./tobShare').cleanOpen, sanitizeBuild });
 // API publique fermée (prix) ; reste la lecture des builds partagés du TOB pour le planner du site : voir publicApi.js.
 const publicApi = require('./publicApi')({
   db, priceTable: () => priceTable(L.DEFAULT), league: L.DEFAULT, ITEM_CATS, rateLimit, clientIp, send, HttpError, TobShare,

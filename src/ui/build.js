@@ -53,13 +53,14 @@ const Build = (() => {
         ${kind === 'followed' ? `<button class="btn primary" id="bFind">${esc(t('b.findOne'))}</button><span class="muted">${esc(t('b.followHelp'))}</span>`
           : `<button class="btn primary" id="bNew">${esc(t('b.new'))}</button><button class="btn" id="bFromChar" title="${esc(t('bf.help'))}">${esc(t('bf.button'))}</button><button class="btn" id="bCode">${esc(t('code.import'))}</button><span class="muted">${esc(t('b.help'))}</span>`}
       </div>
+      ${kind === 'mine' ? '<div id="bAcct"></div>' : ''}
       <table><thead><tr><th>${esc(t('b.colBuild'))}</th><th>${esc(t('col.class'))}</th><th>${esc(t('b.colTrees'))}</th><th class="r">${esc(t('b.colPoints'))}</th><th>${esc(t('b.colStatus'))}</th></tr></thead><tbody>
       ${list.map((b, i) => `<tr class="click" data-id="${b.id}">
           <td><b>${esc(b.title)}</b>${b.source ? `<br><span class="muted">${esc(t('b.from', { author: b.source.author || '?' }))}</span>` : ''}</td>
           <td>${portrait(b.heroKey, 28)} ${esc(heroLabel(b.heroKey))}</td>
           <td>${treeChips(names[i]) || '<span class="muted">–</span>'}</td>
           <td class="r">${b.points || '–'}</td>
-          <td>${b.active ? `<span class="tag loot">${esc(t('b.followed'))}</span> ` : ''}${b.shared ? `<span class="tag">${esc(t('b.sharedTag'))}</span>` : ''}</td></tr>`).join('')
+          <td>${b.active ? `<span class="tag loot">${esc(t('b.followed'))}</span> ` : ''}${b.shared ? `<span class="tag">${esc(t('b.sharedTag'))}</span>` : ''}${b.account ? ` <span class="tag">${esc(t(b.account.origin === 'tob' ? 'ab.tagTob' : 'ab.tagAccount'))}</span>` : ''}</td></tr>`).join('')
         || `<tr><td colspan="5" class="muted">${esc(t(kind === 'followed' ? 'b.followEmpty' : 'b.empty'))}</td></tr>`}
       </tbody></table>`;
     if ($('bNew')) $('bNew').onclick = newBuild;
@@ -70,9 +71,61 @@ const Build = (() => {
       openDetail(r.id);
     };
     if ($('bCode')) $('bCode').onclick = importCode;
-    if (kind === 'mine') onlineBuilds(all);
+    if (kind === 'mine') { accountCard(); onlineBuilds(all); }
     if ($('bFind')) $('bFind').onclick = () => showTab('build');
     root().querySelectorAll('tr.click').forEach((tr) => (tr.onclick = () => openDetail(tr.dataset.id)));
+  }
+
+  // Builds privés du compte : enregistrés dans TOB (le planificateur du site) ou envoyés d'ici. « Suivre » en fait le
+  // build de la carte « Mon build » de l'accueil ; les copies se mettent à jour quand le build change sur le site.
+  const signedIn = () => !!(last && last.settings.server.registered && last.settings.server.google);
+  async function accountCard() {
+    const box = $('bAcct');
+    if (!box || !socialOn()) return;
+    const head = `<h2>${esc(t('ab.title'))} <span class="tag beta">BETA</span></h2>`;
+    if (!signedIn()) {
+      box.innerHTML = `<div class="card ab-card">${head}<p class="muted">${esc(t('ab.signIn'))}</p>
+        <div class="tools" style="margin:8px 0 0"><button class="btn primary" id="abLogin">${esc(t('ab.signInBtn'))}</button></div></div>`;
+      $('abLogin').onclick = () => showTab('settings');
+      return;
+    }
+    box.innerHTML = `<div class="card ab-card">${head}<p class="muted" id="abMsg">${esc(t('b.loading'))}</p></div>`;
+    let r;
+    try { await tli.syncAccountBuilds(); r = await tli.accountBuilds(); } catch (e) {
+      if ($('abMsg')) $('abMsg').textContent = t('share.error', { msg: errMsg(e) });
+      return;
+    }
+    if (!$('bAcct') || view !== 'list') return;
+    const row = (b) => `<tr data-ab="${esc(b.id)}">
+        <td><b>${esc(b.name)}</b> <span class="tag">${esc(t(b.origin === 'tob' ? 'ab.tagTob' : 'ab.tagApp'))}</span></td>
+        <td>${portrait(b.heroKey, 26)} ${esc(heroLabel(b.heroKey))}</td>
+        <td class="muted">${esc(dayLabel(b.updatedAt))}</td>
+        <td>${b.local ? (b.local.active ? `<span class="tag loot">${esc(t('b.followed'))}</span>` : `<span class="tag">${esc(t('ab.inApp'))}</span>`) : ''}</td>
+        <td class="r ab-acts">
+          ${b.local && b.local.active ? '' : `<button class="btn primary" data-act="follow">${esc(t('ab.follow'))}</button>`}
+          <button class="btn" data-act="open">${esc(t(b.local ? 'ab.open' : 'acc.pull'))}</button>
+          <button class="btn" data-act="tob" title="${esc(t('ab.tobHelp'))}">${esc(t('ab.tob'))}</button>
+          <button class="btn ghost" data-act="del" title="${esc(t('ab.delHelp'))}">✕</button></td></tr>`;
+    $('bAcct').innerHTML = `<div class="card ab-card"><h2>${esc(t('ab.title'))} <span class="tag beta">BETA</span> <button class="btn" id="abRefresh">${esc(t('btn.refresh'))}</button></h2>
+      <p class="muted" style="margin-bottom:8px">${esc(t('ab.help'))} (${r.builds.length}/${r.max || 50})</p>
+      <table><tbody>${r.builds.map(row).join('') || `<tr><td class="muted">${esc(t('ab.empty'))}</td></tr>`}</tbody></table>
+      <p class="neg small" id="abErr"></p></div>`;
+    $('abRefresh').onclick = () => openList('mine');
+    const byId = new Map(r.builds.map((b) => [b.id, b]));
+    root().querySelectorAll('[data-ab] [data-act]').forEach((btn) => (btn.onclick = async () => {
+      const b = byId.get(btn.closest('[data-ab]').dataset.ab);
+      const act = btn.dataset.act;
+      btn.disabled = true;
+      try {
+        if (act === 'follow') { await tli.accountBuildPull(b.id, true); flash(t('ab.followed', { name: b.name })); openList('mine'); }
+        else if (act === 'open') { const res = b.local && !b.local.newer ? b.local : await tli.accountBuildPull(b.id, false); openDetail(res.id); }
+        else if (act === 'tob') { tli.openSite(`/builds/?account=${b.id}`); btn.disabled = false; }
+        else if (act === 'del') {
+          if (await askConfirm(t('ab.confirmDel', { name: b.name }), { ok: t('cf.delete'), danger: true })) { await tli.accountBuildDelete(b.id); openList('mine'); }
+          else btn.disabled = false;
+        }
+      } catch (e) { $('abErr').textContent = t('share.error', { msg: errMsg(e) }); btn.disabled = false; }
+    }));
   }
 
   // Builds de mon compte (faits sur le site ou sur un autre PC) qui ne sont pas encore dans cette app.
@@ -216,6 +269,7 @@ const Build = (() => {
     if (!res) return backToList();
     const { build: b, advice: a, loadout: lo, budget } = res;
     const active = last && last.settings.activeBuild === id;
+    const fromTob = !!(b.account && b.account.origin === 'tob');
     const stepLabel = a.currentIndex == null ? t('b.allDone') : t('b.stepOf', { n: a.currentIndex + 1, total: b.steps.length, title: b.steps[a.currentIndex].title || '' });
     root().innerHTML = `
       <div class="detail-head">
@@ -224,12 +278,14 @@ const Build = (() => {
         <div style="flex:1;min-width:200px"><div style="font-size:16px;font-weight:600">${esc(b.title)}</div>
           <div class="muted">${esc(heroLabel(b.heroKey))}${b.source ? ' · ' + esc(t('b.from', { author: b.source.author || '?' })) : ''}</div></div>
         <button class="btn ${active ? '' : 'primary'}" id="bFollow">${esc(active ? t('b.unfollow') : t('b.follow'))}</button>
-        <button class="btn" id="bEdit">${esc(t('b.edit'))}</button>
+        ${fromTob ? `<button class="btn" id="bTob" title="${esc(t('ab.tobEditHelp'))}">${esc(t('ab.tobEdit'))}</button>` : `<button class="btn" id="bEdit">${esc(t('b.edit'))}</button>`}
+        ${!fromTob && socialOn() && signedIn() ? `<button class="btn" id="bAcctPush" title="${esc(t('ab.pushHelp'))}">${esc(t(b.account ? 'ab.pushAgain' : 'ab.push'))}</button><button class="btn" id="bTob" title="${esc(t('ab.tobHelp'))}">${esc(t('ab.tob'))}</button>` : ''}
         <button class="btn" id="bCopyCode" title="${esc(t('code.copyHelp'))}">${esc(t('code.copy'))}</button>
         <button class="btn" id="bShare">${esc(b.shared ? t('b.updateShare') : t('b.share'))}</button>
         <button class="btn" id="bDelete">${esc(t('btn.delete'))}</button>
       </div>
       <div class="muted" id="bShareMsg" style="margin:-6px 0 12px">${b.shared ? `${esc(t('share.visible'))} <a href="#" id="bOpen">${esc(b.shared.url)}</a> · <a href="#" id="bUnshare">${esc(t('share.remove'))}</a>` : ''}</div>
+      ${b.account ? `<div class="muted" id="bAcctMsg" style="margin:-6px 0 12px">${esc(t(fromTob ? 'ab.linkedTob' : 'ab.linkedApp', { date: dayLabel(b.account.updatedAt) }))} <a href="#" id="bAcctSync">${esc(t('btn.refresh'))}</a></div>` : ''}
       ${b.description ? `<div class="card notes">${esc(b.description)}</div>` : ''}
       ${budget && budget.full > 0 ? `<div class="card b-budget"><div><span class="muted">${esc(t('bb.core'))}</span><b>${fe(budget.core)} FE</b></div><div><span class="muted">${esc(t('bb.full'))}</span><b>${fe(budget.full)} FE</b></div><p class="muted small">${esc(t('bb.help'))}${budget.unknown ? ' ' + esc(t('bb.unknown', { n: budget.unknown })) : ''}</p></div>` : ''}
       ${plannerHtml('d', b, true)}
@@ -278,7 +334,20 @@ const Build = (() => {
     }));
     mountPlanner('d', { ...b, loadout: lo, gear: res.gear || {} }, { readOnly: true });
     $('bFollow').onclick = async () => { await tli.setActiveBuild(active ? null : id); setTimeout(() => openDetail(id), 150); };
-    $('bEdit').onclick = () => {
+    if ($('bTob')) $('bTob').onclick = async () => {
+      $('bTob').disabled = true;
+      try { await tli.openInTob(id); } catch (e) { $('bShareMsg').textContent = t('share.error', { msg: errMsg(e) }); }
+      $('bTob').disabled = false;
+    };
+    if ($('bAcctPush')) $('bAcctPush').onclick = async () => {
+      $('bAcctPush').disabled = true;
+      try { await tli.accountBuildPush(id); flash(t('ab.pushed')); openDetail(id); } catch (e) { $('bShareMsg').textContent = t('share.error', { msg: errMsg(e) }); $('bAcctPush').disabled = false; }
+    };
+    if ($('bAcctSync')) $('bAcctSync').onclick = async (e) => {
+      e.preventDefault();
+      try { await tli.accountBuildPull(b.account.id, false); openDetail(id); } catch (err) { $('bAcctMsg').textContent = t('share.error', { msg: errMsg(err) }); }
+    };
+    if ($('bEdit')) $('bEdit').onclick = () => {
       draft = JSON.parse(JSON.stringify(b));
       draft.loadout = JSON.parse(JSON.stringify(lo)); // avec noms et icônes
       draft.gear = JSON.parse(JSON.stringify(res.gear || {}));
