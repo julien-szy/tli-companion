@@ -1,6 +1,20 @@
 {
   "releases": [
     {
+      "version": "2.0.6",
+      "date": "2026-11-30",
+      "en": [
+        "Settings redesigned: one clean card per tab, one row per setting with its explanation underneath, and Save buttons only when you changed something.",
+        "Talent trees now look like the game: linked talent icons, points under each one, the effect in the tooltip. In the app and in the website planner.",
+        "Atelier theme: neutral rank badges and readable share bars in the class meta."
+      ],
+      "fr": [
+        "Réglages refaits : une carte propre par onglet, une ligne par réglage avec son explication dessous, et les boutons Enregistrer seulement quand tu as changé quelque chose.",
+        "Les arbres de talents ressemblent au jeu : icônes de talents reliées, points sous chacune, effet dans l’infobulle. Dans l’app et dans le planificateur du site.",
+        "Thème Atelier : rangs neutres et barres de part lisibles dans la méta des classes."
+      ]
+    },
+    {
       "version": "2.0.5",
       "date": "2026-11-29",
       "en": [
