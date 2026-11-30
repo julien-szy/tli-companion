@@ -36,6 +36,15 @@ const Talents = (() => {
     return true;
   }
   const canAdd = (b, tree, pts, n) => totalPts(b) < MAX_POINTS && (pts[n.id] || 0) < n.max && valid(tree, { ...pts, [n.id]: (pts[n.id] || 0) + 1 });
+  // Clic sur un talent relié pas encore accessible : les talents qu'il demande (à sa gauche) sont mis au max d'office.
+  function autoFill(b, tree, pts, n) {
+    const next = { ...pts };
+    for (let r = n.req && tree.nodes.find((x) => x.id === n.req); r; r = r.req && tree.nodes.find((x) => x.id === r.req)) next[r.id] = Math.max(next[r.id] || 0, r.max);
+    next[n.id] = (next[n.id] || 0) + 1;
+    const sum = (o) => Object.values(o).reduce((a, v) => a + v, 0);
+    if (next[n.id] > n.max || !valid(tree, next) || totalPts(b) + sum(next) - sum(pts) > MAX_POINTS) return null;
+    return next;
+  }
   const canRemove = (tree, pts, n) => (pts[n.id] || 0) > 0 && valid(tree, { ...pts, [n.id]: pts[n.id] - 1 });
   // Les talents principaux dont le palier n'est plus atteint sont retirés.
   function dropCores(b, slug) {
@@ -130,9 +139,11 @@ const Talents = (() => {
         ${tree.core.filter((c) => c.pts === g && (!ro || cores.has(c.id))).map((c) => `<button class="tal-core${cores.has(c.id) ? ' on' : ''}" data-core="${c.id}" ${Tip.attr({ t: c.name, s: `${tree.name} · ${t('tal.gate', { n: c.pts })}`, l: c.effects, k: 'core', i: c.icon })} ${ro || have < g ? 'aria-disabled="true"' : ''}>${img(c.icon, 'trt-ic')}<span>${esc(c.name)}</span></button>`).join('')
         || '<span class="muted">–</span>'}</div>`).join('');
       const colPts = (c) => (tree.nodes.find((n) => n.col === c) || { pts: c * 3 }).pts;
-      const grid = `<div class="tal-grid">${[0, 1, 2, 3, 4, 5, 6].map((c) => `<div class="tal-colh${below(tree, pts, c) >= colPts(c) ? ' open' : ''}" style="grid-column:${c + 1};grid-row:1">${colPts(c)}</div>`).join('')}
+      const need = (c) => Math.max(0, colPts(c) - below(tree, pts, c));
+      const firstLock = [0, 1, 2, 3, 4, 5, 6].find((c) => need(c) > 0);
+      const grid = `<div class="tal-grid">${[0, 1, 2, 3, 4, 5, 6].map((c) => `<div class="tal-colh${need(c) ? ' lock' + (c === firstLock ? ' next' : '') : ' open'}" style="grid-column:${c + 1};grid-row:1" title="${esc(t(need(c) ? 'tal.colLock' : 'tal.colOpen', { have: below(tree, pts, c), need: colPts(c), n: need(c) }))}">${colPts(c)}${c === firstLock ? `<small>+${need(c)}</small>` : ''}</div>`).join('')}
         ${tree.nodes.map((n) => { const v = pts[n.id] || 0; const add = !ro && canAdd(b, tree, pts, n);
-          return `<button class="tal-n ${n.kind}${v ? ' on' : ''}${v >= n.max ? ' max' : ''}${add ? ' can' : ''}${n.req ? ' linked' + ((pts[n.req] || 0) > 0 ? ' hot' : '') : ''}" style="grid-column:${n.col + 1};grid-row:${n.row + 2}" data-node="${n.id}" ${Tip.attr({ t: n.name, s: `${tree.name} · ${v}/${n.max}`, l: v > 1 ? n.effects.map((e) => `${e}  (×${v} : ${scale(e, v)})`) : n.effects, k: n.kind === 'legendary' ? 'core' : 'talent' })} ${ro ? 'tabindex="-1"' : ''}>
+          return `<button class="tal-n ${n.kind}${v ? ' on' : ''}${v >= n.max ? ' max' : ''}${add ? ' can' : ''}${n.req ? ' linked' + ((pts[n.req] || 0) > 0 ? ' hot' : '') : ''}${!v && need(n.col) ? ' locked' : ''}" style="grid-column:${n.col + 1};grid-row:${n.row + 2}" data-node="${n.id}" ${Tip.attr({ t: n.name, s: `${tree.name} · ${v}/${n.max}`, l: v > 1 ? n.effects.map((e) => `${e}  (×${v} : ${scale(e, v)})`) : n.effects, k: n.kind === 'legendary' ? 'core' : 'talent' })} ${ro ? 'tabindex="-1"' : ''}>
             <span class="tal-icw"><span class="tal-ico">${img(n.icon, '')}</span></span><b class="tal-v">${v}/${n.max}</b></button>`; }).join('')}</div>`;
       const bonus = [];
       for (const c of tree.core) if (cores.has(c.id)) bonus.push(`<li class="core"><b>${esc(c.name)}</b></li>`, ...c.effects.map((e) => `<li>${esc(e)}</li>`));
@@ -179,8 +190,16 @@ const Talents = (() => {
         const n = tree.nodes.find((x) => x.id === el.dataset.node);
         const step = (d) => {
           const pts = ptsOf(b, s);
-          if (d > 0 ? !canAdd(b, tree, pts, n) : !canRemove(tree, pts, n)) { el.classList.remove('deny'); void el.offsetWidth; el.classList.add('deny'); return; }
-          pts[n.id] = (pts[n.id] || 0) + d;
+          const fill = d > 0 && !canAdd(b, tree, pts, n) ? autoFill(b, tree, pts, n) : null;
+          if (!fill && (d > 0 ? !canAdd(b, tree, pts, n) : !canRemove(tree, pts, n))) {
+            el.classList.remove('deny'); void el.offsetWidth; el.classList.add('deny');
+            // Pourquoi : colonne pas encore ouverte, ou plus de points.
+            const info = box.querySelector('[data-info]'), miss = n.pts - below(tree, pts, n.col);
+            if (info && d > 0) info.textContent = miss > 0 ? t('tal.needCol', { n: miss }) : totalPts(b) >= MAX_POINTS ? t('tal.noPts') : t('tal.help');
+            return;
+          }
+          if (fill) Object.assign(pts, fill);
+          else pts[n.id] = (pts[n.id] || 0) + d;
           if (!pts[n.id]) delete pts[n.id];
           dropCores(b, s);
           changed(); render();
