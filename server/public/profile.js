@@ -49,7 +49,7 @@ const pft = (k, v) => String(PL[k] ?? PF.en[k] ?? k).replace(/\{(\w+)\}/g, (m, n
   const date = (ts) => new Date(ts).toLocaleDateString(LOCALE);
   const kpi = (k, v) => `<div class="kpi"><div class="k">${esc(pft(k))}</div><div class="v">${esc(String(v))}</div></div>`;
   root.innerHTML = `
-    <section class="pagehead"><h1>${esc(p.name)}</h1><p class="muted">${esc(pft('since', { d: date(p.since) }))}</p>
+    <section class="pagehead"><h1>${esc(p.name)}${awardBadges(p.awards)}</h1><p class="muted">${esc(pft('since', { d: date(p.since) }))}</p>
       ${p.best ? `<p>${esc(pft('best', { feh: fe(p.best.perHour), map: p.best.map || '?' }))}</p>` : ''}</section>
     <div class="kpis">${kpi('routes', p.totals.routes)}${kpi('builds', p.totals.builds)}${kpi('hours', p.totals.hours)}${kpi('likes', p.totals.likes)}</div>
     <div class="card"><h2>${esc(pft('routes'))}</h2>${p.routes.length ? `<table><thead><tr><th>${esc(pft('map'))}</th><th class="r">${esc(pft('feh'))}</th><th class="r">${esc(pft('maps'))}</th><th class="r">${esc(pft('date'))}</th></tr></thead><tbody>

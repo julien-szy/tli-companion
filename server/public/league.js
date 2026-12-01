@@ -82,16 +82,16 @@ async function load() {
   document.getElementById('content').innerHTML = `
     <section class="pagehead"><h1>${esc(lt('title'))}</h1><p class="muted">${esc(lt('sub'))}</p></section>
     <div class="card"><h2>🏆 ${esc(lt('challenge'))}</h2>
-      ${c ? `<p>${esc(lt('challengeOn', { map: mapName(c) }))}</p><ol class="lg-podium">${(ch.podium || []).map((x) => `<li><a href="/u/${encodeURIComponent(x.name)}"><b>${esc(x.name)}</b></a> · ${esc(x.hero || '')} · <b>${fe(x.perHour)} FE/h</b> · <a href="/s/${x.id}">→</a></li>`).join('')}</ol>` : `<p class="muted">${esc(lt('noChallenge'))}</p>`}</div>
+      ${c ? `<p>${esc(lt('challengeOn', { map: mapName(c) }))}</p><ol class="lg-podium">${(ch.podium || []).map((x) => `<li><a href="/u/${encodeURIComponent(x.name)}"><b>${esc(x.name)}</b></a>${awardBadges(x.awards)} · ${esc(x.hero || '')} · <b>${fe(x.perHour)} FE/h</b> · <a href="/s/${x.id}">→</a></li>`).join('')}</ol>` : `<p class="muted">${esc(lt('noChallenge'))}</p>`}</div>
     <div class="filters">
-      <div class="fchips">${['season', 'week'].map((k) => `<button class="fchip ${f.period === k ? 'on' : ''}" data-p="${k}">${esc(lt(k))}</button>`).join('')}
-        ${LEAGUES.map((l) => `<button class="fchip ${curLeague().id === l.id ? 'on' : ''}" data-lg="${esc(l.id)}">${esc(l.name)}</button>`).join('')}</div>
+      <div class="seg">${['season', 'week'].map((k) => `<button class="${f.period === k ? 'on' : ''}" data-p="${k}">${esc(lt(k))}</button>`).join('')}</div>
+      <div class="seg">${LEAGUES.map((l) => `<button class="${curLeague().id === l.id ? 'on' : ''}" data-lg="${esc(l.id)}">${esc(l.name)}</button>`).join('')}</div>
       <select data-f="region">${opt('', lt('allMaps'), f.region)}${(st.regions || []).map((r) => opt(r.region, r.region, f.region)).join('')}</select>
       <select data-f="tier">${opt('', lt('allTiers'), f.tier)}${(st.tiers || []).map((r) => opt(r.timemark, 'T' + r.timemark, f.tier)).join('')}</select>
       <select data-f="depth">${opt('', lt('allDepths'), f.depth)}${Object.entries(DEPTHS).map(([k, v]) => opt(k, v, f.depth)).join('')}</select>
     </div>
     <div class="card">${lg.top.length ? `<table><thead><tr><th>${esc(lt('rank'))}</th><th>${esc(lt('player'))}</th><th>${esc(lt('cls'))}</th><th>${esc(lt('map'))}</th><th class="r">${esc(lt('feh'))}</th><th class="r">${esc(lt('maps'))}</th><th class="r">${esc(lt('hours'))}</th></tr></thead><tbody>
-      ${lg.top.map((x) => `<tr><td>${x.rank <= 3 ? ['🥇', '🥈', '🥉'][x.rank - 1] : x.rank}</td><td><a href="/u/${encodeURIComponent(x.name)}">${esc(x.name)}</a></td><td class="muted">${esc(x.hero || '–')}</td><td><a href="/s/${x.id}">${esc(mapName(x))}</a></td><td class="r"${x.bigRemoved > 0 ? ` title="${esc(lt('withBig', { feh: fe(x.rawPerHour), fe: fe(x.bigRemoved) }))}"` : ''}><b>${fe(x.perHour)}</b>${x.bigRemoved > 0 ? ' <span class="muted" style="cursor:help">*</span>' : ''}</td><td class="r">${x.runs}</td><td class="r muted">${x.hours}</td></tr>`).join('')}
+      ${lg.top.map((x) => `<tr><td>${x.rank <= 3 ? ['🥇', '🥈', '🥉'][x.rank - 1] : x.rank}</td><td><a href="/u/${encodeURIComponent(x.name)}">${esc(x.name)}</a>${awardBadges(x.awards)}</td><td class="muted">${esc(x.hero || '–')}</td><td><a href="/s/${x.id}">${esc(mapName(x))}</a></td><td class="r"${x.bigRemoved > 0 ? ` title="${esc(lt('withBig', { feh: fe(x.rawPerHour), fe: fe(x.bigRemoved) }))}"` : ''}><b>${fe(x.perHour)}</b>${x.bigRemoved > 0 ? ' <span class="muted" style="cursor:help">*</span>' : ''}</td><td class="r">${x.runs}</td><td class="r muted">${x.hours}</td></tr>`).join('')}
       </tbody></table>` : `<p class="muted">${esc(lt('none'))}</p>`}</div>
     <p class="muted">${esc(lt('join'))}</p>`;
   document.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => { f.period = b.dataset.p; load(); }));

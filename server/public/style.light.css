@@ -155,6 +155,12 @@ footer.site .free-pledge { display: inline-block; margin-bottom: 12px; padding: 
 .page-title { font-size: 26px; margin: 6px 0 12px; }
 .section-title { font-size: 18px; margin: 8px 0 8px; }
 .filters .btn { align-self: flex-end; }
+/* Choix exclusifs en un bloc (période, ligue…) */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
+.seg button { padding: 8px 14px; font: inherit; font-size: 13px; background: none; border: 0; border-right: 1px solid var(--line); color: var(--muted); cursor: pointer; white-space: nowrap; }
+.seg button:last-child { border-right: 0; }
+.seg button:hover { color: var(--text); }
+.seg button.on { background: rgba(255,138,61,.16); color: var(--text); font-weight: 600; }
 table.best td b.pos { font-size: 15px; }
 [hidden] { display: none !important; }
 header.site nav .ver { font-size: 11px; padding: 1px 6px; border-radius: 999px; background: rgba(255,154,61,.15); color: var(--accent); margin-left: 4px; }
@@ -473,5 +479,10 @@ header.site .btn.discord svg { width: 18px; height: 18px; }
 
 /* Accueil : section Mode streamer */
 .shot.wide { display: block; width: 100%; height: auto; margin: 0 0 22px; border-radius: 14px; border: 1px solid var(--line); }
+/* Badge de fin de saison (top 3 d'une ligue) */
+.aw-badge { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; vertical-align: 1px;
+  background: rgba(240,198,129,.14); border: 1px solid rgba(240,198,129,.55); color: #f0c681; cursor: help; }
+.aw-badge.aw-r2 { background: rgba(41,47,55,.12); border-color: rgba(41,47,55,.5); color: #1f242b; }
+.aw-badge.aw-r3 { background: rgba(205,140,90,.14); border-color: rgba(205,140,90,.55); color: #e0a070; }
 
 html { color-scheme: light; }

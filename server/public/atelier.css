@@ -69,6 +69,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--k
 input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(--accent); }
 .flt, .filters label { color: var(--muted); }
 .fchip, .chip, .vc-tab, .pr-drange button, .pi-range button, .pr-cats button, .lp-chip, .soc-v { border-radius: 3px; background: var(--tile); border: 1px solid var(--line); color: var(--soft); }
+.seg { border-radius: 3px; border-color: var(--line); background: var(--tile); }
+.seg button { border-color: var(--line); color: var(--soft); }
+.seg button.on { background: var(--khaki2); color: var(--accent2); }
 .fchip.on, .vc-tab.on, .pr-drange button.on, .pi-range button.on, .pr-cats button.on { background: var(--khaki2); border-color: var(--khaki); color: var(--accent2); }
 
 /* ---------- Tableaux : lignes en tuiles sombres ---------- */

@@ -991,3 +991,14 @@ function routeBadges(short, lucky, withText = false) {
   const text = withText ? [lucky ? luckTip : '', short ? t('tagShortTip') : ''].filter(Boolean).map((x) => `<div>${esc(x)}</div>`).join('') : '';
   return `<span class="rt-flags">${out.join('')}</span>${text ? `<div class="rt-why muted small">${text}</div>` : ''}`;
 }
+
+// Badges de fin de saison (top 3 de chaque ligue terminée, voir server/league.js) : « 🏆 SS14 #1 ».
+const AWARD_TIP = {
+  en: 'Top {rank} of the {league} league (FE/h without big drops): a proven farmer',
+  fr: 'Top {rank} de la ligue {league} (FE/h sans les gros drops) : un farmeur qui a fait ses preuves',
+  ru: 'Топ-{rank} лиги {league} (FE/h без крупного дропа): проверенный фармер',
+  zh: '{league} 联赛第 {rank} 名（不含大额掉落的 FE/h）：公认的刷图高手',
+};
+function awardBadges(awards) {
+  return (awards || []).map((a) => `<span class="aw-badge aw-r${a.rank}" title="${esc((AWARD_TIP[LANG] || AWARD_TIP.en).replace('{rank}', a.rank).replace('{league}', a.name))}">🏆 SS${a.season}${a.hc ? ' HC' : ''} #${a.rank}</span>`).join('');
+}

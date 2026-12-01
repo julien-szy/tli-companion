@@ -2,6 +2,7 @@
 //  - /api/league                classement du FE/h par stratégie (saison ou semaine), une route par joueur
 //  - /api/league/challenge      défi de la semaine : la stratégie la plus jouée, et son meneur
 //  - /api/profile/<pseudo>      profil public : routes publiées, builds partagés, records
+//  - badges de fin de saison : table season_awards (top 3 de chaque ligue terminée, par user_id), voir plus bas
 // Une route ne compte que si elle a au moins 10 cartes et 20 minutes (pas de record sur 2 cartes chanceuses).
 // Classement sans les gros drops (objets à BIG_CUT FE ou plus l'unité) : un jackpot ne doit pas faire le classement.
 // Une seule ligue à la fois (?league=…, ou l'ancien mode=hc ; sinon la ligue par défaut). Comptes bannis écartés.
@@ -18,6 +19,52 @@ module.exports = function ({ db, route, HttpError, L }) {
     return { ...r, json: undefined, per_hour_raw: r.per_hour_real, per_hour_real: r.per_hour_real * k, big_removed: removed };
   }
   const startOfWeek = () => { const d = new Date(); const day = (d.getUTCDay() + 6) % 7; d.setUTCHours(0, 0, 0, 0); return d.getTime() - day * 86400000; };
+
+  // ---------- Badges de fin de saison ----------
+  // Quand une saison est finie (la ligue par défaut est passée à une saison plus récente), les 3 premiers de chaque
+  // ligue (normale et HC) gardent un badge « Top FE » : ils savent farmer, leurs guides de la saison suivante le
+  // montrent. Le classement final est le même que celui de la page (FE/h sans les gros drops, une route par joueur),
+  // sur toutes les routes de la ligue. Attribué une seule fois par ligue, gardé en base.
+  db.exec(`CREATE TABLE IF NOT EXISTS season_awards (
+    league     TEXT NOT NULL,
+    rank       INTEGER NOT NULL,
+    user_id    TEXT NOT NULL,
+    per_hour   REAL,
+    report_id  TEXT,
+    awarded_at INTEGER NOT NULL,
+    PRIMARY KEY (league, rank)
+  )`);
+  db.exec('CREATE INDEX IF NOT EXISTS season_awards_user ON season_awards (user_id)');
+  function finalTop(lg, n = 3) {
+    const rows = db.prepare(`SELECT r.id, r.user_id, r.per_hour_real, r.profit, r.json FROM reports r JOIN users u ON u.id = r.user_id
+      WHERE u.banned = 0 AND r.runs >= 10 AND r.real_ms >= 1200000 AND r.league = ?`).all(lg).map(clean).sort((a, b) => b.per_hour_real - a.per_hour_real);
+    const seen = new Set();
+    return rows.filter((r) => (seen.has(r.user_id) ? false : seen.add(r.user_id))).slice(0, n);
+  }
+  function awardEnded() {
+    const cur = L.get(L.DEFAULT).season;
+    for (const l of L.list) {
+      if (l.season >= cur) continue;
+      if (db.prepare('SELECT 1 FROM season_awards WHERE league = ? LIMIT 1').get(l.id)) continue;
+      const now = Date.now();
+      finalTop(l.id).forEach((r, i) => db.prepare('INSERT OR IGNORE INTO season_awards (league, rank, user_id, per_hour, report_id, awarded_at) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(l.id, i + 1, r.user_id, r.per_hour_real, r.id, now));
+    }
+  }
+  try { awardEnded(); } catch (e) { console.error('season awards', e.message); }
+  setInterval(() => { try { awardEnded(); } catch (e) { console.error('season awards', e.message); } }, 3600000).unref();
+  // Badges de joueurs : { userId: [{ league, name, season, hc, rank }] }.
+  function awardsFor(ids) {
+    const out = {};
+    if (!ids.length) return out;
+    for (const a of db.prepare(`SELECT league, rank, user_id FROM season_awards WHERE user_id IN (${ids.map(() => '?').join(',')}) ORDER BY league DESC, rank`).all(...ids)) {
+      const l = L.get(a.league);
+      (out[a.user_id] = out[a.user_id] || []).push({ league: a.league, name: l.name, season: l.season, hc: !!l.hc, rank: a.rank });
+    }
+    return out;
+  }
+  // Pas de recherche par pseudo : les pseudos ne sont pas uniques et se changent. Un badge suit le joueur (son
+  // identifiant), pas son nom ; les autres pages (guides…) lisent season_awards par user_id côté serveur.
 
   function filters(q) {
     const where = ['u.banned = 0', 'r.runs >= 10', 'r.real_ms >= 1200000'];
@@ -41,11 +88,12 @@ module.exports = function ({ db, route, HttpError, L }) {
     // Une seule route par joueur (sa meilleure) : le classement montre des joueurs, pas des répétitions.
     const seen = new Set();
     const top = [];
+    const aw = awardsFor([...new Set(rows.slice(0, 300).map((r) => r.user_id))]);
     for (const r of rows) {
       if (seen.has(r.user_id)) continue;
       seen.add(r.user_id);
       top.push({ rank: top.length + 1, id: r.id, name: r.name, hero: r.hero_name, map: r.main_map, region: r.region, timemark: r.timemark, depth: r.depth, tag: r.strategy_tag,
-        perHour: round(r.per_hour_real), rawPerHour: round(r.per_hour_raw), bigRemoved: round(r.big_removed), runs: r.runs, hours: Math.round(r.real_ms / 360000) / 10, at: r.started_at, likes: r.likes });
+        perHour: round(r.per_hour_real), rawPerHour: round(r.per_hour_raw), bigRemoved: round(r.big_removed), awards: aw[r.user_id] || [], runs: r.runs, hours: Math.round(r.real_ms / 360000) / 10, at: r.started_at, likes: r.likes });
       if (top.length >= 50) break;
     }
     return { top, league: L.fromQuery(q), period: q.get('period') === 'week' ? 'week' : 'season', bigCut: BIG_CUT };
@@ -59,18 +107,21 @@ module.exports = function ({ db, route, HttpError, L }) {
       WHERE u.banned = 0 AND r.runs >= 10 AND r.real_ms >= 1200000 AND r.started_at > ? AND r.league = ? AND r.region IS NOT NULL
       GROUP BY r.region, r.timemark, r.depth ORDER BY n DESC LIMIT 1`).get(since, lg);
     if (!g) return { challenge: null, league: lg, weekStart: since };
-    const leaders = db.prepare(`SELECT u.name, r.id, r.hero_name, r.per_hour_real, r.profit, r.json, r.runs FROM reports r JOIN users u ON u.id = r.user_id
+    const leaders = db.prepare(`SELECT u.name, r.user_id, r.id, r.hero_name, r.per_hour_real, r.profit, r.json, r.runs FROM reports r JOIN users u ON u.id = r.user_id
       WHERE u.banned = 0 AND r.runs >= 10 AND r.real_ms >= 1200000 AND r.started_at > ? AND r.league = ? AND r.region = ? AND r.timemark IS ? AND r.depth IS ?
       ORDER BY r.per_hour_real DESC LIMIT 300`).all(since, lg, g.region, g.timemark, g.depth).map(clean).sort((a, b) => b.per_hour_real - a.per_hour_real);
     const seen = new Set();
-    const podium = leaders.filter((x) => (seen.has(x.name) ? false : seen.add(x.name))).slice(0, 3).map((x) => ({ name: x.name, id: x.id, hero: x.hero_name, perHour: round(x.per_hour_real), runs: x.runs }));
+    const pod = leaders.filter((x) => (seen.has(x.name) ? false : seen.add(x.name))).slice(0, 3);
+    const aw = awardsFor(pod.map((x) => x.user_id));
+    const podium = pod.map((x) => ({ name: x.name, id: x.id, hero: x.hero_name, perHour: round(x.per_hour_real), runs: x.runs, awards: aw[x.user_id] || [] }));
     return { challenge: { region: g.region, timemark: g.timemark, depth: g.depth, routes: g.n }, league: lg, podium, weekStart: since, weekEnd: since + WEEK_MS };
   });
 
   route('GET', /^\/api\/profile\/([^/]{2,40})$/, (req, url, m) => {
     let name;
     try { name = decodeURIComponent(m[1]); } catch { throw new HttpError(400, 'bad name'); }
-    const u = db.prepare('SELECT id, name, created_at FROM users WHERE name = ? COLLATE NOCASE AND banned = 0').get(name);
+    // Pseudos pas uniques : à nom égal, celui qui a partagé le plus de routes (pas un nouveau venu qui copie le nom).
+    const u = db.prepare('SELECT id, name, created_at FROM users WHERE name = ? COLLATE NOCASE AND banned = 0 ORDER BY EXISTS (SELECT 1 FROM season_awards WHERE user_id = users.id) DESC, (SELECT COUNT(*) FROM reports WHERE user_id = users.id) DESC, created_at LIMIT 1').get(name);
     if (!u) throw new HttpError(404, 'player not found');
     const lg = L.fromQuery(url.searchParams);
     const routes = db.prepare(`SELECT id, title, main_map, hero_name, per_hour_real, runs, real_ms, started_at, likes FROM reports WHERE user_id = ? AND league = ?
@@ -79,7 +130,7 @@ module.exports = function ({ db, route, HttpError, L }) {
       .map((b) => ({ id: b.id, title: b.title, heroKey: b.hero_key, likes: b.likes, at: b.updated_at }));
     const best = routes.filter((r) => r.runs >= 10).sort((a, b) => b.perHour - a.perHour)[0] || null;
     return {
-      name: u.name, since: u.created_at, league: lg, routes, builds,
+      name: u.name, since: u.created_at, league: lg, routes, builds, awards: awardsFor([u.id])[u.id] || [],
       totals: { routes: routes.length, builds: builds.length, hours: Math.round(routes.reduce((a, r) => a + r.hours, 0) * 10) / 10, likes: routes.reduce((a, r) => a + r.likes, 0) + builds.reduce((a, b) => a + b.likes, 0) },
       best,
     };
