@@ -881,7 +881,7 @@ $('scReset').onclick = () => { scErr(''); tli.action('resetShortcuts'); };
 
 tli.onState((s) => {
   last = s;
-  if (typeof Beta !== 'undefined') Beta.update(s.beta);
+  if (typeof Beta !== 'undefined') { Beta.update(s.beta); Beta.banner(s.beta); }
   // Thèmes (Réglages) : Reliquaire (défaut 2.0) ou Atelier, par-dessus app.css ; Classique (app.css seul) ; Clair.
   const light = s.settings.theme === 'light';
   if ($('lightCss').disabled === light) $('lightCss').disabled = !light;

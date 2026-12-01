@@ -2,6 +2,13 @@
 // ses retours (et les réponses), envoyer un retour, quitter la bêta (tout est effacé). Voir server/beta.js.
 const B = {
   en: {
+    apply: 'Apply to the beta', applyIntro: 'Tell us a bit about you. We read every application; you will see the answer here and in the app.',
+    aDiscord: 'Discord name', aClass: 'Main class / character', aTime: 'Play time (e.g. 15 h a week)', aPlan: 'What would you like to test?',
+    aAgree: 'I agree that TLI Companion keeps this application (Discord name and answers) to review it. If I am accepted, I will still choose whether the app sends my game data.',
+    aSend: 'Send my application', aNeedAgree: 'Tick the box to apply.', aNeedDiscord: 'Give your Discord name so we can reach you.',
+    pending: 'Your application is pending: we will answer soon. You will see the answer here and in the app.', refused: 'Your application was not accepted this time. You can apply again in a few days.',
+    accepted: 'You are accepted in the beta! One last step: choose whether the app may send your game data.', consentBtn: 'I agree, start sending', consentDone: 'Thanks! The app will now send your measurements.',
+    orCode: 'Got an invitation code?', signInApply: 'Sign in with Google to apply.', tooSoon: 'You can apply again a few days after a refusal.', autoAccepted: 'You are in! Welcome to the beta.',
     title: 'Beta program', signIn: 'Sign in with Google to join the beta.', signInBtn: 'Sign in with Google',
     intro: 'Beta testers see the build planner (TOB) and the guides before everyone else. With your consent, the app sends the measurements we need to make TOB match the game, with nothing to send by hand.',
     sends: 'What the app sends (only while you are in the beta)',
@@ -26,6 +33,13 @@ const B = {
     left: 'You left the beta. Your beta data has been deleted.', privacy: 'Privacy policy', counts: '{s} sheets · {d} dummy sessions · {r} tests',
   },
   fr: {
+    apply: 'Postuler à la bêta', applyIntro: 'Dis-nous en un peu sur toi. On lit chaque candidature ; tu verras la réponse ici et dans l\'app.',
+    aDiscord: 'Pseudo Discord', aClass: 'Classe / personnage principal', aTime: 'Temps de jeu (ex. 15 h par semaine)', aPlan: 'Qu\'aimerais-tu tester ?',
+    aAgree: 'J\'accepte que TLI Companion garde cette candidature (pseudo Discord et réponses) pour l\'étudier. Si je suis accepté, je choisirai encore si l\'app envoie mes données de jeu.',
+    aSend: 'Envoyer ma candidature', aNeedAgree: 'Coche la case pour postuler.', aNeedDiscord: 'Indique ton pseudo Discord pour qu\'on puisse te joindre.',
+    pending: 'Ta candidature est en attente : on te répond vite. Tu verras la réponse ici et dans l\'app.', refused: 'Ta candidature n\'a pas été retenue cette fois. Tu pourras repostuler dans quelques jours.',
+    accepted: 'Tu es accepté dans la bêta ! Dernière étape : choisis si l\'app peut envoyer tes données de jeu.', consentBtn: 'J\'accepte, commencer l\'envoi', consentDone: 'Merci ! L\'app va maintenant envoyer tes mesures.',
+    orCode: 'Tu as un code d\'invitation ?', signInApply: 'Connecte-toi avec Google pour postuler.', tooSoon: 'Tu pourras repostuler quelques jours après un refus.', autoAccepted: 'C\'est bon ! Bienvenue dans la bêta.',
     title: 'Programme bêta', signIn: 'Connecte-toi avec Google pour rejoindre la bêta.', signInBtn: 'Se connecter avec Google',
     intro: 'Les bêta-testeurs voient le planificateur de builds (TOB) et les guides avant tout le monde. Avec ton accord, l\'app envoie les mesures qui servent à caler le TOB sur le jeu, sans rien à envoyer à la main.',
     sends: 'Ce que l\'app envoie (seulement pendant que tu es dans la bêta)',
@@ -51,6 +65,13 @@ const B = {
   },
   // Русский (à faire relire par des joueurs natifs)
   ru: {
+    apply: 'Подать заявку в бету', applyIntro: 'Расскажи немного о себе. Мы читаем каждую заявку; ответ появится здесь и в приложении.',
+    aDiscord: 'Ник в Discord', aClass: 'Основной класс / персонаж', aTime: 'Время в игре (напр. 15 ч в неделю)', aPlan: 'Что хочешь протестировать?',
+    aAgree: 'Я согласен, что TLI Companion хранит эту заявку (ник в Discord и ответы) для рассмотрения. Если меня примут, я ещё сам решу, отправлять ли игровые данные.',
+    aSend: 'Отправить заявку', aNeedAgree: 'Отметь галочку, чтобы подать заявку.', aNeedDiscord: 'Укажи ник в Discord, чтобы мы могли связаться.',
+    pending: 'Твоя заявка на рассмотрении: скоро ответим. Ответ появится здесь и в приложении.', refused: 'Твоя заявка в этот раз не принята. Можно подать снова через несколько дней.',
+    accepted: 'Ты принят в бету! Последний шаг: реши, может ли приложение отправлять твои игровые данные.', consentBtn: 'Согласен, начать отправку', consentDone: 'Спасибо! Теперь приложение будет отправлять замеры.',
+    orCode: 'Есть код приглашения?', signInApply: 'Войди через Google, чтобы подать заявку.', tooSoon: 'После отказа можно подать снова через несколько дней.', autoAccepted: 'Готово! Добро пожаловать в бету.',
     title: 'Бета-программа', signIn: 'Войди через Google, чтобы участвовать в бете.', signInBtn: 'Войти через Google',
     intro: 'Бета-тестеры раньше всех получают планировщик билдов (TOB) и гайды. С твоего согласия приложение само отправляет замеры, нужные, чтобы TOB совпадал с игрой — вручную ничего отправлять не надо.',
     sends: 'Что отправляет приложение (только пока ты в бете)',
@@ -76,6 +97,13 @@ const B = {
   },
   // 简体中文 (à faire relire par des joueurs natifs)
   zh: {
+    apply: '申请加入测试', applyIntro: '简单介绍一下你自己。我们会阅读每一份申请；结果会显示在这里和应用中。',
+    aDiscord: 'Discord 昵称', aClass: '主要职业 / 角色', aTime: '游戏时间（例如每周 15 小时）', aPlan: '你想测试什么？',
+    aAgree: '我同意 TLI Companion 保存这份申请（Discord 昵称和回答）以便审核。如果被接受，我仍可自行选择是否让应用发送游戏数据。',
+    aSend: '提交申请', aNeedAgree: '请勾选后再申请。', aNeedDiscord: '请填写 Discord 昵称，方便我们联系你。',
+    pending: '你的申请正在审核中，我们会尽快答复。结果会显示在这里和应用中。', refused: '你的申请这次未通过，几天后可以再次申请。',
+    accepted: '你已被接受加入测试！最后一步：选择是否允许应用发送你的游戏数据。', consentBtn: '我同意，开始发送', consentDone: '谢谢！应用现在会发送你的数据。',
+    orCode: '有邀请码？', signInApply: '使用 Google 登录以申请。', tooSoon: '被拒绝几天后才能再次申请。', autoAccepted: '成功！欢迎加入测试。',
     title: '测试计划', signIn: '使用 Google 登录以加入测试。', signInBtn: '使用 Google 登录',
     intro: '测试玩家可以抢先使用构筑规划器（TOB）和攻略。经你同意后，应用会自动发送用于校准 TOB 与游戏数值的数据，无需手动发送。',
     sends: '应用发送的内容（仅在你参加测试期间）',
@@ -113,22 +141,64 @@ const whatSent = () => `<h2>${esc(bt('sends'))}</h2><ul class="bt-list bt-send">
   <h2>${esc(bt('never'))}</h2><ul class="bt-list bt-never"><li><span class="grow">${esc(bt('n1'))}</span></li></ul>
   <p class="muted">${esc(bt('who'))} <a href="/privacy">${esc(bt('privacy'))}</a></p>`;
 
+const onApply = /^\/beta\/apply/.test(location.pathname);
 function signedOut() {
+  const next = onApply ? '/beta/apply' : '/beta';
   $('content').innerHTML = `${head()}<div class="card"><p>${esc(bt('intro'))}</p>${whatSent()}
-    <p>${esc(bt('signIn'))}</p><a class="btn primary big gbtn" href="/auth/google?next=/beta"><span class="g">G</span>${esc(bt('signInBtn'))}</a></div>`;
+    <p>${esc(onApply ? bt('signInApply') : bt('signIn'))}</p><a class="btn primary big gbtn" href="/auth/google?next=${next}"><span class="g">G</span>${esc(bt('signInBtn'))}</a></div>`;
 }
 
-function notBeta(msg) {
+// Pas (encore) testeur : candidature (en attente, refusée ou à faire) et, à part, l'entrée avec un code d'invitation.
+function notBeta(state, msg) {
   const code = new URLSearchParams(location.search).get('code') || '';
-  $('content').innerHTML = `${head(msg)}<div class="card bt-form"><p>${esc(bt('intro'))}</p>${whatSent()}
-    <label>${esc(bt('code'))}<input type="text" id="bCode" maxlength="12" placeholder="${esc(bt('codePh'))}" value="${esc(code)}" autocomplete="off"></label>
-    <label class="bt-consent"><input type="checkbox" id="bConsent"><span>${esc(bt('consent'))}</span></label>
-    <div class="acc-row"><button class="btn primary" id="bJoin">${esc(bt('join'))}</button><span id="bMsg" class="muted"></span></div></div>`;
+  const a = state.application;
+  const applyForm = `<div class="card bt-form" id="applyCard"><h2>${esc(bt('apply'))}</h2><p class="muted">${esc(bt('applyIntro'))}</p>
+      <label>${esc(bt('aDiscord'))}<input type="text" id="aDiscord" maxlength="40" autocomplete="off" value="${esc(a ? a.discord : '')}"></label>
+      <label>${esc(bt('aClass'))}<input type="text" id="aClass" maxlength="60" value="${esc(a ? a.mainClass || '' : '')}"></label>
+      <label>${esc(bt('aTime'))}<input type="text" id="aTime" maxlength="60" value="${esc(a ? a.playtime || '' : '')}"></label>
+      <label>${esc(bt('aPlan'))}<textarea id="aPlan" maxlength="1000" rows="3">${esc(a ? a.plan || '' : '')}</textarea></label>
+      <label class="bt-consent"><input type="checkbox" id="aAgree"><span>${esc(bt('aAgree'))}</span></label>
+      <div class="acc-row"><button class="btn primary" id="aSend">${esc(bt('aSend'))}</button><span id="aMsg" class="muted"></span></div></div>`;
+  const status = a && a.status === 'pending' ? `<div class="card acc-msg">⏳ ${esc(bt('pending'))}</div>`
+    : a && a.status === 'refused' ? `<div class="card acc-msg">${esc(bt('refused'))}</div>` : '';
+  $('content').innerHTML = `${head(msg)}${status}<div class="card"><p>${esc(bt('intro'))}</p>${whatSent()}</div>
+    ${a && a.status === 'pending' ? '' : applyForm}
+    <div class="card bt-form"><h2>${esc(bt('orCode'))}</h2>
+      <label>${esc(bt('code'))}<input type="text" id="bCode" maxlength="12" placeholder="${esc(bt('codePh'))}" value="${esc(code)}" autocomplete="off"></label>
+      <label class="bt-consent"><input type="checkbox" id="bConsent"><span>${esc(bt('consent'))}</span></label>
+      <div class="acc-row"><button class="btn" id="bJoin">${esc(bt('join'))}</button><span id="bMsg" class="muted"></span></div></div>`;
+  if ($('aSend')) {
+    $('aSend').onclick = async () => {
+      if (!$('aAgree').checked) { $('aMsg').textContent = bt('aNeedAgree'); return; }
+      if ($('aDiscord').value.trim().length < 2) { $('aMsg').textContent = bt('aNeedDiscord'); $('aDiscord').focus(); return; }
+      try {
+        const r = await bcall('POST', '/api/beta/apply', { discord: $('aDiscord').value, mainClass: $('aClass').value, playtime: $('aTime').value, plan: $('aPlan').value, agree: true, lang: LANG });
+        load(r.beta ? bt('autoAccepted') : '');
+      } catch (e) { $('aMsg').textContent = e.status === 429 ? bt('tooSoon') : e.message; }
+    };
+    if (onApply && !code) $('applyCard').scrollIntoView();
+  }
   $('bJoin').onclick = async () => {
     if (!$('bConsent').checked) { $('bMsg').textContent = bt('needConsent'); return; }
     try { await bcall('POST', '/api/beta/join', { code: $('bCode').value, consent: true }); load(bt('joined')); }
     catch (e) { $('bMsg').textContent = e.status === 400 ? bt('badCode') : e.message; }
   };
+}
+
+// Accepté (candidature) mais l'accord de collecte n'est pas encore donné : rien n'est envoyé tant qu'il manque.
+function needConsent(state, msg) {
+  $('content').innerHTML = `${head(msg)}<div class="card acc-msg">🎉 ${esc(bt('accepted'))}</div>
+    <div class="card bt-form">${whatSent()}
+      <label class="bt-consent"><input type="checkbox" id="cOk"><span>${esc(bt('consent'))}</span></label>
+      <div class="acc-row"><button class="btn primary" id="cGo">${esc(bt('consentBtn'))}</button><span id="cMsg" class="muted"></span></div></div>
+    <div class="card"><div class="acc-row"><a class="btn" href="/builds/">${esc(bt('tob'))}</a><a class="btn" href="/guides">${esc(bt('guides'))}</a>
+      <button class="btn danger" id="bLeave">${esc(bt('leave'))}</button></div></div>`;
+  $('cGo').onclick = async () => {
+    if (!$('cOk').checked) { $('cMsg').textContent = bt('needConsent'); return; }
+    await bcall('POST', '/api/me/beta/consent', { consent: true });
+    load(bt('consentDone'));
+  };
+  $('bLeave').onclick = async () => { if (prompt(bt('leaveConfirm')) !== 'LEAVE') return; await bcall('DELETE', '/api/me/beta'); load(bt('left')); };
 }
 
 async function tester(state, msg) {
@@ -177,6 +247,6 @@ async function load(msg) {
     await bcall('GET', '/api/me');
   } catch (e) { if (e.status === 401 || e.status === 403) return signedOut(); $('content').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
   const state = await bcall('GET', '/api/me/beta');
-  if (!state.beta) notBeta(msg); else tester(state, msg);
+  if (!state.beta) notBeta(state, msg); else if (!state.consentAt) needConsent(state, msg); else tester(state, msg);
 }
 load();

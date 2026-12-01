@@ -385,13 +385,14 @@ async function uploadChars() {
 // (onglet Attributs), séances au mannequin, protocoles de test. Jamais le log brut, jamais pendant la relecture
 // du log au démarrage (rien d'avant l'accord n'est envoyé).
 const { BetaCapture } = require('./betacapture');
-let betaInfo = { beta: false, admin: false, checkedAt: 0 };
+let betaInfo = { beta: false, admin: false, consent: false, apply: null, checkedAt: 0 }; // apply : candidature 'pending' | 'accepted' | 'refused' | null
 let updaterReady = false;   // autoUpdater configuré (setupUpdates)
 let updateChannel = 'latest'; // canal suivi : 'latest' ou 'beta' (applyUpdateChannel)
 let betaRun = null; // protocole en cours : { protocolId, runId, startedAt, startLogTs, endsAt, captures, pending, finished, settings }
 const betaStats = { sent: { sheet: 0, dummy: 0, run: 0 }, recent: [], error: '' };
 if (!settings.beta || typeof settings.beta !== 'object') settings.beta = { capture: false, updates: false };
-const betaOn = () => accountOn() && betaInfo.beta && settings.beta.capture === true && !tracker.replay;
+// Rien ne part sans l'accord de collecte enregistré sur le compte (donné sur /beta ou ici) ET le réglage de l'app.
+const betaOn = () => accountOn() && betaInfo.beta && betaInfo.consent && settings.beta.capture === true && !tracker.replay;
 function newBetaCapture() {
   const b = new BetaCapture();
   b.charName = () => charCap.current || null;
@@ -421,18 +422,19 @@ function betaSend(kind, at, char, data, run = betaRun && !betaRun.finished ? bet
 setInterval(() => { if (!tracker.replay) betaCap.flush(); }, 5000).unref();
 async function refreshBeta() {
   const was = betaInfo.beta;
-  if (!accountOn()) betaInfo = { beta: false, admin: false, checkedAt: Date.now() };
+  if (!accountOn()) betaInfo = { beta: false, admin: false, consent: false, apply: null, checkedAt: Date.now() };
   else {
-    try { const me = await community.me(); betaInfo = { beta: !!me.beta, admin: !!me.admin, checkedAt: Date.now() }; } catch { /* hors ligne : on garde l'état connu */ }
+    try { const me = await community.me(); betaInfo = { beta: !!me.beta, admin: !!me.admin, consent: !!me.betaConsent, apply: me.betaApply || null, checkedAt: Date.now() }; } catch { /* hors ligne : on garde l'état connu */ }
   }
   if (was !== betaInfo.beta) applyUpdateChannel();
   broadcast();
 }
 setInterval(() => refreshBeta(), 30 * 60000).unref();
+setInterval(() => { if (betaInfo.apply === 'pending' || (betaInfo.beta && !betaInfo.consent)) refreshBeta(); }, 5 * 60000).unref();
 function betaView() {
   const r = betaRun;
   return {
-    account: accountOn(), beta: betaInfo.beta, admin: betaInfo.admin, capture: settings.beta.capture === true, updates: settings.beta.updates === true,
+    account: accountOn(), beta: betaInfo.beta, admin: betaInfo.admin, consent: betaInfo.consent, apply: betaInfo.apply, capture: settings.beta.capture === true, updates: settings.beta.updates === true,
     channel: updateChannel, char: charCap.current || null, inDummy: betaCap.inDummy, sent: betaStats.sent, recent: betaStats.recent, error: betaStats.error,
     run: r ? { protocolId: r.protocolId, runId: r.runId, startedAt: r.startedAt, endsAt: r.endsAt, finished: r.finished, stopping: !!r.stopping, captures: r.captures.length, settings: r.settings } : null,
   };
@@ -471,6 +473,15 @@ ipcMain.handle('beta', async (_e, name, arg) => {
       applyUpdateChannel();
       return betaView();
     }
+    // Accepté sur candidature : l'accord de collecte se donne ici (ou sur /beta), puis l'envoi démarre.
+    case 'consent': {
+      if (arg.consent !== true) throw new Error('consent required');
+      await community.betaConsent();
+      settings.beta.capture = true; saveSettings();
+      await refreshBeta();
+      return betaView();
+    }
+    case 'apply': shell.openExternal(community.siteUrl('/beta/apply')); return true;
     case 'capture': settings.beta.capture = !!arg.on; saveSettings(); broadcast(); return betaView();
     case 'updates': settings.beta.updates = !!arg.on; saveSettings(); await applyUpdateChannel(); broadcast(); return betaView();
     case 'state': return community.betaState();

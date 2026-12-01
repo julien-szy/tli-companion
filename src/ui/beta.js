@@ -3,6 +3,10 @@
 const Beta = (() => {
   const S = {
     en: {
+      applyBtn: 'Apply to the beta', applyHelp: 'The page opens in your browser (sign in with Google there). Accepted players see it here.',
+      pending: 'Your application is pending. We will answer soon: this page updates by itself.', refused: 'Your application was not accepted this time. You can apply again in a few days.',
+      accepted: 'You are accepted in the beta! One last step: choose whether the app may send your game data.', consentBtn: 'I agree, start sending',
+      banner: 'You are accepted in the beta! One last step →', orCode: 'Got an invitation code?', noAccountApply: 'You can apply right away: the page asks you to sign in with Google.',
       title: 'Beta program', noAccount: 'Sign in with Google (Settings › Account) to join the beta.',
       intro: 'Beta testers see the build planner (TOB) and the guides on tlicompanion.com, and help make TOB match the game: the app sends the measurements by itself, with nothing to send by hand.',
       sends: 'What the app sends', s1: 'The stat sheet of the Attributes tab (C key): names and numbers, each time you open it.',
@@ -27,6 +31,10 @@ const Beta = (() => {
       yes: 'Yes', no: 'No',
     },
     fr: {
+      applyBtn: 'Postuler à la bêta', applyHelp: 'La page s\'ouvre dans ton navigateur (connexion avec Google). Les joueurs acceptés le voient ici.',
+      pending: 'Ta candidature est en attente. On te répond vite : cette page se met à jour toute seule.', refused: 'Ta candidature n\'a pas été retenue cette fois. Tu pourras repostuler dans quelques jours.',
+      accepted: 'Tu es accepté dans la bêta ! Dernière étape : choisis si l\'app peut envoyer tes données de jeu.', consentBtn: 'J\'accepte, commencer l\'envoi',
+      banner: 'Tu es accepté dans la bêta ! Dernière étape →', orCode: 'Tu as un code d\'invitation ?', noAccountApply: 'Tu peux postuler tout de suite : la page te demande de te connecter avec Google.',
       title: 'Programme bêta', noAccount: 'Connecte-toi avec Google (Réglages › Compte) pour rejoindre la bêta.',
       intro: 'Les bêta-testeurs voient le planificateur de builds (TOB) et les guides sur tlicompanion.com, et aident à caler le TOB sur le jeu : l\'app envoie les mesures toute seule, rien à envoyer à la main.',
       sends: 'Ce que l\'app envoie', s1: 'La fiche de stats de l\'onglet Attributs (touche C) : noms et valeurs, à chaque ouverture.',
@@ -52,6 +60,10 @@ const Beta = (() => {
     },
     // Русский (à faire relire par des joueurs natifs)
     ru: {
+      applyBtn: 'Подать заявку в бету', applyHelp: 'Страница откроется в браузере (вход через Google). Принятые игроки увидят это здесь.',
+      pending: 'Твоя заявка на рассмотрении. Скоро ответим: страница обновится сама.', refused: 'Твоя заявка в этот раз не принята. Можно подать снова через несколько дней.',
+      accepted: 'Ты принят в бету! Последний шаг: реши, может ли приложение отправлять твои игровые данные.', consentBtn: 'Согласен, начать отправку',
+      banner: 'Ты принят в бету! Последний шаг →', orCode: 'Есть код приглашения?', noAccountApply: 'Можно подать заявку сразу: страница попросит войти через Google.',
       title: 'Бета-программа', noAccount: 'Войди через Google (Настройки › Аккаунт), чтобы участвовать в бете.',
       intro: 'Бета-тестеры получают планировщик билдов (TOB) и гайды на tlicompanion.com и помогают сделать TOB точным: приложение само отправляет замеры, вручную ничего не нужно.',
       sends: 'Что отправляет приложение', s1: 'Характеристики со вкладки «Атрибуты» (клавиша C): названия и значения, при каждом открытии.',
@@ -77,6 +89,10 @@ const Beta = (() => {
     },
     // 简体中文 (à faire relire par des joueurs natifs)
     zh: {
+      applyBtn: '申请加入测试', applyHelp: '页面会在浏览器中打开（使用 Google 登录）。被接受的玩家会在这里看到。',
+      pending: '你的申请正在审核中，我们会尽快答复：此页面会自动更新。', refused: '你的申请这次未通过，几天后可以再次申请。',
+      accepted: '你已被接受加入测试！最后一步：选择是否允许应用发送你的游戏数据。', consentBtn: '我同意，开始发送',
+      banner: '你已被接受加入测试！最后一步 →', orCode: '有邀请码？', noAccountApply: '你可以立即申请：页面会要求你使用 Google 登录。',
       title: '测试计划', noAccount: '请先使用 Google 登录（设置 › 账号）再加入测试。',
       intro: '测试玩家可以在 tlicompanion.com 使用构筑规划器（TOB）和攻略，并帮助 TOB 与游戏数值一致：应用会自动发送数据，无需手动操作。',
       sends: '应用发送的内容', s1: '属性页（C 键）的属性面板：每次打开时的名称与数值。',
@@ -108,6 +124,7 @@ const Beta = (() => {
   let sig = '';
   let msg = '';
   let tick = null;
+  let loadingP = false;
   const parseDps = (v) => {
     const m = /^\s*([\d\s.,]+)\s*([kmgtb]?)\s*$/i.exec(String(v || ''));
     if (!m) return v === '' ? '' : NaN;
@@ -154,16 +171,34 @@ const Beta = (() => {
     if (!force && active && root.contains(active) && /INPUT|TEXTAREA|SELECT/.test(active.tagName)) return;
     sig = key;
     const msgHtml = msg ? `<div class="card" style="margin-bottom:10px">${esc(msg)}</div>` : '';
-    if (!st.account) { root.innerHTML = `${msgHtml}<p>${esc(bt('intro'))}</p><p class="muted">${esc(bt('noAccount'))}</p>`; return; }
+    const applyBtn = `<button class="btn primary" id="bApply">${esc(bt('applyBtn'))}</button> <span class="muted small">${esc(bt('applyHelp'))}</span>`;
+    const wireApply = () => { if ($('bApply')) $('bApply').onclick = () => tli.beta('apply'); };
+    if (!st.account) { root.innerHTML = `${msgHtml}<p>${esc(bt('intro'))}</p>${whatSent()}<p class="muted">${esc(bt('noAccountApply'))}</p><p>${applyBtn}</p><p class="muted small">${esc(bt('noAccount'))}</p>`; wireApply(); return; }
     if (!st.beta) {
-      root.innerHTML = `${msgHtml}<p>${esc(bt('intro'))}</p>${whatSent()}
-        <div style="margin-top:12px"><label>${esc(bt('code'))} <input type="text" id="bCode" maxlength="12" placeholder="ABCD-1234" style="width:140px"></label></div>
+      const ap = st.apply;
+      root.innerHTML = `${msgHtml}<p>${esc(bt('intro'))}</p>
+        ${ap === 'pending' ? `<div class="card" style="margin:10px 0">⏳ ${esc(bt('pending'))}</div>` : `${ap === 'refused' ? `<div class="card" style="margin:10px 0">${esc(bt('refused'))}</div>` : ''}<p>${applyBtn}</p>`}
+        ${whatSent()}
+        <h3 style="margin-top:16px">${esc(bt('orCode'))}</h3>
+        <div style="margin-top:6px"><label>${esc(bt('code'))} <input type="text" id="bCode" maxlength="12" placeholder="ABCD-1234" style="width:140px"></label></div>
         <label style="display:flex;gap:8px;align-items:flex-start;margin:10px 0;max-width:760px"><input type="checkbox" id="bConsent"><span>${esc(bt('consent'))}</span></label>
         <button class="btn primary" id="bJoin">${esc(bt('join'))}</button>`;
+      wireApply();
       $('bJoin').onclick = async () => {
         if (!$('bConsent').checked) { msg = bt('needConsent'); render(true); return; }
         try { st = await call('join', { code: $('bCode').value, consent: true }); msg = ''; await loadProtocols(); render(true); } catch { msg = bt('badCode'); render(true); }
       };
+      return;
+    }
+    if (!st.consent) {
+      root.innerHTML = `${msgHtml}<div class="card" style="margin-bottom:10px">🎉 ${esc(bt('accepted'))}</div>${whatSent()}
+        <label style="display:flex;gap:8px;align-items:flex-start;margin:10px 0;max-width:760px"><input type="checkbox" id="bConsent"><span>${esc(bt('consent'))}</span></label>
+        <button class="btn primary" id="bOk">${esc(bt('consentBtn'))}</button> <button class="btn danger" id="bLeave">${esc(bt('leave'))}</button>`;
+      $('bOk').onclick = async () => {
+        if (!$('bConsent').checked) { msg = bt('needConsent'); render(true); return; }
+        st = await call('consent', { consent: true }); msg = ''; await loadProtocols(); render(true);
+      };
+      $('bLeave').onclick = async () => { if (!confirm(bt('leaveConfirm'))) return; st = await call('leave'); msg = ''; protocols = null; render(true); };
       return;
     }
     const sent = st.sent || {};
@@ -223,7 +258,7 @@ const Beta = (() => {
   }
 
   async function loadProtocols() {
-    if (!st || !st.beta) return;
+    if (!st || !st.beta || !st.consent) return;
     try { protocols = await tli.beta('protocols'); } catch { protocols = { protocols: [] }; }
   }
 
@@ -245,12 +280,19 @@ const Beta = (() => {
       startTick();
       render(true);
     },
+    // Bandeau en haut de l'app : accepté dans la bêta, accord pas encore donné.
+    banner(s) {
+      const b = $('betaBanner');
+      if (!b) return;
+      const on = !!(s && s.beta && !s.consent);
+      b.hidden = !on;
+      if (on) { b.textContent = '🎉 ' + bt('banner'); b.onclick = (e) => { e.preventDefault(); showTab('sbeta'); }; }
+    },
     update(s) {
       if (!s) return;
-      const was = st && st.beta;
       st = s;
       if (!$('sbeta') || !$('sbeta').classList.contains('on')) return;
-      if (s.beta && !was && !protocols) loadProtocols().then(() => render(true));
+      if (s.beta && s.consent && !protocols && !loadingP) { loadingP = true; loadProtocols().then(() => { loadingP = false; render(true); }); }
       render(false);
     },
   };

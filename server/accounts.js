@@ -62,7 +62,7 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
   setInterval(() => db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(Date.now()), 3600000).unref();
 
   // Tables du programme bêta (créées par beta.js), effacées / déplacées avec le compte.
-  const betaTables = () => db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('beta_captures', 'beta_feedback')").all().map((r) => r.name);
+  const betaTables = () => db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('beta_captures', 'beta_feedback', 'beta_applications')").all().map((r) => r.name);
 
   // ---------- Comptes : création, rattachement, fusion ----------
   function createGoogleUser(sub) {
@@ -82,7 +82,9 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
     if (fromId === toId) return;
     db.exec('BEGIN');
     try {
-      for (const t of ['reports', 'builds', 'sessions', 'comments', 'account_builds', 'guides', ...betaTables()]) db.prepare(`UPDATE ${t} SET user_id = ? WHERE user_id = ?`).run(toId, fromId);
+      for (const t of ['reports', 'builds', 'sessions', 'comments', 'account_builds', 'guides']) db.prepare(`UPDATE ${t} SET user_id = ? WHERE user_id = ?`).run(toId, fromId);
+      // Bêta : une candidature et des mesures uniques par compte ; ce qui fait doublon reste à l'ancien et part avec lui.
+      for (const t of betaTables()) { db.prepare(`UPDATE OR IGNORE ${t} SET user_id = ? WHERE user_id = ?`).run(toId, fromId); db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(fromId); }
       // Bêta : le compte gardé hérite du rôle si l'ancien l'avait.
       db.prepare('UPDATE users SET beta_at = COALESCE(beta_at, (SELECT beta_at FROM users WHERE id = ?)), beta_consent_at = COALESCE(beta_consent_at, (SELECT beta_consent_at FROM users WHERE id = ?)) WHERE id = ?').run(fromId, fromId, toId);
       db.prepare('UPDATE OR IGNORE account_chars SET user_id = ? WHERE user_id = ?').run(toId, fromId);
@@ -233,9 +235,12 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
     return !!(u && tobOk(u.id));
   }
   function profile(id) {
-    const u = db.prepare('SELECT id, name, avatar, bio, google_sub, named, created_at, beta_at FROM users WHERE id = ?').get(id);
+    const u = db.prepare('SELECT id, name, avatar, bio, google_sub, named, created_at, beta_at, beta_consent_at FROM users WHERE id = ?').get(id);
+    // Candidature bêta (beta.js) : 'pending', 'accepted', 'refused' ou null.
+    let betaApply = null;
+    try { betaApply = (db.prepare('SELECT status FROM beta_applications WHERE user_id = ?').get(id) || {}).status || null; } catch { /* table pas encore créée */ }
     return { userId: u.id, name: u.name, avatar: u.avatar || null, bio: u.bio || '', google: !!u.google_sub, named: !!u.named, createdAt: u.created_at,
-      tob: tobOk(u.id), beta: !!u.beta_at, admin: isAdminId(u.id) };
+      tob: tobOk(u.id), beta: !!u.beta_at, betaConsent: !!u.beta_consent_at, betaApply, admin: isAdminId(u.id) };
   }
   route('GET', /^\/api\/me$/, (req) => profile(auth(req).id));
   route('PATCH', /^\/api\/me$/, async (req) => {

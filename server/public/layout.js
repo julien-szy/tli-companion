@@ -462,6 +462,15 @@ function renderLayout() {
       // TOB et guides : seulement pour les comptes qui y ont accès (fermés au public pour l'instant).
       const tn = document.getElementById('tobNav');
       if (tn && me && me.tob) tn.hidden = false;
+      // Bêta : accepté (candidature) mais accord de collecte pas encore donné → bandeau vers /beta.
+      if (me && me.beta && !me.betaConsent && !/^\/beta/.test(location.pathname) && header.parentNode) {
+        const msg = { en: 'You are accepted in the beta! One last step', fr: 'Tu es accepté dans la bêta ! Dernière étape', ru: 'Ты принят в бету! Последний шаг', zh: '你已被接受加入测试！最后一步' };
+        const bar = document.createElement('a');
+        bar.href = '/beta';
+        bar.style.cssText = 'display:block;text-align:center;padding:8px 12px;background:#2e7d32;color:#fff;font-weight:600;text-decoration:none';
+        bar.textContent = `🎉 ${msg[LANG] || msg.en} →`;
+        header.parentNode.insertBefore(bar, header.nextSibling);
+      }
     }).catch(() => {});
   }
   const footer = document.querySelector('footer.site');

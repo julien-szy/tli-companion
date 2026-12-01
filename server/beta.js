@@ -55,7 +55,7 @@ function cleanData(kind, d) {
   return null;
 }
 
-module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError, Accounts, clientIp }) {
+module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError, Accounts, clientIp, DATA_DIR }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS beta_invites (
       code_hash   TEXT PRIMARY KEY,
@@ -120,6 +120,7 @@ module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError,
     try {
       db.prepare('DELETE FROM beta_captures WHERE user_id = ?').run(userId);
       db.prepare('DELETE FROM beta_feedback WHERE user_id = ?').run(userId);
+      db.prepare('DELETE FROM beta_applications WHERE user_id = ?').run(userId);
       db.prepare('UPDATE users SET beta_at = NULL, beta_consent_at = NULL WHERE id = ?').run(userId);
       db.exec('COMMIT');
     } catch (e) { db.exec('ROLLBACK'); throw e; }
@@ -155,7 +156,7 @@ module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError,
   route('GET', /^\/api\/me\/beta$/, (req) => {
     const u = Accounts.auth(req);
     const r = db.prepare('SELECT beta_at, beta_consent_at FROM users WHERE id = ?').get(u.id) || {};
-    if (!r.beta_at) return { beta: false };
+    if (!r.beta_at) return { beta: false, application: appView(db.prepare('SELECT * FROM beta_applications WHERE user_id = ?').get(u.id)) };
     const counts = Object.fromEntries(db.prepare('SELECT kind, COUNT(*) n FROM beta_captures WHERE user_id = ? GROUP BY kind').all(u.id).map((x) => [x.kind, x.n]));
     return {
       beta: true, since: r.beta_at, consentAt: r.beta_consent_at, counts,
@@ -228,6 +229,131 @@ module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError,
     return { id: Number(r.lastInsertRowid) };
   });
 
+
+  // ---------- Candidatures (page /beta/apply, lien posté sur Discord) ----------
+  // Le joueur connecté postule ; l'admin est prévenu sur un salon Discord privé (webhook) et accepte / refuse sur
+  // /admin/beta (ou acceptation automatique tant qu'il reste des places). Accepter donne l'accès bêta au compte,
+  // sans accord de collecte : le joueur doit encore le donner (/beta ou l'app) avant que quoi que ce soit parte.
+  // Conservation : candidature en attente ou acceptée gardée tant que le compte est dans la bêta ; refusée,
+  // effacée après 90 jours ; tout part avec la désinscription ou la suppression du compte.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS beta_applications (
+      user_id     TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      discord     TEXT NOT NULL,
+      main_class  TEXT,
+      playtime    TEXT,
+      plan        TEXT,
+      lang        TEXT,
+      status      TEXT NOT NULL DEFAULT 'pending',
+      auto        INTEGER NOT NULL DEFAULT 0,
+      created_at  INTEGER NOT NULL,
+      decided_at  INTEGER
+    );
+    CREATE TABLE IF NOT EXISTS beta_settings (key TEXT PRIMARY KEY, value TEXT);
+  `);
+  const REFUSED_KEEP_MS = 90 * 86400000;
+  const REAPPLY_MS = 7 * 86400000;
+  const purge = () => db.prepare("DELETE FROM beta_applications WHERE status = 'refused' AND decided_at < ?").run(Date.now() - REFUSED_KEEP_MS);
+  purge();
+  setInterval(purge, 86400000).unref();
+  const getSetting = (k, d) => { const r = db.prepare('SELECT value FROM beta_settings WHERE key = ?').get(k); return r ? JSON.parse(r.value) : d; };
+  const setSetting = (k, v) => db.prepare('INSERT INTO beta_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(k, JSON.stringify(v));
+  const testerCount = () => db.prepare('SELECT COUNT(*) n FROM users WHERE beta_at IS NOT NULL').get().n;
+
+  // Webhook Discord (salon privé) : DATA_DIR/auth.local.json { "discordBetaWebhook": "https://discord.com/api/webhooks/…" }
+  // ou server/local/beta-webhook.json { "url": "…" }. Jamais dans git. Sans webhook : pas de notification.
+  function webhookUrl() {
+    for (const [f, k] of [[path.join(DATA_DIR, 'auth.local.json'), 'discordBetaWebhook'], [path.join(__dirname, 'local', 'beta-webhook.json'), 'url']]) {
+      try { const v = JSON.parse(fs.readFileSync(f, 'utf8'))[k]; if (typeof v === 'string' && /^https?:\/\//.test(v)) return v; } catch { /* absent */ }
+    }
+    return null;
+  }
+  function notify(content) {
+    const url = webhookUrl();
+    if (!url) return Promise.resolve(false);
+    // allowed_mentions vide : un texte de joueur ne peut pas faire de @everyone ni mentionner quelqu'un.
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(10000),
+      body: JSON.stringify({ username: 'TLI Companion bêta', content: content.slice(0, 1900), allowed_mentions: { parse: [] } }) })
+      .then((r) => r.ok, (e) => { console.error('webhook bêta :', e.message); return false; });
+  }
+  const md = (s) => String(s || '').replace(/[`*_~|>\\]/g, (c) => '\\' + c).replace(/@/g, '@​');
+
+  function accept(userIds, auto = false) {
+    const now = Date.now();
+    let n = 0;
+    for (const id of userIds) {
+      const r = db.prepare("UPDATE beta_applications SET status = 'accepted', decided_at = ?, auto = ? WHERE user_id = ? AND status != 'accepted'").run(now, auto ? 1 : 0, id);
+      if (r.changes) { db.prepare('UPDATE users SET beta_at = COALESCE(beta_at, ?) WHERE id = ?').run(now, id); n++; }
+    }
+    return n;
+  }
+  const appView = (r) => (r ? { status: r.status, discord: r.discord, mainClass: r.main_class, playtime: r.playtime, plan: r.plan, createdAt: r.created_at, decidedAt: r.decided_at } : null);
+
+  route('GET', /^\/api\/me\/beta\/application$/, (req) => {
+    const u = Accounts.auth(req);
+    return { application: appView(db.prepare('SELECT * FROM beta_applications WHERE user_id = ?').get(u.id)) };
+  });
+  route('POST', /^\/api\/beta\/apply$/, async (req) => {
+    const u = Accounts.auth(req);
+    rateLimit('betaapply:' + u.id, 5, 3600000);
+    rateLimit('betaapply-ip:' + clientIp(req), 10, 3600000);
+    const b = await readJson(req, 8192);
+    if (b.agree !== true) throw new HttpError(400, 'agreement required');
+    const discord = str(b.discord, 40);
+    if (discord.length < 2) throw new HttpError(400, 'discord name required');
+    const cur = db.prepare('SELECT * FROM beta_applications WHERE user_id = ?').get(u.id);
+    const isBeta = !!(db.prepare('SELECT beta_at FROM users WHERE id = ?').get(u.id) || {}).beta_at;
+    if (isBeta) return { application: appView(cur), beta: true };
+    if (cur && cur.status === 'refused' && Date.now() - cur.decided_at < REAPPLY_MS) throw new HttpError(429, 'refused recently, try again later');
+    const now = Date.now();
+    const row = [discord, str(b.mainClass, 60) || null, str(b.playtime, 60) || null, str(b.plan, 1000) || null, /^(en|fr|ru|zh)$/.test(b.lang) ? b.lang : null];
+    if (cur) db.prepare("UPDATE beta_applications SET discord = ?, main_class = ?, playtime = ?, plan = ?, lang = ?, status = 'pending', auto = 0, created_at = ?, decided_at = NULL WHERE user_id = ?").run(...row, now, u.id);
+    else db.prepare('INSERT INTO beta_applications (user_id, discord, main_class, playtime, plan, lang, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(u.id, ...row, now);
+    // Places automatiques : acceptée tout de suite tant que le nombre de testeurs est sous la limite.
+    const slots = getSetting('autoAccept', 0);
+    const auto = slots > 0 && testerCount() < slots && accept([u.id], true) > 0;
+    const pending = db.prepare("SELECT COUNT(*) n FROM beta_applications WHERE status = 'pending'").get().n;
+    const base = /^(127\.0\.0\.1|localhost)(:\d+)?$/.test(String(req.headers.host || '')) ? `http://${req.headers.host}` : 'https://tlicompanion.com';
+    notify([`**Candidature bêta** ${auto ? '(acceptée automatiquement)' : ''}`.trim(),
+      `Compte : ${md(u.name)} · Discord : ${md(discord)}`,
+      row[1] ? `Classe : ${md(row[1])}` : null, row[2] ? `Temps de jeu : ${md(row[2])}` : null, row[3] ? `Veut tester : ${md(row[3]).slice(0, 600)}` : null,
+      `${pending} en attente · ${testerCount()} testeur(s)${slots ? ` / ${slots} places auto` : ''} → ${base}/admin/beta`].filter(Boolean).join('\n'));
+    return { application: appView(db.prepare('SELECT * FROM beta_applications WHERE user_id = ?').get(u.id)), beta: auto };
+  });
+  // Accord de collecte, donné après une acceptation (sur /beta ou dans l'app).
+  route('POST', /^\/api\/me\/beta\/consent$/, async (req) => {
+    const u = betaUser(req);
+    const b = await readJson(req, 1024);
+    if (b.consent !== true) throw new HttpError(400, 'consent required');
+    db.prepare('UPDATE users SET beta_consent_at = COALESCE(beta_consent_at, ?) WHERE id = ?').run(Date.now(), u.id);
+    return { consent: true };
+  });
+
+  route('POST', /^\/api\/admin\/beta\/applications$/, async (req) => {
+    admin(req);
+    const b = await readJson(req, 64 * 1024);
+    const ids = (Array.isArray(b.userIds) ? b.userIds : []).filter((x) => /^[0-9a-f-]{36}$/.test(String(x))).slice(0, 500);
+    if (b.action === 'accept') return { changed: accept(ids) };
+    if (b.action === 'refuse') {
+      let n = 0;
+      for (const id of ids) n += db.prepare("UPDATE beta_applications SET status = 'refused', decided_at = ? WHERE user_id = ? AND status = 'pending'").run(Date.now(), id).changes;
+      return { changed: n };
+    }
+    throw new HttpError(400, 'invalid action');
+  });
+  route('PUT', /^\/api\/admin\/beta\/settings$/, async (req) => {
+    admin(req);
+    const b = await readJson(req, 1024);
+    const n = Math.max(0, Math.min(10000, Math.trunc(+b.autoAccept) || 0));
+    setSetting('autoAccept', n);
+    return { autoAccept: n };
+  });
+  const adminExtra = () => ({
+    settings: { autoAccept: getSetting('autoAccept', 0), webhook: !!webhookUrl() },
+    applications: db.prepare("SELECT a.*, u.name FROM beta_applications a JOIN users u ON u.id = a.user_id ORDER BY CASE a.status WHEN 'pending' THEN 0 ELSE 1 END, a.created_at DESC LIMIT 500").all()
+      .map((r) => ({ userId: r.user_id, user: r.name, auto: !!r.auto, ...appView(r) })),
+  });
+
   // ---------- Admin ----------
   const newCode = () => {
     const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -253,6 +379,7 @@ module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError,
   route('GET', /^\/api\/admin\/beta$/, (req) => {
     admin(req);
     return {
+      ...adminExtra(),
       testers: db.prepare(`SELECT u.id, u.name, u.beta_at, u.beta_consent_at,
           (SELECT COUNT(*) FROM beta_captures c WHERE c.user_id = u.id) captures,
           (SELECT MAX(created_at) FROM beta_captures c WHERE c.user_id = u.id) last_capture,

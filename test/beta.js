@@ -160,6 +160,61 @@ assert.strictEqual(cleanData('nope', {}), null);
     assert.strictEqual(r.json.deleted, true);
     assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM beta_feedback').get().n, 0);
     assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM account_chars WHERE user_id = ?').get(users.bob.id).n, 0);
+    // ---------- Candidatures ----------
+    // Webhook Discord simulé : on lit ce que le serveur poste.
+    const hooks = [];
+    const hookSrv = require('http').createServer((q, s) => { let d = ''; q.on('data', (c) => (d += c)); q.on('end', () => { hooks.push(JSON.parse(d)); s.end('ok'); }); });
+    await new Promise((r) => hookSrv.listen(0, '127.0.0.1', r));
+    fs.writeFileSync(path.join(dir, 'auth.local.json'), JSON.stringify({ discordBetaWebhook: `http://127.0.0.1:${hookSrv.address().port}/hook` }));
+    for (const name of ['carl', 'dana', 'eve']) {
+      const id = crypto.randomUUID();
+      db.prepare('INSERT INTO users (id, name, token_hash, created_at) VALUES (?, ?, ?, ?)').run(id, name, sha(tok()), Date.now());
+      const web = tok(); const app = tok();
+      for (const [t, kind] of [[web, 'web'], [app, 'app']]) db.prepare('INSERT INTO sessions (token_hash, user_id, kind, created_at, expires_at) VALUES (?, ?, ?, ?, ?)').run(sha(t), id, kind, Date.now(), Date.now() + 86400000);
+      users[name] = { id, web, app };
+    }
+    const form = { discord: 'carl_tli', mainClass: 'Erika', playtime: '20 h / semaine', plan: 'DPS au mannequin @everyone', agree: true, lang: 'fr' };
+    assert.strictEqual((await call('POST', '/api/beta/apply', site(users.carl), { ...form, agree: false })).status, 400, 'accord obligatoire');
+    assert.strictEqual((await call('POST', '/api/beta/apply', { 'User-Agent': 'Mozilla/5.0 test' }, form)).status, 401, 'connexion requise');
+    r = await call('POST', '/api/beta/apply', site(users.carl), form);
+    assert.strictEqual(r.json.application.status, 'pending');
+    assert.strictEqual((await call('GET', '/api/me', site(users.carl))).json.betaApply, 'pending');
+    await new Promise((res) => setTimeout(res, 300));
+    assert.strictEqual(hooks.length, 1, 'Discord prévenu');
+    assert.ok(hooks[0].content.includes('carl\\_tli') && hooks[0].content.includes('/admin/beta'));
+    assert.deepStrictEqual(hooks[0].allowed_mentions, { parse: [] }, 'aucune mention possible');
+    assert.ok(!hooks[0].content.includes('@everyone'), '@everyone neutralisé');
+    await call('POST', '/api/beta/apply', site(users.dana), { ...form, discord: 'dana' });
+    let ad = (await call('GET', '/api/admin/beta', site(users.admin))).json;
+    assert.deepStrictEqual(ad.applications.filter((a) => a.status === 'pending').map((a) => a.user).sort(), ['carl', 'dana']);
+    assert.strictEqual(ad.settings.webhook, true);
+    assert.strictEqual((await call('POST', '/api/admin/beta/applications', site(users.carl), { action: 'accept', userIds: [users.carl.id] })).status, 403);
+    // Accepter (en lot) : accès bêta, mais rien ne part sans l'accord de collecte.
+    r = await call('POST', '/api/admin/beta/applications', site(users.admin), { action: 'accept', userIds: [users.carl.id] });
+    assert.strictEqual(r.json.changed, 1);
+    r = await call('POST', '/api/admin/beta/applications', site(users.admin), { action: 'refuse', userIds: [users.dana.id] });
+    let pc = (await call('GET', '/api/me', site(users.carl))).json;
+    assert.ok(pc.beta && pc.tob && !pc.betaConsent && pc.betaApply === 'accepted');
+    assert.strictEqual(await tob(users.carl), 200);
+    assert.strictEqual((await call('POST', '/api/beta/captures', appH(users.carl), { kind: 'sheet', data: sheet })).status, 403, 'pas d\'envoi sans accord');
+    assert.strictEqual((await call('POST', '/api/me/beta/consent', site(users.carl), {})).status, 400);
+    assert.strictEqual((await call('POST', '/api/me/beta/consent', appH(users.carl), { consent: true })).status, 200);
+    assert.strictEqual((await call('POST', '/api/beta/captures', appH(users.carl), { kind: 'sheet', data: sheet })).status, 200);
+    assert.strictEqual((await call('POST', '/api/me/beta/consent', site(users.dana), { consent: true })).status, 403, 'refusée : pas bêta');
+    assert.strictEqual((await call('GET', '/api/me', site(users.dana))).json.betaApply, 'refused');
+    assert.strictEqual((await call('POST', '/api/beta/apply', site(users.dana), form)).status, 429, 'pas de nouvelle candidature tout de suite');
+    // Places automatiques : acceptée dès la candidature tant qu'il reste de la place.
+    const testers = (await call('GET', '/api/admin/beta', site(users.admin))).json.testers.length;
+    assert.strictEqual((await call('PUT', '/api/admin/beta/settings', site(users.admin), { autoAccept: testers + 1 })).json.autoAccept, testers + 1);
+    r = await call('POST', '/api/beta/apply', site(users.eve), { ...form, discord: 'eve' });
+    assert.strictEqual(r.json.beta, true);
+    assert.strictEqual((await call('GET', '/api/me', site(users.eve))).json.beta, true);
+    await new Promise((res) => setTimeout(res, 300));
+    assert.ok(hooks[hooks.length - 1].content.includes('automatiquement'));
+    // Quitter la bêta efface aussi la candidature.
+    await call('DELETE', '/api/me/beta', site(users.carl));
+    assert.strictEqual((await call('GET', '/api/me', site(users.carl))).json.betaApply, null);
+    hookSrv.close();
     console.log('beta : OK');
   } finally {
     srv.kill();

@@ -70,6 +70,7 @@ class CommunityClient {
   betaProtocols() { return this._req('GET', '/api/beta/protocols'); }
   betaCapture(body) { return this._req('POST', '/api/beta/captures', body, true, true); }
   betaFeedback(body) { return this._req('POST', '/api/beta/feedback', body); }
+  betaConsent() { return this._req('POST', '/api/me/beta/consent', { consent: true }); }
   // Collection de pactes du compte (page Pactes du site) : pré-remplit les pactes de loot d'une route.
   myPacts() { return this._req('GET', '/api/me/pacts'); }
   saveMyPacts(pacts) { return this._req('PUT', '/api/me/pacts', { pacts }); }
