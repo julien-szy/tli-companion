@@ -285,7 +285,7 @@ module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError,
   function roleCfg() {
     try {
       const j = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'auth.local.json'), 'utf8'));
-      return j.discordRoleSync === true && j.discordBotToken && /^\d{5,25}$/.test(String(j.discordBetaRoleId || '')) ? { token: j.discordBotToken, role: String(j.discordBetaRoleId), guild: String(j.discordGuildId || '1565490757790466280') } : null;
+      return j.discordRoleSync === true && j.discordBotToken && /^\d{5,25}$/.test(String(j.discordBetaRoleId || '')) ? { token: j.discordBotToken, role: String(j.discordBetaRoleId), guild: String(j.discordGuildId || Accounts.discordGuild || '1565490757790466280') } : null;
     } catch { return null; }
   }
   function syncRole(userId, on) {

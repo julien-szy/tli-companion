@@ -18,15 +18,21 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
   const cfg = (() => { try { return JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'auth.local.json'), 'utf8')); } catch { return {}; } })();
   const googleOn = !!(cfg.googleClientId && cfg.googleClientSecret);
   // Connexion Discord (OAuth2, niveaux d'accès « identify guilds », pas d'email) : DATA_DIR/auth.local.json
-  //   { "discordClientId": "…", "discordClientSecret": "…" }  ou server/local/discord-oauth.json { "clientId", "clientSecret" }.
+  //   { "discordClientId": "…", "discordClientSecret": "…" }  ou server/local/discord-oauth.json
+  //   { "clientId", "clientSecret", "redirectUri" (adresse de retour enregistrée sur le portail), "guildId" }.
   // Serveur Discord TLI Companion (adhésion obligatoire pour postuler à la bêta) : discordGuildId, sinon celui-ci.
   const dcfg = (() => {
-    try { const j = JSON.parse(fs.readFileSync(path.join(__dirname, 'local', 'discord-oauth.json'), 'utf8')); return { id: j.clientId, secret: j.clientSecret }; } catch { /* absent */ }
-    return { id: cfg.discordClientId, secret: cfg.discordClientSecret };
+    try {
+      const j = JSON.parse(fs.readFileSync(path.join(__dirname, 'local', 'discord-oauth.json'), 'utf8'));
+      return { id: j.clientId, secret: j.clientSecret, redirect: /^https:\/\//.test(j.redirectUri || '') ? j.redirectUri : null, guild: j.guildId };
+    } catch { /* absent */ }
+    return { id: cfg.discordClientId, secret: cfg.discordClientSecret, redirect: null, guild: null };
   })();
   const discordOn = !!(dcfg.id && dcfg.secret);
   const DISCORD_API = process.env.DISCORD_API || 'https://discord.com/api'; // DISCORD_API : tests seulement
-  const DISCORD_GUILD = String(cfg.discordGuildId || '1565490757790466280');
+  const DISCORD_GUILD = String(dcfg.guild || cfg.discordGuildId || '1565490757790466280');
+  // Adresse de retour : celle du portail en production (redirectUri), celle du site local en développement.
+  const discordRedirect = (req) => (dcfg.redirect && !/^http:\/\//.test(baseUrl(req)) ? dcfg.redirect : baseUrl(req) + '/auth/discord/callback');
   const discordTokens = new Map(); // userId -> { token, exp } : jeton Discord gardé en mémoire seulement (revérifier l'adhésion)
   const newToken = () => crypto.randomBytes(32).toString('base64url');
 
@@ -228,7 +234,7 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
       const cur = kind === 'web' ? userFromSession(cookies(req)[COOKIE], ['web']) : null;
       const state = newToken();
       states.set(state, { kind, appCode, next: safeNext(url.searchParams.get('next')), at: Date.now(), provider: 'discord', linkUserId: cur ? cur.id : null });
-      const q = new URLSearchParams({ client_id: dcfg.id, redirect_uri: baseUrl(req) + '/auth/discord/callback', response_type: 'code', scope: 'identify guilds', state, prompt: 'consent' });
+      const q = new URLSearchParams({ client_id: dcfg.id, redirect_uri: discordRedirect(req), response_type: 'code', scope: 'identify guilds', state, prompt: 'consent' });
       return redirect('https://discord.com/oauth2/authorize?' + q);
     }
     if (url.pathname === '/auth/discord/callback') {
@@ -240,7 +246,7 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
       try {
         const r = await fetch(DISCORD_API + '/oauth2/token', {
           method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: AbortSignal.timeout(15000),
-          body: new URLSearchParams({ client_id: dcfg.id, client_secret: dcfg.secret, grant_type: 'authorization_code', code: url.searchParams.get('code'), redirect_uri: baseUrl(req) + '/auth/discord/callback' }),
+          body: new URLSearchParams({ client_id: dcfg.id, client_secret: dcfg.secret, grant_type: 'authorization_code', code: url.searchParams.get('code'), redirect_uri: discordRedirect(req) }),
         });
         const j = await r.json();
         if (!r.ok || !j.access_token) throw new Error('token');
@@ -418,5 +424,5 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
     return { deleted: true, __cookie: `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0` };
   });
 
-  return { auth, authOptional, handlePage, googleOn, discordOn, userForGoogle, userForDiscord, discordGuildCheck, tobAllowed, isBeta, isAdminId };
+  return { auth, authOptional, handlePage, googleOn, discordOn, discordGuild: DISCORD_GUILD, userForGoogle, userForDiscord, discordGuildCheck, tobAllowed, isBeta, isAdminId };
 };
