@@ -12,6 +12,9 @@ const MAX_CODE = 60000;
 const MAX_OPEN = 300 * 1024;
 const MAX_APP = 200 * 1024;
 const ID_RE = /^[0-9a-f-]{36}$/;
+// Versions d'un build du TOB (début, milieu, fin…) : chacune son code ; code/build restent la version affichée.
+const MAX_VERSIONS = 8;
+const CODE_RE = /^[A-Za-z0-9_-]+$/;
 
 module.exports = function ({ db, route, readJson, rateLimit, HttpError, auth, cleanOpen, sanitizeBuild }) {
   db.exec(`CREATE TABLE IF NOT EXISTS account_builds (
@@ -27,6 +30,21 @@ module.exports = function ({ db, route, readJson, rateLimit, HttpError, auth, cl
     updated_at  INTEGER NOT NULL
   )`);
   db.exec('CREATE INDEX IF NOT EXISTS account_builds_user ON account_builds (user_id, updated_at)');
+  if (!db.prepare('PRAGMA table_info(account_builds)').all().some((c) => c.name === 'versions')) db.exec('ALTER TABLE account_builds ADD COLUMN versions TEXT');
+
+  // [{ id, name, code }] et l'index de la version affichée ; null si une seule version.
+  function cleanVersions(v, active) {
+    if (v === undefined || v === null) return null;
+    if (!Array.isArray(v) || v.length < 2 || v.length > MAX_VERSIONS) throw new HttpError(400, `versions: 2 to ${MAX_VERSIONS}`);
+    const list = v.map((x, i) => {
+      const code = String((x && x.code) || '');
+      if (!code || code.length > MAX_CODE || !CODE_RE.test(code)) throw new HttpError(400, 'invalid version code');
+      const id = String((x && x.id) || i).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40) || String(i);
+      return { id, name: cleanName(x && x.name).slice(0, 40), code };
+    });
+    const a = Number.isInteger(active) && active >= 0 && active < list.length ? active : 0;
+    return { list, active: a };
+  }
 
   const cleanName = (v) => String(v || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Build';
 
@@ -51,13 +69,17 @@ module.exports = function ({ db, route, readJson, rateLimit, HttpError, auth, cl
       if (app.length > MAX_APP) throw new HttpError(413, 'build too large');
     }
     const hero = build.hero && typeof build.hero.name === 'string' ? build.hero.name.slice(0, 80) : null;
-    return { origin, name, hero, code, app, json };
+    const versions = origin === 'tob' ? cleanVersions(b.versions, b.active) : null;
+    const vjson = versions ? JSON.stringify(versions) : null;
+    if (vjson && vjson.length > MAX_CODE * 4) throw new HttpError(413, 'build too large');
+    return { origin, name, hero, code, app, json, versions: vjson };
   }
 
   const row = (id, userId) => db.prepare('SELECT * FROM account_builds WHERE id = ? AND user_id = ?').get(id, userId);
   const view = (r) => ({
     id: r.id, name: r.name, hero: r.hero, origin: r.origin, createdAt: r.created_at, updatedAt: r.updated_at,
     code: r.code || null, build: JSON.parse(r.build), app: r.app ? JSON.parse(r.app) : null,
+    versions: r.versions ? JSON.parse(r.versions) : null,
   });
 
   // Liste (sans le contenu) : nom, héros, d'où il vient, dernière modification.
@@ -79,7 +101,7 @@ module.exports = function ({ db, route, readJson, rateLimit, HttpError, auth, cl
   route('PUT', /^\/api\/me\/builds\/([0-9a-f-]{36})$/, async (req, url, m) => {
     const u = auth(req);
     rateLimit('acctbuild:' + u.id, 240, 3600000);
-    const b = await readJson(req, MAX_OPEN + MAX_CODE + MAX_APP + 8192);
+    const b = await readJson(req, MAX_OPEN + MAX_CODE * 5 + MAX_APP + 8192);
     const v = checkBody(b);
     const id = m[1];
     if (!ID_RE.test(id)) throw new HttpError(400, 'invalid id');
@@ -90,11 +112,11 @@ module.exports = function ({ db, route, readJson, rateLimit, HttpError, auth, cl
       if (n >= MAX_BUILDS) throw new HttpError(409, `limit reached: ${MAX_BUILDS} builds per account`);
     }
     const now = Date.now();
-    db.prepare(`INSERT INTO account_builds (id, user_id, name, hero, origin, code, build, app, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    db.prepare(`INSERT INTO account_builds (id, user_id, name, hero, origin, code, build, app, versions, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET name = excluded.name, hero = excluded.hero, origin = excluded.origin, code = excluded.code,
-        build = excluded.build, app = excluded.app, updated_at = excluded.updated_at`)
-      .run(id, u.id, v.name, v.hero, v.origin, v.code, v.json, v.app, now, now);
+        build = excluded.build, app = excluded.app, versions = excluded.versions, updated_at = excluded.updated_at`)
+      .run(id, u.id, v.name, v.hero, v.origin, v.code, v.json, v.app, v.versions, now, now);
     return { id, name: v.name, origin: v.origin, updatedAt: now };
   });
 
@@ -105,5 +127,5 @@ module.exports = function ({ db, route, readJson, rateLimit, HttpError, auth, cl
     return { deleted: true };
   });
 
-  return { MAX_BUILDS };
+  return { MAX_BUILDS, view, row: (id) => db.prepare('SELECT * FROM account_builds WHERE id = ?').get(id) };
 };

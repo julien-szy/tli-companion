@@ -77,7 +77,7 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
     if (fromId === toId) return;
     db.exec('BEGIN');
     try {
-      for (const t of ['reports', 'builds', 'sessions', 'comments', 'account_builds']) db.prepare(`UPDATE ${t} SET user_id = ? WHERE user_id = ?`).run(toId, fromId);
+      for (const t of ['reports', 'builds', 'sessions', 'comments', 'account_builds', 'guides']) db.prepare(`UPDATE ${t} SET user_id = ? WHERE user_id = ?`).run(toId, fromId);
       db.prepare('UPDATE OR IGNORE likes SET user_id = ? WHERE user_id = ?').run(toId, fromId);
       db.prepare('UPDATE OR IGNORE build_likes SET user_id = ? WHERE user_id = ?').run(toId, fromId);
       db.prepare('UPDATE OR IGNORE hero_names SET user_id = ? WHERE user_id = ?').run(toId, fromId);
@@ -270,7 +270,7 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
       // Ses commentaires : ceux qui ont des réponses restent en « supprimé », les autres partent.
       db.prepare("UPDATE comments SET deleted = 1, body = '' WHERE user_id = ? AND id IN (SELECT parent_id FROM comments WHERE parent_id IS NOT NULL)").run(u.id);
       db.prepare('DELETE FROM comments WHERE user_id = ? AND deleted = 0').run(u.id);
-      for (const t of ['likes', 'build_likes', 'hero_names', 'reports', 'builds', 'account_builds', 'sessions']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(u.id);
+      for (const t of ['likes', 'build_likes', 'hero_names', 'reports', 'builds', 'account_builds', 'guides', 'sessions']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(u.id);
       db.prepare('DELETE FROM users WHERE id = ?').run(u.id);
       recountLikes();
       db.exec('COMMIT');

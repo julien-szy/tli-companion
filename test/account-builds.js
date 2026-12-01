@@ -121,6 +121,19 @@ assert.strictEqual(cleanBuild({ ...bing, account: { id: 'x' } }).account, null);
     assert.strictEqual(r.json.build.name, 'Erika (TOB)');
     assert.deepStrictEqual(r.json.build.gear, erika.build.gear, 'format ouvert gardé tel quel');
     const firstAt = r.json.updatedAt;
+    assert.strictEqual(r.json.versions, null, 'une seule version');
+
+    // Versions du TOB (début, milieu, fin) : gardées avec leur nom, la version affichée reste le code principal.
+    const vers = [{ id: 'a', name: 'Early', code: erika.code }, { id: 'b', name: 'Late <b>', code: erika.code }];
+    r = await call('PUT', `/api/me/builds/${id}`, site(users.alice), { ...tobBody, versions: vers, active: 1 });
+    assert.strictEqual(r.status, 200, JSON.stringify(r.json));
+    r = await call('GET', `/api/me/builds/${id}`, appH(users.alice));
+    assert.deepStrictEqual(r.json.versions, { list: [{ id: 'a', name: 'Early', code: erika.code }, { id: 'b', name: 'Late b', code: erika.code }], active: 1 });
+    assert.strictEqual((await call('PUT', `/api/me/builds/${id}`, site(users.alice), { ...tobBody, versions: [vers[0]] })).status, 400, 'au moins 2 versions');
+    assert.strictEqual((await call('PUT', `/api/me/builds/${id}`, site(users.alice), { ...tobBody, versions: Array(9).fill(vers[0]) })).status, 400, '8 versions au plus');
+    assert.strictEqual((await call('PUT', `/api/me/builds/${id}`, site(users.alice), { ...tobBody, versions: [vers[0], { name: 'x', code: 'bad!' }] })).status, 400);
+    assert.strictEqual((await call('PUT', `/api/me/builds/${id}`, site(users.alice), tobBody)).status, 200);
+    assert.strictEqual((await call('GET', `/api/me/builds/${id}`, appH(users.alice))).json.versions, null, 'repassé à une version');
 
     // Pas visible ni modifiable par un autre compte.
     assert.deepStrictEqual((await call('GET', '/api/me/builds', appH(users.bob))).json.builds, []);

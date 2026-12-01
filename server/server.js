@@ -955,6 +955,8 @@ function priceTable(league = L.DEFAULT) {
 const TobShare = require('./tobShare')({ db, route, readJson, rateLimit, clientIp, sha256, HttpError });
 // Builds privés du compte (enregistrés dans le TOB ou envoyés par l'app, retrouvés de l'autre côté) : accountBuilds.js.
 require('./accountBuilds')({ db, route, readJson, rateLimit, HttpError, auth, cleanOpen: require('./tobShare').cleanOpen, sanitizeBuild });
+// Guides de build écrits à partir des builds du TOB (pages /guides, affichées par le TOB) : guides.js.
+require('./guides')({ db, route, readJson, rateLimit, HttpError, auth, clientIp });
 // API publique fermée (prix) ; reste la lecture des builds partagés du TOB pour le planner du site : voir publicApi.js.
 const publicApi = require('./publicApi')({
   db, priceTable: () => priceTable(L.DEFAULT), league: L.DEFAULT, ITEM_CATS, rateLimit, clientIp, send, HttpError, TobShare,
@@ -1189,6 +1191,8 @@ function serveStatic(req, res, pathname) {
     if (pathname === '/' + dir) { res.writeHead(301, { Location: '/' + dir + '/' }); return res.end(); }
     if (pathname.startsWith('/' + dir + '/')) return servePob(res, dir, pathname);
   }
+  // Guides de build : pages du TOB (même application, autre écran).
+  if (pathname === '/guides' || /^\/guides\/[a-z0-9-]{1,80}(\/edit)?$/.test(pathname)) return servePob(res, 'builds', '/builds/index.html');
   if (PAGES[pathname]) pathname = PAGES[pathname];
   else if (/^\/s\/[0-9a-f-]{36}$/.test(pathname)) pathname = '/strategy.html';
   else if (/^\/b\/[0-9a-f-]{36}$/.test(pathname)) pathname = '/build.html';
