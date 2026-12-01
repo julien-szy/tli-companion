@@ -46,6 +46,18 @@ const Talents = (() => {
     if (next[n.id] > n.max || !valid(tree, next) || totalPts(b) + sum(next) - sum(pts) > MAX_POINTS) return null;
     return next;
   }
+  // Retrait bloqué par des talents reliés à sa droite : ils sont retirés avec lui, si les règles le permettent.
+  function cascadeRemove(tree, pts, n) {
+    const byId = (id) => tree.nodes.find((x) => x.id === id);
+    const dependsOn = (m) => { for (let r = m.req && byId(m.req), g = 0; r && g < 10; r = r.req && byId(r.req), g++) if (r.id === n.id) return true; return false; };
+    const deps = tree.nodes.filter((m) => pts[m.id] && dependsOn(m));
+    if (!deps.length) return null;
+    const next = { ...pts };
+    for (const m of deps) delete next[m.id];
+    next[n.id] = (next[n.id] || 0) - 1;
+    if (!next[n.id]) delete next[n.id];
+    return valid(tree, next) ? next : null;
+  }
   const canRemove = (tree, pts, n) => (pts[n.id] || 0) > 0 && valid(tree, { ...pts, [n.id]: pts[n.id] - 1 });
   // Les talents principaux dont le palier n'est plus atteint sont retirés.
   function dropCores(b, slug) {
@@ -191,7 +203,7 @@ const Talents = (() => {
         const n = tree.nodes.find((x) => x.id === el.dataset.node);
         const step = (d) => {
           const pts = ptsOf(b, s);
-          const fill = d > 0 && !canAdd(b, tree, pts, n) ? autoFill(b, tree, pts, n) : null;
+          const fill = d > 0 ? (!canAdd(b, tree, pts, n) ? autoFill(b, tree, pts, n) : null) : !canRemove(tree, pts, n) ? cascadeRemove(tree, pts, n) : null;
           if (!fill && (d > 0 ? !canAdd(b, tree, pts, n) : !canRemove(tree, pts, n))) {
             el.classList.remove('deny'); void el.offsetWidth; el.classList.add('deny');
             // Pourquoi : colonne pas encore ouverte, ou plus de points.
@@ -199,7 +211,7 @@ const Talents = (() => {
             if (info && d > 0) info.textContent = miss > 0 ? t('tal.needCol', { n: miss }) : totalPts(b) >= MAX_POINTS ? t('tal.noPts') : t('tal.help');
             return;
           }
-          if (fill) Object.assign(pts, fill);
+          if (fill) { for (const k of Object.keys(pts)) delete pts[k]; Object.assign(pts, fill); }
           else pts[n.id] = (pts[n.id] || 0) + d;
           if (!pts[n.id]) delete pts[n.id];
           dropCores(b, s);
