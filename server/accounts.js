@@ -198,11 +198,12 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
     return { ok: true, __cookie: `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0` };
   });
 
-  // TOB et guides (/builds/, /guides) : réservés aux comptes listés dans DATA_DIR/tob-access.json
-  // ({ "userIds": ["…"] }, sur le serveur seulement). Sans ce fichier, ouverts à tous (local, tests).
+  // TOB et guides (/builds/, /guides) : réservés aux comptes listés dans tob-access.json ({ "userIds": ["…"] }),
+  // dans DATA_DIR ou dans server/local/ (envoyé par le déploiement, jamais publié). Sans ce fichier, ouverts à tous.
   let tobAcc = { at: 0, ids: null };
   function tobIds() {
-    const f = path.join(DATA_DIR, 'tob-access.json');
+    const f = [path.join(DATA_DIR, 'tob-access.json'), path.join(__dirname, 'local', 'tob-access.json')].find((p) => fs.existsSync(p));
+    if (!f) return null;
     let m = 0;
     try { m = fs.statSync(f).mtimeMs; } catch { return null; }
     if (m !== tobAcc.at) {
