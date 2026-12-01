@@ -88,6 +88,24 @@ module.exports = function ({ db, route, readJson, rateLimit, HttpError, auth, cl
     return out;
   }
 
+  // Guides d'exemple (server/local/seed-guides.json, envoyé par le déploiement, jamais publié) : créés au démarrage
+  // s'ils n'existent pas encore, au nom du compte indiqué ; ensuite ce sont des guides normaux (modifiables, supprimables).
+  try {
+    const file = require('path').join(__dirname, 'local', 'seed-guides.json');
+    if (require('fs').existsSync(file)) {
+      for (const g of JSON.parse(require('fs').readFileSync(file, 'utf8'))) {
+        const slug = String(g.slug || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 80);
+        if (slug.length < 3 || !g.userId || db.prepare('SELECT 1 FROM guides WHERE slug = ?').get(slug)) continue;
+        if (!db.prepare('SELECT 1 FROM users WHERE id = ?').get(String(g.userId))) continue;
+        const v = checkBody(g);
+        const now = Date.now();
+        db.prepare(`INSERT INTO guides (id, slug, user_id, title, summary, hero, playstyle, tags, build, blocks, published, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+          .run(crypto.randomUUID(), slug, String(g.userId), v.title, v.summary, v.hero, v.playstyle, v.tags, v.build, v.blocks, v.published, now, now);
+      }
+    }
+  } catch (e) { console.error('seed-guides:', e.message); }
+
   const authorName = (id) => (db.prepare('SELECT name FROM users WHERE id = ?').get(id) || {}).name || '?';
   // Badges « Top FE » de fin de saison de l'auteur (table season_awards de league.js), toujours par identifiant :
   // les pseudos ne sont pas uniques et peuvent changer.

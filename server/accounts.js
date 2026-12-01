@@ -214,6 +214,8 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
   function tobAllowed(req) {
     const ids = tobIds();
     if (!ids) return true;
+    // Site local (développement, aperçus) : toujours ouvert.
+    if (/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(String(req.headers.host || ''))) return true;
     const u = authOptional(req);
     return !!(u && ids.has(u.id));
   }
