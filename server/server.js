@@ -958,6 +958,8 @@ require('./accountBuilds')({ db, route, readJson, rateLimit, HttpError, auth, cl
 // Guides de build écrits à partir des builds du TOB (pages /guides, affichées par le TOB) : guides.js.
 // Personnages du jeu envoyés par l'app (extrait du log), pour « Importer depuis l'app » dans le TOB : accountChars.js.
 require('./accountChars')({ db, route, readJson, rateLimit, HttpError, auth });
+// Programme bêta (codes d'invitation, captures envoyées par l'app avec l'accord du joueur, retours, admin) : beta.js.
+require('./beta')({ db, route, readJson, rateLimit, HttpError, Accounts, clientIp });
 require('./guides')({ db, route, readJson, rateLimit, HttpError, auth, clientIp, L });
 // API publique fermée (prix) ; reste la lecture des builds partagés du TOB pour le planner du site : voir publicApi.js.
 const publicApi = require('./publicApi')({
@@ -1137,7 +1139,8 @@ function serveDownload(req, res, name) {
     return res.end();
   }
   // Installateur, et pour les mises à jour automatiques : latest.yml + fichier .blockmap (téléchargement différentiel).
-  if (!/^[\w.-]+\.(exe|blockmap)$/.test(name) && name !== 'latest.yml') return send(res, 404, 'not found');
+  // beta.yml : versions de test suivies par les bêta-testeurs qui l'ont choisi (server/deploy/release-beta.ps1).
+  if (!/^[\w.-]+\.(exe|blockmap)$/.test(name) && name !== 'latest.yml' && name !== 'beta.yml') return send(res, 404, 'not found');
   if (ext.onDownload) ext.onDownload(req, name);
   const file = path.join(DOWNLOAD_DIR, name);
   fs.stat(file, (err, st) => {
@@ -1157,7 +1160,7 @@ function serveDownload(req, res, name) {
 
 const PAGES = {
   '/': '/home.html', '/strategies': '/strategies.html', '/meta': '/meta.html',
-  '/download': '/download.html', '/prices': '/prices.html', '/pacts': '/pacts.html', '/guide': '/guide.html', '/account': '/account.html', '/planner': '/planner.html', '/privacy': '/privacy.html', '/terms': '/terms.html', '/league': '/league.html', '/why': '/why.html',
+  '/download': '/download.html', '/prices': '/prices.html', '/pacts': '/pacts.html', '/guide': '/guide.html', '/account': '/account.html', '/planner': '/planner.html', '/privacy': '/privacy.html', '/beta': '/beta.html', '/admin/beta': '/admin-beta.html', '/terms': '/terms.html', '/league': '/league.html', '/why': '/why.html',
 };
 // TOB, le planificateur façon POB (alpha publique, application d'une seule page) : servi sous /builds/, ses
 // propres routes renvoient vers son index.html ; les fichiers de assets/ ont un nom unique, donc gardés en

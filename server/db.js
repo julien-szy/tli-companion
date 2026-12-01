@@ -200,7 +200,9 @@ function openDb(dataDir) {
   const ucols = new Set(db.prepare('PRAGMA table_info(users)').all().map((c) => c.name));
   for (const [c, type] of [['google_sub', 'TEXT'], ['avatar', 'TEXT'], ['bio', 'TEXT'], ['named', 'INTEGER NOT NULL DEFAULT 1'],
     // Collection de pactes du joueur (JSON [{ name, level }]) et cases cochées du guide de progression (JSON { id: date }).
-    ['pacts', 'TEXT'], ['progress', 'TEXT']]) {
+    ['pacts', 'TEXT'], ['progress', 'TEXT'],
+    // Programme bêta (server/beta.js) : date d'entrée et date de l'accord du joueur pour l'envoi de ses données.
+    ['beta_at', 'INTEGER'], ['beta_consent_at', 'INTEGER']]) {
     if (!ucols.has(c)) db.exec(`ALTER TABLE users ADD COLUMN ${c} ${type}`);
   }
   db.exec(`

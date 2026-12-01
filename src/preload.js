@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('tli', {
   voidChartData: () => ipcRenderer.invoke('voidChartData'),
   setManualPrice: (id, price) => ipcRenderer.invoke('setManualPrice', id, price),
   action: (name, arg) => ipcRenderer.invoke('action', name, arg),
+  beta: (name, arg) => ipcRenderer.invoke('beta', name, arg), // programme bêta (Réglages › Bêta)
   onNavigate: (cb) => ipcRenderer.on('navigate', (_e, nav) => cb(nav)),
   onStockAlert: (cb) => ipcRenderer.on('stockAlert', (_e, a) => cb(a)),
   onMapSummary: (cb) => ipcRenderer.on('mapSummary', (_e, m) => cb(m)),

@@ -61,6 +61,9 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
   }
   setInterval(() => db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(Date.now()), 3600000).unref();
 
+  // Tables du programme bêta (créées par beta.js), effacées / déplacées avec le compte.
+  const betaTables = () => db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('beta_captures', 'beta_feedback')").all().map((r) => r.name);
+
   // ---------- Comptes : création, rattachement, fusion ----------
   function createGoogleUser(sub) {
     const id = crypto.randomUUID();
@@ -79,7 +82,9 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
     if (fromId === toId) return;
     db.exec('BEGIN');
     try {
-      for (const t of ['reports', 'builds', 'sessions', 'comments', 'account_builds', 'guides']) db.prepare(`UPDATE ${t} SET user_id = ? WHERE user_id = ?`).run(toId, fromId);
+      for (const t of ['reports', 'builds', 'sessions', 'comments', 'account_builds', 'guides', ...betaTables()]) db.prepare(`UPDATE ${t} SET user_id = ? WHERE user_id = ?`).run(toId, fromId);
+      // Bêta : le compte gardé hérite du rôle si l'ancien l'avait.
+      db.prepare('UPDATE users SET beta_at = COALESCE(beta_at, (SELECT beta_at FROM users WHERE id = ?)), beta_consent_at = COALESCE(beta_consent_at, (SELECT beta_consent_at FROM users WHERE id = ?)) WHERE id = ?').run(fromId, fromId, toId);
       db.prepare('UPDATE OR IGNORE account_chars SET user_id = ? WHERE user_id = ?').run(toId, fromId);
       db.prepare('DELETE FROM account_chars WHERE user_id = ?').run(fromId);
       db.prepare('UPDATE OR IGNORE likes SET user_id = ? WHERE user_id = ?').run(toId, fromId);
@@ -198,31 +203,39 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
     return { ok: true, __cookie: `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0` };
   });
 
-  // TOB et guides (/builds/, /guides) : réservés aux comptes listés dans tob-access.json ({ "userIds": ["…"] }),
-  // dans DATA_DIR ou dans server/local/ (envoyé par le déploiement, jamais publié). Sans ce fichier, ouverts à tous.
-  let tobAcc = { at: 0, ids: null };
-  function tobIds() {
+  // TOB et guides (/builds/, /guides) : réservés aux comptes listés dans tob-access.json ({ "userIds": ["…"], "adminIds": ["…"] })
+  // et aux bêta-testeurs (users.beta_at, voir beta.js). Fichier dans DATA_DIR ou dans server/local/ (envoyé par le
+  // déploiement, jamais publié). Sans ce fichier, ouverts à tous. Admins (page /admin/beta) : adminIds, sinon userIds.
+  let tobAcc = { at: 0, ids: null, admins: new Set() };
+  function tobFile() {
     const f = [path.join(DATA_DIR, 'tob-access.json'), path.join(__dirname, 'local', 'tob-access.json')].find((p) => fs.existsSync(p));
     if (!f) return null;
     let m = 0;
     try { m = fs.statSync(f).mtimeMs; } catch { return null; }
     if (m !== tobAcc.at) {
-      try { const j = JSON.parse(fs.readFileSync(f, 'utf8')); tobAcc = { at: m, ids: new Set((j.userIds || []).map(String)) }; } catch { tobAcc = { at: m, ids: new Set() }; }
+      try {
+        const j = JSON.parse(fs.readFileSync(f, 'utf8'));
+        const ids = new Set((j.userIds || []).map(String));
+        tobAcc = { at: m, ids, admins: new Set((Array.isArray(j.adminIds) ? j.adminIds : [...ids]).map(String)) };
+      } catch { tobAcc = { at: m, ids: new Set(), admins: new Set() }; }
     }
-    return tobAcc.ids;
+    return tobAcc;
   }
+  const tobIds = () => { const f = tobFile(); return f ? f.ids : null; };
+  const isBeta = (id) => { try { return !!(db.prepare('SELECT beta_at FROM users WHERE id = ?').get(id) || {}).beta_at; } catch { return false; } };
+  const isAdminId = (id) => { const f = tobFile(); return !!(f && id && f.admins.has(id)); };
+  const tobOk = (id) => { const ids = tobIds(); return !ids || ids.has(id) || isBeta(id); };
   function tobAllowed(req) {
-    const ids = tobIds();
-    if (!ids) return true;
+    if (!tobIds()) return true;
     // Site local (développement, aperçus) : toujours ouvert.
     if (/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(String(req.headers.host || ''))) return true;
     const u = authOptional(req);
-    return !!(u && ids.has(u.id));
+    return !!(u && tobOk(u.id));
   }
   function profile(id) {
-    const u = db.prepare('SELECT id, name, avatar, bio, google_sub, named, created_at FROM users WHERE id = ?').get(id);
-    const ids = tobIds();
-    return { userId: u.id, name: u.name, avatar: u.avatar || null, bio: u.bio || '', google: !!u.google_sub, named: !!u.named, createdAt: u.created_at, tob: !ids || ids.has(u.id) };
+    const u = db.prepare('SELECT id, name, avatar, bio, google_sub, named, created_at, beta_at FROM users WHERE id = ?').get(id);
+    return { userId: u.id, name: u.name, avatar: u.avatar || null, bio: u.bio || '', google: !!u.google_sub, named: !!u.named, createdAt: u.created_at,
+      tob: tobOk(u.id), beta: !!u.beta_at, admin: isAdminId(u.id) };
   }
   route('GET', /^\/api\/me$/, (req) => profile(auth(req).id));
   route('PATCH', /^\/api\/me$/, async (req) => {
@@ -296,7 +309,7 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
       // Ses commentaires : ceux qui ont des réponses restent en « supprimé », les autres partent.
       db.prepare("UPDATE comments SET deleted = 1, body = '' WHERE user_id = ? AND id IN (SELECT parent_id FROM comments WHERE parent_id IS NOT NULL)").run(u.id);
       db.prepare('DELETE FROM comments WHERE user_id = ? AND deleted = 0').run(u.id);
-      for (const t of ['likes', 'build_likes', 'hero_names', 'reports', 'builds', 'account_builds', 'guides', 'sessions']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(u.id);
+      for (const t of ['likes', 'build_likes', 'hero_names', 'reports', 'builds', 'account_builds', 'account_chars', 'guides', 'sessions', ...betaTables()]) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(u.id);
       db.prepare('DELETE FROM users WHERE id = ?').run(u.id);
       recountLikes();
       db.exec('COMMIT');
@@ -304,5 +317,5 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
     return { deleted: true, __cookie: `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0` };
   });
 
-  return { auth, authOptional, handlePage, googleOn, userForGoogle, tobAllowed };
+  return { auth, authOptional, handlePage, googleOn, userForGoogle, tobAllowed, isBeta, isAdminId };
 };

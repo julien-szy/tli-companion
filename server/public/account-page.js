@@ -108,6 +108,8 @@ const call = async (method, url, body) => {
   return j;
 };
 document.title = `TLI Companion — ${tt('title')}`;
+// Programme bêta (page /beta) : lien affiché aux bêta-testeurs.
+const BETA_LINK = { en: 'Beta program', fr: 'Programme bêta', ru: 'Бета-программа', zh: '测试计划' };
 
 function signedOut(msg) {
   $('content').innerHTML = `<div class="pagehead"><h1>${esc(tt('title'))} <span class="soon">BETA</span></h1></div>
@@ -145,6 +147,7 @@ async function signedIn(me, msg) {
       <div class="card"><h2>${esc(tt('likedBuilds'))}</h2>${list(content.likedBuilds, (r) => '/b/' + r.id, (r) => r.author)}</div>
       <div class="card"><h2>${esc(tt('likedRoutes'))}</h2>${list(content.likedReports, (r) => '/s/' + r.id, (r) => r.author)}</div>
     </div>
+    ${me.beta || me.admin ? `<div class="acc-row" style="margin-top:8px">${me.beta ? `<a class="btn" href="/beta">${esc(BETA_LINK[LANG] || BETA_LINK.en)}</a>` : ''}${me.admin ? '<a class="btn" href="/admin/beta">Admin bêta</a>' : ''}</div>` : ''}
     <div class="acc-row" style="margin-top:8px"><button class="btn" id="aOut">${esc(tt('logout'))}</button><button class="btn danger" id="aDel">${esc(tt('del'))}</button></div>`;
   $('aSave').onclick = async () => {
     try { await call('PATCH', '/api/me', { name: $('aName').value, bio: $('aBio').value, avatar: $('aAvatar').value }); $('aMsg').textContent = tt('saved'); setTimeout(load, 600); }

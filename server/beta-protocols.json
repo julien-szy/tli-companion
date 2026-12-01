@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "protocols": [
+    {
+      "id": "sheet-town",
+      "title": {
+        "en": "Stat sheet in town",
+        "fr": "Fiche de stats en ville",
+        "ru": "Характеристики в городе",
+        "zh": "城镇中的属性面板"
+      },
+      "goal": {
+        "en": "Compare TOB's numbers with the game, without combat buffs.",
+        "fr": "Comparer les chiffres du TOB au jeu, sans bonus de combat.",
+        "ru": "Сравнить числа TOB с игрой без боевых усилений.",
+        "zh": "在没有战斗增益的情况下，对比 TOB 与游戏的数值。"
+      },
+      "steps": [
+        { "en": "Go to town with your usual gear and skills.", "fr": "Va en ville avec ton équipement et tes sorts habituels.", "ru": "Отправляйтесь в город с обычной экипировкой и навыками.", "zh": "穿着常用装备、带着常用技能回到城镇。" },
+        { "en": "Press Start, then open the Attributes tab (C key) and scroll through it once.", "fr": "Clique sur Démarrer, puis ouvre l'onglet Attributs (touche C) et fais-le défiler une fois.", "ru": "Нажмите «Старт», затем откройте вкладку «Атрибуты» (клавиша C) и прокрутите её один раз.", "zh": "点击“开始”，然后打开属性页（C 键）并完整滚动一遍。" },
+        { "en": "Close the tab: the app sends the sheet and ends the test.", "fr": "Ferme l'onglet : l'app envoie la fiche et termine le test.", "ru": "Закройте вкладку: приложение отправит данные и завершит тест.", "zh": "关闭属性页：应用会发送面板数据并结束测试。" }
+      ],
+      "timerS": 60,
+      "expects": ["sheet"],
+      "askRecount": false,
+      "settings": []
+    },
+    {
+      "id": "dummy-30s",
+      "title": {
+        "en": "Training dummy, 30 seconds",
+        "fr": "Mannequin, 30 secondes",
+        "ru": "Манекен, 30 секунд",
+        "zh": "训练木桩 30 秒"
+      },
+      "goal": {
+        "en": "Measure real damage with your main skill, to set TOB's DPS against it.",
+        "fr": "Mesurer les vrais dégâts de ton sort principal, pour y comparer le DPS du TOB.",
+        "ru": "Измерить реальный урон основного навыка, чтобы сравнить с DPS в TOB.",
+        "zh": "测量主技能的真实伤害，用于对比 TOB 的 DPS。"
+      },
+      "steps": [
+        { "en": "Open the training dummy (level 85 if you can), default settings.", "fr": "Ouvre le mannequin (niveau 85 si possible), réglages par défaut.", "ru": "Откройте манекен (уровень 85, если возможно), настройки по умолчанию.", "zh": "打开训练木桩（尽量选 85 级），使用默认设置。" },
+        { "en": "Press Start, then hit the dummy with your main skill only, for 30 seconds, standing close.", "fr": "Clique sur Démarrer, puis tape le mannequin avec ton sort principal seulement, 30 secondes, au contact.", "ru": "Нажмите «Старт» и бейте манекен только основным навыком 30 секунд, стоя вплотную.", "zh": "点击“开始”，然后只用主技能贴身攻击木桩 30 秒。" },
+        { "en": "Open the Attributes tab (C key) once during the fight.", "fr": "Ouvre une fois l'onglet Attributs (touche C) pendant le combat.", "ru": "Один раз откройте вкладку «Атрибуты» (клавиша C) во время боя.", "zh": "战斗中打开一次属性页（C 键）。" },
+        { "en": "At the end, type the average DPS shown by the dummy's damage counter.", "fr": "À la fin, tape le DPS moyen affiché par le compteur de dégâts du mannequin.", "ru": "В конце введите средний DPS со счётчика урона манекена.", "zh": "结束时，输入木桩伤害统计显示的平均 DPS。" }
+      ],
+      "timerS": 30,
+      "expects": ["dummy", "sheet"],
+      "askRecount": true,
+      "settings": [
+        { "key": "skill", "type": "text", "label": { "en": "Skill used", "fr": "Sort utilisé", "ru": "Навык", "zh": "使用的技能" } },
+        { "key": "dummyLevel", "type": "number", "label": { "en": "Dummy level", "fr": "Niveau du mannequin", "ru": "Уровень манекена", "zh": "木桩等级" } }
+      ]
+    },
+    {
+      "id": "dummy-item-swap",
+      "title": {
+        "en": "Dummy with and without one item",
+        "fr": "Mannequin avec et sans un objet",
+        "ru": "Манекен с предметом и без",
+        "zh": "木桩：佩戴与卸下某件装备"
+      },
+      "goal": {
+        "en": "Measure what a single item is really worth. Run this test twice: once with the item, once without.",
+        "fr": "Mesurer ce que vaut vraiment un objet. Fais ce test deux fois : avec l'objet, puis sans.",
+        "ru": "Измерить реальную ценность одного предмета. Пройдите тест дважды: с предметом и без.",
+        "zh": "测量单件装备的真实价值。请做两次：佩戴一次，卸下一次。"
+      },
+      "steps": [
+        { "en": "Pick one item (gloves, chest…). Note whether it is worn in the field below.", "fr": "Choisis un objet (gants, torse…). Indique dans le champ ci-dessous s'il est porté.", "ru": "Выберите предмет (перчатки, нагрудник…). Укажите ниже, надет ли он.", "zh": "选择一件装备（手套、胸甲等），在下方注明是否佩戴。" },
+        { "en": "Press Start and hit the dummy for 30 seconds with your main skill.", "fr": "Clique sur Démarrer et tape le mannequin 30 secondes avec ton sort principal.", "ru": "Нажмите «Старт» и бейте манекен 30 секунд основным навыком.", "zh": "点击“开始”，用主技能攻击木桩 30 秒。" },
+        { "en": "Type the average DPS, then repeat with the item swapped.", "fr": "Tape le DPS moyen, puis recommence en changeant l'objet.", "ru": "Введите средний DPS и повторите, сменив предмет.", "zh": "输入平均 DPS，然后更换装备后重复一次。" }
+      ],
+      "timerS": 30,
+      "expects": ["dummy"],
+      "askRecount": true,
+      "settings": [
+        { "key": "item", "type": "text", "label": { "en": "Item", "fr": "Objet", "ru": "Предмет", "zh": "装备" } },
+        { "key": "worn", "type": "bool", "label": { "en": "Item worn", "fr": "Objet porté", "ru": "Предмет надет", "zh": "已佩戴" } }
+      ]
+    },
+    {
+      "id": "dummy-distance",
+      "title": {
+        "en": "Dummy: close vs far",
+        "fr": "Mannequin : de près puis de loin",
+        "ru": "Манекен: вблизи и издалека",
+        "zh": "木桩：近距离与远距离"
+      },
+      "goal": {
+        "en": "Check bonuses against nearby or distant enemies. Run it twice: close, then far.",
+        "fr": "Vérifier les bonus contre les ennemis proches ou éloignés. Fais-le deux fois : de près, puis de loin.",
+        "ru": "Проверить бонусы против близких и дальних врагов. Пройдите дважды: вблизи и издалека.",
+        "zh": "检验对近处/远处敌人的加成。请做两次：近距离一次，远距离一次。"
+      },
+      "steps": [
+        { "en": "Choose the distance in the field below.", "fr": "Choisis la distance dans le champ ci-dessous.", "ru": "Выберите дистанцию в поле ниже.", "zh": "在下方选择距离。" },
+        { "en": "Press Start and hit the dummy for 30 seconds from that distance.", "fr": "Clique sur Démarrer et tape le mannequin 30 secondes à cette distance.", "ru": "Нажмите «Старт» и бейте манекен 30 секунд с этой дистанции.", "zh": "点击“开始”，在该距离攻击木桩 30 秒。" },
+        { "en": "Type the average DPS.", "fr": "Tape le DPS moyen.", "ru": "Введите средний DPS.", "zh": "输入平均 DPS。" }
+      ],
+      "timerS": 30,
+      "expects": ["dummy"],
+      "askRecount": true,
+      "settings": [
+        { "key": "distance", "type": "text", "label": { "en": "Distance (close / far)", "fr": "Distance (près / loin)", "ru": "Дистанция (близко / далеко)", "zh": "距离（近 / 远）" } }
+      ]
+    }
+  ]
+}

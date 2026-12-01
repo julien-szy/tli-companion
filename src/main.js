@@ -98,6 +98,7 @@ const DEFAULTS = {
   farmStatsNotice: false,
   keepItems: [],         // objets du sac marqués « à garder » : jamais suggérés à la vente
   shareChars: true, // personnages du jeu envoyés au compte (privé) : « Importer depuis l'app » dans le TOB et les guides
+  beta: { capture: false, updates: false }, // programme bêta (comptes invités) : envoi des mesures (accord explicite), versions bêta
   autoPause: true, // pause automatique de la session de farm après 3 min sans activité au repaire // information « stats anonymes » déjà montrée
   onboarded: false,      // guide du premier lancement terminé
   tipsSeen: 0,           // version du tutoriel « astuces » déjà vue (montré une fois à tout le monde)
@@ -379,6 +380,141 @@ async function uploadChars() {
   }
 }
 
+// ---------------- Programme bêta (server/beta.js, src/betacapture.js) ----------------
+// Comptes invités seulement, et seulement si le joueur a coché « Envoyer mes données de jeu » : fiches de stats
+// (onglet Attributs), séances au mannequin, protocoles de test. Jamais le log brut, jamais pendant la relecture
+// du log au démarrage (rien d'avant l'accord n'est envoyé).
+const { BetaCapture } = require('./betacapture');
+let betaInfo = { beta: false, admin: false, checkedAt: 0 };
+let updaterReady = false;   // autoUpdater configuré (setupUpdates)
+let updateChannel = 'latest'; // canal suivi : 'latest' ou 'beta' (applyUpdateChannel)
+let betaRun = null; // protocole en cours : { protocolId, runId, startedAt, startLogTs, endsAt, captures, pending, finished, settings }
+const betaStats = { sent: { sheet: 0, dummy: 0, run: 0 }, recent: [], error: '' };
+if (!settings.beta || typeof settings.beta !== 'object') settings.beta = { capture: false, updates: false };
+const betaOn = () => accountOn() && betaInfo.beta && settings.beta.capture === true && !tracker.replay;
+function newBetaCapture() {
+  const b = new BetaCapture();
+  b.charName = () => charCap.current || null;
+  b.onSheet = (x) => betaSend('sheet', x.at, x.char, { values: x.values, inDummy: x.inDummy });
+  b.onDummy = (x) => betaSend('dummy', x.at, x.char, x.data);
+  return b;
+}
+let betaCap = newBetaCapture();
+function betaSend(kind, at, char, data, run = betaRun && !betaRun.finished ? betaRun : null) {
+  if (!betaOn()) return Promise.resolve(null);
+  const p = community.betaCapture({ kind, at, char, data, protocolId: run ? run.protocolId : null, runId: run ? run.runId : null })
+    .then((r) => {
+      if (run && r && r.id && !run.captures.includes(r.id)) run.captures.push(r.id);
+      if (r && !r.duplicate) {
+        betaStats.sent[kind]++;
+        betaStats.recent.unshift({ id: r.id, kind, at, char });
+        betaStats.recent.length = Math.min(betaStats.recent.length, 8);
+      }
+      betaStats.error = '';
+      broadcastThrottled();
+      return r;
+    })
+    .catch((e) => { betaStats.error = String(e.message || e).slice(0, 200); console.error('bêta :', betaStats.error); broadcastThrottled(); return null; });
+  if (run) run.pending.push(p);
+  return p;
+}
+setInterval(() => { if (!tracker.replay) betaCap.flush(); }, 5000).unref();
+async function refreshBeta() {
+  const was = betaInfo.beta;
+  if (!accountOn()) betaInfo = { beta: false, admin: false, checkedAt: Date.now() };
+  else {
+    try { const me = await community.me(); betaInfo = { beta: !!me.beta, admin: !!me.admin, checkedAt: Date.now() }; } catch { /* hors ligne : on garde l'état connu */ }
+  }
+  if (was !== betaInfo.beta) applyUpdateChannel();
+  broadcast();
+}
+setInterval(() => refreshBeta(), 30 * 60000).unref();
+function betaView() {
+  const r = betaRun;
+  return {
+    account: accountOn(), beta: betaInfo.beta, admin: betaInfo.admin, capture: settings.beta.capture === true, updates: settings.beta.updates === true,
+    channel: updateChannel, char: charCap.current || null, inDummy: betaCap.inDummy, sent: betaStats.sent, recent: betaStats.recent, error: betaStats.error,
+    run: r ? { protocolId: r.protocolId, runId: r.runId, startedAt: r.startedAt, endsAt: r.endsAt, finished: r.finished, stopping: !!r.stopping, captures: r.captures.length, settings: r.settings } : null,
+  };
+}
+// Fin d'un protocole : la fiche ouverte et le morceau de séance au mannequin partent, puis le joueur complète.
+async function betaStopRun() {
+  const r = betaRun;
+  if (!r || r.finished || r.stopping) return;
+  r.stopping = true;
+  clearTimeout(r.timer);
+  broadcast();
+  betaCap.flush(Date.now(), true);
+  if (r.startLogTs != null) betaCap.segment(r.startLogTs);
+  await Promise.all(r.pending);
+  r.finished = true;
+  broadcast();
+}
+ipcMain.handle('beta', async (_e, name, arg) => {
+  arg = arg && typeof arg === 'object' ? arg : {};
+  switch (name) {
+    case 'refresh': await refreshBeta(); return betaView();
+    case 'join': {
+      if (!accountOn()) throw new Error('sign in first');
+      if (arg.consent !== true) throw new Error('consent required');
+      await community.betaJoin(String(arg.code || '').slice(0, 20));
+      settings.beta.capture = true; saveSettings(); // accord donné à l'instant, dans l'app
+      await refreshBeta();
+      return betaView();
+    }
+    case 'leave': {
+      await community.betaLeave();
+      settings.beta = { capture: false, updates: false }; saveSettings();
+      if (betaRun) clearTimeout(betaRun.timer);
+      betaRun = null;
+      await refreshBeta();
+      applyUpdateChannel();
+      return betaView();
+    }
+    case 'capture': settings.beta.capture = !!arg.on; saveSettings(); broadcast(); return betaView();
+    case 'updates': settings.beta.updates = !!arg.on; saveSettings(); await applyUpdateChannel(); broadcast(); return betaView();
+    case 'state': return community.betaState();
+    case 'protocols': return community.betaProtocols();
+    case 'runStart': {
+      if (!betaOn()) throw new Error('beta capture is off');
+      if (betaRun && !betaRun.finished) throw new Error('a test is already running');
+      const timerS = Math.max(10, Math.min(600, Math.round(+arg.timerS) || 30));
+      const conf = {};
+      for (const [k, v] of Object.entries(arg.settings && typeof arg.settings === 'object' ? arg.settings : {}).slice(0, 20)) {
+        conf[String(k).slice(0, 40)] = typeof v === 'string' ? v.slice(0, 80) : typeof v === 'number' || typeof v === 'boolean' ? v : null;
+      }
+      betaRun = {
+        protocolId: String(arg.protocolId || '').slice(0, 40), runId: require('crypto').randomBytes(6).toString('hex'), startedAt: Date.now(),
+        startLogTs: betaCap.lastTs, endsAt: Date.now() + timerS * 1000, timerS, captures: [], pending: [], finished: false, settings: conf,
+      };
+      betaRun.timer = setTimeout(() => betaStopRun(), timerS * 1000 + 3000); // 3 s de plus : le log arrive avec un peu de retard
+      broadcast();
+      return betaView();
+    }
+    case 'runStop': await betaStopRun(); return betaView();
+    case 'runCancel': if (betaRun) clearTimeout(betaRun.timer); betaRun = null; broadcast(); return betaView();
+    case 'runSubmit': {
+      const r = betaRun;
+      if (!r || !r.finished) throw new Error('no finished test');
+      const dps = arg.recountDps == null || arg.recountDps === '' ? null : +String(arg.recountDps).replace(/[\s,]/g, '');
+      const res = await betaSend('run', r.startedAt, charCap.current || null, {
+        recountDps: Number.isFinite(dps) && dps >= 0 ? dps : null, durationS: r.timerS, settings: r.settings,
+        note: String(arg.note || '').slice(0, 1000), captures: r.captures,
+      }, r);
+      if (!res) throw new Error(betaStats.error || 'send failed');
+      betaRun = null;
+      broadcast();
+      return betaView();
+    }
+    case 'feedback': {
+      const kind = ['bug', 'gap', 'idea'].includes(arg.kind) ? arg.kind : 'bug';
+      return community.betaFeedback({ kind, message: String(arg.message || '').slice(0, 4000), captureId: Number.isInteger(arg.captureId) ? arg.captureId : null, char: charCap.current || null });
+    }
+    case 'openPage': shell.openExternal(community.siteUrl(arg.admin ? '/admin/beta' : '/beta')); return true;
+    default: throw new Error('unknown beta action');
+  }
+});
+
 async function startWatching() {
   if (watcher) watcher.stop();
   const file = process.env.TLI_NOLOG ? null : findLogPath(settings.logPath, settings.gameDir); // TLI_NOLOG : test de l'aide
@@ -394,8 +530,10 @@ async function startWatching() {
   logHealth = { lines: 0, game: 0, bag: 0, lua: 0, minimal: 0 };
   charCap = new CharCapture();
   charCap.onChange = () => { if (!tracker.replay) scheduleCharUpload(); };
+  betaCap = newBetaCapture();
   watcher = new LogWatcher(file, (l) => {
     charCap.feed(l);
+    betaCap.feed(l);
     logHealth.lines++;
     if (l.includes('[Game]')) logHealth.game++;
     if (l.includes('BagMgr@')) logHealth.bag++;
@@ -529,6 +667,7 @@ function broadcast() {
   snap.appVersion = app.getVersion();
   snap.advice = adviceSummary(snap);
   snap.features = { accounts: FEATURES.accounts };
+  snap.beta = betaView();
   snap.logView = logView();
   snap.leagues = leaguesView();
   snap.viewHc = leagueIsHc(snap.leagues.current); // bandeau « prix Hardcore » : ligue affichée, pas seulement le perso
@@ -1737,6 +1876,7 @@ ipcMain.handle('googleLogin', async () => {
       Object.assign(settings.server, { token: r.token, userId: r.userId, name: r.name, google: true, named: r.named });
       saveSettings(); broadcast();
       charSent.clear(); scheduleCharUpload(3000); // persos du jeu sur ce compte (TOB : « Depuis l'app »)
+      refreshBeta();
       return { name: r.name, named: r.named };
     }
     throw new Error('expired');
@@ -1747,6 +1887,7 @@ ipcMain.handle('accountLogout', async () => {
   if (settings.server.google) await community.logout().catch(() => {});
   Object.assign(settings.server, { token: null, userId: null, name: null, google: false, named: true });
   saveSettings(); broadcast();
+  refreshBeta();
 });
 // Votes et commentaires (bêta).
 const isKind = (k) => k === 'build' || k === 'report';
@@ -2134,6 +2275,37 @@ function startSafeInstall() {
   }, 30000);
 }
 
+// Canal de mise à jour : « beta » si le compte est bêta, que le joueur l'a demandé, et que beta.yml annonce une
+// version plus récente que latest.yml ; sinon « latest » (une bêta x.y.z-beta.n passe ensuite à la publique x.y.z).
+const semverCmp = (a, b) => {
+  const [ma, pa] = String(a).split('-');
+  const [mb, pb] = String(b).split('-');
+  const d = verNum(ma) - verNum(mb);
+  if (d) return d;
+  if (!pa !== !pb) return pa ? -1 : 1; // 2.1.0-beta.1 < 2.1.0
+  const n = (x) => +((/(\d+)$/.exec(x || '') || [0, 0])[1]);
+  return n(pa) - n(pb);
+};
+async function applyUpdateChannel() {
+  let want = 'latest';
+  if (betaInfo.beta && settings.beta.updates === true) {
+    try {
+      const base = (process.env.TLI_UPDATE_URL || 'https://tlicompanion.com/download/').replace(/\/?$/, '/');
+      const ver = async (f) => {
+        const r = await fetch(base + f, { signal: AbortSignal.timeout(15000) });
+        return r.ok ? (/^version:\s*['"]?([^\s'"]+)/m.exec(await r.text()) || [])[1] || null : null;
+      };
+      const [beta, latest] = await Promise.all([ver('beta.yml'), ver('latest.yml')]);
+      if (beta && (!latest || semverCmp(beta, latest) > 0)) want = 'beta';
+    } catch { /* hors ligne */ }
+  }
+  updateChannel = want;
+  if (!updaterReady) return;
+  autoUpdater.channel = want;
+  autoUpdater.allowPrerelease = want === 'beta';
+  autoUpdater.checkForUpdates().catch(() => {});
+}
+
 function setupUpdates() {
   // Version minimale : vérifiée aussi pour la version portable.
   checkMinVersion();
@@ -2143,10 +2315,12 @@ function setupUpdates() {
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.disableWebInstaller = true;
-  // Même canal pour tous : une bêta locale (x.y.z-beta.n) passera à la prochaine version publique x.y.z.
+  // Canal « latest » pour tous ; les bêta-testeurs qui ont choisi « Mises à jour bêta » suivent beta.yml tant
+  // qu'elle est plus récente que la version publique (voir applyUpdateChannel). Jamais de retour en arrière.
   autoUpdater.channel = 'latest';
   autoUpdater.allowPrerelease = false;
   autoUpdater.allowDowngrade = false;
+  updaterReady = true;
   // Tests : TLI_UPDATE_URL pointe vers un serveur local au lieu de tlicompanion.com.
   if (process.env.TLI_UPDATE_URL) autoUpdater.setFeedURL({ provider: 'generic', url: process.env.TLI_UPDATE_URL });
   autoUpdater.logger = { info: (m) => console.log('[maj]', m), warn: (m) => console.log('[maj]', m), error: (m) => console.log('[maj] erreur', m), debug: () => {} };
@@ -2848,6 +3022,7 @@ if (!app.requestSingleInstanceLock()) {
       if (restore.dashboard || !restore.overlay) openDashboard('home');
     } else openDashboard('home');
     setupUpdates();
+    refreshBeta(); // compte bêta ? (accès, captures, canal de mise à jour)
     registerShortcuts();
     if (settings.popup.enabled) createPopup();
     if (settings.communityPrices && Date.now() - prices.communityFetchedAt > 15 * 60000) refreshCommunity();

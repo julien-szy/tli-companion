@@ -63,7 +63,7 @@ const GROUPS = {
   char: ['meta', 'metaMe'],
   stats: ['stats', 'recap'],
   market: ['prices', 'mkBourse', 'mkDrops', 'mkAlerts'],
-  settings: ['settings', 'scalc', 'salerts', 'sshare', 'widget', 'wlook', 'spopup', 'skeys'],
+  settings: ['settings', 'scalc', 'salerts', 'sshare', 'sbeta', 'widget', 'wlook', 'spopup', 'skeys'],
 };
 const groupOf = (name) => Object.keys(GROUPS).find((g) => GROUPS[g].includes(name)) || 'home';
 const lastSub = {};
@@ -99,6 +99,7 @@ function showTab(name) {
   if (['mkBourse', 'mkDrops', 'mkAlerts'].includes(name)) Market.show(name);
   if (name === 'advisor') showAdvisor();
   if (name === 'bag') Bag.show();
+  if (name === 'sbeta') Beta.show();
   if (name === 'stats') Stats.show();
   if (name === 'stratBest' || name === 'stratRoutes') Strategies.show(name);
   if (['stratForMe', 'stratTiers', 'stratValue', 'stratSim', 'stratGoals', 'stratLeague', 'recap'].includes(name)) FarmAdvisor.show(name);
@@ -880,6 +881,7 @@ $('scReset').onclick = () => { scErr(''); tli.action('resetShortcuts'); };
 
 tli.onState((s) => {
   last = s;
+  if (typeof Beta !== 'undefined') Beta.update(s.beta);
   // Thèmes (Réglages) : Reliquaire (défaut 2.0) ou Atelier, par-dessus app.css ; Classique (app.css seul) ; Clair.
   const light = s.settings.theme === 'light';
   if ($('lightCss').disabled === light) $('lightCss').disabled = !light;
