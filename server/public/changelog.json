@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "2.1.1",
+      "date": "2026-12-01",
+      "en": [
+        "Sign in with Discord (Settings › Account), and the beta now asks you to join the TLI Companion Discord server: tests, news and feedback happen there."
+      ],
+      "fr": [
+        "Connexion avec Discord (Réglages › Compte), et la bêta demande maintenant de rejoindre le serveur Discord TLI Companion : les tests, les nouvelles et les retours se passent là-bas."
+      ]
+    },
+    {
       "version": "2.1.0",
       "date": "2026-12-01",
       "en": [
