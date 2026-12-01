@@ -198,9 +198,28 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
     return { ok: true, __cookie: `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0` };
   });
 
+  // TOB et guides (/builds/, /guides) : réservés aux comptes listés dans DATA_DIR/tob-access.json
+  // ({ "userIds": ["…"] }, sur le serveur seulement). Sans ce fichier, ouverts à tous (local, tests).
+  let tobAcc = { at: 0, ids: null };
+  function tobIds() {
+    const f = path.join(DATA_DIR, 'tob-access.json');
+    let m = 0;
+    try { m = fs.statSync(f).mtimeMs; } catch { return null; }
+    if (m !== tobAcc.at) {
+      try { const j = JSON.parse(fs.readFileSync(f, 'utf8')); tobAcc = { at: m, ids: new Set((j.userIds || []).map(String)) }; } catch { tobAcc = { at: m, ids: new Set() }; }
+    }
+    return tobAcc.ids;
+  }
+  function tobAllowed(req) {
+    const ids = tobIds();
+    if (!ids) return true;
+    const u = authOptional(req);
+    return !!(u && ids.has(u.id));
+  }
   function profile(id) {
     const u = db.prepare('SELECT id, name, avatar, bio, google_sub, named, created_at FROM users WHERE id = ?').get(id);
-    return { userId: u.id, name: u.name, avatar: u.avatar || null, bio: u.bio || '', google: !!u.google_sub, named: !!u.named, createdAt: u.created_at };
+    const ids = tobIds();
+    return { userId: u.id, name: u.name, avatar: u.avatar || null, bio: u.bio || '', google: !!u.google_sub, named: !!u.named, createdAt: u.created_at, tob: !ids || ids.has(u.id) };
   }
   route('GET', /^\/api\/me$/, (req) => profile(auth(req).id));
   route('PATCH', /^\/api\/me$/, async (req) => {
@@ -282,5 +301,5 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
     return { deleted: true, __cookie: `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0` };
   });
 
-  return { auth, authOptional, handlePage, googleOn, userForGoogle };
+  return { auth, authOptional, handlePage, googleOn, userForGoogle, tobAllowed };
 };

@@ -1186,6 +1186,10 @@ function servePob(res, dir, pathname) {
 function serveStatic(req, res, pathname) {
   const dl = /^\/download\/([^/]+)$/.exec(pathname);
   if (dl) return serveDownload(req, res, decodeURIComponent(dl[1]));
+  // TOB et guides fermés au public pour l'instant (voir tobAllowed dans accounts.js) : retour à l'accueil.
+  if (/^\/(builds|guides|pob-test)(\/|$)/.test(pathname) || /^\/b\/[A-Za-z0-9]{8}$/.test(pathname)) {
+    if (!Accounts.tobAllowed(req)) { res.writeHead(302, { Location: '/', 'Cache-Control': 'no-store' }); return res.end(); }
+  }
   if (pathname === '/pob-test' || pathname.startsWith('/pob-test/')) { res.writeHead(301, { Location: '/builds/' }); return res.end(); }
   // Ancienne page de l'API publique (fermée) : retour à l'accueil.
   if (pathname === '/api' || pathname === '/api.html') { res.writeHead(302, { Location: '/' }); return res.end(); }
