@@ -3,11 +3,20 @@
 //  - /api/league/challenge      défi de la semaine : la stratégie la plus jouée, et son meneur
 //  - /api/profile/<pseudo>      profil public : routes publiées, builds partagés, records
 // Une route ne compte que si elle a au moins 10 cartes et 20 minutes (pas de record sur 2 cartes chanceuses).
+// Classement sans les gros drops (objets à BIG_CUT FE ou plus l'unité) : un jackpot ne doit pas faire le classement.
 // Une seule ligue à la fois (?league=…, ou l'ancien mode=hc ; sinon la ligue par défaut). Comptes bannis écartés.
 module.exports = function ({ db, route, HttpError, L }) {
   const SEASON_MS = 120 * 86400000;
   const WEEK_MS = 7 * 86400000;
   const round = (v) => (v == null ? null : Math.round(v));
+  const BIG_CUT = 100;
+  // FE/h de la route sans ses gros drops : le FE/h baisse dans la même proportion que le profit (comme les Stratégies).
+  function clean(r) {
+    let removed = 0;
+    try { for (const i of JSON.parse(r.json).loot || []) if (i.qty > 0 && i.unit >= BIG_CUT) removed += i.value || i.qty * i.unit; } catch { /* fiche illisible : rien retiré */ }
+    const k = r.profit > 0 ? Math.max(0, r.profit - removed) / r.profit : 1;
+    return { ...r, json: undefined, per_hour_raw: r.per_hour_real, per_hour_real: r.per_hour_real * k, big_removed: removed };
+  }
   const startOfWeek = () => { const d = new Date(); const day = (d.getUTCDay() + 6) % 7; d.setUTCHours(0, 0, 0, 0); return d.getTime() - day * 86400000; };
 
   function filters(q) {
@@ -26,8 +35,9 @@ module.exports = function ({ db, route, HttpError, L }) {
   route('GET', /^\/api\/league$/, (req, url) => {
     const q = url.searchParams;
     const { where, args } = filters(q);
-    const rows = db.prepare(`SELECT r.id, r.user_id, u.name, r.hero_name, r.main_map, r.region, r.timemark, r.depth, r.strategy_tag, r.per_hour_real, r.runs, r.real_ms, r.started_at, r.likes
-      FROM reports r JOIN users u ON u.id = r.user_id WHERE ${where.join(' AND ')} ORDER BY r.per_hour_real DESC LIMIT 500`).all(...args);
+    const rows = db.prepare(`SELECT r.id, r.user_id, u.name, r.hero_name, r.main_map, r.region, r.timemark, r.depth, r.strategy_tag, r.per_hour_real, r.profit, r.json, r.runs, r.real_ms, r.started_at, r.likes
+      FROM reports r JOIN users u ON u.id = r.user_id WHERE ${where.join(' AND ')} ORDER BY r.per_hour_real DESC LIMIT 2000`).all(...args)
+      .map(clean).sort((a, b) => b.per_hour_real - a.per_hour_real);
     // Une seule route par joueur (sa meilleure) : le classement montre des joueurs, pas des répétitions.
     const seen = new Set();
     const top = [];
@@ -35,10 +45,10 @@ module.exports = function ({ db, route, HttpError, L }) {
       if (seen.has(r.user_id)) continue;
       seen.add(r.user_id);
       top.push({ rank: top.length + 1, id: r.id, name: r.name, hero: r.hero_name, map: r.main_map, region: r.region, timemark: r.timemark, depth: r.depth, tag: r.strategy_tag,
-        perHour: round(r.per_hour_real), runs: r.runs, hours: Math.round(r.real_ms / 360000) / 10, at: r.started_at, likes: r.likes });
+        perHour: round(r.per_hour_real), rawPerHour: round(r.per_hour_raw), bigRemoved: round(r.big_removed), runs: r.runs, hours: Math.round(r.real_ms / 360000) / 10, at: r.started_at, likes: r.likes });
       if (top.length >= 50) break;
     }
-    return { top, league: L.fromQuery(q), period: q.get('period') === 'week' ? 'week' : 'season' };
+    return { top, league: L.fromQuery(q), period: q.get('period') === 'week' ? 'week' : 'season', bigCut: BIG_CUT };
   });
 
   // Défi de la semaine : la stratégie (région + Timemark + profondeur) la plus publiée depuis lundi, et son meneur.
@@ -49,9 +59,9 @@ module.exports = function ({ db, route, HttpError, L }) {
       WHERE u.banned = 0 AND r.runs >= 10 AND r.real_ms >= 1200000 AND r.started_at > ? AND r.league = ? AND r.region IS NOT NULL
       GROUP BY r.region, r.timemark, r.depth ORDER BY n DESC LIMIT 1`).get(since, lg);
     if (!g) return { challenge: null, league: lg, weekStart: since };
-    const leaders = db.prepare(`SELECT u.name, r.id, r.hero_name, r.per_hour_real, r.runs FROM reports r JOIN users u ON u.id = r.user_id
+    const leaders = db.prepare(`SELECT u.name, r.id, r.hero_name, r.per_hour_real, r.profit, r.json, r.runs FROM reports r JOIN users u ON u.id = r.user_id
       WHERE u.banned = 0 AND r.runs >= 10 AND r.real_ms >= 1200000 AND r.started_at > ? AND r.league = ? AND r.region = ? AND r.timemark IS ? AND r.depth IS ?
-      ORDER BY r.per_hour_real DESC LIMIT 30`).all(since, lg, g.region, g.timemark, g.depth);
+      ORDER BY r.per_hour_real DESC LIMIT 300`).all(since, lg, g.region, g.timemark, g.depth).map(clean).sort((a, b) => b.per_hour_real - a.per_hour_real);
     const seen = new Set();
     const podium = leaders.filter((x) => (seen.has(x.name) ? false : seen.add(x.name))).slice(0, 3).map((x) => ({ name: x.name, id: x.id, hero: x.hero_name, perHour: round(x.per_hour_real), runs: x.runs }));
     return { challenge: { region: g.region, timemark: g.timemark, depth: g.depth, routes: g.n }, league: lg, podium, weekStart: since, weekEnd: since + WEEK_MS };
