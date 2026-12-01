@@ -11,6 +11,8 @@ server/deploy/host.txt
 
 # Icônes du jeu (propriété de XD Inc.), hébergées sur le site mais pas dans le dépôt
 server/public/icons/
+# Copie des images de tlidb (../tli-pob : npx tsx companion/scripts/mirror-tlidb.ts), refaite avant déploiement
+server/public/tlidb/
 
 # Divers
 *.log

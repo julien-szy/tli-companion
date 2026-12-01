@@ -1210,13 +1210,15 @@ function serveStatic(req, res, pathname) {
   const file = path.normalize(path.join(PUBLIC_DIR, pathname));
   if (!file.startsWith(PUBLIC_DIR + path.sep)) return send(res, 404, 'not found');
   const isIcon = pathname.startsWith('/icons/') || pathname.startsWith('/img/');
+  // Copie des images de tlidb (scripts mirror-tlidb.ts du TOB) : un chemin = une image, gardée en cache longtemps.
+  const isTlidb = pathname.startsWith('/tlidb/');
   fs.readFile(file, (err, data) => {
     if (err) return send(res, 404, 'not found');
     send(res, 200, data, {
       'Content-Type': MIME[path.extname(file)] || 'application/octet-stream',
-      'Cache-Control': isIcon ? 'public, max-age=604800' : 'public, max-age=300',
+      'Cache-Control': isTlidb ? 'public, max-age=31536000, immutable' : isIcon ? 'public, max-age=604800' : 'public, max-age=300',
       // Les icônes sont aussi affichées dans l'app de bureau (autre origine).
-      ...(isIcon ? { 'Cross-Origin-Resource-Policy': 'cross-origin' } : {}),
+      ...(isIcon || isTlidb ? { 'Cross-Origin-Resource-Policy': 'cross-origin' } : {}),
       ...SECURITY_HEADERS,
     });
   });
