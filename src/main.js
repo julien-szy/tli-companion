@@ -2589,7 +2589,7 @@ async function debugScreenshots(dir) {
   // TLI_DASH_EVAL : expression évaluée dans la fenêtre principale, puis captures (haut et bas de la page).
   if (process.env.TLI_DASH_EVAL) {
     console.log('DASH_EVAL', JSON.stringify(await dashboard.webContents.executeJavaScript(process.env.TLI_DASH_EVAL))); await wait(2000);
-    for (const y of [0, 700, 1400]) {
+    for (const y of (process.env.TLI_SHOT_YS || '0,700,1400').split(',').map(Number)) {
       await dashboard.webContents.executeJavaScript(`document.querySelector('main').scrollTop = ${y}`); await wait(400);
       fs.writeFileSync(path.join(dir, `eval-${y}.png`), (await dashboard.webContents.capturePage()).toPNG());
     }
