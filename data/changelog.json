@@ -1,7 +1,11 @@
 {
   "unreleased": {
-    "en": [],
-    "fr": []
+    "en": [
+      "Your game characters in TOB in one click: the app sends each character to your TLI Companion account (private) when you log in to the game, and TOB and the guide editor on tlicompanion.com offer « From the app ». No log file to look for. Settings › Sharing › My characters for TOB."
+    ],
+    "fr": [
+      "Tes persos du jeu dans TOB en un clic : l'app envoie chaque personnage sur ton compte TLI Companion (privé) quand tu te connectes au jeu, et TOB et l'éditeur de guides sur tlicompanion.com proposent « Depuis l'app ». Plus de fichier log à chercher. Réglages › Partage › Mes persos pour TOB."
+    ]
   },
   "releases": [
     {

@@ -78,6 +78,8 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
     db.exec('BEGIN');
     try {
       for (const t of ['reports', 'builds', 'sessions', 'comments', 'account_builds', 'guides']) db.prepare(`UPDATE ${t} SET user_id = ? WHERE user_id = ?`).run(toId, fromId);
+      db.prepare('UPDATE OR IGNORE account_chars SET user_id = ? WHERE user_id = ?').run(toId, fromId);
+      db.prepare('DELETE FROM account_chars WHERE user_id = ?').run(fromId);
       db.prepare('UPDATE OR IGNORE likes SET user_id = ? WHERE user_id = ?').run(toId, fromId);
       db.prepare('UPDATE OR IGNORE build_likes SET user_id = ? WHERE user_id = ?').run(toId, fromId);
       db.prepare('UPDATE OR IGNORE hero_names SET user_id = ? WHERE user_id = ?').run(toId, fromId);

@@ -659,6 +659,7 @@ $('sCommunity').onchange = (e) => tli.action('community', e.target.checked);
 $('sShareMeta').onchange = (e) => tli.action('shareMeta', e.target.checked);
 $('sStock').onchange = (e) => tli.action('stockAlerts', e.target.checked);
 $('sFarmStats').onchange = (e) => tli.action('shareFarmStats', e.target.checked);
+$('sShareChars').onchange = (e) => tli.action('shareChars', e.target.checked);
 $('sCheckUpd').onclick = () => tli.action('checkUpdates');
 $('sTartarus').onchange = (e) => tli.action('tartarusAlerts', e.target.checked);
 $('sStar').onchange = (e) => tli.action('starAlerts', e.target.checked);
@@ -942,6 +943,7 @@ tli.onState((s) => {
     $('sShareMeta').checked = s.settings.shareMeta !== false;
     $('sStock').checked = s.settings.stockAlerts !== false;
     $('sFarmStats').checked = s.settings.shareFarmStats !== false;
+    $('sShareChars').checked = s.settings.shareChars !== false;
     $('sTartarus').checked = s.settings.tartarusAlerts !== false;
     renderSounds(s);
     if (document.activeElement !== $('sMinLoot')) $('sMinLoot').value = s.settings.minLootValue || 0;

@@ -956,6 +956,8 @@ const TobShare = require('./tobShare')({ db, route, readJson, rateLimit, clientI
 // Builds privés du compte (enregistrés dans le TOB ou envoyés par l'app, retrouvés de l'autre côté) : accountBuilds.js.
 require('./accountBuilds')({ db, route, readJson, rateLimit, HttpError, auth, cleanOpen: require('./tobShare').cleanOpen, sanitizeBuild });
 // Guides de build écrits à partir des builds du TOB (pages /guides, affichées par le TOB) : guides.js.
+// Personnages du jeu envoyés par l'app (extrait du log), pour « Importer depuis l'app » dans le TOB : accountChars.js.
+require('./accountChars')({ db, route, readJson, rateLimit, HttpError, auth });
 require('./guides')({ db, route, readJson, rateLimit, HttpError, auth, clientIp, L });
 // API publique fermée (prix) ; reste la lecture des builds partagés du TOB pour le planner du site : voir publicApi.js.
 const publicApi = require('./publicApi')({

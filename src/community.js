@@ -60,6 +60,8 @@ class CommunityClient {
   accountBuild(id) { return this._req('GET', `/api/me/builds/${encodeURIComponent(id)}`); }
   putAccountBuild(id, body) { return this._req('PUT', `/api/me/builds/${encodeURIComponent(id)}`, body); }
   deleteAccountBuild(id) { return this._req('DELETE', `/api/me/builds/${encodeURIComponent(id)}`); }
+  // Personnage du jeu (extrait du log de ses connexions, voir charcapture.js) : « Importer depuis l'app » dans le TOB.
+  putChar(body) { return this._req('PUT', '/api/me/chars', body, true, true); }
   // Collection de pactes du compte (page Pactes du site) : pré-remplit les pactes de loot d'une route.
   myPacts() { return this._req('GET', '/api/me/pacts'); }
   saveMyPacts(pacts) { return this._req('PUT', '/api/me/pacts', { pacts }); }

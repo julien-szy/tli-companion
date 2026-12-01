@@ -8,6 +8,7 @@ const { Tracker, zoneLabel, isHardcoreSeason, TARTARUS_ENTRY, TARTARUS_MAX, STAR
 const { StatsBook } = require('./stats');
 const { ItemDb, PriceBook } = require('./prices');
 const { LogWatcher, findLogPath, findGameDir, expectedLogDir, resolveGameDir } = require('./logwatcher');
+const { CharCapture } = require('./charcapture');
 const { JsonStore } = require('./store');
 const { buildReport, setReportPrice, addReportLoot, removeReportLoot, sharedView, publicView } = require('./report');
 const { CommunityClient } = require('./community');
@@ -96,6 +97,7 @@ const DEFAULTS = {
   shareFarmStats: true,  // stats de farm ANONYMES envoyées à chaque session (désactivable)
   farmStatsNotice: false,
   keepItems: [],         // objets du sac marqués « à garder » : jamais suggérés à la vente
+  shareChars: true, // personnages du jeu envoyés au compte (privé) : « Importer depuis l'app » dans le TOB et les guides
   autoPause: true, // pause automatique de la session de farm après 3 min sans activité au repaire // information « stats anonymes » déjà montrée
   onboarded: false,      // guide du premier lancement terminé
   tipsSeen: 0,           // version du tutoriel « astuces » déjà vue (montré une fois à tout le monde)
@@ -345,6 +347,25 @@ function stopFarm(title, open = true) {
 
 // ---------------- Log ----------------
 
+// Personnages du jeu -> compte TLI Companion (privé) : le TOB du site recrée le build sans choisir UE_game.log.
+// Envoyé un peu après chaque connexion ou changement d'équipement / de sorts, seulement si quelque chose a changé.
+let charCap = new CharCapture();
+const charSent = new Map(); // nom -> rev envoyée
+let charTimer = null;
+function scheduleCharUpload(delay = 30000) {
+  clearTimeout(charTimer);
+  charTimer = setTimeout(() => { uploadChars().catch((e) => console.error('chars upload:', e.message)); }, delay);
+  if (charTimer.unref) charTimer.unref();
+}
+async function uploadChars() {
+  if (!accountOn() || settings.shareChars === false || tracker.replay) return;
+  for (const c of charCap.list()) {
+    if (charSent.get(c.name) === c.rev) continue;
+    await community.putChar({ name: c.name, seasonId: c.seasonId, at: c.at, excerpt: charCap.excerpt(c.name) });
+    charSent.set(c.name, c.rev);
+  }
+}
+
 async function startWatching() {
   if (watcher) watcher.stop();
   const file = process.env.TLI_NOLOG ? null : findLogPath(settings.logPath, settings.gameDir); // TLI_NOLOG : test de l'aide
@@ -358,7 +379,10 @@ async function startWatching() {
   tracker.resetBag();
   tracker.replay = true;
   logHealth = { lines: 0, game: 0, bag: 0 };
+  charCap = new CharCapture();
+  charCap.onChange = () => { if (!tracker.replay) scheduleCharUpload(); };
   watcher = new LogWatcher(file, (l) => {
+    charCap.feed(l);
     logHealth.lines++;
     if (l.includes('[Game]')) logHealth.game++;
     if (l.includes('BagMgr@')) logHealth.bag++;
@@ -373,6 +397,7 @@ async function startWatching() {
     status.error = e.message;
   }
   tracker.endReplay(parser.lastTs);
+  scheduleCharUpload(5000);
   if (!restoreLiveSession()) tracker.session.startedAt = Date.now();
   if (status.state !== 'error') status.state = 'live';
   if (process.env.TLI_SIMULATE_MB && process.env.TLI_SHOT) tracker.startFarm();
@@ -1682,6 +1707,7 @@ ipcMain.handle('googleLogin', async () => {
       if (r.pending) continue;
       Object.assign(settings.server, { token: r.token, userId: r.userId, name: r.name, google: true, named: r.named });
       saveSettings(); broadcast();
+      charSent.clear(); scheduleCharUpload(3000); // persos du jeu sur ce compte (TOB : « Depuis l'app »)
       return { name: r.name, named: r.named };
     }
     throw new Error('expired');
@@ -2466,6 +2492,7 @@ ipcMain.handle('action', async (_e, name, arg) => {
     }
     case 'pause': tracker.togglePause(); broadcast(); break;
     case 'autoPause': settings.autoPause = !!arg; saveSettings(); break;
+    case 'shareChars': settings.shareChars = !!arg; saveSettings(); if (settings.shareChars) scheduleCharUpload(2000); break;
     // Contenu du widget : arg = { key, show }.
     case 'widgetShow': {
       const KEYS = ['barPerHour', 'now', 'session', 'perHour', 'maps', 'avg', 'avgTime', 'cost', 'total', 'tartarus', 'drops'];
