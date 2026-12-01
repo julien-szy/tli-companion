@@ -312,6 +312,7 @@
 .tal-colh small { font-size: 11px; font-weight: 700; padding: 0 6px; border-radius: 8px; background: rgba(208,138,92,.2); color: #e8a878; }
 .tal-colh.lock { opacity: .45; }
 .tal-colh.next { opacity: 1; color: var(--text); border-color: #d08a5c; border-bottom-width: 2px; }
-.tal-n.locked .tal-ico { opacity: .4; }
+.tal-n.locked .tal-ico { border-color: #2a2723; } /* fond opaque : les traits ne se voient pas à travers */
+.tal-n.locked .tal-ico img { opacity: .35; }
 .tal-n.locked .tal-v { opacity: .5; }
 
