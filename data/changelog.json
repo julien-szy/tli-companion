@@ -1,13 +1,19 @@
 {
   "unreleased": {
-    "en": [
-      "Stats › Equipped gear shows each piece with its affixes again: the game now writes the login gear in a different order, which the app could no longer read. The setup steps also say to log in again without closing the game after ticking « Enable Log »."
-    ],
-    "fr": [
-      "Stats › Équipement porté affiche de nouveau chaque pièce avec ses affixes : le jeu écrit maintenant l'équipement de connexion dans un autre ordre, que l'app ne savait plus lire. Les étapes de départ disent aussi de se reconnecter sans quitter le jeu après avoir coché « Enable Log »."
-    ]
+    "en": [],
+    "fr": []
   },
   "releases": [
+    {
+      "version": "2.0.9",
+      "date": "2026-12-01",
+      "en": [
+        "Stats › Equipped gear shows each piece with its affixes again: the game now writes the login gear in a different order, which the app could no longer read. The setup steps also say to log in again without closing the game after ticking « Enable Log »."
+      ],
+      "fr": [
+        "Stats › Équipement porté affiche de nouveau chaque pièce avec ses affixes : le jeu écrit maintenant l'équipement de connexion dans un autre ordre, que l'app ne savait plus lire. Les étapes de départ disent aussi de se reconnecter sans quitter le jeu après avoir coché « Enable Log »."
+      ]
+    },
     {
       "version": "2.0.8",
       "date": "2026-12-01",
