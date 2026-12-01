@@ -5,6 +5,16 @@
   },
   "releases": [
     {
+      "version": "2.1.0",
+      "date": "2026-12-01",
+      "en": [
+        "Beta program: Settings › Beta lets you apply to test new features before everyone (build planner and guides on tlicompanion.com). Once accepted, and only if you agree, the app sends the measurements by itself (stat sheet, training dummy, character) to make the planner match the game. You can leave at any time and everything is deleted."
+      ],
+      "fr": [
+        "Programme bêta : Réglages › Bêta permet de postuler pour tester les nouveautés avant tout le monde (planificateur de builds et guides sur tlicompanion.com). Une fois accepté, et seulement avec ton accord, l'app envoie les mesures toute seule (fiche de stats, mannequin, personnage) pour caler le planificateur sur le jeu. Tu peux partir à tout moment et tout est effacé."
+      ]
+    },
+    {
       "version": "2.0.9",
       "date": "2026-12-01",
       "en": [
