@@ -11,6 +11,9 @@ const SERVANT = /\+ServantInfos\+servantData|\+servantId \[|\+starLevel \[/;
 const MAX_BLOCK_LINES = 30000;
 const MAX_SESSION_EXTRA = 5000;
 const KEEP_SESSIONS = 2;
+// Nom vu juste avant la connexion (« SwitchBattleAreaUtil:_JoinFight Pseudo#1234:700 ») : certaines connexions n'écrivent pas
+// le groupe « +player » (nom, héros) ; on garde alors ce nom et on l'ajoute au bloc pour que le TOB le reconnaisse.
+const JOIN = /_JoinFight (.+#\d+):\d+\s*$/;
 
 // Nom du personnage dans un bloc : le premier « +Name [...] » du groupe « +player » (comme le TOB).
 function charName(lines) {
@@ -28,6 +31,7 @@ class CharCapture {
   constructor() {
     this.chars = new Map(); // nom -> { name, at, seasonId, sessions: [{ lines: [], extra: [] }], rev }
     this.block = null;
+    this.joinName = null;
     this.current = null; // personnage de la session en cours
     this.onChange = null; // (name) => void : nouvelle connexion ou changement après la connexion
   }
@@ -42,6 +46,8 @@ class CharCapture {
       return;
     }
     if (line.includes(START)) { this.block = [line]; return; }
+    const j = JOIN.exec(line);
+    if (j) this.joinName = j[1].trim();
     const c = this.current && this.chars.get(this.current);
     if (!c) return;
     if (CHANGE.test(line) || SERVANT.test(line)) {
@@ -51,8 +57,12 @@ class CharCapture {
   }
 
   _login(lines) {
-    const name = charName(lines);
-    if (!name) return;
+    let name = charName(lines);
+    if (!name) {
+      name = this.joinName || this.current;
+      if (!name) return;
+      lines = [lines[0], `+player+Name [${name}]`, ...lines.slice(1)];
+    }
     const c = this.chars.get(name) || { name, sessions: [], rev: 0 };
     c.sessions.push({ lines, extra: [] });
     if (c.sessions.length > KEEP_SESSIONS) c.sessions.splice(0, c.sessions.length - KEEP_SESSIONS);

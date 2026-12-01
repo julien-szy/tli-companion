@@ -36,6 +36,11 @@ assert.strictEqual(ex.filter((l) => l.includes('GetPlayerData')).length, 2, '2 d
 assert.ok(ex.includes('+servantId [42]') && ex.includes('+starLevel [3]'), 'étoiles des pactspirits gardées');
 assert.ok(!ex.some((l) => /ItemChange|bruit|sans rapport|Bob#2/.test(l)), 'rien d\'autre (1re session sortie, autres persos, bruit)');
 assert.ok(changes >= 5, 'prévient à chaque connexion et changement');
+// Connexion sans groupe « +player » (le jeu coupe le bloc) : nom pris sur « _JoinFight Pseudo#1234:700 », ajouté au bloc.
+const cut = new CharCapture();
+for (const l of ['[x]TLLua: Display: [Game] SwitchBattleAreaUtil:_JoinFight Carl#77:700', '[2026.12.01-02.46.35:475][414]TLNetGame: Display: [Game] ----Socket RecvMessage STT----GetPlayerData----SynId = 9', '+bag+wearItems+1+Index [1]', '----Socket RecvMessage End----']) cut.feed(l);
+assert.deepStrictEqual(cut.list().map((c) => c.name), ['Carl#77']);
+assert.ok(cut.excerpt('Carl#77').split('\n').includes('+player+Name [Carl#77]'), 'nom ajouté au bloc pour le TOB');
 
 // ---------- Serveur ----------
 (async () => {
