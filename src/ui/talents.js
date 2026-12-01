@@ -151,11 +151,13 @@ const Talents = (() => {
         ${tree.core.filter((c) => c.pts === g && (!ro || cores.has(c.id))).map((c) => `<button class="tal-core${cores.has(c.id) ? ' on' : ''}" data-core="${c.id}" ${Tip.attr({ t: c.name, s: `${tree.name} · ${t('tal.gate', { n: c.pts })}`, l: c.effects, k: 'core', i: c.icon })} ${ro || have < g ? 'aria-disabled="true"' : ''}>${img(c.icon, 'trt-ic')}<span>${esc(c.name)}</span></button>`).join('')
         || '<span class="muted">–</span>'}</div>`).join('');
       const colPts = (c) => (tree.nodes.find((n) => n.col === c) || { pts: c * 3 }).pts;
+      // Écart de ligne avec le talent demandé (> 0 : il est au-dessus).
+      const dyOf = (n) => { const r = n.req && tree.nodes.find((x) => x.id === n.req); return r ? n.row - r.row : 0; };
       const need = (c) => Math.max(0, colPts(c) - below(tree, pts, c));
       const firstLock = [0, 1, 2, 3, 4, 5, 6].find((c) => need(c) > 0);
       const grid = `<div class="tal-grid">${[0, 1, 2, 3, 4, 5, 6].map((c) => `<div class="tal-colh${need(c) ? ' lock' + (c === firstLock ? ' next' : '') : ' open'}" style="grid-column:${c + 1};grid-row:1" title="${esc(t(need(c) ? 'tal.colLock' : 'tal.colOpen', { have: below(tree, pts, c), need: colPts(c), n: need(c) }))}">${colPts(c)}${c === firstLock ? `<small>+${need(c)}</small>` : ''}</div>`).join('')}
         ${tree.nodes.map((n) => { const v = pts[n.id] || 0; const add = !ro && canAdd(b, tree, pts, n);
-          return `<button class="tal-n ${n.kind}${v ? ' on' : ''}${v >= n.max ? ' max' : ''}${add ? ' can' : ''}${n.req ? ' linked' + ((pts[n.req] || 0) > 0 ? ' hot' : '') : ''}${!v && need(n.col) ? ' locked' : ''}" style="grid-column:${n.col + 1};grid-row:${n.row + 2}" data-node="${n.id}" ${Tip.attr({ t: n.name, s: `${tree.name} · ${v}/${n.max}`, l: v > 1 ? n.effects.map((e) => `${e}  (×${v} : ${scale(e, v)})`) : n.effects, k: n.kind === 'legendary' ? 'core' : 'talent' })} ${ro ? 'tabindex="-1"' : ''}>
+          return `<button class="tal-n ${n.kind}${v ? ' on' : ''}${v >= n.max ? ' max' : ''}${add ? ' can' : ''}${n.req ? ' linked' + ((pts[n.req] || 0) > 0 ? ' hot' : '') : ''}${!v && need(n.col) ? ' locked' : ''}${dyOf(n) ? ` diag ${dyOf(n) > 0 ? 'up' : 'down'}` : ''}" style="grid-column:${n.col + 1};grid-row:${n.row + 2}${dyOf(n) ? `;--dy:${Math.abs(dyOf(n))}` : ''}" data-node="${n.id}" ${Tip.attr({ t: n.name, s: `${tree.name} · ${v}/${n.max}`, l: v > 1 ? n.effects.map((e) => `${e}  (×${v} : ${scale(e, v)})`) : n.effects, k: n.kind === 'legendary' ? 'core' : 'talent' })} ${ro ? 'tabindex="-1"' : ''}>
             <span class="tal-icw"><span class="tal-ico">${img(n.icon, '')}</span></span><b class="tal-v">${v}/${n.max}</b></button>`; }).join('')}</div>`;
       const bonus = [];
       for (const c of tree.core) if (cores.has(c.id)) bonus.push(`<li class="core"><b>${esc(c.name)}</b></li>`, ...c.effects.map((e) => `<li>${esc(e)}</li>`));

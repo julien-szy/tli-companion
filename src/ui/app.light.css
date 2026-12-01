@@ -813,7 +813,7 @@ main tr[data-item] { cursor: pointer; }
 .soc-act a:hover { color: var(--accent); }
 
 /* ---------- Arbres de talents façon jeu : icônes reliées, effet dans l'infobulle ---------- */
-.tal-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px 14px; padding: 6px 4px 2px; isolation: isolate; } /* une seule couche pour tous les traits, sous les icônes */
+.tal-grid { --gx: 14px; --ry: 10px; --icw: 60px; --rh: calc(var(--icw) + 18px); grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto; grid-auto-rows: var(--rh); gap: var(--ry) var(--gx); padding: 6px 4px 2px; isolation: isolate; } /* une seule couche pour tous les traits, sous les icônes */
 .tal-n { position: relative; z-index: auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px;
   padding: 0; background: none; border: 0; box-shadow: none; text-align: center; cursor: default; color: var(--muted); }
 .tal-n.can { cursor: pointer; }
@@ -836,6 +836,11 @@ main tr[data-item] { cursor: pointer; }
 /* Lien vers le talent de gauche : trait derrière les icônes, d'un centre à l'autre */
 .tal-n.linked::before { content: ''; position: absolute; z-index: -1; left: calc(-50% - 14px); width: calc(100% + 14px); top: 29px; height: 3px; margin-top: -1px; background: #e3e1dd; }
 .tal-n.linked.hot::before { background: var(--accent); box-shadow: 0 0 6px rgba(255,160,70,.4); }
+/* Talent demandé sur une autre ligne : trait vertical qui part de lui (le trait horizontal arrive à sa colonne) */
+.tal-n.linked.diag::after { content: ''; position: absolute; z-index: -1; left: calc(-50% - var(--gx) - 1.5px); width: 3px; height: calc(var(--dy) * (var(--rh) + var(--ry)) + 3px); background: #e3e1dd; }
+.tal-n.linked.diag.up::after { top: calc(var(--icw) / 2 - 1.5px - var(--dy) * (var(--rh) + var(--ry))); }
+.tal-n.linked.diag.down::after { top: calc(var(--icw) / 2 - 1.5px); }
+.tal-n.linked.diag.hot::after { background: var(--accent); box-shadow: 0 0 6px rgba(255,160,70,.4); }
 /* Refus : seule l'icône tremble (un transform sur le bouton ferait passer son trait devant l'icône de gauche) */
 .tal-n.deny { animation: none; }
 .tal-n.deny .tal-ico { animation: tal-deny .3s; border-color: #c25a4a; }
