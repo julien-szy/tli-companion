@@ -77,6 +77,15 @@ const erika = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'tob-b
     r = await call('GET', '/api/guides', null);
     assert.deepStrictEqual(r.json.guides.map((g) => [g.slug, g.author, g.published]), [[slug, 'alice', true]]);
     assert.strictEqual(r.json.guides[0].build, undefined, 'la liste ne contient pas le build');
+    assert.deepStrictEqual(r.json.guides[0].awards, [], 'pas de badge');
+
+    // Badges « Top FE » de l'auteur : par identifiant, jamais par nom (bob prend le pseudo d'alice : rien ne change).
+    db.prepare('INSERT INTO season_awards (league, rank, user_id, per_hour, report_id, awarded_at) VALUES (?, ?, ?, ?, ?, ?)').run('ss14', 2, users.bob.id, 9000, 'x', Date.now());
+    db.prepare('UPDATE users SET name = ? WHERE id = ?').run('alice', users.bob.id);
+    assert.deepStrictEqual((await call('GET', '/api/guides', null)).json.guides[0].awards, [], 'badge de bob pas donné à alice');
+    db.prepare('UPDATE users SET name = ? WHERE id = ?').run('bob', users.bob.id);
+    db.prepare('INSERT INTO season_awards (league, rank, user_id, per_hour, report_id, awarded_at) VALUES (?, ?, ?, ?, ?, ?)').run('ss14-hc', 1, users.alice.id, 9000, 'y', Date.now());
+    assert.deepStrictEqual((await call('GET', `/api/guides/${slug}`, null)).json.awards, [{ league: 'ss14-hc', name: 'SS14 Tartarus HC', season: 14, hc: true, rank: 1 }]);
     assert.strictEqual((await call('GET', '/api/guides?tag=bossing', null)).json.guides.length, 0);
     assert.strictEqual((await call('GET', '/api/guides?tag=endgame&q=corrosive', null)).json.guides.length, 1);
     r = await call('GET', `/api/guides/${slug}`, users.bob);

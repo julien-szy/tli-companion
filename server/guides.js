@@ -15,7 +15,7 @@ const MODULES = ['talents', 'gear', 'skills', 'hero', 'pacts', 'stats'];
 const TAGS = ['league-starter', 'endgame', 'mapping', 'bossing', 'budget', 'hardcore', 'beginner'];
 const PLAYSTYLES = ['melee', 'ranged', 'spell', 'minion', 'dot', 'hybrid'];
 
-module.exports = function ({ db, route, readJson, rateLimit, HttpError, auth, clientIp }) {
+module.exports = function ({ db, route, readJson, rateLimit, HttpError, auth, clientIp, L }) {
   db.exec(`CREATE TABLE IF NOT EXISTS guides (
     id          TEXT PRIMARY KEY,
     slug        TEXT NOT NULL UNIQUE,
@@ -89,9 +89,19 @@ module.exports = function ({ db, route, readJson, rateLimit, HttpError, auth, cl
   }
 
   const authorName = (id) => (db.prepare('SELECT name FROM users WHERE id = ?').get(id) || {}).name || '?';
+  // Badges « Top FE » de fin de saison de l'auteur (table season_awards de league.js), toujours par identifiant :
+  // les pseudos ne sont pas uniques et peuvent changer.
+  const authorAwards = (id) => {
+    try {
+      return db.prepare('SELECT league, rank FROM season_awards WHERE user_id = ? ORDER BY league DESC, rank').all(id).map((a) => {
+        const l = L && L.get(a.league);
+        return { league: a.league, name: l ? l.name : a.league, season: l ? l.season : null, hc: !!(l && l.hc), rank: a.rank };
+      });
+    } catch { return []; } // table pas encore créée
+  };
   const card = (r) => ({
     id: r.id, slug: r.slug, title: r.title, summary: r.summary, hero: r.hero, playstyle: r.playstyle, tags: JSON.parse(r.tags),
-    author: authorName(r.user_id), published: !!r.published, views: r.views, createdAt: r.created_at, updatedAt: r.updated_at,
+    author: authorName(r.user_id), awards: authorAwards(r.user_id), published: !!r.published, views: r.views, createdAt: r.created_at, updatedAt: r.updated_at,
   });
   const full = (r, me) => ({ ...card(r), build: JSON.parse(r.build), blocks: JSON.parse(r.blocks), mine: !!me && me.id === r.user_id });
   const mineOr404 = (id, u) => {
