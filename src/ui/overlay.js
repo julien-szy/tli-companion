@@ -167,6 +167,7 @@ tli.onState((s) => {
   if (s.status.state === 'nolog') warn = t('warn.nolog');
   else if (s.status.state === 'loading') warn = t('warn.loading', { pct: Math.round(s.status.progress * 100) });
   else if (s.status.state === 'error') warn = t('warn.error', { msg: s.status.error || '' });
+  else if (s.logView && s.logView.logsOn === false) warn = t('warn.logsOff');
   else if (!s.snapshotReady) warn = t('warn.nobag');
   $('warn').hidden = !warn;
   $('warn').textContent = warn;

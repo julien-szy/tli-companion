@@ -190,10 +190,11 @@ async function syncServerPrices() {
 let watcher = null;
 // Santé du log lu (pour expliquer un « sac inconnu ») : lignes lues, lignes du jeu, lignes du sac.
 let logHealth = { lines: 0, game: 0, bag: 0, lua: 0, minimal: 0 };
-// Logs détaillés du jeu (« Enable Log ») : sans eux, le jeu n'écrit qu'un log minimal (TLShipping : « LevelMgr@ EnterLevel »,
+// Logs détaillés du jeu (« Enable Log ») : le jeu les coupe à chaque lancement (« Log@ LogState Off » dès le démarrage),
+// le joueur doit les réactiver dans les réglages (« Log Enabled »). Sans eux, le jeu n'écrit qu'un log minimal (TLShipping : « LevelMgr@ EnterLevel »,
 // « Page@ OpenView … ») et rien de ce que l'app lit (sac, personnage, prix). On retient la dernière ligne de chaque sorte :
 // un log minimal plus récent que la dernière ligne détaillée = les logs ont été coupés dans le jeu.
-const MINIMAL_LOG = /TLShipping: Display: \[Game\] (LevelMgr@ EnterLevel|Page@ OpenView|DropMgr@ push drops)/;
+const MINIMAL_LOG = /TLShipping: Display: \[Game\] (Log@ LogState Off|LevelMgr@ EnterLevel|Page@ OpenView|DropMgr@ push drops)/;
 // Ce que l'app voit du jeu, pour la liste « tout est visible ? » de l'accueil.
 function logView() {
   const live = status.state === 'live';
