@@ -37,6 +37,24 @@ const GEAR_SLOT_RE = /ItemChange@ (Update|Add|Delete) Id=(\d+_[0-9a-f-]+)(?: Bag
 // Bloc « GetPlayerData » reçu à la connexion : chaque pièce portée (et l'onglet équipement du sac) avec ses affixes.
 const GEAR_SECTIONS = new Set(['BaseAttrAffix', 'FixedBaseAffix', 'Prefix', 'Suffix', 'ChipAffix', 'extAffix', 'EnchantAffixs', 'BaseAffix']);
 
+// Pièces du bloc GetPlayerData (portées et onglet équipement du sac), affixes dans l'ordre du jeu.
+function gpdItems(recs) {
+  const out = [];
+  for (const r of recs.values()) {
+    if ((r.page !== -1 && r.page !== 100) || !r.uid || r.slot == null) continue;
+    const affixes = [...r.affixes.values()].filter((x) => x.id != null)
+      .sort((x, y) => (x.sec === y.sec ? x.n - y.n : 0))
+      .map((x) => ({ sec: x.sec, id: x.id, args: x.args.filter((v) => v != null) }));
+    if (!affixes.length) continue;
+    const it = { slot: r.slot, uid: r.uid, base: r.base, affixes, page: r.page };
+    if (r.unique) it.unique = r.unique;
+    if (r.level) it.level = r.level;
+    if (r.corroded) it.corroded = true;
+    out.push(it);
+  }
+  return out;
+}
+
 const FE_ID = 100300;
 
 // « <p>+2</p>% additional <e id=507>Drop Quantity</e> » -> « +2% additional Drop Quantity »
@@ -65,7 +83,7 @@ class LogParser {
     if (this.gpd) { this._feedGpd(line); return; }
     if (line.includes('RecvMessage STT----GetPlayerData')) {
       const ts = parseTs(line);
-      this.gpd = { ts: ts || this.lastTs, items: [], cur: null, sec: null, dyn: null };
+      this.gpd = { ts: ts || this.lastTs, stack: [], recs: new Map() };
       return;
     }
     if (this.block) {
@@ -213,50 +231,55 @@ class LogParser {
 
   // Lignes du bloc GetPlayerData : on n'en garde que les objets d'équipement (page -1 = porté, 100 = onglet
   // équipement du sac), avec leurs affixes et leurs valeurs. Le reste du bloc est ignoré.
+  // Le bloc est un arbre : chaque ligne « +a+b [v] » commence à la colonne de sa profondeur. Le jeu écrit les clés
+  // d'une pièce dans n'importe quel ordre (PageId avant ou après l'objet, « +source » avant « +Id »…) et un numéro
+  // à deux chiffres décale les colonnes : on reconstruit le chemin complet de chaque valeur à partir des colonnes.
   _feedGpd(line) {
     const g = this.gpd;
     if (line.includes('----Socket RecvMessage End----')) {
       this.gpd = null;
-      if (g.items.length) this.onEvent({ type: 'gearDump', ts: g.ts, items: g.items });
+      const items = gpdItems(g.recs);
+      if (items.length) this.onEvent({ type: 'gearDump', ts: g.ts, items });
       return;
     }
     // Saison du personnage connecté : 1601 = saison normale, 1631 = Hardcore (« seasonId » en minuscules = autre chose).
     const sm = /\+SeasonId \[(\d+)\]/.exec(line);
-    if (sm) { this.onEvent({ type: 'season', ts: g.ts, id: +sm[1] }); return; }
-    let m = /\+\d+\+Index \[(\d+)\]/.exec(line);
-    if (m) { g.cur = { slot: +m[1], affixes: [] }; g.sec = null; g.dyn = null; return; }
-    const c = g.cur;
-    if (!c) return;
-    m = /\+PageId \[(-?\d+)\]/.exec(line);
-    if (m) {
-      const page = +m[1];
-      if ((page === -1 || page === 100) && c.uid && c.affixes.length) g.items.push({ ...c, page });
-      g.cur = null;
+    if (sm) this.onEvent({ type: 'season', ts: g.ts, id: +sm[1] });
+    const col = line.indexOf('+');
+    if (col < 0 || /[^|\s]/.test(line.slice(0, col))) return;
+    const m = /^((?:\+[^+\s[]+)+)(?:\s+\[(.*)\])?\s*$/.exec(line.slice(col));
+    if (!m) return;
+    const st = g.stack;
+    while (st.length && st[st.length - 1].col >= col) st.pop();
+    let c = col;
+    for (const k of m[1].slice(1).split('+')) { st.push({ col: c, key: k }); c += k.length + 1; }
+    if (m[2] == null) return;
+    // Pièces : <liste>/<n>/PageId, <liste>/<n>/Index, <liste>/<n>/Item/…
+    const keys = st.map((e) => e.key);
+    let i = keys.indexOf('Item');
+    if (i < 0) { i = keys.length - 1; if (keys[i] !== 'PageId' && keys[i] !== 'Index') return; }
+    if (i < 1 || !/^\d+$/.test(keys[i - 1])) return;
+    const id = keys.slice(0, i).join('/');
+    const r = g.recs.get(id) || { affixes: new Map() };
+    g.recs.set(id, r);
+    const v = m[2];
+    if (keys[i] === 'PageId') { r.page = +v; return; }
+    if (keys[i] === 'Index') { r.slot = +v; return; }
+    const sub = keys.slice(i + 1);
+    if (sub.length === 1) {
+      if (sub[0] === 'Id') { const u = /^(\d+)_[0-9a-f-]+$/.exec(v); if (u) { r.uid = v; r.base = +u[1]; } }
+      else if (sub[0] === 'UniqueItmId') r.unique = +v || 0;
+      else if (sub[0] === 'Level') r.level = +v;
+      else if (sub[0] === 'Corrode') r.corroded = v === 'true';
       return;
     }
-    if (g.dyn) {
-      const d2 = /^[|\s]*\+2 \[([-\d.eE+]+)\]\s*$/.exec(line);
-      if (d2) { g.dyn.args.push(+d2[1]); return; }
-      g.dyn = null;
-    }
-    m = /\+DynArgs\+1 \[([-\d.eE+]+)\]/.exec(line);
-    if (m) { const a = c.affixes[c.affixes.length - 1]; if (a && g.sec) { a.args = [+m[1]]; g.dyn = a; } return; }
-    m = /\+([A-Za-z]+)\+1\+Id \[(\d+)\]/.exec(line);
-    if (m) {
-      g.sec = GEAR_SECTIONS.has(m[1]) ? m[1] : null;
-      if (g.sec) c.affixes.push({ sec: g.sec, id: +m[2], args: [] });
-      return;
-    }
-    m = /^[|\s]*\+\d+\+Id \[(\d+)\]\s*$/.exec(line);
-    if (m && g.sec) { c.affixes.push({ sec: g.sec, id: +m[1], args: [] }); return; }
-    if (/\+[A-Za-z]+\+1\+/.test(line)) { g.sec = null; return; } // autre liste (emplacements de craft…)
-    m = /\+Id \[(\d+)_([0-9a-f-]+)\]/.exec(line);
-    if (m) { c.uid = m[1] + '_' + m[2]; c.base = +m[1]; return; }
-    m = /\+UniqueItmId \[(\d+)\]/.exec(line);
-    if (m) { if (+m[1]) c.unique = +m[1]; return; }
-    m = /\+Level \[(\d+)\]/.exec(line);
-    if (m && !c.level) { c.level = +m[1]; return; }
-    if (line.includes('+Corrode [true]')) c.corroded = true;
+    // Affixes : <section>/<k>/Id et <section>/<k>/DynArgs/<j>
+    if (!GEAR_SECTIONS.has(sub[0]) || !/^\d+$/.test(sub[1] || '')) return;
+    const ak = sub[0] + '/' + sub[1];
+    const af = r.affixes.get(ak) || { sec: sub[0], n: +sub[1], id: null, args: [] };
+    r.affixes.set(ak, af);
+    if (sub.length === 3 && sub[2] === 'Id') af.id = +v;
+    else if (sub[2] === 'DynArgs' && /^\d+$/.test(sub[3] || '')) af.args[+sub[3] - 1] = +v;
   }
 
   _feedBlock(line) {
