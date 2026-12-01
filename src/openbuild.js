@@ -144,6 +144,24 @@ function fromOpen(open, opts = {}) {
   };
 }
 
+// ---------- Build du compte -> build de l'app ----------
+// remote : réponse de GET /api/me/builds/<id>. Build envoyé par l'app : tel quel. Build du TOB avec des versions
+// (début, milieu, fin…) venues avec leur format ouvert : une étape par version, dans l'ordre, chacune avec les
+// légendaires et compétences de sa version ; classe, équipement, compétences et talents de la dernière (le build
+// visé). Sinon : le format ouvert de la version affichée, en une étape.
+// opts : { itemDb, stepTitle }.
+function fromAccount(remote, opts = {}) {
+  if (remote.origin === 'app' && remote.app) return remote.app;
+  const list = remote.versions && Array.isArray(remote.versions.list) ? remote.versions.list : [];
+  const vs = list.filter((v) => v && v.build && v.build.format === 'tlicompanion-build');
+  if (list.length > 1 && vs.length === list.length) {
+    const conv = vs.map((v, i) => fromOpen(v.build, { ...opts, stepTitle: v.name || `${opts.stepTitle || 'Build'} ${i + 1}` }));
+    const target = conv[conv.length - 1];
+    return { ...target, title: String(remote.name || target.title).slice(0, 100), steps: conv.map((c) => c.steps[0]) };
+  }
+  return fromOpen(remote.build, opts);
+}
+
 // ---------- Build de l'app -> format ouvert ----------
 function toOpen(b) {
   const h = HEROES.find((x) => x.key === b.heroKey);
@@ -200,4 +218,4 @@ function toOpen(b) {
   };
 }
 
-module.exports = { fromOpen, toOpen, heroKeyFromOpen, typeToOpen, typeFromOpen };
+module.exports = { fromOpen, fromAccount, toOpen, heroKeyFromOpen, typeToOpen, typeFromOpen };

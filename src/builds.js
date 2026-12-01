@@ -6,6 +6,7 @@
 //   source: { url, author } | null,   // build importé depuis le site
 //   shared: { url, at } | null,       // build publié par moi
 //   account: { id, updatedAt, origin } | null,  // lié à un build du compte (TOB ou app), voir openbuild.js
+//   guide: { slug, title, author, url, followAt } | null,  // build suivi depuis un guide du site (/guides/<slug>)
 //   progress: { owned: { [itemId]: true } } }  // ce que je possède déjà (jamais partagé)
 const fs = require('fs');
 const path = require('path');
@@ -122,6 +123,9 @@ function cleanBuild(b, { keepLocal = true } = {}) {
     const acc = b.account;
     out.account = acc && typeof acc === 'object' && /^[0-9a-f-]{36}$/.test(acc.id || '')
       ? { id: acc.id, updatedAt: Number.isFinite(+acc.updatedAt) ? +acc.updatedAt : 0, origin: acc.origin === 'app' ? 'app' : 'tob' } : null;
+    const g = b.guide;
+    out.guide = g && typeof g === 'object' && /^[a-z0-9-]{3,80}$/.test(g.slug || '')
+      ? { slug: g.slug, title: str(g.title, 100), author: str(g.author, 40), url: /^https?:\/\/[^\s"'<>]{1,200}$/.test(g.url || '') ? g.url : '', followAt: Number.isFinite(+g.followAt) ? +g.followAt : 0 } : null;
     const owned = {};
     if (b.progress && b.progress.owned) for (const k of Object.keys(b.progress.owned).slice(0, 2000)) if (/^\d+$/.test(k) && b.progress.owned[k]) owned[k] = true;
     const stage = b.progress && Number.isInteger(b.progress.stage) && b.progress.stage >= 0 && b.progress.stage < out.steps.length ? b.progress.stage : null;
@@ -132,7 +136,7 @@ function cleanBuild(b, { keepLocal = true } = {}) {
 
 // Version publiable : sans la progression ni les infos locales.
 function publicBuild(b) {
-  const { progress, shared, source, account, ...pub } = cleanBuild(b);
+  const { progress, shared, source, account, guide, ...pub } = cleanBuild(b);
   return pub;
 }
 

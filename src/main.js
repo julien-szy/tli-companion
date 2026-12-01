@@ -194,6 +194,7 @@ let status = { logPath: null, state: 'init', progress: 0, error: '', msgKey: nul
 
 let overlay = null;
 let dashboard = null;
+let lastFocusSync = 0;
 let tray = null;
 
 function loadJson(file, fallback) {
@@ -1124,6 +1125,8 @@ function openDashboard(nav) {
   });
   dashboard.loadFile(path.join(__dirname, 'ui', 'dashboard.html'));
   dashboard.on('page-title-updated', (e) => e.preventDefault());
+  // Retour sur l'app (après « Suivre dans l'app » sur un guide du site, par exemple) : builds du compte relus, 1 fois par minute au plus.
+  dashboard.on('focus', () => { if (Date.now() - lastFocusSync > 60000) { lastFocusSync = Date.now(); syncAccountBuilds(); } });
   dashboard.webContents.once('did-finish-load', () => {
     broadcast();
     if (nav) dashboard.webContents.send('navigate', nav);
@@ -1474,7 +1477,7 @@ ipcMain.handle('listBuilds', () => builds.list().map((b) => ({
   id: b.id, title: b.title, heroKey: b.heroKey, steps: b.steps.length, updatedAt: b.updatedAt,
   trees: ((b.talents && b.talents.trees) || []).filter(Boolean),
   points: Object.values((b.talents && b.talents.nodes) || {}).reduce((n, o) => n + Object.values(o).reduce((a, v) => a + v, 0), 0),
-  shared: b.shared, source: b.source, account: b.account || null, active: b.id === settings.activeBuild,
+  shared: b.shared, source: b.source, account: b.account || null, guide: b.guide || null, active: b.id === settings.activeBuild,
 })));
 ipcMain.handle('getBuild', (_e, id) => {
   const b = builds.get(id);
@@ -1604,7 +1607,7 @@ const linkedBuild = (accountId) => builds.list().find((b) => (b.account && b.acc
 // Build du serveur -> build de l'app, rangé dans la copie locale (même id) avec sa progression.
 function storeAccountBuild(remote) {
   const local = linkedBuild(remote.id);
-  const conv = remote.origin === 'app' && remote.app ? remote.app : OpenBuild.fromOpen(remote.build, { itemDb: items, stepTitle: tr()('ab.step') });
+  const conv = OpenBuild.fromAccount(remote, { itemDb: items, stepTitle: tr()('ab.step') });
   const saved = builds.save({
     ...conv,
     id: local ? local.id : remote.id,
@@ -1614,6 +1617,9 @@ function storeAccountBuild(remote) {
     source: null,
     shared: local ? local.shared : null,
     account: { id: remote.id, updatedAt: remote.updatedAt, origin: remote.origin },
+    // Build suivi depuis un guide du site : titre, auteur et lien vers le guide. followAt : dernier « Suivre dans
+    // l'app » déjà pris en compte ici (voir syncAccountBuilds).
+    guide: remote.guide ? { ...remote.guide, url: community.siteUrl(`/guides/${remote.guide.slug}`), followAt: local && local.guide ? local.guide.followAt : 0 } : null,
   });
   if (settings.activeBuild === saved.id) recapCache = { at: 0, key: '', value: null };
   return saved;
@@ -1681,8 +1687,16 @@ function syncAccountBuilds() {
       const { builds: remote } = await community.accountBuilds();
       for (const r of remote) {
         const local = builds.list().find((l) => l.account && l.account.id === r.id);
-        if (!local || r.updatedAt <= local.account.updatedAt) continue;
-        storeAccountBuild(await community.accountBuild(r.id));
+        // « Suivre dans l'app » cliqué sur un guide du site depuis la dernière fois : le build arrive (ou se met à
+        // jour) et devient le build suivi.
+        const follow = !!(r.guide && r.guide.followAt > ((local && local.guide && local.guide.followAt) || 0));
+        if (!follow && (!local || r.updatedAt <= local.account.updatedAt)) continue;
+        const saved = storeAccountBuild(await community.accountBuild(r.id));
+        if (follow) {
+          builds.save({ ...saved, guide: { ...saved.guide, followAt: r.guide.followAt } });
+          settings.activeBuild = saved.id; saveSettings();
+          recapCache = { at: 0, key: '', value: null };
+        }
         n++;
       }
     } catch (e) { console.error('account builds sync:', e.message); }

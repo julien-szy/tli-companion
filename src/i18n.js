@@ -1069,6 +1069,9 @@
       'acc.onlineHelp': "Builds published with your account (on the website or another computer) that are not in this app yet.",
       'acc.pull': "Get it",
       // Builds du compte (TOB du site <-> app)
+      'gd.from': "Guide “{title}” by {author}",
+      'gd.open': "Open the guide ↗",
+      'gd.stepsHelp': "Each version of the guide (Early, Mid, Late…) is a step: the advisor tells you what to buy for the current one and how much FE you are missing, then moves on to the next one once it is complete.",
       'ab.title': "My account builds",
       'ab.step': "Build items",
       'ab.help': "Builds saved with your account in TOB on tlicompanion.com, or sent from this app. Follow one to see it in “My build” on the home page: it updates by itself when you change it on the website.",
@@ -2441,6 +2444,9 @@
       'acc.onlineHelp': "Builds publiés avec ton compte (sur le site ou un autre PC) qui ne sont pas encore dans cette app.",
       'acc.pull': "Récupérer",
       // Builds du compte (TOB du site <-> app)
+      'gd.from': "Guide « {title} » de {author}",
+      'gd.open': "Ouvrir le guide ↗",
+      'gd.stepsHelp': "Chaque version du guide (Early, Mid, Late…) est une étape : le conseiller te dit quoi acheter pour celle en cours et combien de FE il te manque, puis passe à la suivante une fois qu'elle est complète.",
       'ab.title': "Builds de mon compte",
       'ab.step': "Objets du build",
       'ab.help': "Builds enregistrés avec ton compte dans TOB sur tlicompanion.com, ou envoyés depuis l'app. Suis-en un pour le voir dans « Mon build » sur l'accueil : il se met à jour tout seul quand tu le modifies sur le site.",

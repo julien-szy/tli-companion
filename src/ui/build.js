@@ -47,7 +47,7 @@ const Build = (() => {
     view = 'list'; currentId = null;
     const all = await tli.listBuilds();
     // Suivis : importés d'un autre joueur, ou suivi par le conseiller. Mes builds : ceux que j'ai faits.
-    const list = all.filter((b) => (kind === 'followed' ? b.source || b.active : !b.source));
+    const list = all.filter((b) => (kind === 'followed' ? b.source || b.guide || b.active : !b.source));
     const names = await Promise.all(list.map((b) => Talents.treeNames(b.trees)));
     root().innerHTML = `<div class="tools">
         ${kind === 'followed' ? `<button class="btn primary" id="bFind">${esc(t('b.findOne'))}</button><span class="muted">${esc(t('b.followHelp'))}</span>`
@@ -56,7 +56,7 @@ const Build = (() => {
       ${kind === 'mine' ? '<div id="bAcct"></div>' : ''}
       <table><thead><tr><th>${esc(t('b.colBuild'))}</th><th>${esc(t('col.class'))}</th><th>${esc(t('b.colTrees'))}</th><th class="r">${esc(t('b.colPoints'))}</th><th>${esc(t('b.colStatus'))}</th></tr></thead><tbody>
       ${list.map((b, i) => `<tr class="click" data-id="${b.id}">
-          <td><b>${esc(b.title)}</b>${b.source ? `<br><span class="muted">${esc(t('b.from', { author: b.source.author || '?' }))}</span>` : ''}</td>
+          <td><b>${esc(b.title)}</b>${b.source ? `<br><span class="muted">${esc(t('b.from', { author: b.source.author || '?' }))}</span>` : ''}${b.guide ? `<br><span class="muted">${esc(t('gd.from', { title: b.guide.title, author: b.guide.author || '?' }))}</span>` : ''}</td>
           <td>${portrait(b.heroKey, 28)} ${esc(heroLabel(b.heroKey))}</td>
           <td>${treeChips(names[i]) || '<span class="muted">–</span>'}</td>
           <td class="r">${b.points || '–'}</td>
@@ -97,7 +97,7 @@ const Build = (() => {
     }
     if (!$('bAcct') || view !== 'list') return;
     const row = (b) => `<tr data-ab="${esc(b.id)}">
-        <td><b>${esc(b.name)}</b> <span class="tag">${esc(t(b.origin === 'tob' ? 'ab.tagTob' : 'ab.tagApp'))}</span></td>
+        <td><b>${esc(b.name)}</b> <span class="tag">${esc(t(b.origin === 'tob' ? 'ab.tagTob' : 'ab.tagApp'))}</span>${b.guide ? `<br><span class="muted small">${esc(t('gd.from', { title: b.guide.title, author: b.guide.author || '?' }))}</span>` : ''}</td>
         <td>${portrait(b.heroKey, 26)} ${esc(heroLabel(b.heroKey))}</td>
         <td class="muted">${esc(dayLabel(b.updatedAt))}</td>
         <td>${b.local ? (b.local.active ? `<span class="tag loot">${esc(t('b.followed'))}</span>` : `<span class="tag">${esc(t('ab.inApp'))}</span>`) : ''}</td>
@@ -276,7 +276,8 @@ const Build = (() => {
         <button class="btn" id="bBack">${esc(t('btn.back'))}</button>
         ${portrait(b.heroKey, 40)}
         <div style="flex:1;min-width:200px"><div style="font-size:16px;font-weight:600">${esc(b.title)}</div>
-          <div class="muted">${esc(heroLabel(b.heroKey))}${b.source ? ' · ' + esc(t('b.from', { author: b.source.author || '?' })) : ''}</div></div>
+          <div class="muted">${esc(heroLabel(b.heroKey))}${b.source ? ' · ' + esc(t('b.from', { author: b.source.author || '?' })) : ''}</div>
+          ${b.guide ? `<div class="muted">${esc(t('gd.from', { title: b.guide.title, author: b.guide.author || '?' }))} · <a href="#" id="bGuide">${esc(t('gd.open'))}</a></div>` : ''}</div>
         <button class="btn ${active ? '' : 'primary'}" id="bFollow">${esc(active ? t('b.unfollow') : t('b.follow'))}</button>
         ${fromTob ? `<button class="btn" id="bTob" title="${esc(t('ab.tobEditHelp'))}">${esc(t('ab.tobEdit'))}</button>` : `<button class="btn" id="bEdit">${esc(t('b.edit'))}</button>`}
         ${!fromTob && socialOn() && signedIn() ? `<button class="btn" id="bAcctPush" title="${esc(t('ab.pushHelp'))}">${esc(t(b.account ? 'ab.pushAgain' : 'ab.push'))}</button><button class="btn" id="bTob" title="${esc(t('ab.tobHelp'))}">${esc(t('ab.tob'))}</button>` : ''}
@@ -287,6 +288,7 @@ const Build = (() => {
       <div class="muted" id="bShareMsg" style="margin:-6px 0 12px">${b.shared ? `${esc(t('share.visible'))} <a href="#" id="bOpen">${esc(b.shared.url)}</a> · <a href="#" id="bUnshare">${esc(t('share.remove'))}</a>` : ''}</div>
       ${b.account ? `<div class="muted" id="bAcctMsg" style="margin:-6px 0 12px">${esc(t(fromTob ? 'ab.linkedTob' : 'ab.linkedApp', { date: dayLabel(b.account.updatedAt) }))} <a href="#" id="bAcctSync">${esc(t('btn.refresh'))}</a></div>` : ''}
       ${b.description ? `<div class="card notes">${esc(b.description)}</div>` : ''}
+      ${b.guide && b.steps.length > 1 ? `<p class="muted small" style="margin:-4px 0 12px">${esc(t('gd.stepsHelp'))}</p>` : ''}
       ${budget && budget.full > 0 ? `<div class="card b-budget"><div><span class="muted">${esc(t('bb.core'))}</span><b>${fe(budget.core)} FE</b></div><div><span class="muted">${esc(t('bb.full'))}</span><b>${fe(budget.full)} FE</b></div><p class="muted small">${esc(t('bb.help'))}${budget.unknown ? ' ' + esc(t('bb.unknown', { n: budget.unknown })) : ''}</p></div>` : ''}
       ${plannerHtml('d', b, true)}
       <div class="card adv"><h2>${esc(t('b.advisor'))} <span class="tag">${esc(t('adv.beta'))}</span></h2>
@@ -328,6 +330,7 @@ const Build = (() => {
           </tbody></table>
         </div>`).join('')}`;
     $('bBack').onclick = backToList;
+    if ($('bGuide')) $('bGuide').onclick = (e) => { e.preventDefault(); tli.openSite(`/guides/${b.guide.slug}`); };
     root().querySelectorAll('[data-stage]').forEach((x) => (x.onclick = async () => {
       await tli.setBuildStage(id, x.dataset.stage === '' ? null : +x.dataset.stage);
       openDetail(id);

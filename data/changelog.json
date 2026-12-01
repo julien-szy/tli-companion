@@ -1,10 +1,12 @@
 {
   "unreleased": {
     "en": [
-      "Your game characters in TOB in one click: the app sends each character to your TLI Companion account (private) when you log in to the game, and TOB and the guide editor on tlicompanion.com offer « From the app ». No log file to look for. Settings › Sharing › My characters for TOB."
+      "Your game characters in TOB in one click: the app sends each character to your TLI Companion account (private) when you log in to the game, and TOB and the guide editor on tlicompanion.com offer « From the app ». No log file to look for. Settings › Sharing › My characters for TOB.",
+      "Follow a build guide in the app: on a guide page of tlicompanion.com, « Follow in the TLI Companion app » saves the guide's build to your account, and the app makes it your followed build with one step per version of the guide (Early, Mid, Late…). The buy advisor tells you what to get for the current step and how much FE you are missing, then moves on to the next version. The guide's title, author and a link back to it show in the build."
     ],
     "fr": [
-      "Tes persos du jeu dans TOB en un clic : l'app envoie chaque personnage sur ton compte TLI Companion (privé) quand tu te connectes au jeu, et TOB et l'éditeur de guides sur tlicompanion.com proposent « Depuis l'app ». Plus de fichier log à chercher. Réglages › Partage › Mes persos pour TOB."
+      "Tes persos du jeu dans TOB en un clic : l'app envoie chaque personnage sur ton compte TLI Companion (privé) quand tu te connectes au jeu, et TOB et l'éditeur de guides sur tlicompanion.com proposent « Depuis l'app ». Plus de fichier log à chercher. Réglages › Partage › Mes persos pour TOB.",
+      "Suis un guide de build dans l'app : sur la page d'un guide de tlicompanion.com, « Suivre dans l'app TLI Companion » enregistre le build du guide sur ton compte, et l'app en fait ton build suivi avec une étape par version du guide (Early, Mid, Late…). Le conseiller d'achat te dit quoi acheter pour l'étape en cours et combien de FE il te manque, puis passe à la version suivante. Le titre du guide, son auteur et un lien vers le guide sont affichés dans le build."
     ]
   },
   "releases": [

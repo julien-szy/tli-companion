@@ -10,7 +10,9 @@ const crypto = require('crypto');
 const COOKIE = 'tlic_s';
 const WEB_DAYS = 60;
 const APP_DAYS = 365;
-const ORIGINS = new Set(['https://tlicompanion.com', 'http://127.0.0.1:8099', 'http://localhost:8099']);
+// DEV_ORIGINS (tests locaux seulement, vide en production) : autres origines locales, séparées par des virgules.
+const ORIGINS = new Set(['https://tlicompanion.com', 'http://127.0.0.1:8099', 'http://localhost:8099',
+  ...String(process.env.DEV_ORIGINS || '').split(',').map((s) => s.trim()).filter((s) => /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(s))]);
 
 module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp, rateLimit, readJson, DATA_DIR }) {
   const cfg = (() => { try { return JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'auth.local.json'), 'utf8')); } catch { return {}; } })();
