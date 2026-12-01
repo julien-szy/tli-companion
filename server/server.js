@@ -1065,6 +1065,18 @@ function currentPrices(league = L.DEFAULT) {
 
 // ---------------- Fichiers statiques (site) ----------------
 
+// Données du site qui citent des images de tlidb : envoyées avec notre copie (/tlidb/, voir ../tli-pob
+// companion/scripts/mirror-tlidb.ts) à la place de cdn.tlidb.com. Les fichiers eux-mêmes ne changent pas (l'app
+// de bureau a les siens) ; le résultat est gardé tant que le fichier ne change pas.
+const TLIDB_JSON = new Set(['/builddata.json', '/geardata.json', '/heroes.json', '/voidchart.json', '/tob-icons.json']);
+const tlidbCache = new Map();
+function tlidbJson(pathname, data) {
+  const hit = tlidbCache.get(pathname);
+  if (hit && hit.src.equals(data)) return hit.out;
+  const out = Buffer.from(data.toString('utf8').split('https://cdn.tlidb.com/').join('/tlidb/'), 'utf8');
+  tlidbCache.set(pathname, { src: data, out });
+  return out;
+}
 const MIME = { '.woff2': 'font/woff2', '.woff': 'font/woff', '.txt': 'text/plain; charset=utf-8', '.webp': 'image/webp', '.json': 'application/json; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
 const SECURITY_HEADERS = {
   'Content-Security-Policy': "default-src 'self'; img-src 'self' https://cdn.tlidb.com data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'",
@@ -1217,6 +1229,7 @@ function serveStatic(req, res, pathname) {
   const isTlidb = pathname.startsWith('/tlidb/');
   fs.readFile(file, (err, data) => {
     if (err) return send(res, 404, 'not found');
+    if (TLIDB_JSON.has(pathname)) data = tlidbJson(pathname, data);
     send(res, 200, data, {
       'Content-Type': MIME[path.extname(file)] || 'application/octet-stream',
       'Cache-Control': isTlidb ? 'public, max-age=31536000, immutable' : isIcon ? 'public, max-age=604800' : 'public, max-age=300',

@@ -1,5 +1,17 @@
 const $ = (id) => document.getElementById(id);
 
+// Images de tlidb : le site sert sa propre copie (/tlidb/…). Une image absente de la copie est redemandée une fois
+// à cdn.tlidb.com.
+document.addEventListener('error', (e) => {
+  const img = e.target;
+  if (!(img instanceof HTMLImageElement) || img.dataset.tlidbFallback) return;
+  const src = img.getAttribute('src') || '';
+  const i = src.indexOf('/tlidb/');
+  if (i < 0 || (i > 0 && !src.startsWith(location.origin))) return;
+  img.dataset.tlidbFallback = '1';
+  img.src = 'https://cdn.tlidb.com/' + src.slice(i + 7);
+}, true);
+
 // ---------- Langue (anglais par défaut, français en option) ----------
 const STR = {
   en: {
@@ -765,11 +777,17 @@ function withLeague(path) {
   if (!LEAGUE || !/^\/api\//.test(path) || /[?&]league=/.test(path)) return path;
   return path + (path.includes('?') ? '&' : '?') + 'league=' + encodeURIComponent(LEAGUE);
 }
+// Images de tlidb citées par l'API (icônes d'objets, de compétences…) -> notre copie /tlidb/ (repli plus haut).
+const tlidbDeep = (o) =>
+  typeof o === 'string' ? (o.startsWith('https://cdn.tlidb.com/') ? '/tlidb/' + o.slice(22) : o)
+  : Array.isArray(o) ? o.map(tlidbDeep)
+  : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, tlidbDeep(v)]))
+  : o;
 async function api(path) {
   const r = await fetch(withLeague(path));
   const j = await r.json();
   if (!r.ok) throw new Error(j.error || r.status);
-  return j;
+  return tlidbDeep(j);
 }
 applyI18n();
 
