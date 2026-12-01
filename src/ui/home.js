@@ -144,6 +144,20 @@ const Home = (() => {
           <button class="btn" id="hPickLog">${esc(t('h.pickLog'))}</button>
           ${st.gameDir ? `<button class="btn" id="hOpenLog">${esc(t('h.openLogDir'))}</button>` : ''}
           <span class="muted" style="align-self:center;font-size:12px">${esc(t('h.autoRetry'))}</span></div></div>` : '';
+    // Ce que l'app voit du jeu : logs détaillés, personnage complet, sac. Ce qui manque, avec la manipulation à faire.
+    const lv = s.logView || {};
+    const checks = ok ? [
+      { key: 'logs', ok: lv.logsOn, fix: 'h.fixLogs' },
+      { key: 'char', ok: lv.character ? true : lv.logsOn === false ? false : null, fix: 'h.fixChar', extra: lv.character ? lv.character.name : '' },
+      { key: 'bag', ok: s.snapshotReady ? true : lv.logsOn === false ? false : null, fix: 'h.fixBag' },
+    ] : [];
+    const allOk = checks.length > 0 && checks.every((c) => c.ok === true);
+    // Le cadre s'affiche dès que le jeu a écrit quelque chose (logs actifs ou coupés) et qu'il manque une info.
+    const healthCard = !ok || allOk || lv.logsOn == null ? '' : `
+      <div class="card setup health"><h2>${esc(t(lv.logsOn === false ? 'h.healthOff' : 'h.healthTitle'))}</h2>
+        <ul class="health-list">${checks.map((c) => `<li class="${c.ok === true ? 'ok' : 'ko'}"><b>${c.ok === true ? '✓' : '✗'}</b>
+          <span>${esc(t('h.check_' + c.key, { name: c.extra || '' }))}${c.ok === true ? '' : `<small class="muted">${esc(t(c.fix))}</small>`}</span></li>`).join('')}</ul>
+        <p class="muted" style="margin-top:8px">${esc(t('h.healthAfter'))}</p></div>`;
     const timeMs = s.timeMode === 'map' ? ss.mapTimeMs : ss.realTimeMs;
     const last = s.current || s.lastRun;
     const tt = s.tartarus;
@@ -162,10 +176,11 @@ const Home = (() => {
         <div class="chips" style="margin-left:auto">
           <span class="chip ${ok ? 'ok' : 'ko'}">${esc(ok ? t('h.chipLog') : t('h.chipNoLog'))}</span>
           <span class="chip ${s.snapshotReady ? 'ok' : 'ko'}">${esc(s.snapshotReady ? t('h.chipBag') : t('h.chipNoBag'))}</span>
+          ${allOk ? `<span class="chip ok" title="${esc(t('h.allOkTip', { name: lv.character.name }))}">✓ ${esc(t('h.allOk'))}</span>` : ''}
           <span class="chip">${esc(s.zone.hub ? t('zone.hideout') : t('zone.inMap'))}</span>
         </div>
       </div>
-      ${setup}
+      ${setup}${healthCard}
       <section class="sess-hero ${s.recording ? (ss.paused ? 'rec paused' : 'rec') : ''}">
         <div class="sess-main">
           <div class="sess-label"><span class="dot"></span>${esc(!s.recording ? t('h.session') : ss.paused ? t(ss.pauseAuto ? 'h.pausedAuto' : 'h.paused', { time: dur(ss.pauseNowMs) }) : t('h.recording', { time: dur(ss.realTimeMs) }))}</div>

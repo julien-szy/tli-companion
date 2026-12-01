@@ -1187,3 +1187,10 @@ aside.side .util.discord svg { color: #7983f5; }
 @media (max-width: 760px) { .set-row { grid-template-columns: 1fr; } }
 
 html { color-scheme: light; }
+/* Accueil : ce que l'app voit du jeu (logs détaillés, perso complet, sac) */
+.health-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.health-list li { display: flex; gap: 10px; align-items: flex-start; }
+.health-list li > b { width: 18px; flex: none; text-align: center; }
+.health-list li.ok > b { color: var(--pos, #5fc27b); }
+.health-list li.ko > b { color: var(--neg, #e06c5a); }
+.health-list li small { display: block; margin-top: 2px; }

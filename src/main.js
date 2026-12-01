@@ -189,7 +189,18 @@ async function syncServerPrices() {
 }
 let watcher = null;
 // Santé du log lu (pour expliquer un « sac inconnu ») : lignes lues, lignes du jeu, lignes du sac.
-let logHealth = { lines: 0, game: 0, bag: 0 };
+let logHealth = { lines: 0, game: 0, bag: 0, lua: 0, minimal: 0 };
+// Logs détaillés du jeu (« Enable Log ») : sans eux, le jeu n'écrit qu'un log minimal (TLShipping : « LevelMgr@ EnterLevel »,
+// « Page@ OpenView … ») et rien de ce que l'app lit (sac, personnage, prix). On retient la dernière ligne de chaque sorte :
+// un log minimal plus récent que la dernière ligne détaillée = les logs ont été coupés dans le jeu.
+const MINIMAL_LOG = /TLShipping: Display: \[Game\] (LevelMgr@ EnterLevel|Page@ OpenView|DropMgr@ push drops)/;
+// Ce que l'app voit du jeu, pour la liste « tout est visible ? » de l'accueil.
+function logView() {
+  const live = status.state === 'live';
+  const logsOn = !live ? null : logHealth.minimal > logHealth.lua ? false : logHealth.lua > 0 ? true : null;
+  const cur = charCap.current && charCap.chars.get(charCap.current);
+  return { logsOn, bag: !!tracker.snapshotReady, character: cur ? { name: cur.name.replace(/#\d+$/, ''), at: cur.at } : null };
+}
 let status = { logPath: null, state: 'init', progress: 0, error: '', msgKey: null, msgVars: null };
 
 let overlay = null;
@@ -379,7 +390,7 @@ async function startWatching() {
 
   tracker.resetBag();
   tracker.replay = true;
-  logHealth = { lines: 0, game: 0, bag: 0 };
+  logHealth = { lines: 0, game: 0, bag: 0, lua: 0, minimal: 0 };
   charCap = new CharCapture();
   charCap.onChange = () => { if (!tracker.replay) scheduleCharUpload(); };
   watcher = new LogWatcher(file, (l) => {
@@ -387,6 +398,8 @@ async function startWatching() {
     logHealth.lines++;
     if (l.includes('[Game]')) logHealth.game++;
     if (l.includes('BagMgr@')) logHealth.bag++;
+    if (l.includes('TLLua: ')) logHealth.lua = logHealth.lines;
+    else if (MINIMAL_LOG.test(l)) logHealth.minimal = logHealth.lines;
     parser.feed(l);
   });
   watcher.onRotate = () => { tracker.resetBag(); broadcast(); };
@@ -515,6 +528,7 @@ function broadcast() {
   snap.appVersion = app.getVersion();
   snap.advice = adviceSummary(snap);
   snap.features = { accounts: FEATURES.accounts };
+  snap.logView = logView();
   snap.leagues = leaguesView();
   snap.viewHc = leagueIsHc(snap.leagues.current); // bandeau « prix Hardcore » : ligue affichée, pas seulement le perso
   snap.buildRecap = buildRecap(snap);
