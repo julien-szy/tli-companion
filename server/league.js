@@ -2,6 +2,7 @@
 //  - /api/league                classement du FE/h par stratégie (saison ou semaine), une route par joueur
 //  - /api/league/challenge      défi de la semaine : la stratégie la plus jouée, et son meneur
 //  - /api/profile/<pseudo>      profil public : routes publiées, builds partagés, records
+//  - /api/league/live           top 3 en direct de la saison (par joueur), pour le badge des autres pages
 //  - badges de fin de saison : table season_awards (top 3 de chaque ligue terminée, par user_id), voir plus bas
 // Une route ne compte que si elle a au moins 10 cartes et 20 minutes (pas de record sur 2 cartes chanceuses).
 // Classement sans les gros drops (objets à BIG_CUT FE ou plus l'unité) : un jackpot ne doit pas faire le classement.
@@ -65,6 +66,24 @@ module.exports = function ({ db, route, HttpError, L }) {
   }
   // Pas de recherche par pseudo : les pseudos ne sont pas uniques et se changent. Un badge suit le joueur (son
   // identifiant), pas son nom ; les autres pages (guides…) lisent season_awards par user_id côté serveur.
+
+  // Top 3 en direct de la saison en cours (même classement que la page : FE/h sans les gros drops, une route par
+  // joueur, ligue entière). Les autres pages (Stratégies, détail d'une route) mettent un badge sur ces joueurs.
+  const liveCache = new Map(); // ligue -> { at, body }
+  route('GET', /^\/api\/league\/live$/, (req, url) => {
+    const lg = L.fromQuery(url.searchParams);
+    const hit = liveCache.get(lg);
+    if (hit && Date.now() - hit.at < 5 * 60000) return hit.body;
+    const rows = db.prepare(`SELECT r.id, r.user_id, r.per_hour_real, r.profit, r.json FROM reports r JOIN users u ON u.id = r.user_id
+      WHERE u.banned = 0 AND r.runs >= 10 AND r.real_ms >= 1200000 AND r.league = ? AND r.started_at > ?`).all(lg, Date.now() - SEASON_MS)
+      .map(clean).sort((a, b) => b.per_hour_real - a.per_hour_real);
+    const seen = new Set();
+    const top = rows.filter((r) => (seen.has(r.user_id) ? false : seen.add(r.user_id))).slice(0, 3)
+      .map((r, i) => ({ userId: r.user_id, rank: i + 1, perHour: round(r.per_hour_real) }));
+    const body = { league: lg, name: L.get(lg).name, season: L.get(lg).season, hc: !!L.get(lg).hc, top };
+    liveCache.set(lg, { at: Date.now(), body });
+    return body;
+  });
 
   function filters(q) {
     const where = ['u.banned = 0', 'r.runs >= 10', 'r.real_ms >= 1200000'];

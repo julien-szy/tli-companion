@@ -483,3 +483,5 @@ header.site .btn.discord svg { width: 18px; height: 18px; }
   background: rgba(240,198,129,.14); border: 1px solid rgba(240,198,129,.55); color: #f0c681; cursor: help; }
 .aw-badge.aw-r2 { background: rgba(200,206,214,.12); border-color: rgba(200,206,214,.5); color: #d4d9e0; }
 .aw-badge.aw-r3 { background: rgba(205,140,90,.14); border-color: rgba(205,140,90,.55); color: #e0a070; }
+.aw-badge.aw-live { text-decoration: none; }
+.aw-badge.aw-live:hover { filter: brightness(1.15); }

@@ -1004,3 +1004,20 @@ const AWARD_TIP = {
 function awardBadges(awards) {
   return (awards || []).map((a) => `<span class="aw-badge aw-r${a.rank}" title="${esc((AWARD_TIP[LANG] || AWARD_TIP.en).replace('{rank}', a.rank).replace('{league}', a.name))}">🏆 SS${a.season}${a.hc ? ' HC' : ''} #${a.rank}</span>`).join('');
 }
+
+// Top 3 en direct de la saison (badge 🥇🥈🥉 sur les pseudos des autres pages) : { userId -> rank }, chargé une fois.
+let liveTopP = null;
+function liveTop() {
+  return (liveTopP ??= api('/api/league/live').then((d) => ({ ...d, byUser: Object.fromEntries((d.top || []).map((x) => [x.userId, x.rank])) })).catch(() => ({ byUser: {} })));
+}
+const LIVE_TIP = {
+  en: 'Currently #{rank} in the {league} league (live ranking, FE/h without big drops)',
+  fr: 'Actuellement n°{rank} de la ligue {league} (classement en direct, FE/h sans les gros drops)',
+  ru: 'Сейчас №{rank} в лиге {league} (рейтинг в реальном времени, FE/h без крупного дропа)',
+  zh: '目前在 {league} 联赛排名第 {rank}（实时排名，不含大额掉落的 FE/h）',
+};
+function liveBadge(live, userId) {
+  const rank = live && live.byUser && live.byUser[userId];
+  if (!rank) return '';
+  return `<a class="aw-badge aw-live aw-r${rank}" href="/league" title="${esc((LIVE_TIP[LANG] || LIVE_TIP.en).replace('{rank}', rank).replace('{league}', live.name || ''))}">${['🥇', '🥈', '🥉'][rank - 1]} #${rank}</a>`;
+}
