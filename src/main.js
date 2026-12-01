@@ -13,6 +13,7 @@ const { buildReport, setReportPrice, addReportLoot, removeReportLoot, sharedView
 const { CommunityClient } = require('./community');
 const Leagues = require('./leagues');
 const { BuildStore, cleanBuild, publicBuild, advise } = require('./builds');
+const OpenBuild = require('./openbuild');
 const Meta = require('./meta');
 const { buildAdvisorContext } = require('./advisor');
 const AI = require('./ai');
@@ -1448,7 +1449,7 @@ ipcMain.handle('listBuilds', () => builds.list().map((b) => ({
   id: b.id, title: b.title, heroKey: b.heroKey, steps: b.steps.length, updatedAt: b.updatedAt,
   trees: ((b.talents && b.talents.trees) || []).filter(Boolean),
   points: Object.values((b.talents && b.talents.nodes) || {}).reduce((n, o) => n + Object.values(o).reduce((a, v) => a + v, 0), 0),
-  shared: b.shared, source: b.source, active: b.id === settings.activeBuild,
+  shared: b.shared, source: b.source, account: b.account || null, active: b.id === settings.activeBuild,
 })));
 ipcMain.handle('getBuild', (_e, id) => {
   const b = builds.get(id);
@@ -1474,7 +1475,13 @@ ipcMain.handle('getBuild', (_e, id) => {
   }
   return { build: b, advice: adviceFor(b, { ...tracker.snapshot() }), loadout, gear: gearView(b.gear), budget };
 });
-ipcMain.handle('saveBuild', (_e, b) => { const saved = builds.save(b); broadcast(); return saved; });
+ipcMain.handle('saveBuild', (_e, b) => {
+  const saved = builds.save(b);
+  // Build envoyé sur le compte depuis l'app : la version du compte suit les modifications faites ici.
+  if (saved.account && saved.account.origin === 'app' && accountOn()) pushAccountBuild(saved.id).then(broadcast, (e) => console.error('account build push:', e.message));
+  broadcast();
+  return saved;
+});
 ipcMain.handle('deleteBuild', (_e, id) => {
   builds.remove(id);
   if (settings.activeBuild === id) { settings.activeBuild = null; saveSettings(); }
@@ -1564,6 +1571,102 @@ ipcMain.handle('importBuild', async (_e, remoteId) => {
     source: { url: community.siteUrl(`/b/${remoteId}`), author } });
   return builds.save(copy);
 });
+// ---------- Builds du compte (enregistrés dans le TOB sur tlicompanion.com, ou envoyés d'ici) ----------
+// Une copie locale garde le lien { id, updatedAt, origin } (builds.js) ; sa progression (objets cochés, étape) reste
+// locale et survit aux mises à jour. Conversion des formats : openbuild.js.
+const accountOn = () => !!(FEATURES.accounts && community.registered && settings.server.google);
+const linkedBuild = (accountId) => builds.list().find((b) => (b.account && b.account.id === accountId) || b.id === accountId) || null;
+// Build du serveur -> build de l'app, rangé dans la copie locale (même id) avec sa progression.
+function storeAccountBuild(remote) {
+  const local = linkedBuild(remote.id);
+  const conv = remote.origin === 'app' && remote.app ? remote.app : OpenBuild.fromOpen(remote.build, { itemDb: items, stepTitle: tr()('ab.step') });
+  const saved = builds.save({
+    ...conv,
+    id: local ? local.id : remote.id,
+    title: remote.name || conv.title,
+    createdAt: local ? local.createdAt : Date.now(),
+    progress: local ? local.progress : { owned: {} },
+    source: null,
+    shared: local ? local.shared : null,
+    account: { id: remote.id, updatedAt: remote.updatedAt, origin: remote.origin },
+  });
+  if (settings.activeBuild === saved.id) recapCache = { at: 0, key: '', value: null };
+  return saved;
+}
+ipcMain.handle('accountBuilds', async () => {
+  if (!accountOn()) return { signedIn: false, builds: [] };
+  const r = await community.accountBuilds();
+  const locals = builds.list();
+  return {
+    signedIn: true, max: r.max,
+    builds: r.builds.map((b) => {
+      const local = locals.find((l) => (l.account && l.account.id === b.id) || l.id === b.id) || null;
+      return { ...b, heroKey: OpenBuild.heroKeyFromOpen({ name: b.hero }),
+        local: local ? { id: local.id, active: local.id === settings.activeBuild, newer: !local.account || b.updatedAt > local.account.updatedAt } : null };
+    }),
+  };
+});
+ipcMain.handle('accountBuildPull', async (_e, id, follow) => {
+  if (!/^[0-9a-f-]{36}$/.test(id || '')) throw new Error('invalid id');
+  const saved = storeAccountBuild(await community.accountBuild(id));
+  if (follow) { settings.activeBuild = saved.id; saveSettings(); }
+  broadcast();
+  return { id: saved.id };
+});
+// Envoie un build de l'app sur le compte (le TOB pourra l'ouvrir). Un build venu du TOB ne repart pas d'ici :
+// l'app n'en garde qu'une partie (voir openbuild.js), on écraserait le build complet.
+async function pushAccountBuild(localId) {
+  const b = builds.get(localId);
+  if (!b) throw new Error('build not found');
+  if (b.account && b.account.origin === 'tob') throw new Error('edit this build in TOB');
+  const id = b.account ? b.account.id : b.id;
+  const app = { ...publicBuild(b), id };
+  const r = await community.putAccountBuild(id, { origin: 'app', name: b.title, app, build: OpenBuild.toOpen(b) });
+  const cur = builds.get(localId) || b;
+  builds.save({ ...cur, account: { id, updatedAt: r.updatedAt, origin: 'app' } });
+  return { id, updatedAt: r.updatedAt };
+}
+ipcMain.handle('accountBuildPush', async (_e, localId) => { if (!accountOn()) throw new Error('sign in first'); const r = await pushAccountBuild(localId); broadcast(); return r; });
+ipcMain.handle('accountBuildDelete', async (_e, id) => {
+  if (!/^[0-9a-f-]{36}$/.test(id || '')) throw new Error('invalid id');
+  await community.deleteAccountBuild(id);
+  const local = linkedBuild(id);
+  if (local && local.account) builds.save({ ...local, account: null });
+  broadcast();
+});
+// Ouvrir dans le TOB : le site charge le build du compte (le navigateur doit être connecté au même compte).
+// Un build de l'app est d'abord envoyé (ou mis à jour) sur le compte.
+ipcMain.handle('openInTob', async (_e, localId) => {
+  const b = builds.get(localId);
+  if (!b) throw new Error('build not found');
+  let id = b.account ? b.account.id : null;
+  if (!id || b.account.origin === 'app') { if (!accountOn()) throw new Error('sign in first'); id = (await pushAccountBuild(localId)).id; }
+  shell.openExternal(community.siteUrl(`/builds/?account=${id}`));
+  return { id };
+});
+// Mises à jour faites dans le TOB : les copies liées se mettent à jour d'elles-mêmes (20 s après le démarrage,
+// toutes les 10 min et à l'ouverture de « Mes builds »).
+let accountSyncing = null;
+function syncAccountBuilds() {
+  if (!accountOn()) return Promise.resolve(0);
+  if (accountSyncing) return accountSyncing;
+  accountSyncing = (async () => {
+    let n = 0;
+    try {
+      const { builds: remote } = await community.accountBuilds();
+      for (const r of remote) {
+        const local = builds.list().find((l) => l.account && l.account.id === r.id);
+        if (!local || r.updatedAt <= local.account.updatedAt) continue;
+        storeAccountBuild(await community.accountBuild(r.id));
+        n++;
+      }
+    } catch (e) { console.error('account builds sync:', e.message); }
+    if (n) broadcast();
+    return n;
+  })().finally(() => { accountSyncing = null; });
+  return accountSyncing;
+}
+ipcMain.handle('syncAccountBuilds', () => syncAccountBuilds());
 // Connexion avec Google (bêta) : le navigateur s'ouvre sur tlicompanion.com, l'app attend son jeton (10 min max).
 // Un ancien pseudo de l'app est rattaché au compte Google, avec tout ce qu'il a partagé.
 let googleLogin = null;
@@ -2697,6 +2800,8 @@ if (!app.requestSingleInstanceLock()) {
     setInterval(syncLeagues, 60 * 60000);
     syncHeroMap();
     setInterval(syncHeroMap, 30 * 60000);
+    setTimeout(syncAccountBuilds, 20000);
+    setInterval(syncAccountBuilds, 10 * 60000);
     setInterval(syncServerPrices, 5 * 60000);
     refreshFarmRate();
     await startWatching();

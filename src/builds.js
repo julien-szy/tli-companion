@@ -5,6 +5,7 @@
 //   steps: [{ title, notes, items: [{ id, qty, priority: 'core'|'optional', note }] }],
 //   source: { url, author } | null,   // build importé depuis le site
 //   shared: { url, at } | null,       // build publié par moi
+//   account: { id, updatedAt, origin } | null,  // lié à un build du compte (TOB ou app), voir openbuild.js
 //   progress: { owned: { [itemId]: true } } }  // ce que je possède déjà (jamais partagé)
 const fs = require('fs');
 const path = require('path');
@@ -42,7 +43,7 @@ function cleanLoadout(l) {
   return { active: slots(l && l.active, 5), passive: slots(l && l.passive, 4) };
 }
 // Équipement : un objet par emplacement, légendaire (avec ses stats) ou rare fabriqué par le joueur
-// (base + préfixes / suffixes choisis). Tout est du texte borné : rien n'est calculé à partir de ces lignes.
+// (base + préfixes / suffixes choisis ; jusqu'à 4, vu sur de vraies pièces importées du jeu). Tout est du texte borné : rien n'est calculé à partir de ces lignes.
 const GEAR_SLOTS = ['helmet', 'chest', 'necklace', 'gloves', 'belt', 'boots', 'ring1', 'ring2', 'weapon1', 'weapon2'];
 const GEAR_IMG = /^https:\/\/cdn\.tlidb\.com\/[\w./%'()-]+$/;
 function cleanGearItem(g) {
@@ -55,7 +56,7 @@ function cleanGearItem(g) {
     rarity: g.rarity === 'rare' ? 'rare' : 'legendary',
     id, name: s(g.name, 80), img: typeof g.img === 'string' && GEAR_IMG.test(g.img) ? g.img : null,
     type: /^[\w-]{2,40}$/.test(g.type || '') ? g.type : null, base: s(g.base, 80),
-    implicit: lines(g.implicit, 4), prefixes: lines(g.prefixes, 3), suffixes: lines(g.suffixes, 3), stats: lines(g.stats, 12),
+    implicit: lines(g.implicit, 4), prefixes: lines(g.prefixes, 4), suffixes: lines(g.suffixes, 4), stats: lines(g.stats, 12),
   };
   return out.id || out.name ? out : null;
 }
@@ -117,6 +118,10 @@ function cleanBuild(b, { keepLocal = true } = {}) {
   if (keepLocal) {
     out.source = b.source && typeof b.source === 'object' ? { url: str(b.source.url, 200), author: str(b.source.author, 40) } : null;
     out.shared = b.shared && typeof b.shared === 'object' ? { url: str(b.shared.url, 200), at: +b.shared.at || 0 } : null;
+    // Lien avec un build du compte (enregistré dans le TOB ou envoyé d'ici) : sa date sur le serveur, pour voir les mises à jour.
+    const acc = b.account;
+    out.account = acc && typeof acc === 'object' && /^[0-9a-f-]{36}$/.test(acc.id || '')
+      ? { id: acc.id, updatedAt: Number.isFinite(+acc.updatedAt) ? +acc.updatedAt : 0, origin: acc.origin === 'app' ? 'app' : 'tob' } : null;
     const owned = {};
     if (b.progress && b.progress.owned) for (const k of Object.keys(b.progress.owned).slice(0, 2000)) if (/^\d+$/.test(k) && b.progress.owned[k]) owned[k] = true;
     const stage = b.progress && Number.isInteger(b.progress.stage) && b.progress.stage >= 0 && b.progress.stage < out.steps.length ? b.progress.stage : null;
@@ -127,7 +132,7 @@ function cleanBuild(b, { keepLocal = true } = {}) {
 
 // Version publiable : sans la progression ni les infos locales.
 function publicBuild(b) {
-  const { progress, shared, source, ...pub } = cleanBuild(b);
+  const { progress, shared, source, account, ...pub } = cleanBuild(b);
   return pub;
 }
 
