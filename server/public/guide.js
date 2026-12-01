@@ -132,7 +132,7 @@ function render() {
         : `<b>🎉 ${esc(gt('allDone'))}</b>`}
       <div class="gd-bar"><span style="width:${(dTasks / nTasks) * 100}%"></span></div>
       <div class="gd-meta"><span class="muted small">${esc(track.name)} : ${esc(gt('stagesDone', { d: sd, n: track.stages.length }))} · ${esc(gt('note'))}</span>
-        <span class="muted small">${signed ? esc(gt('saved')) : `${esc(gt('local'))} <a href="/auth/google?next=/guide">${esc(gt('signIn'))}</a>`}</span></div>
+        <span class="muted small">${signed ? esc(gt('saved')) : `${esc(gt('local'))} <a href="/login?next=/guide">${esc(gt('signIn'))}</a>`}</span></div>
     </div>
     <div class="gd-tools"><label class="muted small"><input type="checkbox" id="gdHide"${hideDone ? ' checked' : ''}> ${esc(gt('hideDone'))}</label>
       <button class="btn" id="gdReset">${esc(gt('reset'))}</button></div>

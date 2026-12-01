@@ -51,7 +51,7 @@ class CommunityClient {
 
   share(report) { return this._req('POST', '/api/reports', report); }
   // Compte Google (bêta) : l'app demande un code, ouvre le navigateur, puis attend son jeton.
-  appLoginStart() { return this._req('POST', '/api/auth/app/start', null, 'optional'); }
+  appLoginStart(provider) { return this._req('POST', `/api/auth/app/start${provider === 'discord' ? '?provider=discord' : ''}`, null, 'optional'); }
   appLoginPoll(code) { return this._req('GET', `/api/auth/app/poll?code=${encodeURIComponent(code)}`, null, false); }
   logout() { return this._req('POST', '/api/auth/logout', null, 'optional'); }
   myContent() { return this._req('GET', '/api/me/content'); }

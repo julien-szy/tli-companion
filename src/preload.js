@@ -72,7 +72,7 @@ contextBridge.exposeInMainWorld('tli', {
   buildData: () => ipcRenderer.invoke('buildData'),
   siteGet: (p) => ipcRenderer.invoke('siteGet', p),
   leagueInfo: () => ipcRenderer.invoke('leagueInfo'),
-  googleLogin: () => ipcRenderer.invoke('googleLogin'),
+  googleLogin: (provider) => ipcRenderer.invoke('googleLogin', provider), // provider : 'google' (défaut) ou 'discord'
   accountLogout: () => ipcRenderer.invoke('accountLogout'),
   myOnlineBuilds: () => ipcRenderer.invoke('myOnlineBuilds'),
   accountBuilds: () => ipcRenderer.invoke('accountBuilds'),

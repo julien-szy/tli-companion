@@ -50,7 +50,7 @@ Promise.all([api('/api/reports/' + encodeURIComponent(id)), liveTop()]).then(([{
     $('gCopy').textContent = t('gcCopied');
   };
   // Votes et commentaires (bêta).
-  const signIn = () => { location.href = `/auth/google?next=${encodeURIComponent(location.pathname)}`; };
+  const signIn = () => { location.href = `/login?next=${encodeURIComponent(location.pathname)}`; };
   $('content').insertAdjacentHTML('afterbegin', '<div id="sVotes" style="float:right"></div>');
   Social.mountVotes($('sVotes'), 'report', id, { likes, dislikes, myVote }, { signIn });
   $('content').insertAdjacentHTML('beforeend', '<div class="card soc-card" id="sComments"></div>');

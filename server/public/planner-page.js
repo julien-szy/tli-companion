@@ -128,7 +128,7 @@ async function viewer(id) {
       <div class="fchips">${s.items.map((it) => `<span class="chip">${icon(it.img)}${esc(it.name || '#' + it.id)}${it.qty > 1 ? ' ×' + it.qty : ''}</span>`).join('')}</div></div>`).join('')}</div>`) : ''}
     <p class="muted small" style="margin-top:12px">${esc(t('code.viewHelp'))}</p>`;
   $('pCode').onclick = () => showCode(b);
-  const signIn = () => { location.href = `/auth/google?next=${encodeURIComponent(location.pathname)}`; };
+  const signIn = () => { location.href = `/login?next=${encodeURIComponent(location.pathname)}`; };
   Social.mountVotes($('pVotes'), 'build', id, { likes, dislikes, myVote }, { signIn });
   $('content').insertAdjacentHTML('beforeend', '<div class="card soc-card" id="pComments"></div>');
   Social.mountComments($('pComments'), 'build', id, { signIn, avatar: (k) => (k ? portrait(heroOf(k), 22) : '') });

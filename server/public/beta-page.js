@@ -2,6 +2,9 @@
 // ses retours (et les réponses), envoyer un retour, quitter la bêta (tout est effacé). Voir server/beta.js.
 const B = {
   en: {
+    dRequired: 'Joining our Discord is required', dStep: 'Step 1: connect your Discord account (we check that you are on the TLI Companion server).',
+    dConnect: 'Connect Discord', dOk: 'Discord connected: {n} · member of the server ✓', dNotMember: 'You are not on the TLI Companion Discord server yet. Join it, then check again.',
+    dJoin: 'Join the Discord', dRecheck: 'I joined, check again', dReauth: 'Please connect Discord again to check.', dSignIn: 'Sign in with Discord', dNeed: 'Connect your Discord first.',
     apply: 'Apply to the beta', applyIntro: 'Tell us a bit about you. We read every application; you will see the answer here and in the app.',
     aDiscord: 'Discord name', aClass: 'Main class / character', aTime: 'Play time (e.g. 15 h a week)', aPlan: 'What would you like to test?',
     aAgree: 'I agree that TLI Companion keeps this application (Discord name and answers) to review it. If I am accepted, I will still choose whether the app sends my game data.',
@@ -33,6 +36,9 @@ const B = {
     left: 'You left the beta. Your beta data has been deleted.', privacy: 'Privacy policy', counts: '{s} sheets · {d} dummy sessions · {r} tests',
   },
   fr: {
+    dRequired: 'Rejoindre notre Discord est obligatoire', dStep: 'Étape 1 : connecte ton compte Discord (on vérifie que tu es sur le serveur TLI Companion).',
+    dConnect: 'Connecter Discord', dOk: 'Discord connecté : {n} · membre du serveur ✓', dNotMember: 'Tu n\'es pas encore sur le serveur Discord TLI Companion. Rejoins-le, puis vérifie à nouveau.',
+    dJoin: 'Rejoindre le Discord', dRecheck: 'J\'ai rejoint, vérifier à nouveau', dReauth: 'Reconnecte Discord pour qu\'on puisse vérifier.', dSignIn: 'Se connecter avec Discord', dNeed: 'Connecte d\'abord ton Discord.',
     apply: 'Postuler à la bêta', applyIntro: 'Dis-nous en un peu sur toi. On lit chaque candidature ; tu verras la réponse ici et dans l\'app.',
     aDiscord: 'Pseudo Discord', aClass: 'Classe / personnage principal', aTime: 'Temps de jeu (ex. 15 h par semaine)', aPlan: 'Qu\'aimerais-tu tester ?',
     aAgree: 'J\'accepte que TLI Companion garde cette candidature (pseudo Discord et réponses) pour l\'étudier. Si je suis accepté, je choisirai encore si l\'app envoie mes données de jeu.',
@@ -65,6 +71,9 @@ const B = {
   },
   // Русский (à faire relire par des joueurs natifs)
   ru: {
+    dRequired: 'Вступить в наш Discord обязательно', dStep: 'Шаг 1: подключи аккаунт Discord (мы проверим, что ты на сервере TLI Companion).',
+    dConnect: 'Подключить Discord', dOk: 'Discord подключён: {n} · участник сервера ✓', dNotMember: 'Тебя ещё нет на сервере Discord TLI Companion. Вступи и проверь снова.',
+    dJoin: 'Вступить в Discord', dRecheck: 'Я вступил, проверить снова', dReauth: 'Подключи Discord снова, чтобы мы могли проверить.', dSignIn: 'Войти через Discord', dNeed: 'Сначала подключи Discord.',
     apply: 'Подать заявку в бету', applyIntro: 'Расскажи немного о себе. Мы читаем каждую заявку; ответ появится здесь и в приложении.',
     aDiscord: 'Ник в Discord', aClass: 'Основной класс / персонаж', aTime: 'Время в игре (напр. 15 ч в неделю)', aPlan: 'Что хочешь протестировать?',
     aAgree: 'Я согласен, что TLI Companion хранит эту заявку (ник в Discord и ответы) для рассмотрения. Если меня примут, я ещё сам решу, отправлять ли игровые данные.',
@@ -97,6 +106,9 @@ const B = {
   },
   // 简体中文 (à faire relire par des joueurs natifs)
   zh: {
+    dRequired: '必须加入我们的 Discord', dStep: '第 1 步：连接你的 Discord 账号（我们会确认你在 TLI Companion 服务器中）。',
+    dConnect: '连接 Discord', dOk: 'Discord 已连接：{n} · 服务器成员 ✓', dNotMember: '你还没有加入 TLI Companion 的 Discord 服务器。加入后请再次验证。',
+    dJoin: '加入 Discord', dRecheck: '我已加入，再次验证', dReauth: '请重新连接 Discord 以便验证。', dSignIn: '使用 Discord 登录', dNeed: '请先连接 Discord。',
     apply: '申请加入测试', applyIntro: '简单介绍一下你自己。我们会阅读每一份申请；结果会显示在这里和应用中。',
     aDiscord: 'Discord 昵称', aClass: '主要职业 / 角色', aTime: '游戏时间（例如每周 15 小时）', aPlan: '你想测试什么？',
     aAgree: '我同意 TLI Companion 保存这份申请（Discord 昵称和回答）以便审核。如果被接受，我仍可自行选择是否让应用发送游戏数据。',
@@ -128,6 +140,7 @@ const B = {
     left: '你已退出测试，测试数据已删除。', privacy: '隐私政策', counts: '{s} 份属性面板 · {d} 次木桩记录 · {r} 次测试',
   },
 };
+const INVITE = 'https://discord.gg/QCX2XN6BCp';
 const bt = (k, v) => String((B[LANG] || B.en)[k] || B.en[k] || k).replace(/\{(\w+)\}/g, (m, n) => (v && v[n] != null ? v[n] : m));
 const bcall = async (method, url, body) => {
   const r = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin' });
@@ -145,7 +158,8 @@ const onApply = /^\/beta\/apply/.test(location.pathname);
 function signedOut() {
   const next = onApply ? '/beta/apply' : '/beta';
   $('content').innerHTML = `${head()}<div class="card"><p>${esc(bt('intro'))}</p>${whatSent()}
-    <p>${esc(onApply ? bt('signInApply') : bt('signIn'))}</p><a class="btn primary big gbtn" href="/auth/google?next=${next}"><span class="g">G</span>${esc(bt('signInBtn'))}</a></div>`;
+    <p>${esc(onApply ? bt('signInApply') : bt('signIn'))}</p><a class="btn primary big gbtn" href="/auth/google?next=${next}"><span class="g">G</span>${esc(bt('signInBtn'))}</a>
+    <a class="btn big dbtn" href="/auth/discord?next=${next}" style="margin-top:8px">${esc(bt('dSignIn'))}</a></div>`;
 }
 
 // Pas (encore) testeur : candidature (en attente, refusée ou à faire) et, à part, l'entrée avec un code d'invitation.
@@ -153,7 +167,7 @@ function notBeta(state, msg) {
   const code = new URLSearchParams(location.search).get('code') || '';
   const a = state.application;
   const applyForm = `<div class="card bt-form" id="applyCard"><h2>${esc(bt('apply'))}</h2><p class="muted">${esc(bt('applyIntro'))}</p>
-      <label>${esc(bt('aDiscord'))}<input type="text" id="aDiscord" maxlength="40" autocomplete="off" value="${esc(a ? a.discord : '')}"></label>
+      <p><b>${esc(bt('dRequired'))}</b></p><div id="dBox" class="muted">…</div>
       <label>${esc(bt('aClass'))}<input type="text" id="aClass" maxlength="60" value="${esc(a ? a.mainClass || '' : '')}"></label>
       <label>${esc(bt('aTime'))}<input type="text" id="aTime" maxlength="60" value="${esc(a ? a.playtime || '' : '')}"></label>
       <label>${esc(bt('aPlan'))}<textarea id="aPlan" maxlength="1000" rows="3">${esc(a ? a.plan || '' : '')}</textarea></label>
@@ -170,12 +184,15 @@ function notBeta(state, msg) {
   if ($('aSend')) {
     $('aSend').onclick = async () => {
       if (!$('aAgree').checked) { $('aMsg').textContent = bt('aNeedAgree'); return; }
-      if ($('aDiscord').value.trim().length < 2) { $('aMsg').textContent = bt('aNeedDiscord'); $('aDiscord').focus(); return; }
       try {
-        const r = await bcall('POST', '/api/beta/apply', { discord: $('aDiscord').value, mainClass: $('aClass').value, playtime: $('aTime').value, plan: $('aPlan').value, agree: true, lang: LANG });
+        const r = await bcall('POST', '/api/beta/apply', { mainClass: $('aClass').value, playtime: $('aTime').value, plan: $('aPlan').value, agree: true, lang: LANG });
         load(r.beta ? bt('autoAccepted') : '');
-      } catch (e) { $('aMsg').textContent = e.status === 429 ? bt('tooSoon') : e.message; }
+      } catch (e) {
+        if ([428, 409, 403].includes(e.status)) { discordStep(); $('aMsg').textContent = bt(e.status === 403 ? 'dNotMember' : e.status === 409 ? 'dReauth' : 'dNeed'); return; }
+        $('aMsg').textContent = e.status === 429 ? bt('tooSoon') : e.message;
+      }
     };
+    discordStep();
     if (onApply && !code) $('applyCard').scrollIntoView();
   }
   $('bJoin').onclick = async () => {
@@ -183,6 +200,21 @@ function notBeta(state, msg) {
     try { await bcall('POST', '/api/beta/join', { code: $('bCode').value, consent: true }); load(bt('joined')); }
     catch (e) { $('bMsg').textContent = e.status === 400 ? bt('badCode') : e.message; }
   };
+}
+
+// Étape Discord de la candidature : compte lié ? membre du serveur ? (vérifié par le serveur auprès de Discord)
+async function discordStep() {
+  const box = $('dBox');
+  if (!box) return;
+  const connect = `<a class="btn dbtn" href="/auth/discord?next=/beta/apply">${esc(bt('dConnect'))}</a>`;
+  let d;
+  try { d = await bcall('POST', '/api/beta/discord-check', {}); } catch (e) { box.textContent = e.message; return; }
+  if (!d.linked) box.innerHTML = `<p>${esc(bt('dStep'))}</p>${connect}`;
+  else if (d.reauth) box.innerHTML = `<p>${esc(bt('dReauth'))}</p>${connect}`;
+  else if (!d.member) {
+    box.innerHTML = `<p>${esc(bt('dNotMember'))}</p><div class="acc-row"><a class="btn dbtn" href="${INVITE}" target="_blank" rel="noopener">${esc(bt('dJoin'))}</a><button class="btn" id="dRe">${esc(bt('dRecheck'))}</button></div>`;
+    $('dRe').onclick = () => { box.textContent = '…'; discordStep(); };
+  } else box.innerHTML = `<p style="color:var(--text)">✓ ${esc(bt('dOk', { n: d.name || 'Discord' }))}</p>`;
 }
 
 // Accepté (candidature) mais l'accord de collecte n'est pas encore donné : rien n'est envoyé tant qu'il manque.

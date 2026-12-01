@@ -108,6 +108,18 @@ const call = async (method, url, body) => {
   return j;
 };
 document.title = `TLI Companion — ${tt('title')}`;
+// Connexion Discord (en plus de Google) et liaison des deux sur le même compte.
+const DC = {
+  en: { signIn: 'Sign in with Discord', logins: 'Sign-in methods', linked: 'linked', link: 'Link my {p}', linkedDiscord: 'Your Discord is now linked to your account.',
+    discord: 'Discord sign-in failed, please try again.', linkHelp: 'Link both to sign in either way. If the other one already had an account, the two accounts are merged.' },
+  fr: { signIn: 'Se connecter avec Discord', logins: 'Moyens de connexion', linked: 'lié', link: 'Lier mon {p}', linkedDiscord: 'Ton Discord est maintenant lié à ton compte.',
+    discord: 'La connexion Discord a échoué, réessaie.', linkHelp: 'Lie les deux pour te connecter avec l\'un ou l\'autre. Si l\'autre avait déjà un compte, les deux comptes sont fusionnés.' },
+  ru: { signIn: 'Войти через Discord', logins: 'Способы входа', linked: 'привязан', link: 'Привязать {p}', linkedDiscord: 'Твой Discord привязан к аккаунту.',
+    discord: 'Не удалось войти через Discord, попробуй ещё раз.', linkHelp: 'Привяжи оба, чтобы входить любым способом. Если у второго уже был аккаунт, аккаунты объединятся.' },
+  zh: { signIn: '使用 Discord 登录', logins: '登录方式', linked: '已关联', link: '关联我的 {p}', linkedDiscord: '你的 Discord 已关联到账号。',
+    discord: 'Discord 登录失败，请重试。', linkHelp: '两者都关联后可任选其一登录。如果另一方已有账号，两个账号会合并。' },
+};
+const dt2 = (k, v) => String((DC[LANG] || DC.en)[k] || DC.en[k]).replace('{p}', v || '');
 // Programme bêta (page /beta) : lien affiché aux bêta-testeurs.
 const BETA_LINK = { en: 'Beta program', fr: 'Programme bêta', ru: 'Бета-программа', zh: '测试计划' };
 
@@ -117,6 +129,7 @@ function signedOut(msg) {
     <div class="card acc-in"><p>${esc(tt('intro'))}</p>
       <ul><li>${esc(tt('li1'))}</li><li>${esc(tt('li2'))}</li><li>${esc(tt('li3'))}</li></ul>
       <a class="btn primary big gbtn" href="/auth/google?next=/account"><span class="g">G</span>${esc(tt('signIn'))}</a>
+      <a class="btn big dbtn" href="/auth/discord?next=/account" style="margin-top:8px">${esc(dt2('signIn'))}</a>
       <p class="muted small" style="margin-top:12px"><a href="/privacy">${esc(tt('privacy'))}</a></p></div>`;
 }
 
@@ -135,6 +148,10 @@ async function signedIn(me, msg) {
     <div class="card acc-prof">
       <div class="acc-top">${hero ? portrait(hero, 64) : '<span class="acc-noav">?</span>'}<div><div class="title">${esc(me.name)}</div>
         <div class="muted">${esc(tt('since', { d: date(me.createdAt) }))}${me.google ? ' · ' + esc(tt('google2')) : ''}</div></div></div>
+      <h2>${esc(dt2('logins'))}</h2>
+      <div class="acc-row">${me.google ? `<span>✓ Google · ${esc(dt2('linked'))}</span>` : `<a class="btn gbtn" href="/auth/google?next=/account"><span class="g">G</span>${esc(dt2('link', 'Google'))}</a>`}
+        ${me.discord ? `<span>✓ Discord · ${esc(me.discordName || dt2('linked'))}</span>` : `<a class="btn dbtn" href="/auth/discord?next=/account">${esc(dt2('link', 'Discord'))}</a>`}</div>
+      ${me.google && me.discord ? '' : `<p class="muted small">${esc(dt2('linkHelp'))}</p>`}
       <h2>${esc(tt('profile'))}</h2>
       <label>${esc(tt('pseudo'))}<input id="aName" maxlength="24" value="${esc(me.name)}"></label>
       <label>${esc(tt('avatar'))}<select id="aAvatar"><option value="">${esc(tt('avatarNone'))}</option>${hs.map((h) => `<option value="${esc(h.key)}" ${h.key === me.avatar ? 'selected' : ''}>${esc(heroLabel(h))}</option>`).join('')}</select></label>
@@ -164,7 +181,8 @@ async function signedIn(me, msg) {
 async function load() {
   const qs = new URLSearchParams(location.search);
   const err = qs.get('error');
-  const msg = err ? tt(['unavailable', 'expired', 'cancelled', 'google'].includes(err) ? err : 'google') : qs.get('linked') === 'app' ? tt('linkedApp') : '';
+  const msg = err === 'discord' ? dt2('discord') : err ? tt(['unavailable', 'expired', 'cancelled', 'google'].includes(err) ? err : 'google')
+    : qs.get('linked') === 'app' ? tt('linkedApp') : qs.get('linked') === 'discord' ? dt2('linkedDiscord') : '';
   try { await signedIn(await call('GET', '/api/me'), msg); } catch (e) { if (e.status === 401 || e.status === 403) signedOut(msg); else $('content').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
 }
 load();

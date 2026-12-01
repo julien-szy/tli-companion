@@ -17,6 +17,17 @@ const ORIGINS = new Set(['https://tlicompanion.com', 'http://127.0.0.1:8099', 'h
 module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp, rateLimit, readJson, DATA_DIR }) {
   const cfg = (() => { try { return JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'auth.local.json'), 'utf8')); } catch { return {}; } })();
   const googleOn = !!(cfg.googleClientId && cfg.googleClientSecret);
+  // Connexion Discord (OAuth2, niveaux d'accès « identify guilds », pas d'email) : DATA_DIR/auth.local.json
+  //   { "discordClientId": "…", "discordClientSecret": "…" }  ou server/local/discord-oauth.json { "clientId", "clientSecret" }.
+  // Serveur Discord TLI Companion (adhésion obligatoire pour postuler à la bêta) : discordGuildId, sinon celui-ci.
+  const dcfg = (() => {
+    try { const j = JSON.parse(fs.readFileSync(path.join(__dirname, 'local', 'discord-oauth.json'), 'utf8')); return { id: j.clientId, secret: j.clientSecret }; } catch { /* absent */ }
+    return { id: cfg.discordClientId, secret: cfg.discordClientSecret };
+  })();
+  const discordOn = !!(dcfg.id && dcfg.secret);
+  const DISCORD_API = process.env.DISCORD_API || 'https://discord.com/api'; // DISCORD_API : tests seulement
+  const DISCORD_GUILD = String(cfg.discordGuildId || '1565490757790466280');
+  const discordTokens = new Map(); // userId -> { token, exp } : jeton Discord gardé en mémoire seulement (revérifier l'adhésion)
   const newToken = () => crypto.randomBytes(32).toString('base64url');
 
   // ---------- Qui fait la requête : jeton de l'app (Bearer) ou cookie du site ----------
@@ -80,6 +91,8 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
   }
   function mergeUsers(fromId, toId) {
     if (fromId === toId) return;
+    // Identités de connexion de l'ancien compte (Google, Discord) : reportées sur le compte gardé s'il ne les a pas.
+    const ids = db.prepare('SELECT google_sub, discord_id, discord_name FROM users WHERE id = ?').get(fromId) || {};
     db.exec('BEGIN');
     try {
       for (const t of ['reports', 'builds', 'sessions', 'comments', 'account_builds', 'guides']) db.prepare(`UPDATE ${t} SET user_id = ? WHERE user_id = ?`).run(toId, fromId);
@@ -94,9 +107,40 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
       db.prepare('UPDATE OR IGNORE hero_names SET user_id = ? WHERE user_id = ?').run(toId, fromId);
       for (const t of ['likes', 'build_likes', 'hero_names']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(fromId);
       db.prepare('DELETE FROM users WHERE id = ?').run(fromId);
+      if (ids.google_sub) db.prepare('UPDATE users SET google_sub = COALESCE(google_sub, ?) WHERE id = ?').run(ids.google_sub, toId);
+      if (ids.discord_id) db.prepare('UPDATE users SET discord_id = COALESCE(discord_id, ?), discord_name = COALESCE(discord_name, ?) WHERE id = ?').run(ids.discord_id, ids.discord_name, toId);
       recountLikes();
       db.exec('COMMIT');
     } catch (e) { db.exec('ROLLBACK'); throw e; }
+  }
+  // Compte Discord : celui déjà lié à ce Discord, ou le compte connecté (currentId) qui le lie ; si les deux existent
+  // et diffèrent, l'autre est fusionné dans le compte connecté. Sinon, nouveau compte.
+  function userForDiscord(discordId, discordName, currentId) {
+    const existing = db.prepare('SELECT id FROM users WHERE discord_id = ?').get(discordId);
+    if (currentId && db.prepare('SELECT 1 FROM users WHERE id = ?').get(currentId)) {
+      if (existing && existing.id !== currentId) mergeUsers(existing.id, currentId);
+      const cur = db.prepare('SELECT discord_id FROM users WHERE id = ?').get(currentId);
+      if (!cur.discord_id || cur.discord_id === discordId) db.prepare('UPDATE users SET discord_id = ?, discord_name = ? WHERE id = ?').run(discordId, discordName, currentId);
+      return currentId;
+    }
+    if (existing) { db.prepare('UPDATE users SET discord_name = ? WHERE id = ?').run(discordName, existing.id); return existing.id; }
+    const id = crypto.randomUUID();
+    db.prepare('INSERT INTO users (id, name, token_hash, created_at, discord_id, discord_name, named) VALUES (?, ?, ?, ?, ?, ?, 0)')
+      .run(id, 'Player-' + id.slice(0, 4).toUpperCase(), sha256(newToken()), Date.now(), discordId, discordName);
+    return id;
+  }
+  // Membre du serveur Discord TLI Companion ? Avec le jeton reçu à la connexion (gardé en mémoire 7 jours au plus) :
+  // { member: true|false } ; { reauth: true } s'il faut repasser par Discord. La liste des serveurs n'est pas gardée.
+  async function discordGuildCheck(userId) {
+    const t = discordTokens.get(userId);
+    if (!t || t.exp < Date.now()) return { reauth: true };
+    try {
+      const r = await fetch(DISCORD_API + '/users/@me/guilds', { headers: { Authorization: `Bearer ${t.token}` }, signal: AbortSignal.timeout(10000) });
+      if (r.status === 401) { discordTokens.delete(userId); return { reauth: true }; }
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const guilds = await r.json();
+      return { member: Array.isArray(guilds) && guilds.some((g) => String(g.id) === DISCORD_GUILD) };
+    } catch (e) { throw new HttpError(502, 'Discord unavailable, try again'); }
   }
   // Compte Google pour ce « sub » : l'ancien pseudo de l'app est rattaché (ou fusionné) s'il y en a un.
   function userForGoogle(sub, appUserId) {
@@ -133,7 +177,9 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
       const appCode = url.searchParams.get('app');
       if (kind === 'app' && !appCodes.has(appCode)) return redirect('/account?error=expired');
       const state = newToken();
-      states.set(state, { kind, appCode, next: safeNext(url.searchParams.get('next')), at: Date.now() });
+      // Déjà connecté sur le site (ex. avec Discord) : Google est lié à ce compte (fusion si le compte Google existe déjà).
+      const cur = kind === 'web' ? userFromSession(cookies(req)[COOKIE], ['web']) : null;
+      states.set(state, { kind, appCode, next: safeNext(url.searchParams.get('next')), at: Date.now(), linkUserId: cur ? cur.id : null });
       const q = new URLSearchParams({
         client_id: cfg.googleClientId, redirect_uri: baseUrl(req) + '/auth/google/callback', response_type: 'code',
         scope: 'openid', state, prompt: 'select_account',
@@ -143,7 +189,7 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
     if (url.pathname === '/auth/google/callback') {
       const st = states.get(url.searchParams.get('state') || '');
       states.delete(url.searchParams.get('state') || '');
-      if (!st) return redirect('/account?error=expired');
+      if (!st || st.provider) return redirect('/account?error=expired');
       if (url.searchParams.get('error') || !url.searchParams.get('code')) return redirect('/account?error=cancelled');
       let sub;
       try {
@@ -169,7 +215,56 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
         const web = newSession(userId, 'web');
         return redirect('/account?linked=app', { 'Set-Cookie': cookie(req, web, WEB_DAYS) });
       }
-      const userId = userForGoogle(sub, null);
+      const userId = userForGoogle(sub, st.linkUserId || null);
+      const web = newSession(userId, 'web');
+      return redirect(st.next, { 'Set-Cookie': cookie(req, web, WEB_DAYS) });
+    }
+    // Discord : même principe. Déjà connecté sur le site (cookie) : le Discord est lié à ce compte (fusion si besoin).
+    if (url.pathname === '/auth/discord') {
+      if (!discordOn) return redirect('/account?error=unavailable');
+      const kind = url.searchParams.get('app') ? 'app' : 'web';
+      const appCode = url.searchParams.get('app');
+      if (kind === 'app' && !appCodes.has(appCode)) return redirect('/account?error=expired');
+      const cur = kind === 'web' ? userFromSession(cookies(req)[COOKIE], ['web']) : null;
+      const state = newToken();
+      states.set(state, { kind, appCode, next: safeNext(url.searchParams.get('next')), at: Date.now(), provider: 'discord', linkUserId: cur ? cur.id : null });
+      const q = new URLSearchParams({ client_id: dcfg.id, redirect_uri: baseUrl(req) + '/auth/discord/callback', response_type: 'code', scope: 'identify guilds', state, prompt: 'consent' });
+      return redirect('https://discord.com/oauth2/authorize?' + q);
+    }
+    if (url.pathname === '/auth/discord/callback') {
+      const st = states.get(url.searchParams.get('state') || '');
+      states.delete(url.searchParams.get('state') || '');
+      if (!st || st.provider !== 'discord') return redirect('/account?error=expired');
+      if (url.searchParams.get('error') || !url.searchParams.get('code')) return redirect('/account?error=cancelled');
+      let me; let token; let exp;
+      try {
+        const r = await fetch(DISCORD_API + '/oauth2/token', {
+          method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: AbortSignal.timeout(15000),
+          body: new URLSearchParams({ client_id: dcfg.id, client_secret: dcfg.secret, grant_type: 'authorization_code', code: url.searchParams.get('code'), redirect_uri: baseUrl(req) + '/auth/discord/callback' }),
+        });
+        const j = await r.json();
+        if (!r.ok || !j.access_token) throw new Error('token');
+        token = j.access_token;
+        exp = Date.now() + Math.min(7 * 86400, +j.expires_in || 3600) * 1000;
+        const u = await fetch(DISCORD_API + '/users/@me', { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15000) });
+        me = await u.json();
+        if (!u.ok || !/^\d{5,25}$/.test(String(me.id || ''))) throw new Error('me');
+      } catch { return redirect('/account?error=discord'); }
+      const dname = String(me.global_name || me.username || '').replace(/[\u0000-\u001f<>]/g, '').slice(0, 40) || 'Discord';
+      const dname2 = me.username && me.global_name && me.username !== me.global_name ? `${dname} (@${String(me.username).slice(0, 32)})` : dname;
+      if (st.kind === 'app') {
+        const ac = appCodes.get(st.appCode);
+        if (!ac) return redirect('/account?error=expired');
+        const userId = userForDiscord(String(me.id), dname2, ac.userId);
+        discordTokens.set(userId, { token, exp });
+        ac.token = newSession(userId, 'app');
+        ac.userId = userId;
+        const web = newSession(userId, 'web');
+        return redirect('/account?linked=app', { 'Set-Cookie': cookie(req, web, WEB_DAYS) });
+      }
+      const userId = userForDiscord(String(me.id), dname2, st.linkUserId);
+      discordTokens.set(userId, { token, exp });
+      if (st.linkUserId === userId) return redirect(st.next === '/account' ? '/account?linked=discord' : st.next);
       const web = newSession(userId, 'web');
       return redirect(st.next, { 'Set-Cookie': cookie(req, web, WEB_DAYS) });
     }
@@ -178,16 +273,17 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
   const cookie = (req, token, days) => `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${days * 86400}${baseUrl(req).startsWith('https') ? '; Secure' : ''}`;
 
   // ---------- API ----------
-  route('GET', /^\/api\/auth\/status$/, () => ({ google: googleOn }));
+  route('GET', /^\/api\/auth\/status$/, () => ({ google: googleOn, discord: discordOn }));
 
   // L'app demande un code de connexion, ouvre le navigateur, puis interroge jusqu'à recevoir son jeton.
   route('POST', /^\/api\/auth\/app\/start$/, (req) => {
     rateLimit('applogin:' + clientIp(req), 20, 3600000);
-    if (!googleOn) throw new HttpError(503, 'Google sign-in is not available yet');
+    const provider = (() => { try { return new URL(req.url, 'http://x').searchParams.get('provider') === 'discord' ? 'discord' : 'google'; } catch { return 'google'; } })();
+    if (provider === 'google' ? !googleOn : !discordOn) throw new HttpError(503, `${provider === 'google' ? 'Google' : 'Discord'} sign-in is not available yet`);
     const old = (() => { try { return auth(req); } catch { return null; } })();
     const code = newToken();
     appCodes.set(code, { userId: old ? old.id : null, token: null, at: Date.now() });
-    return { code, url: `/auth/google?app=${encodeURIComponent(code)}` };
+    return { code, url: `/auth/${provider}?app=${encodeURIComponent(code)}` };
   });
   route('GET', /^\/api\/auth\/app\/poll$/, (req, url) => {
     const code = url.searchParams.get('code') || '';
@@ -235,11 +331,11 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
     return !!(u && tobOk(u.id));
   }
   function profile(id) {
-    const u = db.prepare('SELECT id, name, avatar, bio, google_sub, named, created_at, beta_at, beta_consent_at FROM users WHERE id = ?').get(id);
+    const u = db.prepare('SELECT id, name, avatar, bio, google_sub, discord_id, discord_name, named, created_at, beta_at, beta_consent_at FROM users WHERE id = ?').get(id);
     // Candidature bêta (beta.js) : 'pending', 'accepted', 'refused' ou null.
     let betaApply = null;
     try { betaApply = (db.prepare('SELECT status FROM beta_applications WHERE user_id = ?').get(id) || {}).status || null; } catch { /* table pas encore créée */ }
-    return { userId: u.id, name: u.name, avatar: u.avatar || null, bio: u.bio || '', google: !!u.google_sub, named: !!u.named, createdAt: u.created_at,
+    return { userId: u.id, name: u.name, avatar: u.avatar || null, bio: u.bio || '', google: !!u.google_sub, discord: !!u.discord_id, discordName: u.discord_name || null, named: !!u.named, createdAt: u.created_at,
       tob: tobOk(u.id), beta: !!u.beta_at, betaConsent: !!u.beta_consent_at, betaApply, admin: isAdminId(u.id) };
   }
   route('GET', /^\/api\/me$/, (req) => profile(auth(req).id));
@@ -322,5 +418,5 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
     return { deleted: true, __cookie: `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0` };
   });
 
-  return { auth, authOptional, handlePage, googleOn, userForGoogle, tobAllowed, isBeta, isAdminId };
+  return { auth, authOptional, handlePage, googleOn, discordOn, userForGoogle, userForDiscord, discordGuildCheck, tobAllowed, isBeta, isAdminId };
 };

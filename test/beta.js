@@ -25,9 +25,30 @@ assert.strictEqual(cleanData('nope', {}), null);
   const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
   const tok = () => crypto.randomBytes(32).toString('base64url');
   // Base créée par un premier démarrage, puis comptes ajoutés avant le vrai démarrage.
+  // Fausse API Discord (OAuth, profil, serveurs, rôles) et faux webhook : le serveur y est branché par DISCORD_API.
+  const GUILD = '1565490757790466280';
+  const hooks = []; const roleCalls = []; const members = {}; const dIds = {};
+  const mock = require('http').createServer((q, s2) => {
+    let d = '';
+    q.on('data', (c) => (d += c));
+    q.on('end', () => {
+      const who = String(q.headers.authorization || '').replace(/^Bearer tok-/, '');
+      const json = (o, st = 200) => { s2.writeHead(st, { 'Content-Type': 'application/json' }); s2.end(JSON.stringify(o)); };
+      if (q.url === '/hook') { hooks.push(JSON.parse(d)); return s2.end('ok'); }
+      if (q.url === '/api/oauth2/token') { const code = new URLSearchParams(d).get('code'); return code === 'bad' ? json({ error: 'invalid_grant' }, 400) : json({ access_token: 'tok-' + code, expires_in: 604800 }); }
+      if (q.url === '/api/users/@me') return dIds[who] ? json({ id: dIds[who], username: who, global_name: who.toUpperCase() }) : json({}, 401);
+      if (q.url === '/api/users/@me/guilds') return json(members[who] ? [{ id: '42' }, { id: GUILD }] : [{ id: '42' }]);
+      if (q.url.startsWith('/api/v10/guilds/')) { roleCalls.push(`${q.method} ${q.url} ${q.headers.authorization}`); return s2.end(); }
+      json({}, 404);
+    });
+  });
+  await new Promise((r) => mock.listen(0, '127.0.0.1', r));
+  const mockUrl = `http://127.0.0.1:${mock.address().port}`;
+  const authCfg = { discordClientId: 'cid', discordClientSecret: 'csecret', discordBetaWebhook: mockUrl + '/hook' };
+  fs.writeFileSync(path.join(dir, 'auth.local.json'), JSON.stringify(authCfg));
   const start = async () => {
     const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'server.js')], {
-      env: { ...process.env, PORT: String(port), DATA_DIR: dir, HOST: '127.0.0.1' }, stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...process.env, PORT: String(port), DATA_DIR: dir, HOST: '127.0.0.1', DISCORD_API: mockUrl + '/api' }, stdio: ['ignore', 'pipe', 'pipe'],
     });
     let log = '';
     srv.stdout.on('data', (d) => (log += d));
@@ -160,36 +181,68 @@ assert.strictEqual(cleanData('nope', {}), null);
     assert.strictEqual(r.json.deleted, true);
     assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM beta_feedback').get().n, 0);
     assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM account_chars WHERE user_id = ?').get(users.bob.id).n, 0);
-    // ---------- Candidatures ----------
-    // Webhook Discord simulé : on lit ce que le serveur poste.
-    const hooks = [];
-    const hookSrv = require('http').createServer((q, s) => { let d = ''; q.on('data', (c) => (d += c)); q.on('end', () => { hooks.push(JSON.parse(d)); s.end('ok'); }); });
-    await new Promise((r) => hookSrv.listen(0, '127.0.0.1', r));
-    fs.writeFileSync(path.join(dir, 'auth.local.json'), JSON.stringify({ discordBetaWebhook: `http://127.0.0.1:${hookSrv.address().port}/hook` }));
-    for (const name of ['carl', 'dana', 'eve']) {
+    // ---------- Connexion Discord ----------
+    // Passe par /auth/discord (cookie = liaison au compte connecté) puis le retour de Discord avec ce code.
+    const discordLogin = async (u, code, next = '/beta/apply') => {
+      const h = u ? { Cookie: `tlic_s=${u.web}` } : {};
+      const a = await fetch(`${base}/auth/discord?next=${encodeURIComponent(next)}`, { headers: h, redirect: 'manual' });
+      const loc = new URL(a.headers.get('location'));
+      assert.strictEqual(loc.host, 'discord.com');
+      assert.strictEqual(loc.searchParams.get('scope'), 'identify guilds', 'pas d\'email demandé');
+      const b2 = await fetch(`${base}/auth/discord/callback?code=${code}&state=${loc.searchParams.get('state')}`, { headers: h, redirect: 'manual' });
+      return { location: b2.headers.get('location'), cookie: (b2.headers.get('set-cookie') || '').split(';')[0] };
+    };
+    assert.deepStrictEqual((await call('GET', '/api/auth/status', { 'User-Agent': 'Mozilla/5.0 test' })).json.discord, true);
+    for (const name of ['carl', 'dana', 'eve', 'fred']) {
       const id = crypto.randomUUID();
       db.prepare('INSERT INTO users (id, name, token_hash, created_at) VALUES (?, ?, ?, ?)').run(id, name, sha(tok()), Date.now());
       const web = tok(); const app = tok();
       for (const [t, kind] of [[web, 'web'], [app, 'app']]) db.prepare('INSERT INTO sessions (token_hash, user_id, kind, created_at, expires_at) VALUES (?, ?, ?, ?, ?)').run(sha(t), id, kind, Date.now(), Date.now() + 86400000);
       users[name] = { id, web, app };
+      dIds[name] = String(100000 + Object.keys(dIds).length);
     }
-    const form = { discord: 'carl_tli', mainClass: 'Erika', playtime: '20 h / semaine', plan: 'DPS au mannequin @everyone', agree: true, lang: 'fr' };
+    dIds.zed = '999999';
+    // Connexion avec Discord sans compte : nouveau compte, connecté par cookie.
+    let lg = await discordLogin(null, 'zed', '/account');
+    assert.strictEqual(lg.location, '/account');
+    const zedMe = (await call('GET', '/api/me', { Cookie: lg.cookie, 'User-Agent': 'Mozilla/5.0 test' })).json;
+    assert.ok(zedMe.discord && zedMe.discordName === 'ZED (@zed)' && !zedMe.google);
+    // Le même Discord lié ensuite depuis un autre compte (fred) : fusion, fred garde son compte et prend le Discord.
+    lg = await discordLogin(users.fred, 'zed', '/account');
+    assert.strictEqual(lg.location, '/account?linked=discord');
+    const fredMe = (await call('GET', '/api/me', site(users.fred))).json;
+    assert.ok(fredMe.discord && fredMe.discordName === 'ZED (@zed)');
+    assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM users WHERE id = ?').get(zedMe.userId).n, 0, 'ancien compte Discord fusionné');
+    assert.strictEqual((await discordLogin(null, 'bad')).location, '/account?error=discord');
+
+    // ---------- Candidatures (Discord obligatoire) ----------
+    const form = { mainClass: 'Erika', playtime: '20 h / semaine', plan: 'DPS au mannequin @everyone', agree: true, lang: 'fr' };
     assert.strictEqual((await call('POST', '/api/beta/apply', site(users.carl), { ...form, agree: false })).status, 400, 'accord obligatoire');
     assert.strictEqual((await call('POST', '/api/beta/apply', { 'User-Agent': 'Mozilla/5.0 test' }, form)).status, 401, 'connexion requise');
-    r = await call('POST', '/api/beta/apply', site(users.carl), form);
+    assert.strictEqual((await call('POST', '/api/beta/apply', site(users.carl), form)).status, 428, 'Discord à lier');
+    assert.deepStrictEqual((await call('POST', '/api/beta/discord-check', site(users.carl), {})).json, { linked: false });
+    lg = await discordLogin(users.carl, 'carl');
+    assert.strictEqual(lg.location, '/beta/apply', 'liaison : retour sur la candidature, même session');
+    assert.strictEqual((await call('POST', '/api/beta/apply', site(users.carl), form)).status, 403, 'pas membre du serveur');
+    members.carl = true; // « J'ai rejoint, vérifier à nouveau »
+    assert.deepStrictEqual((await call('POST', '/api/beta/discord-check', site(users.carl), {})).json, { linked: true, name: 'CARL (@carl)', member: true });
+    r = await call('POST', '/api/beta/apply', site(users.carl), { ...form, discord: 'tapé à la main : ignoré' });
     assert.strictEqual(r.json.application.status, 'pending');
+    assert.strictEqual(r.json.application.discord, 'CARL (@carl)', 'pseudo Discord vérifié');
     assert.strictEqual((await call('GET', '/api/me', site(users.carl))).json.betaApply, 'pending');
     await new Promise((res) => setTimeout(res, 300));
     assert.strictEqual(hooks.length, 1, 'Discord prévenu');
-    assert.ok(hooks[0].content.includes('carl\\_tli') && hooks[0].content.includes('/admin/beta'));
+    assert.ok(hooks[0].content.includes('CARL') && hooks[0].content.includes('/admin/beta'));
     assert.deepStrictEqual(hooks[0].allowed_mentions, { parse: [] }, 'aucune mention possible');
     assert.ok(!hooks[0].content.includes('@everyone'), '@everyone neutralisé');
-    await call('POST', '/api/beta/apply', site(users.dana), { ...form, discord: 'dana' });
+    for (const n of ['dana', 'eve']) { members[n] = true; await discordLogin(users[n], n); }
+    await call('POST', '/api/beta/apply', site(users.dana), form);
     let ad = (await call('GET', '/api/admin/beta', site(users.admin))).json;
     assert.deepStrictEqual(ad.applications.filter((a) => a.status === 'pending').map((a) => a.user).sort(), ['carl', 'dana']);
+    assert.strictEqual(ad.applications.find((a) => a.user === 'dana').discord, 'DANA (@dana)');
     assert.strictEqual(ad.settings.webhook, true);
     assert.strictEqual((await call('POST', '/api/admin/beta/applications', site(users.carl), { action: 'accept', userIds: [users.carl.id] })).status, 403);
-    // Accepter (en lot) : accès bêta, mais rien ne part sans l'accord de collecte.
+    // Accepter (en lot) : accès bêta, mais rien ne part sans l'accord de collecte. Rôle Discord : inactif par défaut.
     r = await call('POST', '/api/admin/beta/applications', site(users.admin), { action: 'accept', userIds: [users.carl.id] });
     assert.strictEqual(r.json.changed, 1);
     r = await call('POST', '/api/admin/beta/applications', site(users.admin), { action: 'refuse', userIds: [users.dana.id] });
@@ -203,18 +256,24 @@ assert.strictEqual(cleanData('nope', {}), null);
     assert.strictEqual((await call('POST', '/api/me/beta/consent', site(users.dana), { consent: true })).status, 403, 'refusée : pas bêta');
     assert.strictEqual((await call('GET', '/api/me', site(users.dana))).json.betaApply, 'refused');
     assert.strictEqual((await call('POST', '/api/beta/apply', site(users.dana), form)).status, 429, 'pas de nouvelle candidature tout de suite');
-    // Places automatiques : acceptée dès la candidature tant qu'il reste de la place.
+    await new Promise((res) => setTimeout(res, 200));
+    assert.strictEqual(roleCalls.length, 0, 'rôle Discord : rien sans configuration');
+    // Rôle « Bêta » activé (bot) + places automatiques : acceptée dès la candidature, rôle donné.
+    fs.writeFileSync(path.join(dir, 'auth.local.json'), JSON.stringify({ ...authCfg, discordBotToken: 'bot-secret', discordBetaRoleId: '777777', discordRoleSync: true }));
     const testers = (await call('GET', '/api/admin/beta', site(users.admin))).json.testers.length;
     assert.strictEqual((await call('PUT', '/api/admin/beta/settings', site(users.admin), { autoAccept: testers + 1 })).json.autoAccept, testers + 1);
-    r = await call('POST', '/api/beta/apply', site(users.eve), { ...form, discord: 'eve' });
+    r = await call('POST', '/api/beta/apply', site(users.eve), form);
     assert.strictEqual(r.json.beta, true);
     assert.strictEqual((await call('GET', '/api/me', site(users.eve))).json.beta, true);
     await new Promise((res) => setTimeout(res, 300));
     assert.ok(hooks[hooks.length - 1].content.includes('automatiquement'));
-    // Quitter la bêta efface aussi la candidature.
-    await call('DELETE', '/api/me/beta', site(users.carl));
-    assert.strictEqual((await call('GET', '/api/me', site(users.carl))).json.betaApply, null);
-    hookSrv.close();
+    assert.deepStrictEqual(roleCalls, [`PUT /api/v10/guilds/${GUILD}/members/${dIds.eve}/roles/777777 Bot bot-secret`]);
+    // Quitter la bêta efface aussi la candidature (et retire le rôle si la synchro est active).
+    await call('DELETE', '/api/me/beta', site(users.eve));
+    assert.strictEqual((await call('GET', '/api/me', site(users.eve))).json.betaApply, null);
+    await new Promise((res) => setTimeout(res, 300));
+    assert.ok(roleCalls[1].startsWith('DELETE '));
+    mock.close();
     console.log('beta : OK');
   } finally {
     srv.kill();

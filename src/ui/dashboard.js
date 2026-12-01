@@ -783,15 +783,17 @@ function renderAccount(srv) {
   box.dataset.k = key;
   box.innerHTML = srv.google
     ? `<span class="chip ok">${esc(t('acc.connected', { name: srv.name || '?' }))}</span> <a href="#" id="accSite">${esc(t('acc.openSite'))}</a> · <a href="#" id="accOut">${esc(t('acc.logout'))}</a>`
-    : `<button class="btn primary" id="accIn" ${accBusy ? 'disabled' : ''}>${esc(t(accBusy ? 'acc.waiting' : 'acc.signIn'))}</button> <span class="muted">${esc(t(srv.registered ? 'acc.helpLink' : 'acc.help'))}</span> <span id="accMsg"></span>`;
+    : `<button class="btn primary" id="accIn" ${accBusy ? 'disabled' : ''}>${esc(t(accBusy ? 'acc.waiting' : 'acc.signIn'))}</button> ${accBusy ? '' : `<button class="btn" id="accInD" style="background:#5865f2;color:#fff;border-color:#5865f2">${esc(t('acc.signInDiscord'))}</button>`} <span class="muted">${esc(t(srv.registered ? 'acc.helpLink' : 'acc.help'))}</span> <span id="accMsg"></span>`;
   if ($('accSite')) $('accSite').onclick = (e) => { e.preventDefault(); tli.openSite('/account'); };
   if ($('accOut')) $('accOut').onclick = async (e) => { e.preventDefault(); if (await askConfirm(t('acc.confirmLogout'), { ok: t('cf.logout') })) await tli.accountLogout(); };
-  if ($('accIn')) $('accIn').onclick = async () => {
+  const signIn = async (provider) => {
     accBusy = true; renderAccount(srv);
-    try { const r = await tli.googleLogin(); if (!r.named) $('sPseudo').focus(); }
+    try { const r = await tli.googleLogin(provider); if (!r.named) $('sPseudo').focus(); }
     catch (e) { accBusy = false; renderAccount(srv); if ($('accMsg')) $('accMsg').textContent = t('share.error', { msg: errMsg(e) }); return; }
     accBusy = false;
   };
+  if ($('accIn')) $('accIn').onclick = () => signIn('google');
+  if ($('accInD')) $('accInD').onclick = () => signIn('discord');
 }
 $('sDropsSort').onchange = (e) => tli.action('dropsSort', e.target.value);
 

@@ -3,6 +3,7 @@
 const Beta = (() => {
   const S = {
     en: {
+      discordReq: 'Joining our Discord server is required: the application page asks you to connect Discord.', discordJoin: 'Join the Discord',
       applyBtn: 'Apply to the beta', applyHelp: 'The page opens in your browser (sign in with Google there). Accepted players see it here.',
       pending: 'Your application is pending. We will answer soon: this page updates by itself.', refused: 'Your application was not accepted this time. You can apply again in a few days.',
       accepted: 'You are accepted in the beta! One last step: choose whether the app may send your game data.', consentBtn: 'I agree, start sending',
@@ -31,6 +32,7 @@ const Beta = (() => {
       yes: 'Yes', no: 'No',
     },
     fr: {
+      discordReq: 'Rejoindre notre serveur Discord est obligatoire : la page de candidature te demande de connecter Discord.', discordJoin: 'Rejoindre le Discord',
       applyBtn: 'Postuler à la bêta', applyHelp: 'La page s\'ouvre dans ton navigateur (connexion avec Google). Les joueurs acceptés le voient ici.',
       pending: 'Ta candidature est en attente. On te répond vite : cette page se met à jour toute seule.', refused: 'Ta candidature n\'a pas été retenue cette fois. Tu pourras repostuler dans quelques jours.',
       accepted: 'Tu es accepté dans la bêta ! Dernière étape : choisis si l\'app peut envoyer tes données de jeu.', consentBtn: 'J\'accepte, commencer l\'envoi',
@@ -60,6 +62,7 @@ const Beta = (() => {
     },
     // Русский (à faire relire par des joueurs natifs)
     ru: {
+      discordReq: 'Вступить в наш сервер Discord обязательно: на странице заявки нужно подключить Discord.', discordJoin: 'Вступить в Discord',
       applyBtn: 'Подать заявку в бету', applyHelp: 'Страница откроется в браузере (вход через Google). Принятые игроки увидят это здесь.',
       pending: 'Твоя заявка на рассмотрении. Скоро ответим: страница обновится сама.', refused: 'Твоя заявка в этот раз не принята. Можно подать снова через несколько дней.',
       accepted: 'Ты принят в бету! Последний шаг: реши, может ли приложение отправлять твои игровые данные.', consentBtn: 'Согласен, начать отправку',
@@ -89,6 +92,7 @@ const Beta = (() => {
     },
     // 简体中文 (à faire relire par des joueurs natifs)
     zh: {
+      discordReq: '必须加入我们的 Discord 服务器：申请页面会要求你连接 Discord。', discordJoin: '加入 Discord',
       applyBtn: '申请加入测试', applyHelp: '页面会在浏览器中打开（使用 Google 登录）。被接受的玩家会在这里看到。',
       pending: '你的申请正在审核中，我们会尽快答复：此页面会自动更新。', refused: '你的申请这次未通过，几天后可以再次申请。',
       accepted: '你已被接受加入测试！最后一步：选择是否允许应用发送你的游戏数据。', consentBtn: '我同意，开始发送',
@@ -171,8 +175,12 @@ const Beta = (() => {
     if (!force && active && root.contains(active) && /INPUT|TEXTAREA|SELECT/.test(active.tagName)) return;
     sig = key;
     const msgHtml = msg ? `<div class="card" style="margin-bottom:10px">${esc(msg)}</div>` : '';
-    const applyBtn = `<button class="btn primary" id="bApply">${esc(bt('applyBtn'))}</button> <span class="muted small">${esc(bt('applyHelp'))}</span>`;
-    const wireApply = () => { if ($('bApply')) $('bApply').onclick = () => tli.beta('apply'); };
+    const applyBtn = `<button class="btn primary" id="bApply">${esc(bt('applyBtn'))}</button> <button class="btn" id="bDiscord" style="background:#5865f2;color:#fff;border-color:#5865f2">${esc(bt('discordJoin'))}</button>
+      <div class="muted small" style="margin-top:6px">${esc(bt('discordReq'))} ${esc(bt('applyHelp'))}</div>`;
+    const wireApply = () => {
+      if ($('bApply')) $('bApply').onclick = () => tli.beta('apply');
+      if ($('bDiscord')) $('bDiscord').onclick = () => tli.openDiscord();
+    };
     if (!st.account) { root.innerHTML = `${msgHtml}<p>${esc(bt('intro'))}</p>${whatSent()}<p class="muted">${esc(bt('noAccountApply'))}</p><p>${applyBtn}</p><p class="muted small">${esc(bt('noAccount'))}</p>`; wireApply(); return; }
     if (!st.beta) {
       const ap = st.apply;

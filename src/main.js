@@ -1874,10 +1874,11 @@ ipcMain.handle('syncAccountBuilds', () => syncAccountBuilds());
 // Connexion avec Google (bêta) : le navigateur s'ouvre sur tlicompanion.com, l'app attend son jeton (10 min max).
 // Un ancien pseudo de l'app est rattaché au compte Google, avec tout ce qu'il a partagé.
 let googleLogin = null;
-ipcMain.handle('googleLogin', async () => {
+// Connexion avec Google ou avec Discord (provider 'discord') : même parcours, même compte.
+ipcMain.handle('googleLogin', async (_e, provider) => {
   if (googleLogin) return googleLogin;
   googleLogin = (async () => {
-    const { code, url } = await community.appLoginStart();
+    const { code, url } = await community.appLoginStart(provider === 'discord' ? 'discord' : 'google');
     shell.openExternal(community.siteUrl(url));
     for (let i = 0; i < 300; i++) {
       await new Promise((r) => setTimeout(r, 2000));

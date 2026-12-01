@@ -1172,7 +1172,7 @@ function serveDownload(req, res, name) {
 
 const PAGES = {
   '/': '/home.html', '/strategies': '/strategies.html', '/meta': '/meta.html',
-  '/download': '/download.html', '/prices': '/prices.html', '/pacts': '/pacts.html', '/guide': '/guide.html', '/account': '/account.html', '/planner': '/planner.html', '/privacy': '/privacy.html', '/beta': '/beta.html', '/beta/apply': '/beta.html', '/admin/beta': '/admin-beta.html', '/terms': '/terms.html', '/league': '/league.html', '/why': '/why.html',
+  '/download': '/download.html', '/prices': '/prices.html', '/pacts': '/pacts.html', '/guide': '/guide.html', '/account': '/account.html', '/planner': '/planner.html', '/privacy': '/privacy.html', '/beta': '/beta.html', '/beta/apply': '/beta.html', '/login': '/login.html', '/admin/beta': '/admin-beta.html', '/terms': '/terms.html', '/league': '/league.html', '/why': '/why.html',
 };
 // TOB, le planificateur façon POB (alpha publique, application d'une seule page) : servi sous /builds/, ses
 // propres routes renvoient vers son index.html ; les fichiers de assets/ ont un nom unique, donc gardés en

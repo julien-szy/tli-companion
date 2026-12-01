@@ -116,6 +116,7 @@ module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError,
   }
   // Supprime toutes les données bêta d'un compte (désinscription, retrait par un admin).
   function wipe(userId) {
+    if (typeof syncRole === 'function') syncRole(userId, false); // rôle « Bêta » retiré (si la synchro est activée)
     db.exec('BEGIN');
     try {
       db.prepare('DELETE FROM beta_captures WHERE user_id = ?').run(userId);
@@ -278,12 +279,30 @@ module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError,
   }
   const md = (s) => String(s || '').replace(/[`*_~|>\\]/g, (c) => '\\' + c).replace(/@/g, '@​');
 
+  // Rôle « Bêta » sur le serveur Discord pour les acceptés : PRÉPARÉ, INACTIF tant que DATA_DIR/auth.local.json n'a pas
+  //   "discordBotToken": "…", "discordBetaRoleId": "…", "discordRoleSync": true
+  // (bot invité sur le serveur avec la permission « Gérer les rôles », son rôle placé au-dessus du rôle Bêta).
+  function roleCfg() {
+    try {
+      const j = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'auth.local.json'), 'utf8'));
+      return j.discordRoleSync === true && j.discordBotToken && /^\d{5,25}$/.test(String(j.discordBetaRoleId || '')) ? { token: j.discordBotToken, role: String(j.discordBetaRoleId), guild: String(j.discordGuildId || '1565490757790466280') } : null;
+    } catch { return null; }
+  }
+  function syncRole(userId, on) {
+    const c = roleCfg();
+    const d = c && (db.prepare('SELECT discord_id FROM users WHERE id = ?').get(userId) || {}).discord_id;
+    if (!d) return Promise.resolve(false);
+    const api = process.env.DISCORD_API || 'https://discord.com/api';
+    return fetch(`${api}/v10/guilds/${c.guild}/members/${d}/roles/${c.role}`, { method: on ? 'PUT' : 'DELETE', headers: { Authorization: `Bot ${c.token}`, 'X-Audit-Log-Reason': on ? 'TLI Companion beta accepted' : 'TLI Companion beta left' }, signal: AbortSignal.timeout(10000) })
+      .then((r) => r.ok, (e) => { console.error('rôle Discord :', e.message); return false; });
+  }
+
   function accept(userIds, auto = false) {
     const now = Date.now();
     let n = 0;
     for (const id of userIds) {
       const r = db.prepare("UPDATE beta_applications SET status = 'accepted', decided_at = ?, auto = ? WHERE user_id = ? AND status != 'accepted'").run(now, auto ? 1 : 0, id);
-      if (r.changes) { db.prepare('UPDATE users SET beta_at = COALESCE(beta_at, ?) WHERE id = ?').run(now, id); n++; }
+      if (r.changes) { db.prepare('UPDATE users SET beta_at = COALESCE(beta_at, ?) WHERE id = ?').run(now, id); n++; syncRole(id, true); }
     }
     return n;
   }
@@ -299,8 +318,14 @@ module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError,
     rateLimit('betaapply-ip:' + clientIp(req), 10, 3600000);
     const b = await readJson(req, 8192);
     if (b.agree !== true) throw new HttpError(400, 'agreement required');
-    const discord = str(b.discord, 40);
-    if (discord.length < 2) throw new HttpError(400, 'discord name required');
+    // Rejoindre le Discord TLI Companion est obligatoire : compte Discord lié (connexion Discord) et adhésion vérifiée
+    // à l'instant auprès de Discord. 428 = Discord à lier ; 409 = repasser par Discord ; 403 = pas membre du serveur.
+    const du = db.prepare('SELECT discord_id, discord_name FROM users WHERE id = ?').get(u.id) || {};
+    if (!du.discord_id) throw new HttpError(428, 'discord account required');
+    const chk = await Accounts.discordGuildCheck(u.id);
+    if (chk.reauth) throw new HttpError(409, 'discord sign-in needed again');
+    if (!chk.member) throw new HttpError(403, 'not a member of the TLI Companion Discord server');
+    const discord = str(du.discord_name, 80) || du.discord_id;
     const cur = db.prepare('SELECT * FROM beta_applications WHERE user_id = ?').get(u.id);
     const isBeta = !!(db.prepare('SELECT beta_at FROM users WHERE id = ?').get(u.id) || {}).beta_at;
     if (isBeta) return { application: appView(cur), beta: true };
@@ -319,6 +344,14 @@ module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError,
       row[1] ? `Classe : ${md(row[1])}` : null, row[2] ? `Temps de jeu : ${md(row[2])}` : null, row[3] ? `Veut tester : ${md(row[3]).slice(0, 600)}` : null,
       `${pending} en attente · ${testerCount()} testeur(s)${slots ? ` / ${slots} places auto` : ''} → ${base}/admin/beta`].filter(Boolean).join('\n'));
     return { application: appView(db.prepare('SELECT * FROM beta_applications WHERE user_id = ?').get(u.id)), beta: auto };
+  });
+  // État Discord pour la page de candidature : compte lié ? membre du serveur ? (« J'ai rejoint, vérifier à nouveau »)
+  route('POST', /^\/api\/beta\/discord-check$/, async (req) => {
+    const u = Accounts.auth(req);
+    rateLimit('betadc:' + u.id, 30, 3600000);
+    const du = db.prepare('SELECT discord_id, discord_name FROM users WHERE id = ?').get(u.id) || {};
+    if (!du.discord_id) return { linked: false };
+    return { linked: true, name: du.discord_name, ...(await Accounts.discordGuildCheck(u.id)) };
   });
   // Accord de collecte, donné après une acceptation (sur /beta ou dans l'app).
   route('POST', /^\/api\/me\/beta\/consent$/, async (req) => {
