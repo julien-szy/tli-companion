@@ -56,7 +56,7 @@ function cleanData(kind, d) {
   return null;
 }
 
-module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError, Accounts, clientIp, DATA_DIR }) {
+module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError, Accounts, clientIp, DATA_DIR, appOnly = () => {} }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS beta_invites (
       code_hash   TEXT PRIMARY KEY,
@@ -97,6 +97,29 @@ module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError,
       updated_at  INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS beta_feedback_created ON beta_feedback(created_at);
+    -- Contributeurs anonymes (« Aider le TOB » dans l'app, sans compte) : seulement l'empreinte d'un identifiant
+    -- aléatoire créé par l'app (jamais lié au matériel ni au nom). Leurs mesures, à part, ont la même forme.
+    CREATE TABLE IF NOT EXISTS beta_anon (
+      id_hash     TEXT PRIMARY KEY,
+      created_at  INTEGER NOT NULL,
+      consent_at  INTEGER NOT NULL,
+      last_at     INTEGER NOT NULL,
+      app_version TEXT
+    );
+    CREATE TABLE IF NOT EXISTS beta_anon_captures (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      anon_hash   TEXT NOT NULL REFERENCES beta_anon(id_hash) ON DELETE CASCADE,
+      kind        TEXT NOT NULL,
+      char_name   TEXT,
+      at          INTEGER NOT NULL,
+      protocol_id TEXT,
+      run_id      TEXT,
+      app_version TEXT,
+      hash        TEXT NOT NULL,
+      data        TEXT NOT NULL,
+      created_at  INTEGER NOT NULL
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS beta_anon_captures_hash ON beta_anon_captures(anon_hash, hash);
   `);
 
   const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
@@ -183,13 +206,15 @@ module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError,
     return { beta: false, deleted: true };
   });
 
-  route('GET', /^\/api\/beta\/protocols$/, (req) => { betaUser(req); return protocols(); });
+  route('GET', /^\/api\/beta\/protocols$/, (req) => {
+    if (req.headers['x-tli-anon'] && !req.headers.authorization) { appOnly(req); if (!anonRow(anonHash(req))) throw new HttpError(403, 'consent required'); }
+    else betaUser(req);
+    return protocols();
+  });
 
-  // Capture envoyée par l'app (seulement si le joueur a donné son accord). Doublons ignorés (même contenu).
-  route('POST', /^\/api\/beta\/captures$/, async (req) => {
-    const u = betaUser(req);
-    if (!u.consentAt) throw new HttpError(403, 'consent required');
-    rateLimit('betacap:' + u.id, 240, 3600000);
+  // Capture envoyée par l'app (seulement avec l'accord du joueur). Doublons ignorés (même contenu). owner : compte
+  // (table beta_captures, colonne user_id) ou contributeur anonyme (beta_anon_captures, anon_hash).
+  async function storeCapture(req, table, col, owner) {
     const b = await readJson(req, MAX_DATA + 4096);
     const kind = String(b.kind || '');
     if (!KINDS.has(kind)) throw new HttpError(400, 'invalid kind');
@@ -201,13 +226,100 @@ module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError,
     const at = num(b.at) !== null ? Math.round(b.at) : Date.now();
     const protocolId = id40(b.protocolId); const runId = id40(b.runId);
     const hash = sha([kind, char, kind === 'sheet' ? '' : at, protocolId, runId, json].join('|'));
-    const dup = db.prepare('SELECT id FROM beta_captures WHERE user_id = ? AND hash = ?').get(u.id, hash);
+    const dup = db.prepare(`SELECT id FROM ${table} WHERE ${col} = ? AND hash = ?`).get(owner, hash);
     if (dup) return { id: dup.id, duplicate: true };
-    const r = db.prepare('INSERT INTO beta_captures (user_id, kind, char_name, at, protocol_id, run_id, app_version, hash, data, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(u.id, kind, char, at, protocolId, runId, version(req), hash, json, Date.now());
+    const r = db.prepare(`INSERT INTO ${table} (${col}, kind, char_name, at, protocol_id, run_id, app_version, hash, data, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(owner, kind, char, at, protocolId, runId, version(req), hash, json, Date.now());
+    const n = db.prepare(`SELECT COUNT(*) n FROM ${table} WHERE ${col} = ?`).get(owner).n;
+    if (n > MAX_CAPTURES) db.prepare(`DELETE FROM ${table} WHERE id IN (SELECT id FROM ${table} WHERE ${col} = ? ORDER BY created_at ASC LIMIT ?)`).run(owner, n - MAX_CAPTURES);
+    return { id: Number(r.lastInsertRowid) };
+  }
+  route('POST', /^\/api\/beta\/captures$/, async (req) => {
+    const u = betaUser(req);
+    rateLimit('betacap:' + u.id, 240, 3600000);
+    return storeCapture(req, 'beta_captures', 'user_id', u.id);
+  });
+
+  // ---------- Contributeurs anonymes (« Aider le TOB » dans l'app, sans compte) ----------
+  // L'app crée un identifiant aléatoire (en-tête X-TLI-Anon, gardé sur le PC) ; le serveur n'en garde que l'empreinte.
+  // Seulement depuis l'app (demande signée, comme les autres envois de l'app), avec l'accord donné dans l'app.
+  // Sans envoi pendant 12 mois : tout est effacé. Se connecter ensuite rattache les mesures au compte (claim).
+  const ANON_KEEP_MS = 365 * 86400000;
+  const anonHash = (req) => {
+    const t = String(req.headers['x-tli-anon'] || '');
+    if (!/^[A-Za-z0-9_-]{32,64}$/.test(t)) throw new HttpError(400, 'anonymous id required');
+    return sha('anon:' + t);
+  };
+  const anonRow = (h) => db.prepare('SELECT * FROM beta_anon WHERE id_hash = ?').get(h);
+  const anonWipe = (h) => { db.prepare('DELETE FROM beta_anon_captures WHERE anon_hash = ?').run(h); db.prepare('DELETE FROM beta_anon WHERE id_hash = ?').run(h); };
+  const anonPurge = () => {
+    for (const r of db.prepare('SELECT id_hash FROM beta_anon WHERE last_at < ?').all(Date.now() - ANON_KEEP_MS)) anonWipe(r.id_hash);
+  };
+  anonPurge();
+  setInterval(anonPurge, 86400000).unref();
+  const anonState = (h) => {
+    const r = anonRow(h);
+    if (!r) return { on: false };
+    const counts = Object.fromEntries(db.prepare('SELECT kind, COUNT(*) n FROM beta_anon_captures WHERE anon_hash = ? GROUP BY kind').all(h).map((x) => [x.kind, x.n]));
+    return { on: true, since: r.created_at, counts };
+  };
+  route('POST', /^\/api\/beta\/anon\/join$/, async (req) => {
+    appOnly(req);
+    const h = anonHash(req);
+    rateLimit('betaanon-ip:' + clientIp(req), 10, 3600000);
+    const b = await readJson(req, 1024);
+    if (b.consent !== true) throw new HttpError(400, 'consent required: helping TOB means the app sends your measurements');
+    if (!anonRow(h)) {
+      const now = Date.now();
+      db.prepare('INSERT INTO beta_anon (id_hash, created_at, consent_at, last_at, app_version) VALUES (?, ?, ?, ?, ?)').run(h, now, now, now, version(req));
+      announceAnon();
+    }
+    return anonState(h);
+  });
+  route('GET', /^\/api\/beta\/anon$/, (req) => { appOnly(req); return anonState(anonHash(req)); });
+  route('POST', /^\/api\/beta\/anon\/captures$/, async (req) => {
+    appOnly(req);
+    const h = anonHash(req);
+    if (!anonRow(h)) throw new HttpError(403, 'consent required');
+    rateLimit('betaanoncap:' + h, 240, 3600000);
+    rateLimit('betaanoncap-ip:' + clientIp(req), 600, 3600000);
+    const out = await storeCapture(req, 'beta_anon_captures', 'anon_hash', h);
+    db.prepare('UPDATE beta_anon SET last_at = ?, app_version = ? WHERE id_hash = ?').run(Date.now(), version(req), h);
+    return out;
+  });
+  // « Arrêter et effacer » : tout ce qui est lié à cet identifiant part.
+  route('DELETE', /^\/api\/beta\/anon$/, (req) => {
+    appOnly(req);
+    anonWipe(anonHash(req));
+    return { on: false, deleted: true };
+  });
+  // Connexion ensuite (Google ou Discord) : les mesures anonymes passent sur le compte, qui devient bêta-testeur avec
+  // l'accord déjà donné dans l'app (pas redemandé). L'identifiant anonyme est ensuite effacé.
+  route('POST', /^\/api\/beta\/anon\/claim$/, (req) => {
+    appOnly(req);
+    const u = Accounts.auth(req);
+    const h = anonHash(req);
+    const a = anonRow(h);
+    if (!a) return { claimed: false };
+    const ids = new Map();
+    db.exec('BEGIN');
+    try {
+      for (const c of db.prepare('SELECT * FROM beta_anon_captures WHERE anon_hash = ? ORDER BY id').all(h)) {
+        let data = c.data;
+        if (c.kind === 'run') { const d = JSON.parse(data); d.captures = (d.captures || []).map((x) => ids.get(x) || x); data = JSON.stringify(d); }
+        const r = db.prepare('INSERT OR IGNORE INTO beta_captures (user_id, kind, char_name, at, protocol_id, run_id, app_version, hash, data, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+          .run(u.id, c.kind, c.char_name, c.at, c.protocol_id, c.run_id, c.app_version, c.hash, data, c.created_at);
+        if (r.changes) ids.set(c.id, Number(r.lastInsertRowid));
+      }
+      const cur = db.prepare('SELECT beta_at, beta_consent_at FROM users WHERE id = ?').get(u.id) || {};
+      db.prepare('UPDATE users SET beta_at = COALESCE(beta_at, ?), beta_consent_at = COALESCE(beta_consent_at, ?) WHERE id = ?').run(a.created_at, a.consent_at, u.id);
+      anonWipe(h);
+      db.exec('COMMIT');
+      if (!(cur.beta_at && cur.beta_consent_at)) { syncRole(u.id, true); announce(u.id, !!cur.beta_at); }
+    } catch (e) { db.exec('ROLLBACK'); throw e; }
     const n = db.prepare('SELECT COUNT(*) n FROM beta_captures WHERE user_id = ?').get(u.id).n;
     if (n > MAX_CAPTURES) db.prepare('DELETE FROM beta_captures WHERE id IN (SELECT id FROM beta_captures WHERE user_id = ? ORDER BY created_at ASC LIMIT ?)').run(u.id, n - MAX_CAPTURES);
-    return { id: Number(r.lastInsertRowid) };
+    return { claimed: true, moved: ids.size, beta: true };
   });
 
   route('POST', /^\/api\/beta\/feedback$/, async (req) => {
@@ -281,21 +393,30 @@ module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError,
   // groupées dans la suivante.
   const NOTIFY_GAP = +process.env.BETA_NOTIFY_GAP_MS || 60000;
   let queue = []; let lastSent = 0; let timer = null;
+  let anonNew = 0;
   function flush() {
     timer = null;
-    if (!queue.length) return;
+    if (!queue.length && !anonNew) return;
     const list = queue; queue = []; lastSent = Date.now();
+    const anon = anonNew; anonNew = 0;
     const total = db.prepare('SELECT COUNT(*) n FROM users WHERE beta_at IS NOT NULL AND beta_consent_at IS NOT NULL').get().n;
+    const anonTotal = db.prepare('SELECT COUNT(*) n FROM beta_anon').get().n;
     const lines = list.slice(0, 25).map((x) => `• ${md(x.name)}${x.discord ? ` · Discord : ${md(x.discord)}` : ''} · app reliée : ${appLinked(x.id) ? 'oui ✅' : 'non'}${x.back ? ' (a accepté l\'envoi)' : ''}`);
     if (list.length > 25) lines.push(`… et ${list.length - 25} autre(s)`);
-    notify([list.length > 1 ? `**${list.length} nouveaux bêta-testeurs**` : '**Nouveau bêta-testeur**', ...lines, `${total} testeur(s) au total`].join('\n'));
+    notify([...(list.length ? [list.length > 1 ? `**${list.length} nouveaux bêta-testeurs**` : '**Nouveau bêta-testeur**', ...lines] : []),
+      ...(anon ? [anon > 1 ? `**${anon} nouveaux contributeurs anonymes** (app, sans compte)` : '**Nouveau contributeur anonyme** (app, sans compte)'] : []),
+      `${total} testeur(s) · ${anonTotal} contributeur(s) anonyme(s) au total`].join('\n'));
   }
-  function announce(userId, back) {
-    const r = db.prepare('SELECT name, discord_name FROM users WHERE id = ?').get(userId) || {};
-    queue.push({ id: userId, name: r.name || '?', discord: r.discord_name, back });
+  function schedule() {
     if (timer) return;
     timer = setTimeout(flush, Math.max(0, lastSent + NOTIFY_GAP - Date.now()));
     timer.unref();
+  }
+  function announceAnon() { anonNew++; schedule(); }
+  function announce(userId, back) {
+    const r = db.prepare('SELECT name, discord_name FROM users WHERE id = ?').get(userId) || {};
+    queue.push({ id: userId, name: r.name || '?', discord: r.discord_name, back });
+    schedule();
   }
 
   // Rôle « Bêta » sur le serveur Discord pour les testeurs : PRÉPARÉ, INACTIF tant que DATA_DIR/auth.local.json n'a pas
@@ -332,7 +453,17 @@ module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError,
     else db.prepare('UPDATE users SET beta_at = NULL WHERE id = ?').run(u.id);
     return { consent: false, beta: false };
   });
-  const adminExtra = () => ({ settings: { webhook: !!webhookUrl() } });
+  const adminExtra = () => ({
+    settings: { webhook: !!webhookUrl() },
+    anon: {
+      count: db.prepare('SELECT COUNT(*) n FROM beta_anon').get().n,
+      captures: db.prepare('SELECT COUNT(*) n FROM beta_anon_captures').get().n,
+      lastCapture: db.prepare('SELECT MAX(created_at) t FROM beta_anon_captures').get().t || null,
+      list: db.prepare(`SELECT a.id_hash, a.created_at, a.app_version, (SELECT COUNT(*) FROM beta_anon_captures c WHERE c.anon_hash = a.id_hash) captures,
+          (SELECT MAX(created_at) FROM beta_anon_captures c WHERE c.anon_hash = a.id_hash) last FROM beta_anon a ORDER BY a.last_at DESC LIMIT 100`).all()
+        .map((r) => ({ id: r.id_hash.slice(0, 8), since: r.created_at, appVersion: r.app_version, captures: r.captures, lastCapture: r.last })),
+    },
+  });
 
   // ---------- Admin ----------
   route('GET', /^\/api\/admin\/beta$/, (req) => {
@@ -402,7 +533,9 @@ module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError,
       at: Date.now(), since,
       testers: db.prepare('SELECT id, name, beta_at FROM users WHERE beta_at IS NOT NULL AND beta_consent_at IS NOT NULL').all().map((r) => ({ id: r.id, name: r.name, since: r.beta_at })),
       captures: db.prepare('SELECT * FROM beta_captures WHERE created_at > ? ORDER BY created_at ASC LIMIT 5000').all(since)
-        .map((r) => ({ ...captureView(r, true), userId: r.user_id })),
+        .map((r) => ({ ...captureView(r, true), userId: r.user_id }))
+        .concat(db.prepare('SELECT * FROM beta_anon_captures WHERE created_at > ? ORDER BY created_at ASC LIMIT 5000').all(since)
+          .map((r) => ({ ...captureView(r, true), id: 'a' + r.id, userId: 'anon-' + r.anon_hash.slice(0, 8), anonymous: true }))),
       feedback: db.prepare('SELECT * FROM beta_feedback WHERE updated_at > ? ORDER BY created_at ASC LIMIT 2000').all(since)
         .map((r) => ({ ...fbView(r), userId: r.user_id })),
       chars: chars ? db.prepare(`SELECT c.user_id, c.name, c.season_id, c.at, c.updated_at, c.excerpt FROM account_chars c JOIN users u ON u.id = c.user_id

@@ -168,6 +168,10 @@ const Home = (() => {
       list: '<svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
       pause: '<svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg>',
     };
+    // « Aider le TOB » : sans compte ni contribution anonyme en cours, un encart mène à Réglages › Bêta.
+    const helpTob = s.beta && !s.beta.account && !s.beta.anon ? `<div class="card" style="margin:12px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <div style="flex:1;min-width:240px"><b>${esc(t('h.helpTob'))}</b><div class="muted">${esc(t('h.helpTobText'))}</div></div>
+      <button class="btn primary" data-go="sbeta">${esc(t('h.helpTobBtn'))}</button></div>` : '';
     root().innerHTML = `
       <div class="hello">
         ${portrait(key, 46)}
@@ -180,7 +184,7 @@ const Home = (() => {
           <span class="chip">${esc(s.zone.hub ? t('zone.hideout') : t('zone.inMap'))}</span>
         </div>
       </div>
-      ${setup}${healthCard}
+      ${setup}${healthCard}${helpTob}
       <section class="sess-hero ${s.recording ? (ss.paused ? 'rec paused' : 'rec') : ''}">
         <div class="sess-main">
           <div class="sess-label"><span class="dot"></span>${esc(!s.recording ? t('h.session') : ss.paused ? t(ss.pauseAuto ? 'h.pausedAuto' : 'h.paused', { time: dur(ss.pauseNowMs) }) : t('h.recording', { time: dur(ss.realTimeMs) }))}</div>

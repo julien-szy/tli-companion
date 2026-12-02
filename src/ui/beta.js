@@ -3,6 +3,10 @@
 const Beta = (() => {
   const S = {
     en: {
+      anonTitle: 'Help TOB without an account', anonText: 'No account needed: once you agree, the app sends your stat sheet, your training dummy sessions and your character at login, under an anonymous id created by the app (never linked to your PC or your name). Never your chats, your trades or the rest of the log.',
+      anonBtn: 'Help TOB', anonOr: 'Or sign in (Settings › Account) to also get TOB and the guides on the website.',
+      anonStatus: 'You are helping TOB anonymously: the app sends your measurements while you play', anonSignIn: 'Sign in (Settings › Account, Google or Discord) to open TOB on the website: your measurements move to your account, without asking again.',
+      anonStop: 'Stop and delete', anonStopConfirm: 'Stop helping TOB? Everything sent under this anonymous id is deleted.', anonStopped: 'Stopped: everything sent under this anonymous id is deleted.',
       intro: 'The beta is open to everyone: you get the build planner (TOB) and the guides on tlicompanion.com before everyone else, and in return your app sends your measurements so we can tune TOB to the game.',
       joinText: 'The beta is there to tune TOB to the game: the app sends your stat sheet, your training dummy sessions and your character at login. Never your chats, your trades or the rest of the log. You can leave whenever you want, everything is deleted.',
       consent: 'I agree that the app sends my measurements', join: 'Join and help', needConsent: 'Tick the box: the beta needs your measurements.',
@@ -30,6 +34,10 @@ const Beta = (() => {
       yes: 'Yes', no: 'No',
     },
     fr: {
+      anonTitle: 'Aider le TOB sans compte', anonText: 'Pas besoin de compte : une fois ton accord donné, l\'app envoie ta fiche de stats, tes séances au mannequin et ton perso à la connexion, sous un identifiant anonyme créé par l\'app (jamais lié à ton PC ni à ton nom). Jamais tes discussions, tes échanges ni le reste du log.',
+      anonBtn: 'Aider le TOB', anonOr: 'Ou connecte-toi (Réglages › Compte) pour avoir aussi le TOB et les guides sur le site.',
+      anonStatus: 'Tu aides le TOB anonymement : l\'app envoie tes mesures pendant que tu joues', anonSignIn: 'Connecte-toi (Réglages › Compte, Google ou Discord) pour ouvrir le TOB sur le site : tes mesures passent sur ton compte, sans redemander ton accord.',
+      anonStop: 'Arrêter et effacer', anonStopConfirm: 'Arrêter d\'aider le TOB ? Tout ce qui a été envoyé sous cet identifiant anonyme est effacé.', anonStopped: 'Arrêté : tout ce qui a été envoyé sous cet identifiant anonyme est effacé.',
       intro: 'La bêta est ouverte à tous : tu as le planificateur de builds (TOB) et les guides sur tlicompanion.com avant tout le monde, et en échange ton app envoie tes mesures pour qu\'on cale le TOB sur le jeu.',
       joinText: 'La bêta sert à caler le TOB sur le jeu : l\'app envoie ta fiche de stats, tes séances au mannequin et ton perso à la connexion. Jamais tes discussions, tes échanges ni le reste du log. Tu peux quitter quand tu veux, tout est effacé.',
       consent: 'J\'accepte que l\'app envoie mes mesures', join: 'Rejoindre et aider', needConsent: 'Coche la case : la bêta a besoin de tes mesures.',
@@ -58,6 +66,10 @@ const Beta = (() => {
     },
     // Русский (à faire relire par des joueurs natifs)
     ru: {
+      anonTitle: 'Помочь TOB без аккаунта', anonText: 'Аккаунт не нужен: после согласия приложение отправляет характеристики, сессии у манекена и персонажа при входе под анонимным id, созданным приложением (никогда не связан с ПК или именем). Никогда — чаты, обмены или остальной лог.',
+      anonBtn: 'Помочь TOB', anonOr: 'Или войди (Настройки › Аккаунт), чтобы получить TOB и гайды на сайте.',
+      anonStatus: 'Ты анонимно помогаешь TOB: приложение отправляет замеры, пока ты играешь', anonSignIn: 'Войди (Настройки › Аккаунт, Google или Discord), чтобы открыть TOB на сайте: замеры перейдут в аккаунт без повторного согласия.',
+      anonStop: 'Остановить и удалить', anonStopConfirm: 'Перестать помогать TOB? Всё, что отправлено под этим анонимным id, будет удалено.', anonStopped: 'Остановлено: всё, что отправлено под этим анонимным id, удалено.',
       intro: 'Бета открыта для всех: ты раньше всех получаешь планировщик билдов (TOB) и гайды на tlicompanion.com, а взамен приложение отправляет твои замеры, чтобы мы настроили TOB под игру.',
       joinText: 'Бета нужна, чтобы настроить TOB под игру: приложение отправляет твои характеристики, сессии у манекена и персонажа при входе. Никогда — твои чаты, обмены или остальной лог. Можно выйти когда угодно, всё будет удалено.',
       consent: 'Я согласен, что приложение отправляет мои замеры', join: 'Вступить и помочь', needConsent: 'Отметь галочку: бете нужны твои замеры.',
@@ -86,6 +98,10 @@ const Beta = (() => {
     },
     // 简体中文 (à faire relire par des joueurs natifs)
     zh: {
+      anonTitle: '无需账号帮助 TOB', anonText: '无需账号：同意后，应用会以应用生成的匿名 id（绝不关联你的电脑或名字）发送你的属性面板、训练木桩记录和登录时的角色。绝不发送你的聊天、交易或日志的其他部分。',
+      anonBtn: '帮助 TOB', anonOr: '或登录（设置 › 账号），在网站上也能使用 TOB 和攻略。',
+      anonStatus: '你正在匿名帮助 TOB：玩游戏时应用会发送你的数据', anonSignIn: '登录（设置 › 账号，Google 或 Discord）即可在网站上打开 TOB：你的数据会转到账号，无需再次同意。',
+      anonStop: '停止并删除', anonStopConfirm: '停止帮助 TOB？以此匿名 id 发送的所有数据都会被删除。', anonStopped: '已停止：以此匿名 id 发送的所有数据已删除。',
       intro: '测试对所有人开放：你可以抢先在 tlicompanion.com 使用构筑规划器（TOB）和攻略，作为交换，应用会发送你的数据，帮助我们按游戏校准 TOB。',
       joinText: '测试用于按游戏校准 TOB：应用会发送你的属性面板、训练木桩记录和登录时的角色。绝不发送你的聊天、交易或日志的其他部分。你可以随时退出，所有数据都会被删除。',
       consent: '我同意应用发送我的数据', join: '加入并帮助', needConsent: '请勾选：测试需要你的数据。',
@@ -169,9 +185,21 @@ const Beta = (() => {
     const discordCard = `<div class="card" style="margin:12px 0;max-width:760px"><b>${esc(bt('dTitle'))}</b><div class="help">${esc(bt('dHelp'))}</div>
       <button class="btn" id="bDiscord" style="margin-top:6px;background:#5865f2;color:#fff;border-color:#5865f2">${esc(bt('discordJoin'))}</button></div>`;
     const wireDiscord = () => { if ($('bDiscord')) $('bDiscord').onclick = () => tli.openDiscord(); };
-    if (!st.account) { root.innerHTML = `${msgHtml}<p>${esc(bt('intro'))}</p><p class="muted">${esc(bt('noAccount'))}</p>${discordCard}`; wireDiscord(); return; }
+    if (!st.account && !st.anon) {
+      root.innerHTML = `${msgHtml}<div class="card" style="margin:10px 0;max-width:760px"><b>${esc(bt('anonTitle'))}</b><p>${esc(bt('anonText'))}</p>
+        <label style="display:flex;gap:8px;align-items:flex-start;margin:10px 0"><input type="checkbox" id="bConsent"><b>${esc(bt('consent'))}</b></label>
+        <button class="btn primary" id="bAnon">${esc(bt('anonBtn'))}</button>
+        <details style="margin-top:10px"><summary class="muted">${esc(bt('sends'))}</summary>${whatSent()}</details></div>
+        <p class="muted">${esc(bt('anonOr'))}</p>${discordCard}`;
+      wireDiscord();
+      $('bAnon').onclick = async () => {
+        if (!$('bConsent').checked) { msg = bt('needConsent'); render(true); return; }
+        st = await call('anonJoin', { consent: true }); msg = ''; await loadProtocols(); render(true);
+      };
+      return;
+    }
     // Pas testeur (ou inscrit sans accord) : une case obligatoire, « Rejoindre et aider ».
-    if (!st.beta) {
+    if (st.account && !st.beta) {
       const pending = !!st.pending;
       root.innerHTML = `${msgHtml}${pending ? `<div class="card" style="margin-bottom:10px;max-width:760px"><b>${esc(bt('pendingTitle'))}</b><p>${esc(bt('pendingText'))}</p></div>` : `<p>${esc(bt('intro'))}</p>`}
         <div class="card" style="margin:10px 0;max-width:760px"><p>${esc(bt('joinText'))}</p>
@@ -188,26 +216,31 @@ const Beta = (() => {
     }
     const sent = st.sent || {};
     root.innerHTML = `${msgHtml}
-      <p><b>✓ ${esc(bt('status'))}</b> · <span class="muted">${esc(st.char ? bt('char', { c: st.char }) : bt('noChar'))}${st.inDummy ? ' · ' + esc(bt('inDummy')) : ''}</span></p>
-      <div class="settings">
+      <p><b>✓ ${esc(bt(st.anon ? 'anonStatus' : 'status'))}</b> · <span class="muted">${esc(st.char ? bt('char', { c: st.char }) : bt('noChar'))}${st.inDummy ? ' · ' + esc(bt('inDummy')) : ''}</span></p>
+      ${st.anon ? `<p class="muted">${esc(bt('anonSignIn'))}</p>` : ''}
+      ${st.anon ? '' : `<div class="settings">
         <div>${esc(bt('updates'))}</div><div><label><input type="checkbox" id="bUpd" ${st.updates ? 'checked' : ''}> ${esc(st.channel === 'beta' ? bt('channelBeta') : bt('channelLatest'))}</label></div>
         <div class="help">${esc(bt('updatesHelp'))}</div>
-      </div>
+      </div>`}
       <p class="muted">${esc(bt('sent', { s: sent.sheet || 0, d: sent.dummy || 0, r: sent.run || 0 }))}${st.error ? ' · ' + esc(bt('error', { e: st.error })) : ''}</p>
       ${st.recent && st.recent.length ? `<div class="muted small">${esc(bt('last'))} : ${st.recent.slice(0, 5).map((x) => `${esc(bt('kind_' + x.kind))} #${x.id}`).join(' · ')}</div>` : ''}
       <h3 style="margin-top:16px">${esc(bt('protocols'))}</h3>
       ${protocols ? protocols.protocols.map(protoHtml).join('') : '<p class="muted">…</p>'}
-      <h3 style="margin-top:16px">${esc(bt('feedback'))}</h3>
+      ${st.anon ? `<div style="margin-top:16px"><button class="btn danger" id="bAnonStop">${esc(bt('anonStop'))}</button></div>` : `<h3 style="margin-top:16px">${esc(bt('feedback'))}</h3>
       <div><select id="bFbKind">${['gap', 'bug', 'idea'].map((k) => `<option value="${k}">${esc(bt('fb_' + k))}</option>`).join('')}</select>
         ${st.recent && st.recent.length ? `<label style="margin-left:10px"><input type="checkbox" id="bFbLink" checked> ${esc(bt('fbLink'))}</label>` : ''}</div>
       <textarea id="bFbMsg" rows="4" maxlength="4000" style="width:100%;max-width:760px;margin-top:6px"></textarea>
       <div><button class="btn primary" id="bFbSend">${esc(bt('fbSend'))}</button></div>
       <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="bPage">${esc(bt('page'))}</button>
-        ${st.admin ? `<button class="btn" id="bAdmin">${esc(bt('admin'))}</button>` : ''}<button class="btn danger" id="bLeave">${esc(bt('leave'))}</button></div>
+        ${st.admin ? `<button class="btn" id="bAdmin">${esc(bt('admin'))}</button>` : ''}<button class="btn danger" id="bLeave">${esc(bt('leave'))}</button></div>`}
       <details style="margin-top:12px"><summary class="muted">${esc(bt('sends'))}</summary>${whatSent()}</details>${discordCard}`;
     wireDiscord();
 
-    $('bUpd').onchange = async (e) => { st = await call('updates', { on: e.target.checked }); render(true); };
+    if ($('bAnonStop')) $('bAnonStop').onclick = async () => {
+      if (!confirm(bt('anonStopConfirm'))) return;
+      st = await call('anonStop'); msg = bt('anonStopped'); protocols = null; render(true);
+    };
+    if ($('bUpd')) $('bUpd').onchange = async (e) => { st = await call('updates', { on: e.target.checked }); render(true); };
     for (const b of root.querySelectorAll('[data-pstart]')) b.onclick = async () => {
       const p = protocols.protocols.find((x) => x.id === b.dataset.pstart);
       const box = b.closest('[data-proto]');
@@ -225,23 +258,23 @@ const Beta = (() => {
       st = await call('runSubmit', { recountDps: v === '' ? null : v, note: $('bNote').value });
       msg = bt('submitted'); render(true);
     };
-    $('bFbSend').onclick = async () => {
+    if ($('bFbSend')) $('bFbSend').onclick = async () => {
       const m = $('bFbMsg').value.trim();
       if (m.length < 3) { $('bFbMsg').focus(); return; }
       const link = $('bFbLink') && $('bFbLink').checked && st.recent[0] ? st.recent[0].id : null;
       await call('feedback', { kind: $('bFbKind').value, message: m, captureId: link });
       msg = bt('fbSent'); render(true);
     };
-    $('bPage').onclick = () => tli.beta('openPage', {});
+    if ($('bPage')) $('bPage').onclick = () => tli.beta('openPage', {});
     if ($('bAdmin')) $('bAdmin').onclick = () => tli.beta('openPage', { admin: true });
-    $('bLeave').onclick = async () => {
+    if ($('bLeave')) $('bLeave').onclick = async () => {
       if (!confirm(bt('leaveConfirm'))) return;
       st = await call('leave'); msg = ''; protocols = null; render(true);
     };
   }
 
   async function loadProtocols() {
-    if (!st || !st.beta) return;
+    if (!st || !(st.beta || st.anon)) return;
     try { protocols = await tli.beta('protocols'); } catch { protocols = { protocols: [] }; }
   }
 
@@ -259,7 +292,7 @@ const Beta = (() => {
     async show() {
       $('betaTitle').textContent = bt('title');
       try { st = await tli.beta('refresh'); } catch { /* hors ligne */ }
-      if (st && st.beta && !protocols) await loadProtocols();
+      if (st && (st.beta || st.anon) && !protocols) await loadProtocols();
       startTick();
       render(true);
     },
@@ -275,7 +308,7 @@ const Beta = (() => {
       if (!s) return;
       st = s;
       if (!$('sbeta') || !$('sbeta').classList.contains('on')) return;
-      if (s.beta && !protocols && !loadingP) { loadingP = true; loadProtocols().then(() => { loadingP = false; render(true); }); }
+      if ((s.beta || s.anon) && !protocols && !loadingP) { loadingP = true; loadProtocols().then(() => { loadingP = false; render(true); }); }
       render(false);
     },
   };

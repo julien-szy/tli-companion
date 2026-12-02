@@ -391,9 +391,13 @@ let updateChannel = 'latest'; // canal suivi : 'latest' ou 'beta' (applyUpdateCh
 let betaRun = null; // protocole en cours : { protocolId, runId, startedAt, startLogTs, endsAt, captures, pending, finished, settings }
 const betaStats = { sent: { sheet: 0, dummy: 0, run: 0 }, recent: [], error: '' };
 if (!settings.beta || typeof settings.beta !== 'object') settings.beta = { updates: false };
-// Rien ne part sans l'accord de collecte enregistré sur le compte (donné sur /beta ou ici) ET le réglage de l'app.
 // Bêta = accord d'envoi donné sur le compte (obligatoire) : testeur → l'app envoie ; sinon rien ne part.
-const betaOn = () => accountOn() && betaInfo.beta && betaInfo.consent && !tracker.replay;
+// Sans compte, « Aider le TOB » : accord donné dans l'app, envoi sous un identifiant anonyme d'installation
+// (settings.beta.anon.id : aléatoire, créé ici, jamais lié au matériel ni au nom). À la connexion, rattaché au compte.
+const anonId = () => (settings.beta.anon && typeof settings.beta.anon.id === 'string' ? settings.beta.anon.id : null);
+const accountBeta = () => accountOn() && betaInfo.beta && betaInfo.consent;
+const anonOn = () => !accountOn() && !!anonId();
+const betaOn = () => (accountBeta() || anonOn()) && !tracker.replay;
 function newBetaCapture() {
   const b = new BetaCapture();
   b.charName = () => charCap.current || null;
@@ -404,7 +408,8 @@ function newBetaCapture() {
 let betaCap = newBetaCapture();
 function betaSend(kind, at, char, data, run = betaRun && !betaRun.finished ? betaRun : null) {
   if (!betaOn()) return Promise.resolve(null);
-  const p = community.betaCapture({ kind, at, char, data, protocolId: run ? run.protocolId : null, runId: run ? run.runId : null })
+  const body = { kind, at, char, data, protocolId: run ? run.protocolId : null, runId: run ? run.runId : null };
+  const p = (accountBeta() ? community.betaCapture(body) : community.betaAnonCapture(anonId(), body))
     .then((r) => {
       if (run && r && r.id && !run.captures.includes(r.id)) run.captures.push(r.id);
       if (r && !r.duplicate) {
@@ -423,6 +428,10 @@ function betaSend(kind, at, char, data, run = betaRun && !betaRun.finished ? bet
 setInterval(() => { if (!tracker.replay) betaCap.flush(); }, 5000).unref();
 async function refreshBeta() {
   const was = betaInfo.beta;
+  // Connecté avec un identifiant anonyme actif : ses mesures passent sur le compte (bêta-testeur, accord déjà donné).
+  if (accountOn() && anonId()) {
+    try { await community.betaAnonClaim(anonId()); delete settings.beta.anon; saveSettings(); } catch (e) { console.error('bêta anonyme → compte :', e.message); }
+  }
   if (!accountOn()) betaInfo = { beta: false, admin: false, consent: false, apply: null, checkedAt: Date.now() };
   else {
     try { const me = await community.me(); betaInfo = { beta: !!me.beta, admin: !!me.admin, consent: !!me.betaConsent, pending: !!me.betaPending, apply: me.betaApply || null, checkedAt: Date.now() }; } catch { /* hors ligne : on garde l'état connu */ }
@@ -435,7 +444,7 @@ setInterval(() => { if (betaInfo.pending) refreshBeta(); }, 5 * 60000).unref(); 
 function betaView() {
   const r = betaRun;
   return {
-    account: accountOn(), beta: betaInfo.beta, admin: betaInfo.admin, consent: betaInfo.consent, pending: !!betaInfo.pending, apply: betaInfo.apply, updates: settings.beta.updates === true,
+    account: accountOn(), anon: anonOn(), anonSince: anonOn() ? settings.beta.anon.at || null : null, beta: betaInfo.beta, admin: betaInfo.admin, consent: betaInfo.consent, pending: !!betaInfo.pending, apply: betaInfo.apply, updates: settings.beta.updates === true,
     channel: updateChannel, char: charCap.current || null, inDummy: betaCap.inDummy, sent: betaStats.sent, recent: betaStats.recent, error: betaStats.error,
     run: r ? { protocolId: r.protocolId, runId: r.runId, startedAt: r.startedAt, endsAt: r.endsAt, finished: r.finished, stopping: !!r.stopping, captures: r.captures.length, settings: r.settings } : null,
   };
@@ -467,13 +476,33 @@ ipcMain.handle('beta', async (_e, name, arg) => {
     }
     case 'leave': {
       await community.betaLeave();
-      settings.beta = { updates: false }; saveSettings();
+      settings.beta = { updates: false, ...(settings.beta.anon ? { anon: settings.beta.anon } : {}) }; saveSettings();
       if (betaRun) clearTimeout(betaRun.timer);
       betaRun = null;
       await refreshBeta();
       applyUpdateChannel();
       return betaView();
     }
+    // « Aider le TOB » sans compte : accord obligatoire, identifiant anonyme créé ici (aléatoire).
+    case 'anonJoin': {
+      if (accountOn()) throw new Error('signed in: use join');
+      if (arg.consent !== true) throw new Error('consent required');
+      const id = anonId() || require('crypto').randomBytes(32).toString('base64url');
+      await community.betaAnonJoin(id);
+      settings.beta.anon = { id, at: (settings.beta.anon && settings.beta.anon.at) || Date.now() }; saveSettings();
+      broadcast();
+      return betaView();
+    }
+    // « Arrêter et effacer » : tout ce qui est lié à l'identifiant anonyme est effacé sur le serveur, puis ici.
+    case 'anonStop': {
+      if (anonId()) await community.betaAnonDelete(anonId());
+      delete settings.beta.anon; saveSettings();
+      if (betaRun) clearTimeout(betaRun.timer);
+      betaRun = null;
+      broadcast();
+      return betaView();
+    }
+    case 'anonState': return anonId() ? community.betaAnonState(anonId()) : { on: false };
     // Inscrit en attente qui refuse l'envoi : il perd son statut bêta (rien d'autre n'est effacé).
     case 'decline': {
       await community.betaConsent(false);
@@ -484,7 +513,7 @@ ipcMain.handle('beta', async (_e, name, arg) => {
     case 'apply': shell.openExternal(community.siteUrl('/beta')); return true;
     case 'updates': settings.beta.updates = !!arg.on; saveSettings(); await applyUpdateChannel(); broadcast(); return betaView();
     case 'state': return community.betaState();
-    case 'protocols': return community.betaProtocols();
+    case 'protocols': return community.betaProtocols(accountBeta() ? null : anonId());
     case 'runStart': {
       if (!betaOn()) throw new Error('beta capture is off');
       if (betaRun && !betaRun.finished) throw new Error('a test is already running');

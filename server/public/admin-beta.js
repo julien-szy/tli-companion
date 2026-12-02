@@ -13,6 +13,7 @@ const AB = {
     export: 'Export JSON', none: 'Nothing yet.',
     keyTitle: 'Export key (automatic analysis)', keyHelp: 'Read-only key for scripts/beta-pull.js: it can only read the export. Shown once; creating a new one replaces the old one.',
     keyNew: 'Create a new export key', keyConfirm: 'Create a new export key? The current one will stop working.',
+    anon: 'Anonymous contributors', anonHelp: '« Help TOB » in the app, without an account: an anonymous id per installation. Signing in later moves their measurements to the account.', anonId: 'Id',
   },
   fr: {
     title: 'Admin bêta', denied: 'Réservé aux admins.',
@@ -25,6 +26,7 @@ const AB = {
     export: 'Exporter en JSON', none: 'Rien pour l\'instant.',
     keyTitle: 'Clé d\'export (analyse automatique)', keyHelp: 'Clé en lecture seule pour scripts/beta-pull.js : elle ne sert qu\'à lire l\'export. Affichée une seule fois ; en créer une nouvelle remplace l\'ancienne.',
     keyNew: 'Créer une nouvelle clé d\'export', keyConfirm: 'Créer une nouvelle clé d\'export ? L\'actuelle ne marchera plus.',
+    anon: 'Contributeurs anonymes', anonHelp: '« Aider le TOB » dans l\'app, sans compte : un identifiant anonyme par installation. Se connecter ensuite rattache leurs mesures au compte.', anonId: 'Id',
   },
   ru: {
     title: 'Админка беты', denied: 'Только для админов.',
@@ -37,6 +39,7 @@ const AB = {
     export: 'Экспорт JSON', none: 'Пока ничего.',
     keyTitle: 'Ключ экспорта (автоанализ)', keyHelp: 'Ключ только для чтения для scripts/beta-pull.js: им можно только читать экспорт. Показывается один раз; новый ключ заменяет старый.',
     keyNew: 'Создать новый ключ экспорта', keyConfirm: 'Создать новый ключ экспорта? Текущий перестанет работать.',
+    anon: 'Анонимные участники', anonHelp: '«Помочь TOB» в приложении, без аккаунта: анонимный id на установку. Вход позже переносит их замеры в аккаунт.', anonId: 'Id',
   },
   zh: {
     title: '测试管理', denied: '仅限管理员。',
@@ -49,6 +52,7 @@ const AB = {
     export: '导出 JSON', none: '暂无。',
     keyTitle: '导出密钥（自动分析）', keyHelp: '供 scripts/beta-pull.js 使用的只读密钥：只能读取导出。只显示一次；新建会替换旧密钥。',
     keyNew: '新建导出密钥', keyConfirm: '新建导出密钥？当前密钥将失效。',
+    anon: '匿名贡献者', anonHelp: '应用中的“帮助 TOB”，无需账号：每次安装一个匿名 id。之后登录会把数据转到账号。', anonId: 'Id',
   },
 };
 const at = (k, v) => String((AB[LANG] || AB.en)[k] || AB.en[k] || k).replace(/\{(\w+)\}/g, (m, n) => (v && v[n] != null ? v[n] : m));
@@ -74,6 +78,10 @@ async function load() {
     <div class="card"><h2>${esc(at('pending'))} (${(d.pending || []).length})</h2><p class="muted">${esc(at('pendingHelp'))}</p>${(d.pending || []).length ? `<div class="ab-wrap"><table class="ab-t"><tr><th>${esc(at('name'))}</th><th>${esc(at('signedUp'))}</th><th>${esc(at('discord'))}</th><th>${esc(at('app'))}</th><th></th></tr>
       ${d.pending.map((x) => `<tr><td>${esc(x.name)}</td><td>${esc(dt(x.since))}</td><td>${esc(x.discordLinked ? `${at('linked')} (${x.discord || '?'})` : at('notLinked'))}</td><td><b>${esc(x.appLinked ? at('yes') : at('no'))}</b></td>
         <td><button class="btn danger" data-rm="${esc(x.id)}" data-n="${esc(x.name)}">${esc(at('remove'))}</button></td></tr>`).join('')}</table></div>` : `<p class="muted">${esc(at('none'))}</p>`}</div>
+    <div class="card"><h2>${esc(at('anon'))} (${d.anon.count})</h2><p class="muted">${esc(at('anonHelp'))}</p>
+      <p>${esc(at('caps'))} : <b>${d.anon.captures}</b> · ${esc(at('lastCap'))} : <b>${esc(dt(d.anon.lastCapture))}</b></p>
+      ${d.anon.list.length ? `<div class="ab-wrap"><table class="ab-t"><tr><th>${esc(at('anonId'))}</th><th>${esc(at('since'))}</th><th>${esc(at('lastCap'))}</th><th>${esc(at('caps'))}</th><th>App</th></tr>
+      ${d.anon.list.map((x) => `<tr><td><code>${esc(x.id)}</code></td><td>${esc(dt(x.since))}</td><td>${esc(dt(x.lastCapture))}</td><td>${x.captures}</td><td>${esc(x.appVersion ? 'v' + x.appVersion : '')}</td></tr>`).join('')}</table></div>` : ''}</div>
     <div class="card ab-fb"><h2>${esc(at('feedback'))} (${d.feedback.length})</h2>${d.feedback.length ? `<div class="ab-wrap"><table class="ab-t">${d.feedback.map((f) => `<tr data-fb="${f.id}">
       <td>${esc(dt(f.createdAt))}<div class="muted">${esc(f.user)}${f.char ? ' · ' + esc(f.char) : ''}${f.appVersion ? ' · v' + esc(f.appVersion) : ''}</div></td>
       <td><b>${esc(f.kind)}</b>${f.captureId ? ` · <a href="#" data-cap="${f.captureId}">#${f.captureId}</a>` : ''}${f.buildId ? ` · <a href="/builds/?share=${esc(f.buildId)}">${esc(f.buildId)}</a>` : ''}<div>${esc(f.message)}</div><pre class="ab-json" hidden></pre></td>

@@ -15,9 +15,9 @@ class CommunityClient {
   get cfg() { return this.settings.server; }
   get registered() { return !!(this.cfg && this.cfg.token); }
 
-  async _req(method, path, body, authed = true, gzip = false) {
+  async _req(method, path, body, authed = true, gzip = false, extra = null) {
     const version = require('electron').app.getVersion();
-    const headers = { 'Content-Type': 'application/json', 'X-TLI-Version': version };
+    const headers = { 'Content-Type': 'application/json', 'X-TLI-Version': version, ...(extra || {}) };
     // Signature du jour : les prix du serveur ne sont servis qu'à l'app (clé privée, hors du dépôt public).
     if (PRICE_KEY) headers['X-TLI-Key'] = priceSig(version);
     if (gzip) headers['Content-Encoding'] = 'gzip';
@@ -67,7 +67,13 @@ class CommunityClient {
   betaState() { return this._req('GET', '/api/me/beta'); }
   betaJoin(consent = false) { return this._req('POST', '/api/beta/join', { consent: consent === true }); }
   betaLeave() { return this._req('DELETE', '/api/me/beta'); }
-  betaProtocols() { return this._req('GET', '/api/beta/protocols'); }
+  betaProtocols(anonId) { return anonId ? this._req('GET', '/api/beta/protocols', null, false, false, { 'X-TLI-Anon': anonId }) : this._req('GET', '/api/beta/protocols'); }
+  // « Aider le TOB » sans compte : identifiant anonyme d'installation (aléatoire, créé par l'app) dans X-TLI-Anon.
+  betaAnonJoin(anonId) { return this._req('POST', '/api/beta/anon/join', { consent: true }, false, false, { 'X-TLI-Anon': anonId }); }
+  betaAnonState(anonId) { return this._req('GET', '/api/beta/anon', null, false, false, { 'X-TLI-Anon': anonId }); }
+  betaAnonCapture(anonId, body) { return this._req('POST', '/api/beta/anon/captures', body, false, true, { 'X-TLI-Anon': anonId }); }
+  betaAnonDelete(anonId) { return this._req('DELETE', '/api/beta/anon', null, false, false, { 'X-TLI-Anon': anonId }); }
+  betaAnonClaim(anonId) { return this._req('POST', '/api/beta/anon/claim', null, true, false, { 'X-TLI-Anon': anonId }); }
   betaCapture(body) { return this._req('POST', '/api/beta/captures', body, true, true); }
   betaFeedback(body) { return this._req('POST', '/api/beta/feedback', body); }
   betaConsent(on = true) { return this._req('POST', '/api/me/beta/consent', { consent: on === true }); }

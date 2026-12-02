@@ -63,7 +63,7 @@ assert.strictEqual(cleanData('nope', {}), null);
     const { DatabaseSync } = require('node:sqlite');
     const db = new DatabaseSync(path.join(dir, 'tli.db'));
     const users = {};
-    for (const name of ['admin', 'alice', 'bob', 'carl', 'dana', 'eve', 'fred', 'gina']) {
+    for (const name of ['admin', 'alice', 'bob', 'carl', 'dana', 'eve', 'fred', 'gina', 'ivy']) {
       const id = crypto.randomUUID();
       db.prepare('INSERT INTO users (id, name, token_hash, created_at) VALUES (?, ?, ?, ?)').run(id, name, sha(tok()), Date.now());
       const web = tok(); const app = tok();
@@ -235,6 +235,61 @@ assert.strictEqual(cleanData('nope', {}), null);
     assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM beta_feedback WHERE user_id = ?').get(users.dana.id).n, 1, 'refus : seulement le statut retiré');
     await wait(800);
     assert.ok(hooks[hooks.length - 1].content.includes('gina') && hooks[hooks.length - 1].content.includes("a accepté l'envoi"));
+
+    // ---------- Contributeurs anonymes (« Aider le TOB » dans l'app, sans compte) ----------
+    // Seulement depuis l'app : demande signée avec la clé de l'app (server/local/pricekey.js, si présente ici).
+    const PK = (() => { try { return require('../server/local/pricekey'); } catch { return null; } })();
+    const appSig = () => (PK ? { 'X-TLI-Key': sha(`${PK}:9.9.9:${Math.floor(Date.now() / 86400000)}`).slice(0, 32) } : {});
+    const anonH = (id) => ({ 'X-TLI-Version': '9.9.9', 'X-TLI-Anon': id, ...appSig() });
+    const A1 = tok(); const A2 = tok();
+    hooks.length = 0;
+    assert.strictEqual((await call('POST', '/api/beta/anon/join', anonH('court'), { consent: true })).status, 400, 'identifiant invalide');
+    assert.strictEqual((await call('POST', '/api/beta/anon/join', anonH(A1), {})).status, 400, 'accord obligatoire');
+    assert.strictEqual((await call('POST', '/api/beta/anon/captures', anonH(A1), { kind: 'sheet', data: sheet })).status, 403, 'pas d\'envoi sans accord');
+    if (PK) {
+      assert.strictEqual((await call('POST', '/api/beta/anon/join', { 'X-TLI-Version': '9.9.9', 'X-TLI-Anon': A1 }, { consent: true })).status, 403, 'pas depuis l\'app : refusé');
+      assert.strictEqual((await call('POST', '/api/beta/anon/join', { 'User-Agent': 'Mozilla/5.0 test', 'X-TLI-Anon': A1 }, { consent: true })).status, 403, 'navigateur : refusé');
+    }
+    r = await call('POST', '/api/beta/anon/join', anonH(A1), { consent: true });
+    assert.strictEqual(r.json.on, true);
+    assert.ok(!JSON.stringify(db.prepare('SELECT * FROM beta_anon').all()).includes(A1), 'identifiant gardé haché seulement');
+    r = await call('POST', '/api/beta/anon/captures', anonH(A1), { kind: 'sheet', char: 'Anon#1', at: 1000, data: { values: sheet.values } });
+    assert.strictEqual(r.status, 200, JSON.stringify(r.json));
+    const anonSheet = r.json.id;
+    assert.strictEqual((await call('POST', '/api/beta/anon/captures', anonH(A1), { kind: 'sheet', char: 'Anon#1', at: 2000, data: { values: sheet.values } })).json.duplicate, true);
+    r = await call('POST', '/api/beta/anon/captures', anonH(A1), { kind: 'run', char: 'Anon#1', at: 3000, protocolId: 'dummy-30s', runId: 'r9', data: { recountDps: 1e9, captures: [anonSheet] } });
+    assert.strictEqual(r.status, 200);
+    assert.ok((await call('GET', '/api/beta/protocols', anonH(A1))).json.protocols.length >= 3, 'protocoles aussi pour l\'anonyme');
+    assert.deepStrictEqual((await call('GET', '/api/beta/anon', anonH(A1))).json.counts, { run: 1, sheet: 1 });
+    // Un deuxième contributeur, puis « Arrêter et effacer ».
+    await call('POST', '/api/beta/anon/join', anonH(A2), { consent: true });
+    await call('POST', '/api/beta/anon/captures', anonH(A2), { kind: 'sheet', data: sheet });
+    let ad = (await call('GET', '/api/admin/beta', site(users.admin))).json;
+    assert.strictEqual(ad.anon.count, 2);
+    assert.strictEqual(ad.anon.captures, 3);
+    assert.ok(ad.anon.lastCapture && ad.anon.list.length === 2 && ad.anon.list[0].id.length === 8);
+    const ex = (await call('GET', '/api/admin/beta/export?since=0', appH(users.admin))).json;
+    assert.strictEqual(ex.captures.filter((c) => c.anonymous).length, 3, 'mesures anonymes dans l\'export');
+    assert.deepStrictEqual((await call('DELETE', '/api/beta/anon', anonH(A2))).json, { on: false, deleted: true });
+    assert.strictEqual((await call('GET', '/api/beta/anon', anonH(A2))).json.on, false);
+    assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM beta_anon_captures').get().n, 2, 'tout ce qui est lié à cet id est effacé');
+    await wait(800);
+    assert.ok(hooks.some((h) => h.content.includes('nouveaux contributeurs anonymes') || h.content.includes('Nouveau contributeur anonyme')), 'webhook groupé');
+    // Connexion ensuite : les mesures passent sur le compte, qui devient bêta-testeur (accord déjà donné), TOB ouvert.
+    assert.strictEqual(await tob(users.ivy), 302);
+    r = await call('POST', '/api/beta/anon/claim', { ...appH(users.ivy), ...anonH(A1) });
+    assert.deepStrictEqual(r.json, { claimed: true, moved: 2, beta: true });
+    m = await me(users.ivy);
+    assert.ok(m.beta && m.betaConsent && m.tob);
+    assert.strictEqual(await tob(users.ivy), 200);
+    const ivyB = (await call('GET', '/api/me/beta', site(users.ivy))).json;
+    assert.deepStrictEqual(ivyB.counts, { run: 1, sheet: 1 });
+    const ivyRun = ivyB.captures.find((c) => c.kind === 'run');
+    const ivySheet = ivyB.captures.find((c) => c.kind === 'sheet');
+    assert.deepStrictEqual((await call('GET', `/api/me/beta/captures/${ivyRun.id}`, site(users.ivy))).json.data.captures, [ivySheet.id], 'liens du test suivis');
+    assert.strictEqual((await call('GET', '/api/beta/anon', anonH(A1))).json.on, false, 'identifiant anonyme effacé');
+    assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM beta_anon').get().n, 0);
+    assert.deepStrictEqual((await call('POST', '/api/beta/anon/claim', { ...appH(users.ivy), ...anonH(A1) })).json, { claimed: false });
 
     // ---------- Connexion Discord (méthode de connexion ; facultative pour la bêta) ----------
     // Passe par /auth/discord (cookie = liaison au compte connecté) puis le retour de Discord avec ce code.

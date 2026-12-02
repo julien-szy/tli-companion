@@ -959,7 +959,7 @@ require('./accountBuilds')({ db, route, readJson, rateLimit, HttpError, auth, cl
 // Personnages du jeu envoyés par l'app (extrait du log), pour « Importer depuis l'app » dans le TOB : accountChars.js.
 require('./accountChars')({ db, route, readJson, rateLimit, HttpError, auth });
 // Programme bêta (ouvert ; captures envoyées par l'app avec l'accord du joueur, retours, admin) : beta.js.
-require('./beta')({ db, route, readJson, rateLimit, HttpError, Accounts, clientIp, DATA_DIR });
+require('./beta')({ db, route, readJson, rateLimit, HttpError, Accounts, clientIp, DATA_DIR, appOnly });
 require('./guides')({ db, route, readJson, rateLimit, HttpError, auth, clientIp, L });
 // API publique fermée (prix) ; reste la lecture des builds partagés du TOB pour le planner du site : voir publicApi.js.
 const publicApi = require('./publicApi')({
