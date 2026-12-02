@@ -5,6 +5,20 @@
   },
   "releases": [
     {
+      "version": "2.3.1",
+      "date": "2026-12-02",
+      "en": [
+        "Character import: since the 2 December server update, the game no longer writes your equipment at login. The app now remembers every item it has already seen (also in the game's older logs) and rebuilds your gear at each login, so TOB and your account still get your full build. An equipped item the app has never seen is named in TOB so you can add it by hand.",
+        "Farm sessions: Void Sea invitations now have their own loot category, separate from beacons.",
+        "TOB: more accurate damage (Multistrike count capped like in game, \"+1 initial Multistrike Count\" and \"supported by\" lines on gear now read)."
+      ],
+      "fr": [
+        "Import du personnage : depuis la mise à jour serveur du 2 décembre, le jeu n'écrit plus ton équipement à la connexion. L'app garde maintenant tous les objets déjà vus (aussi dans les anciens logs du jeu) et reconstruit ton équipement à chaque connexion : le TOB et ton compte ont toujours ton build complet. Un objet porté que l'app n'a jamais vu est nommé dans le TOB pour que tu l'ajoutes à la main.",
+        "Sessions de farm : les invitations du Vide ont maintenant leur propre catégorie de loot, séparée des balises.",
+        "TOB : dégâts plus précis (nombre de multistrikes plafonné comme en jeu, lignes « +1 initial Multistrike Count » et « supported by » de l'équipement maintenant lues)."
+      ]
+    },
+    {
       "version": "2.3.0",
       "date": "2026-12-02",
       "en": [
