@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "2.2.0",
+      "date": "2026-12-02",
+      "en": [
+        "Open beta: no application anymore. In Settings › Beta (or on tlicompanion.com/beta), click « Join the beta » to try the build planner (TOB) and the build guides right away. Sending your measurements to help make TOB match the game is optional and can be turned off at any time; joining our Discord is optional too."
+      ],
+      "fr": [
+        "Bêta ouverte : plus de candidature. Dans Réglages › Bêta (ou sur tlicompanion.com/beta), clique sur « Rejoindre la bêta » pour tester tout de suite le planificateur de builds (TOB) et les guides. L'envoi de tes mesures pour caler le TOB sur le jeu est facultatif et se coupe à tout moment ; le Discord est facultatif aussi."
+      ]
+    },
+    {
       "version": "2.1.1",
       "date": "2026-12-01",
       "en": [
