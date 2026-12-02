@@ -1,6 +1,18 @@
 {
   "releases": [
     {
+      "version": "2.3.3",
+      "date": "2026-12-02",
+      "en": [
+        "Beta and Help TOB: your character at login is now part of the measurements, also without an account, so we can rebuild your build in TOB and compare it with the game. Settings › Beta shows how many characters were sent.",
+        "Beta: if no stat sheet was sent yet, the app reminds you to open your attribute sheet in game (C) once per session."
+      ],
+      "fr": [
+        "Bêta et Aider le TOB : ton perso à la connexion fait maintenant partie des mesures, aussi sans compte, pour qu'on puisse recréer ton build dans le TOB et le comparer au jeu. Réglages › Bêta affiche le nombre de persos envoyés.",
+        "Bêta : si aucune fiche de stats n'a encore été envoyée, l'app te rappelle d'ouvrir ta fiche d'attributs en jeu (C) une fois par session."
+      ]
+    },
+    {
       "version": "2.3.2",
       "date": "2026-12-02",
       "en": [
