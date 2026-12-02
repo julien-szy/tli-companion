@@ -178,6 +178,8 @@ const Home = (() => {
     const helpTob = s.beta && !s.beta.account && !s.beta.anon ? `<div class="card" style="margin:12px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
       <div style="flex:1;min-width:240px"><b>${esc(t('h.helpTob'))}</b><div class="muted">${esc(t('h.helpTobText'))}</div></div>
       <button class="btn primary" data-go="sbeta">${esc(t('h.helpTobBtn'))}</button></div>` : '';
+    // Testeur ou contributeur : aucune fiche de stats envoyée alors qu'un perso est connecté.
+    const sheetTip = s.beta && s.beta.needSheet ? `<div class="card" style="margin:12px 0"><b>💡 ${esc(t('h.sheetTip'))}</b></div>` : '';
     root().innerHTML = `
       <div class="hello">
         ${portrait(key, 46)}
@@ -190,7 +192,7 @@ const Home = (() => {
           <span class="chip">${esc(s.zone.hub ? t('zone.hideout') : t('zone.inMap'))}</span>
         </div>
       </div>
-      ${setup}${healthCard}${helpTob}
+      ${setup}${healthCard}${helpTob}${sheetTip}
       <section class="sess-hero ${s.recording ? (ss.paused ? 'rec paused' : 'rec') : ''}">
         <div class="sess-main">
           <div class="sess-label"><span class="dot"></span>${esc(!s.recording ? t('h.session') : ss.paused ? t(ss.pauseAuto ? 'h.pausedAuto' : 'h.paused', { time: dur(ss.pauseNowMs) }) : t('h.recording', { time: dur(ss.realTimeMs) }))}</div>

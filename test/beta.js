@@ -261,18 +261,30 @@ assert.strictEqual(cleanData('nope', {}), null);
     assert.strictEqual(r.status, 200);
     assert.ok((await call('GET', '/api/beta/protocols', anonH(A1))).json.protocols.length >= 3, 'protocoles aussi pour l\'anonyme');
     assert.deepStrictEqual((await call('GET', '/api/beta/anon', anonH(A1))).json.counts, { run: 1, sheet: 1 });
+    // Personnage à la connexion (même extrait que /api/me/chars pour un compte).
+    const excerpt = '[2026.01.01-00.00.00:000][0]GameLog: Display: [Game] ----Socket RecvMessage STT----GetPlayerData----SynId = 1\n+player+Name [Anon#1]\n----Socket RecvMessage End----';
+    assert.strictEqual((await call('PUT', '/api/beta/anon/chars', anonH(A2), { name: 'X', excerpt })).status, 403, 'pas de perso sans accord');
+    assert.strictEqual((await call('PUT', '/api/beta/anon/chars', anonH(A1), { name: 'Anon#1', excerpt: 'pas un log' })).status, 400, 'extrait invalide');
+    assert.deepStrictEqual((await call('PUT', '/api/beta/anon/chars', anonH(A1), { name: 'Anon#1', seasonId: 1601, at: 5000, excerpt })).json, { saved: true });
+    assert.deepStrictEqual((await call('PUT', '/api/beta/anon/chars', anonH(A1), { name: 'Anon#1', seasonId: 1601, at: 6000, excerpt })).json, { saved: true }, 'mise à jour du même perso');
+    assert.strictEqual((await call('GET', '/api/beta/anon', anonH(A1))).json.chars, 1);
     // Un deuxième contributeur, puis « Arrêter et effacer ».
     await call('POST', '/api/beta/anon/join', anonH(A2), { consent: true });
     await call('POST', '/api/beta/anon/captures', anonH(A2), { kind: 'sheet', data: sheet });
+    await call('PUT', '/api/beta/anon/chars', anonH(A2), { name: 'Anon#2', excerpt });
     let ad = (await call('GET', '/api/admin/beta', site(users.admin))).json;
     assert.strictEqual(ad.anon.count, 2);
     assert.strictEqual(ad.anon.captures, 3);
     assert.ok(ad.anon.lastCapture && ad.anon.list.length === 2 && ad.anon.list[0].id.length === 8);
+    assert.deepStrictEqual(ad.anon.list.map((x) => x.chars).sort(), [1, 1], 'persos reçus dans l\'admin');
+    assert.ok(ad.anon.list.every((x) => x.lastChar), 'date du dernier perso');
     const ex = (await call('GET', '/api/admin/beta/export?since=0', appH(users.admin))).json;
     assert.strictEqual(ex.captures.filter((c) => c.anonymous).length, 3, 'mesures anonymes dans l\'export');
+    assert.strictEqual(ex.chars.filter((c) => c.anonymous && c.excerpt === excerpt).length, 2, 'persos anonymes dans l\'export');
     assert.deepStrictEqual((await call('DELETE', '/api/beta/anon', anonH(A2))).json, { on: false, deleted: true });
     assert.strictEqual((await call('GET', '/api/beta/anon', anonH(A2))).json.on, false);
     assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM beta_anon_captures').get().n, 2, 'tout ce qui est lié à cet id est effacé');
+    assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM beta_anon_chars').get().n, 1, 'son perso aussi');
     await wait(800);
     assert.ok(hooks.some((h) => h.content.includes('nouveaux contributeurs anonymes') || h.content.includes('Nouveau contributeur anonyme')), 'webhook groupé');
     // Connexion ensuite : les mesures passent sur le compte, qui devient bêta-testeur (accord déjà donné), TOB ouvert.
@@ -289,6 +301,11 @@ assert.strictEqual(cleanData('nope', {}), null);
     assert.deepStrictEqual((await call('GET', `/api/me/beta/captures/${ivyRun.id}`, site(users.ivy))).json.data.captures, [ivySheet.id], 'liens du test suivis');
     assert.strictEqual((await call('GET', '/api/beta/anon', anonH(A1))).json.on, false, 'identifiant anonyme effacé');
     assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM beta_anon').get().n, 0);
+    assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM beta_anon_chars').get().n, 0, 'persos anonymes partis');
+    const ivyChar = db.prepare('SELECT * FROM account_chars WHERE user_id = ? AND name = ?').get(users.ivy.id, 'Anon#1');
+    assert.ok(ivyChar && ivyChar.excerpt === excerpt && ivyChar.at === 6000, 'perso rattaché au compte (« Mes persos »)');
+    const ivyT = (await call('GET', '/api/admin/beta', site(users.admin))).json.testers.find((x) => x.id === users.ivy.id);
+    assert.ok(ivyT.chars === 1 && ivyT.lastChar, 'persos du testeur dans l\'admin');
     assert.deepStrictEqual((await call('POST', '/api/beta/anon/claim', { ...appH(users.ivy), ...anonH(A1) })).json, { claimed: false });
 
     // ---------- Connexion Discord (méthode de connexion ; facultative pour la bêta) ----------

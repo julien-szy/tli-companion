@@ -6,7 +6,8 @@
 //   - sheet : fiche de stats du jeu (onglet Attributs, lignes RoleAttrMgr) { values: { "Total Life": [v] | [min, max] } }
 //   - dummy : séance au mannequin (début, fin, défense relevée par le jeu, messages du mannequin)
 //   - run   : fin d'un protocole de test (DPS du compteur Recount saisi par le joueur, réglages, remarque)
-// Le personnage complet passe déjà par /api/me/chars (accountChars.js). Retours (bug, écart TOB / jeu, idée) liés
+// Le personnage complet (build à chaque connexion) passe par /api/me/chars (accountChars.js) pour un compte, et par
+// PUT /api/beta/anon/chars pour un contributeur anonyme (table beta_anon_chars, rattachée au compte au claim). Retours (bug, écart TOB / jeu, idée) liés
 // à une capture. Les admins (tob-access.json, voir accounts.js) voient les testeurs, lisent tout et exportent en JSON.
 const fs = require('fs');
 const path = require('path');
@@ -17,6 +18,9 @@ const MAX_DATA = 64 * 1024;        // JSON d'une capture
 const MAX_FEEDBACK = 300;          // par compte
 const KINDS = new Set(['sheet', 'dummy', 'run']);
 const FB_KINDS = new Set(['bug', 'gap', 'idea']);
+const MAX_CHARS = 12;                // personnages par contributeur anonyme (comme un compte, accountChars.js)
+const MAX_CHAR_EXCERPT = 900 * 1024;
+const CHAR_START = 'RecvMessage STT----GetPlayerData';
 const FB_STATUS = new Set(['new', 'seen', 'fixed', 'wontfix']);
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -120,6 +124,16 @@ module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError,
       created_at  INTEGER NOT NULL
     );
     CREATE UNIQUE INDEX IF NOT EXISTS beta_anon_captures_hash ON beta_anon_captures(anon_hash, hash);
+    -- Personnages des contributeurs anonymes : même extrait que /api/me/chars (accountChars.js) pour un compte.
+    CREATE TABLE IF NOT EXISTS beta_anon_chars (
+      anon_hash   TEXT NOT NULL,
+      name        TEXT NOT NULL,
+      season_id   INTEGER,
+      at          INTEGER,
+      excerpt     TEXT NOT NULL,
+      updated_at  INTEGER NOT NULL,
+      PRIMARY KEY (anon_hash, name)
+    );
   `);
 
   const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
@@ -251,7 +265,7 @@ module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError,
     return sha('anon:' + t);
   };
   const anonRow = (h) => db.prepare('SELECT * FROM beta_anon WHERE id_hash = ?').get(h);
-  const anonWipe = (h) => { db.prepare('DELETE FROM beta_anon_captures WHERE anon_hash = ?').run(h); db.prepare('DELETE FROM beta_anon WHERE id_hash = ?').run(h); };
+  const anonWipe = (h) => { db.prepare('DELETE FROM beta_anon_captures WHERE anon_hash = ?').run(h); db.prepare('DELETE FROM beta_anon_chars WHERE anon_hash = ?').run(h); db.prepare('DELETE FROM beta_anon WHERE id_hash = ?').run(h); };
   const anonPurge = () => {
     for (const r of db.prepare('SELECT id_hash FROM beta_anon WHERE last_at < ?').all(Date.now() - ANON_KEEP_MS)) anonWipe(r.id_hash);
   };
@@ -261,7 +275,8 @@ module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError,
     const r = anonRow(h);
     if (!r) return { on: false };
     const counts = Object.fromEntries(db.prepare('SELECT kind, COUNT(*) n FROM beta_anon_captures WHERE anon_hash = ? GROUP BY kind').all(h).map((x) => [x.kind, x.n]));
-    return { on: true, since: r.created_at, counts };
+    const chars = db.prepare('SELECT COUNT(*) n FROM beta_anon_chars WHERE anon_hash = ?').get(h).n;
+    return { on: true, since: r.created_at, counts, chars };
   };
   route('POST', /^\/api\/beta\/anon\/join$/, async (req) => {
     appOnly(req);
@@ -287,6 +302,28 @@ module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError,
     db.prepare('UPDATE beta_anon SET last_at = ?, app_version = ? WHERE id_hash = ?').run(Date.now(), version(req), h);
     return out;
   });
+  // Personnage du jeu (même extrait que /api/me/chars pour un compte) : le build complet à chaque connexion.
+  route('PUT', /^\/api\/beta\/anon\/chars$/, async (req) => {
+    appOnly(req);
+    const h = anonHash(req);
+    if (!anonRow(h)) throw new HttpError(403, 'consent required');
+    rateLimit('betaanonchar:' + h, 60, 3600000);
+    const b = await readJson(req, MAX_CHAR_EXCERPT + 4096);
+    const name = str(b.name, 60);
+    const excerpt = String(b.excerpt || '');
+    if (!name) throw new HttpError(400, 'name required');
+    if (!excerpt.includes(CHAR_START) || excerpt.length > MAX_CHAR_EXCERPT) throw new HttpError(400, 'invalid excerpt');
+    const now = Date.now();
+    if (!db.prepare('SELECT 1 FROM beta_anon_chars WHERE anon_hash = ? AND name = ?').get(h, name)) {
+      const n = db.prepare('SELECT COUNT(*) n FROM beta_anon_chars WHERE anon_hash = ?').get(h).n;
+      if (n >= MAX_CHARS) db.prepare('DELETE FROM beta_anon_chars WHERE anon_hash = ? AND name = (SELECT name FROM beta_anon_chars WHERE anon_hash = ? ORDER BY at ASC LIMIT 1)').run(h, h);
+    }
+    db.prepare(`INSERT INTO beta_anon_chars (anon_hash, name, season_id, at, excerpt, updated_at) VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT(anon_hash, name) DO UPDATE SET season_id = excluded.season_id, at = excluded.at, excerpt = excluded.excerpt, updated_at = excluded.updated_at`)
+      .run(h, name, Number.isInteger(b.seasonId) ? b.seasonId : null, num(b.at) !== null ? Math.round(b.at) : now, excerpt, now);
+    db.prepare('UPDATE beta_anon SET last_at = ?, app_version = ? WHERE id_hash = ?').run(now, version(req), h);
+    return { saved: true };
+  });
   // « Arrêter et effacer » : tout ce qui est lié à cet identifiant part.
   route('DELETE', /^\/api\/beta\/anon$/, (req) => {
     appOnly(req);
@@ -310,6 +347,12 @@ module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError,
         const r = db.prepare('INSERT OR IGNORE INTO beta_captures (user_id, kind, char_name, at, protocol_id, run_id, app_version, hash, data, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
           .run(u.id, c.kind, c.char_name, c.at, c.protocol_id, c.run_id, c.app_version, c.hash, data, c.created_at);
         if (r.changes) ids.set(c.id, Number(r.lastInsertRowid));
+      }
+      // Personnages : passent sur le compte (« Mes persos »), sauf si le compte a déjà une version plus récente.
+      for (const c of db.prepare('SELECT * FROM beta_anon_chars WHERE anon_hash = ?').all(h)) {
+        db.prepare(`INSERT INTO account_chars (user_id, name, season_id, at, excerpt, updated_at) VALUES (?, ?, ?, ?, ?, ?)
+          ON CONFLICT(user_id, name) DO UPDATE SET season_id = excluded.season_id, at = excluded.at, excerpt = excluded.excerpt, updated_at = excluded.updated_at
+          WHERE excluded.updated_at > account_chars.updated_at`).run(u.id, c.name, c.season_id, c.at, c.excerpt, c.updated_at);
       }
       const cur = db.prepare('SELECT beta_at, beta_consent_at FROM users WHERE id = ?').get(u.id) || {};
       db.prepare('UPDATE users SET beta_at = COALESCE(beta_at, ?), beta_consent_at = COALESCE(beta_consent_at, ?) WHERE id = ?').run(a.created_at, a.consent_at, u.id);
@@ -460,8 +503,10 @@ module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError,
       captures: db.prepare('SELECT COUNT(*) n FROM beta_anon_captures').get().n,
       lastCapture: db.prepare('SELECT MAX(created_at) t FROM beta_anon_captures').get().t || null,
       list: db.prepare(`SELECT a.id_hash, a.created_at, a.app_version, (SELECT COUNT(*) FROM beta_anon_captures c WHERE c.anon_hash = a.id_hash) captures,
-          (SELECT MAX(created_at) FROM beta_anon_captures c WHERE c.anon_hash = a.id_hash) last FROM beta_anon a ORDER BY a.last_at DESC LIMIT 100`).all()
-        .map((r) => ({ id: r.id_hash.slice(0, 8), since: r.created_at, appVersion: r.app_version, captures: r.captures, lastCapture: r.last })),
+          (SELECT MAX(created_at) FROM beta_anon_captures c WHERE c.anon_hash = a.id_hash) last,
+          (SELECT COUNT(*) FROM beta_anon_chars k WHERE k.anon_hash = a.id_hash) chars,
+          (SELECT MAX(updated_at) FROM beta_anon_chars k WHERE k.anon_hash = a.id_hash) last_char FROM beta_anon a ORDER BY a.last_at DESC LIMIT 100`).all()
+        .map((r) => ({ id: r.id_hash.slice(0, 8), since: r.created_at, appVersion: r.app_version, captures: r.captures, lastCapture: r.last, chars: r.chars, lastChar: r.last_char })),
     },
   });
 
@@ -473,9 +518,11 @@ module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError,
       testers: db.prepare(`SELECT u.id, u.name, u.discord_name, u.beta_at, u.beta_consent_at,
           (SELECT COUNT(*) FROM beta_captures c WHERE c.user_id = u.id) captures,
           (SELECT MAX(created_at) FROM beta_captures c WHERE c.user_id = u.id) last_capture,
-          (SELECT COUNT(*) FROM beta_feedback f WHERE f.user_id = u.id) feedback
+          (SELECT COUNT(*) FROM beta_feedback f WHERE f.user_id = u.id) feedback,
+          (SELECT COUNT(*) FROM account_chars k WHERE k.user_id = u.id) chars,
+          (SELECT MAX(updated_at) FROM account_chars k WHERE k.user_id = u.id) last_char
         FROM users u WHERE u.beta_at IS NOT NULL AND u.beta_consent_at IS NOT NULL ORDER BY u.beta_at DESC`).all()
-        .map((r) => ({ id: r.id, name: r.name, since: r.beta_at, consentAt: r.beta_consent_at, appLinked: appLinked(r.id), captures: r.captures, lastCapture: r.last_capture, feedback: r.feedback, discord: r.discord_name })),
+        .map((r) => ({ id: r.id, name: r.name, since: r.beta_at, consentAt: r.beta_consent_at, appLinked: appLinked(r.id), captures: r.captures, lastCapture: r.last_capture, feedback: r.feedback, discord: r.discord_name, chars: r.chars, lastChar: r.last_char })),
       // Inscrits sans accord d'envoi (avant qu'il soit obligatoire) : pas d'accès tant qu'ils n'ont pas accepté.
       pending: db.prepare('SELECT id, name, discord_id, discord_name, beta_at FROM users WHERE beta_at IS NOT NULL AND beta_consent_at IS NULL ORDER BY beta_at DESC').all()
         .map((r) => ({ id: r.id, name: r.name, since: r.beta_at, discordLinked: !!r.discord_id, discord: r.discord_name, appLinked: appLinked(r.id) })),
@@ -540,7 +587,9 @@ module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError,
         .map((r) => ({ ...fbView(r), userId: r.user_id })),
       chars: chars ? db.prepare(`SELECT c.user_id, c.name, c.season_id, c.at, c.updated_at, c.excerpt FROM account_chars c JOIN users u ON u.id = c.user_id
           WHERE u.beta_at IS NOT NULL AND u.beta_consent_at IS NOT NULL AND c.updated_at > ? ORDER BY c.updated_at ASC LIMIT 200`).all(since)
-        .map((r) => ({ userId: r.user_id, name: r.name, seasonId: r.season_id, at: r.at, updatedAt: r.updated_at, excerpt: r.excerpt })) : [],
+        .map((r) => ({ userId: r.user_id, name: r.name, seasonId: r.season_id, at: r.at, updatedAt: r.updated_at, excerpt: r.excerpt }))
+        .concat(db.prepare('SELECT * FROM beta_anon_chars WHERE updated_at > ? ORDER BY updated_at ASC LIMIT 200').all(since)
+          .map((r) => ({ userId: 'anon-' + r.anon_hash.slice(0, 8), anonymous: true, name: r.name, seasonId: r.season_id, at: r.at, updatedAt: r.updated_at, excerpt: r.excerpt }))) : [],
     };
   });
 

@@ -73,6 +73,8 @@ class CommunityClient {
   betaAnonState(anonId) { return this._req('GET', '/api/beta/anon', null, false, false, { 'X-TLI-Anon': anonId }); }
   betaAnonCapture(anonId, body) { return this._req('POST', '/api/beta/anon/captures', body, false, true, { 'X-TLI-Anon': anonId }); }
   betaAnonDelete(anonId) { return this._req('DELETE', '/api/beta/anon', null, false, false, { 'X-TLI-Anon': anonId }); }
+  // Personnage du jeu d'un contributeur anonyme (même extrait que putChar pour un compte).
+  betaAnonChar(anonId, body) { return this._req('PUT', '/api/beta/anon/chars', body, false, true, { 'X-TLI-Anon': anonId }); }
   betaAnonClaim(anonId) { return this._req('POST', '/api/beta/anon/claim', null, true, false, { 'X-TLI-Anon': anonId }); }
   betaCapture(body) { return this._req('POST', '/api/beta/captures', body, true, true); }
   betaFeedback(body) { return this._req('POST', '/api/beta/feedback', body); }

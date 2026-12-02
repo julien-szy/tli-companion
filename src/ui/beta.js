@@ -22,7 +22,8 @@ const Beta = (() => {
       never: 'Never sent: the rest of the game log, your chats, your trades. Nothing from before you joined.',
       updates: 'Beta updates', updatesHelp: 'Get test versions before everyone (they may have bugs). Off: you stay on public versions.',
       channelBeta: 'Following the beta versions.', channelLatest: 'Following the public versions.',
-      sent: 'Sent this session: {s} sheets · {d} dummy sessions · {r} tests', last: 'Last sends', none: 'Nothing sent yet.',
+      sent: 'Sent this session: {c} characters · {s} sheets · {d} dummy sessions · {r} tests',
+      sheetTip: 'Open your attribute sheet in game (C) once per session: TOB needs it to compare its stats with the game.', last: 'Last sends', none: 'Nothing sent yet.',
       kind_sheet: 'Stat sheet', kind_dummy: 'Dummy session', kind_run: 'Test',
       char: 'Character: {c}', noChar: 'No character seen yet: log in to the game.', inDummy: 'Training dummy open',
       protocols: 'Tests to run', start: 'Start', stop: 'Finish now', cancel: 'Cancel', running: 'Test running: {s} s left', stopping: 'Sending…',
@@ -53,7 +54,8 @@ const Beta = (() => {
       never: 'Jamais envoyé : le reste du log du jeu, tes discussions, tes échanges. Rien d\'avant ton inscription.',
       updates: 'Mises à jour bêta', updatesHelp: 'Recevoir les versions de test avant tout le monde (elles peuvent avoir des bugs). Désactivé : tu restes sur les versions publiques.',
       channelBeta: 'Tu suis les versions bêta.', channelLatest: 'Tu suis les versions publiques.',
-      sent: 'Envoyé pendant cette session : {s} fiches · {d} séances au mannequin · {r} tests', last: 'Derniers envois', none: 'Rien d\'envoyé pour l\'instant.',
+      sent: 'Envoyé pendant cette session : {c} persos · {s} fiches · {d} séances au mannequin · {r} tests',
+      sheetTip: 'Ouvre ta fiche d\'attributs en jeu (C) une fois par session : le TOB en a besoin pour comparer ses stats à celles du jeu.', last: 'Derniers envois', none: 'Rien d\'envoyé pour l\'instant.',
       kind_sheet: 'Fiche de stats', kind_dummy: 'Séance au mannequin', kind_run: 'Test',
       char: 'Personnage : {c}', noChar: 'Aucun personnage vu : connecte-toi au jeu.', inDummy: 'Mannequin ouvert',
       protocols: 'Tests à faire', start: 'Démarrer', stop: 'Terminer maintenant', cancel: 'Annuler', running: 'Test en cours : encore {s} s', stopping: 'Envoi…',
@@ -85,7 +87,8 @@ const Beta = (() => {
       never: 'Никогда не отправляется: остальной лог игры, чаты, обмены. Ничего из того, что было до вступления.',
       updates: 'Бета-обновления', updatesHelp: 'Получать тестовые версии раньше всех (возможны ошибки). Выключено: остаёшься на публичных версиях.',
       channelBeta: 'Ты получаешь бета-версии.', channelLatest: 'Ты получаешь публичные версии.',
-      sent: 'Отправлено за сессию: {s} листов · {d} сессий у манекена · {r} тестов', last: 'Последние отправки', none: 'Пока ничего не отправлено.',
+      sent: 'Отправлено за сессию: {c} персонажей · {s} листов · {d} сессий у манекена · {r} тестов',
+      sheetTip: 'Открой лист характеристик в игре (C) раз за сессию: TOB сравнивает с ним свои значения.', last: 'Последние отправки', none: 'Пока ничего не отправлено.',
       kind_sheet: 'Характеристики', kind_dummy: 'Сессия у манекена', kind_run: 'Тест',
       char: 'Персонаж: {c}', noChar: 'Персонаж не найден: зайди в игру.', inDummy: 'Манекен открыт',
       protocols: 'Тесты', start: 'Старт', stop: 'Завершить', cancel: 'Отмена', running: 'Тест идёт: осталось {s} с', stopping: 'Отправка…',
@@ -117,7 +120,8 @@ const Beta = (() => {
       never: '绝不发送：游戏日志的其他部分、聊天、交易。加入之前的任何内容都不会发送。',
       updates: '测试版更新', updatesHelp: '抢先获取测试版本（可能有错误）。关闭后保持公开版本。',
       channelBeta: '正在使用测试版本通道。', channelLatest: '正在使用公开版本通道。',
-      sent: '本次已发送：{s} 份属性面板 · {d} 次木桩记录 · {r} 次测试', last: '最近发送', none: '尚未发送任何内容。',
+      sent: '本次已发送：{c} 个角色 · {s} 份属性面板 · {d} 次木桩记录 · {r} 次测试',
+      sheetTip: '每次游戏请在游戏中打开一次属性面板（C）：TOB 需要用它来对比游戏数值。', last: '最近发送', none: '尚未发送任何内容。',
       kind_sheet: '属性面板', kind_dummy: '木桩记录', kind_run: '测试',
       char: '角色：{c}', noChar: '尚未检测到角色：请登录游戏。', inDummy: '训练木桩已打开',
       protocols: '待做测试', start: '开始', stop: '立即结束', cancel: '取消', running: '测试进行中：剩余 {s} 秒', stopping: '发送中…',
@@ -222,7 +226,8 @@ const Beta = (() => {
         <div>${esc(bt('updates'))}</div><div><label><input type="checkbox" id="bUpd" ${st.updates ? 'checked' : ''}> ${esc(st.channel === 'beta' ? bt('channelBeta') : bt('channelLatest'))}</label></div>
         <div class="help">${esc(bt('updatesHelp'))}</div>
       </div>`}
-      <p class="muted">${esc(bt('sent', { s: sent.sheet || 0, d: sent.dummy || 0, r: sent.run || 0 }))}${st.error ? ' · ' + esc(bt('error', { e: st.error })) : ''}</p>
+      ${st.needSheet ? `<p><b>💡 ${esc(bt('sheetTip'))}</b></p>` : ''}
+      <p class="muted">${esc(bt('sent', { c: sent.char || 0, s: sent.sheet || 0, d: sent.dummy || 0, r: sent.run || 0 }))}${st.error ? ' · ' + esc(bt('error', { e: st.error })) : ''}</p>
       ${st.recent && st.recent.length ? `<div class="muted small">${esc(bt('last'))} : ${st.recent.slice(0, 5).map((x) => `${esc(bt('kind_' + x.kind))} #${x.id}`).join(' · ')}</div>` : ''}
       <h3 style="margin-top:16px">${esc(bt('protocols'))}</h3>
       ${protocols ? protocols.protocols.map(protoHtml).join('') : '<p class="muted">…</p>'}

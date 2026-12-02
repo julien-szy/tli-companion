@@ -375,12 +375,18 @@ function scheduleCharUpload(delay = 30000) {
   charTimer = setTimeout(() => { uploadChars().catch((e) => console.error('chars upload:', e.message)); }, delay);
   if (charTimer.unref) charTimer.unref();
 }
+// Bêta : le perso fait partie des mesures promises (« ton perso à la connexion ») ; un testeur l'envoie donc même
+// s'il a décoché le partage des persos, et un contributeur anonyme l'envoie sous son identifiant anonyme.
 async function uploadChars() {
-  if (!accountOn() || settings.shareChars === false || tracker.replay) return;
+  if (tracker.replay) return;
+  const anon = anonOn();
+  if (!anon && !(accountOn() && (settings.shareChars !== false || accountBeta()))) return;
   for (const c of charCap.list()) {
     if (charSent.get(c.name) === c.rev) continue;
-    await community.putChar({ name: c.name, seasonId: c.seasonId, at: c.at, excerpt: charCap.excerpt(c.name) });
+    const body = { name: c.name, seasonId: c.seasonId, at: c.at, excerpt: charCap.excerpt(c.name) };
+    await (anon ? community.betaAnonChar(anonId(), body) : community.putChar(body));
     charSent.set(c.name, c.rev);
+    if (anon || accountBeta()) { betaStats.sent.char = (betaStats.sent.char || 0) + 1; broadcastThrottled(); }
   }
 }
 
@@ -393,7 +399,7 @@ let betaInfo = { beta: false, admin: false, consent: false, apply: null, checked
 let updaterReady = false;   // autoUpdater configuré (setupUpdates)
 let updateChannel = 'latest'; // canal suivi : 'latest' ou 'beta' (applyUpdateChannel)
 let betaRun = null; // protocole en cours : { protocolId, runId, startedAt, startLogTs, endsAt, captures, pending, finished, settings }
-const betaStats = { sent: { sheet: 0, dummy: 0, run: 0 }, recent: [], error: '' };
+const betaStats = { sent: { sheet: 0, dummy: 0, run: 0, char: 0 }, recent: [], error: '' };
 if (!settings.beta || typeof settings.beta !== 'object') settings.beta = { updates: false };
 // Bêta = accord d'envoi donné sur le compte (obligatoire) : testeur → l'app envoie ; sinon rien ne part.
 // Sans compte, « Aider le TOB » : accord donné dans l'app, envoi sous un identifiant anonyme d'installation
@@ -450,6 +456,7 @@ function betaView() {
   return {
     account: accountOn(), anon: anonOn(), anonSince: anonOn() ? settings.beta.anon.at || null : null, beta: betaInfo.beta, admin: betaInfo.admin, consent: betaInfo.consent, pending: !!betaInfo.pending, apply: betaInfo.apply, updates: settings.beta.updates === true,
     channel: updateChannel, char: charCap.current || null, inDummy: betaCap.inDummy, sent: betaStats.sent, recent: betaStats.recent, error: betaStats.error,
+    needSheet: !!(betaOn() && charCap.current && !betaStats.sent.sheet),
     run: r ? { protocolId: r.protocolId, runId: r.runId, startedAt: r.startedAt, endsAt: r.endsAt, finished: r.finished, stopping: !!r.stopping, captures: r.captures.length, settings: r.settings } : null,
   };
 }
@@ -494,6 +501,7 @@ ipcMain.handle('beta', async (_e, name, arg) => {
       const id = anonId() || require('crypto').randomBytes(32).toString('base64url');
       await community.betaAnonJoin(id);
       settings.beta.anon = { id, at: (settings.beta.anon && settings.beta.anon.at) || Date.now() }; saveSettings();
+      charSent.clear(); scheduleCharUpload(3000); // le perso déjà vu part tout de suite
       broadcast();
       return betaView();
     }
