@@ -62,15 +62,15 @@ class CommunityClient {
   deleteAccountBuild(id) { return this._req('DELETE', `/api/me/builds/${encodeURIComponent(id)}`); }
   // Personnage du jeu (extrait du log de ses connexions, voir charcapture.js) : « Importer depuis l'app » dans le TOB.
   putChar(body) { return this._req('PUT', '/api/me/chars', body, true, true); }
-  // Programme bêta (server/beta.js) : rôle, entrée avec un code + accord, captures, protocoles, retours.
+  // Programme bêta (server/beta.js, ouvert) : rôle, entrée, accord d'envoi (facultatif), captures, protocoles, retours.
   me() { return this._req('GET', '/api/me'); }
   betaState() { return this._req('GET', '/api/me/beta'); }
-  betaJoin(code) { return this._req('POST', '/api/beta/join', { code, consent: true }); }
+  betaJoin(consent = false) { return this._req('POST', '/api/beta/join', { consent: consent === true }); }
   betaLeave() { return this._req('DELETE', '/api/me/beta'); }
   betaProtocols() { return this._req('GET', '/api/beta/protocols'); }
   betaCapture(body) { return this._req('POST', '/api/beta/captures', body, true, true); }
   betaFeedback(body) { return this._req('POST', '/api/beta/feedback', body); }
-  betaConsent() { return this._req('POST', '/api/me/beta/consent', { consent: true }); }
+  betaConsent(on = true) { return this._req('POST', '/api/me/beta/consent', { consent: on === true }); }
   // Collection de pactes du compte (page Pactes du site) : pré-remplit les pactes de loot d'une route.
   myPacts() { return this._req('GET', '/api/me/pacts'); }
   saveMyPacts(pacts) { return this._req('PUT', '/api/me/pacts', { pacts }); }

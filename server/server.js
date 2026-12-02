@@ -958,7 +958,7 @@ require('./accountBuilds')({ db, route, readJson, rateLimit, HttpError, auth, cl
 // Guides de build écrits à partir des builds du TOB (pages /guides, affichées par le TOB) : guides.js.
 // Personnages du jeu envoyés par l'app (extrait du log), pour « Importer depuis l'app » dans le TOB : accountChars.js.
 require('./accountChars')({ db, route, readJson, rateLimit, HttpError, auth });
-// Programme bêta (codes d'invitation, captures envoyées par l'app avec l'accord du joueur, retours, admin) : beta.js.
+// Programme bêta (ouvert ; captures envoyées par l'app avec l'accord du joueur, retours, admin) : beta.js.
 require('./beta')({ db, route, readJson, rateLimit, HttpError, Accounts, clientIp, DATA_DIR });
 require('./guides')({ db, route, readJson, rateLimit, HttpError, auth, clientIp, L });
 // API publique fermée (prix) ; reste la lecture des builds partagés du TOB pour le planner du site : voir publicApi.js.
@@ -1172,7 +1172,7 @@ function serveDownload(req, res, name) {
 
 const PAGES = {
   '/': '/home.html', '/strategies': '/strategies.html', '/meta': '/meta.html',
-  '/download': '/download.html', '/prices': '/prices.html', '/pacts': '/pacts.html', '/guide': '/guide.html', '/account': '/account.html', '/planner': '/planner.html', '/privacy': '/privacy.html', '/beta': '/beta-soon.html', '/beta/apply': '/beta-soon.html', '/login': '/login.html', '/admin/beta': '/admin-beta.html', '/terms': '/terms.html', '/league': '/league.html', '/why': '/why.html',
+  '/download': '/download.html', '/prices': '/prices.html', '/pacts': '/pacts.html', '/guide': '/guide.html', '/account': '/account.html', '/planner': '/planner.html', '/privacy': '/privacy.html', '/beta': '/beta.html', '/login': '/login.html', '/admin/beta': '/admin-beta.html', '/terms': '/terms.html', '/league': '/league.html', '/why': '/why.html',
 };
 // TOB, le planificateur façon POB (alpha publique, application d'une seule page) : servi sous /builds/, ses
 // propres routes renvoient vers son index.html ; les fichiers de assets/ ont un nom unique, donc gardés en
@@ -1206,6 +1206,8 @@ function serveStatic(req, res, pathname) {
     if (!Accounts.tobAllowed(req)) { res.writeHead(302, { Location: '/', 'Cache-Control': 'no-store' }); return res.end(); }
   }
   if (pathname === '/pob-test' || pathname.startsWith('/pob-test/')) { res.writeHead(301, { Location: '/builds/' }); return res.end(); }
+  // Ancienne page de candidature bêta : la bêta est ouverte, tout se fait sur /beta.
+  if (pathname === '/beta/apply' || pathname === '/beta/apply/') { res.writeHead(301, { Location: '/beta' }); return res.end(); }
   // Ancienne page de l'API publique (fermée) : retour à l'accueil.
   if (pathname === '/api' || pathname === '/api.html') { res.writeHead(302, { Location: '/' }); return res.end(); }
   for (const dir of POB_DIRS) {

@@ -422,19 +422,23 @@ function betaSend(kind, at, char, data, run = betaRun && !betaRun.finished ? bet
 setInterval(() => { if (!tracker.replay) betaCap.flush(); }, 5000).unref();
 async function refreshBeta() {
   const was = betaInfo.beta;
+  const wasConsent = betaInfo.checkedAt ? betaInfo.consent : null; // null : premier relevé (rien à comparer)
   if (!accountOn()) betaInfo = { beta: false, admin: false, consent: false, apply: null, checkedAt: Date.now() };
   else {
     try { const me = await community.me(); betaInfo = { beta: !!me.beta, admin: !!me.admin, consent: !!me.betaConsent, apply: me.betaApply || null, checkedAt: Date.now() }; } catch { /* hors ligne : on garde l'état connu */ }
   }
+  // Accord donné entre-temps sur le site (/beta), l'app ouverte : l'envoi démarre aussi ici. Retiré : il s'arrête (betaOn).
+  // Pas au premier relevé : un « Envoyer mes mesures » coupé dans une ancienne version reste coupé.
+  if (wasConsent === false && betaInfo.consent && accountOn() && settings.beta.capture !== true) { settings.beta.capture = true; saveSettings(); }
   if (was !== betaInfo.beta) applyUpdateChannel();
   broadcast();
 }
 setInterval(() => refreshBeta(), 30 * 60000).unref();
-setInterval(() => { if (betaInfo.apply === 'pending' || (betaInfo.beta && !betaInfo.consent)) refreshBeta(); }, 5 * 60000).unref();
+setInterval(() => { if (betaInfo.beta && !betaInfo.consent) refreshBeta(); }, 5 * 60000).unref(); // accord donné sur /beta
 function betaView() {
   const r = betaRun;
   return {
-    account: accountOn(), beta: betaInfo.beta, admin: betaInfo.admin, consent: betaInfo.consent, apply: betaInfo.apply, capture: settings.beta.capture === true, updates: settings.beta.updates === true,
+    account: accountOn(), beta: betaInfo.beta, admin: betaInfo.admin, consent: betaInfo.consent, apply: betaInfo.apply, capture: settings.beta.capture === true, updates: settings.beta.updates === true, seen: settings.beta.seen === true,
     channel: updateChannel, char: charCap.current || null, inDummy: betaCap.inDummy, sent: betaStats.sent, recent: betaStats.recent, error: betaStats.error,
     run: r ? { protocolId: r.protocolId, runId: r.runId, startedAt: r.startedAt, endsAt: r.endsAt, finished: r.finished, stopping: !!r.stopping, captures: r.captures.length, settings: r.settings } : null,
   };
@@ -456,11 +460,11 @@ ipcMain.handle('beta', async (_e, name, arg) => {
   arg = arg && typeof arg === 'object' ? arg : {};
   switch (name) {
     case 'refresh': await refreshBeta(); return betaView();
+    // Bêta ouverte : rejoindre donne l'accès tout de suite ; l'envoi des mesures est un choix à part (« consent »).
     case 'join': {
       if (!accountOn()) throw new Error('sign in first');
-      if (arg.consent !== true) throw new Error('consent required');
-      await community.betaJoin(String(arg.code || '').slice(0, 20));
-      settings.beta.capture = true; saveSettings(); // accord donné à l'instant, dans l'app
+      await community.betaJoin(arg.consent === true);
+      if (arg.consent === true) { settings.beta.capture = true; saveSettings(); }
       await refreshBeta();
       return betaView();
     }
@@ -473,15 +477,17 @@ ipcMain.handle('beta', async (_e, name, arg) => {
       applyUpdateChannel();
       return betaView();
     }
-    // Accepté sur candidature : l'accord de collecte se donne ici (ou sur /beta), puis l'envoi démarre.
+    // Envoi des mesures : accord donné (consent: true) ou retiré (false) sur le compte, ici ou sur /beta.
     case 'consent': {
-      if (arg.consent !== true) throw new Error('consent required');
-      await community.betaConsent();
-      settings.beta.capture = true; saveSettings();
+      const on = arg.consent === true;
+      await community.betaConsent(on);
+      settings.beta.capture = on; saveSettings();
+      if (!on && betaRun) { clearTimeout(betaRun.timer); betaRun = null; }
       await refreshBeta();
       return betaView();
     }
-    case 'apply': shell.openExternal(community.siteUrl('/beta/apply')); return true;
+    case 'apply': shell.openExternal(community.siteUrl('/beta')); return true;
+    case 'seen': settings.beta.seen = true; saveSettings(); broadcast(); return betaView();
     case 'capture': settings.beta.capture = !!arg.on; saveSettings(); broadcast(); return betaView();
     case 'updates': settings.beta.updates = !!arg.on; saveSettings(); await applyUpdateChannel(); broadcast(); return betaView();
     case 'state': return community.betaState();

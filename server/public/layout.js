@@ -462,9 +462,11 @@ function renderLayout() {
       // TOB et guides : seulement pour les comptes qui y ont accès (fermés au public pour l'instant).
       const tn = document.getElementById('tobNav');
       if (tn && me && me.tob) tn.hidden = false;
-      // Bêta : accepté (candidature) mais accord de collecte pas encore donné → bandeau vers /beta.
-      if (me && me.beta && !me.betaConsent && !/^\/beta/.test(location.pathname) && header.parentNode) {
-        const msg = { en: 'You are accepted in the beta! One last step', fr: 'Tu es accepté dans la bêta ! Dernière étape', ru: 'Ты принят в бету! Последний шаг', zh: '你已被接受加入测试！最后一步' };
+      // Bêta : testeur qui n'a pas encore vu le choix de l'envoi des mesures (facultatif) → bandeau vers /beta, une fois.
+      let seen = true;
+      try { seen = /^\/beta/.test(location.pathname) ? (localStorage.setItem('tlic.betaDataSeen', '1'), true) : !!localStorage.getItem('tlic.betaDataSeen'); } catch { /* stockage bloqué */ }
+      if (me && me.beta && !me.betaConsent && !seen && header.parentNode) {
+        const msg = { en: 'You are in the beta! Help us tune TOB: choose whether the app sends your measurements', fr: 'Tu es dans la bêta ! Aide-nous à caler le TOB : choisis si l\'app envoie tes mesures', ru: 'Ты в бете! Помоги настроить TOB: реши, отправлять ли замеры', zh: '你已加入测试！帮助我们校准 TOB：选择是否让应用发送数据' };
         const bar = document.createElement('a');
         bar.href = '/beta';
         bar.style.cssText = 'display:block;text-align:center;padding:8px 12px;background:#2e7d32;color:#fff;font-weight:600;text-decoration:none';
