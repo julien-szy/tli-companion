@@ -15,7 +15,10 @@
 // garde donc durablement (données de l'app, voir main.js) le détail de chaque objet vu dans une rubrique « bag »
 // (porté ou dans les sacs), par identifiant, et l'ajoute au dernier bloc de connexion quand celui-ci n'a pas
 // l'équipement porté (« +bag+bags+99+items+N+Item... ») : le TOB y trouve le détail des objets portés.
+// Objet jamais vu dans une rubrique « bag » (nouveau joueur) : reconstruit depuis un price check de l'hôtel des ventes
+// fait sur lui (xchgitems.js), mis dans le même cache (marqué « x », remplacé dès que sa vraie fiche est vue).
 const fs = require('fs');
+const xchg = require('./xchgitems');
 const path = require('path');
 const readline = require('readline');
 
@@ -33,6 +36,12 @@ const ANCHORS = [['bag', 'wearItems'], ['geniusInfos', 'info'], ['talentBlockInf
 const MAX_ITEMS = 800; // objets gardés dans le cache (les plus récemment vus)
 const CACHE_PAGE = 99; // page de sac du bloc où le cache est ajouté (le TOB lit les objets de toutes les pages)
 const BACKUPS = 3; // UE_game-backup-*.log relus au démarrage (les plus récents)
+// « AttributeMgr:SetPlayerEquipment(BaseId=3711, GoldId=112212, 1) » (comparaison de l'infobulle) : base d'un légendaire.
+const SET_EQUIP = /AttributeMgr:SetPlayerEquipment\(BaseId=(\d+), GoldId=(\d+),/;
+const WORN_CHANGE = /ItemChange@ (Update|Add|Delete) Id=(\d+_[0-9a-f-]+)(?: BagNum=\d+)? in PageId=-1 SlotId=(\d+)/;
+let SEED_REFERS = {};
+let GOLD_BASES = {}; // légendaire -> BaseId de sa base
+try { ({ refers: SEED_REFERS = {}, goldBases: GOLD_BASES = {} } = require('../data/xchg-affixes.json')); } catch { /* facultatif */ }
 const BACKUP_MAX_AGE = 30 * 86400000;
 // Nom vu juste avant la connexion (« SwitchBattleAreaUtil:_JoinFight Pseudo#1234:700 ») : certaines connexions n'écrivent pas
 // le groupe « +player » (nom, héros) ; on garde alors ce nom et on l'ajoute au bloc pour que le TOB le reconnaisse.
@@ -126,6 +135,12 @@ class CharCapture {
     // peut ne plus jamais les écrire (ordre des rubriques fixe depuis le 02/12/2026) : repris au lancement suivant.
     this.saved = new Map();
     this.onSave = null; // () => void : cache des objets ou rubriques gardées modifiés (à sauvegarder, saveData)
+    // Price checks de l'hôtel des ventes (xchgitems.js) : objets portés reconstruits quand le jeu n'a pas écrit leur
+    // détail. Dictionnaire refer -> affixe : data/xchg-affixes.json + appris ici (durable).
+    this.pc = null; // requête en cours de lecture
+    this.pcs = []; // derniers price checks (rejoués pour apprendre quand le détail d'un objet arrive plus tard)
+    this.refers = {}; // appris
+    this.goldBase = new Map(); // légendaire (GoldId) -> BaseId, vu dans « AttributeMgr:SetPlayerEquipment »
     this.block = null;
     this.joinName = null;
     this.current = null; // personnage de la session en cours
@@ -141,7 +156,15 @@ class CharCapture {
       } else if (this.block.length < MAX_BLOCK_LINES) this.block.push(line);
       return;
     }
+    if (this.pc) {
+      if (line.includes(xchg.PC_END)) { const l = this.pc; this.pc = null; this._priceCheck(l); }
+      else if (this.pc.length < 2000) this.pc.push(line);
+      return;
+    }
     if (line.includes(START)) { this.block = [line]; return; }
+    if (line.includes(xchg.PC_START)) { this.pc = []; return; }
+    const eq = SET_EQUIP.exec(line);
+    if (eq && +eq[2] > 0) this.goldBase.set(+eq[2], +eq[1]);
     const j = JOIN.exec(line);
     if (j) this.joinName = j[1].trim();
     const c = this.current && this.chars.get(this.current);
@@ -156,6 +179,7 @@ class CharCapture {
   // Fin d'un fichier de log (backup relu, ou log recréé par le jeu) : rien ne continue dans le suivant.
   endFile() {
     this.block = null;
+    this.pc = null;
     this.joinName = null;
     this.current = null;
   }
@@ -193,6 +217,8 @@ class CharCapture {
       // La Map garde l'ordre d'ajout : les premiers sont les moins récemment vus.
       for (const id of this.items.keys()) { if (this.items.size <= MAX_ITEMS) break; this.items.delete(id); }
       save = true;
+      // Price checks d'objets dont on n'avait pas le détail : de quoi apprendre leurs refers maintenant.
+      for (const p of this.pcs) if (this._learn(p)) save = true;
     }
     if (save && this.onSave) this.onSave();
     const ts = /^\[(\d{4})\.(\d\d)\.(\d\d)-(\d\d)\.(\d\d)\.(\d\d)/.exec(lines[0]);
@@ -249,17 +275,91 @@ class CharCapture {
     return [...s.lines.slice(0, -1), ...add, s.lines[s.lines.length - 1]];
   }
 
-  // Gardé entre deux lancements de l'app : { items: { identifiant: [at, lignes] }, anchors: { nom: { rubrique: ... } } }.
+  // Dictionnaire refer -> affixe complet : celui de l'app (data/) et ce qu'elle a appris.
+  _dict() { return { ...SEED_REFERS, ...this.refers }; }
+
+  _learn(pc) {
+    const dict = this._dict();
+    const before = Object.keys(dict).length;
+    xchg.learn(pc, this.items, dict);
+    for (const k of Object.keys(dict)) if (!SEED_REFERS[k] && !this.refers[k]) this.refers[k] = dict[k];
+    return Object.keys(dict).length > before;
+  }
+
+  // Objets portés à la dernière connexion du personnage (identifiants écrits juste après le bloc, puis changements).
+  _worn(c) {
+    const s = c && c.sessions[c.sessions.length - 1];
+    const slots = new Map();
+    for (const l of s ? s.extra : []) {
+      const m = WORN_CHANGE.exec(l);
+      if (!m) continue;
+      if (m[1] !== 'Delete') slots.set(m[3], m[2]);
+      else if (slots.get(m[3]) === m[2]) slots.delete(m[3]);
+    }
+    return slots;
+  }
+
+  // Price check : apprend ses refers (objet connu), sinon reconstruit l'objet porté qu'il décrit (s'il n'y en a qu'un).
+  _priceCheck(lines) {
+    const pc = xchg.readPriceCheck(lines);
+    if (!pc) return;
+    this.pcs.push(pc);
+    if (this.pcs.length > 30) this.pcs.shift();
+    let save = this._learn(pc);
+    const c = this.current && this.chars.get(this.current);
+    const base = pc.gold ? this.goldBase.get(pc.gold) || GOLD_BASES[pc.gold] || [...this.items.values()].map((it) => xchg.readItem(it.lines)).find((it) => it.gold === pc.gold)?.base : pc.base;
+    if (c && base) {
+      // Objet porté de cette base dont le détail n'est pas connu (ou seulement reconstruit) : il doit être le seul.
+      const cand = [...new Set(this._worn(c).values())].filter((uid) => +uid.split('_')[0] === base && (!this.items.has(uid) || this.items.get(uid).src === 'x'));
+      const built = cand.length === 1 ? xchg.buildItem(cand[0], pc, this._dict()) : null;
+      if (built) {
+        this.items.delete(cand[0]);
+        this.items.set(cand[0], { at: Date.now(), lines: built, src: 'x' });
+        save = true;
+        c.rev++;
+        if (this.onChange) this.onChange(c.name);
+      }
+    }
+    if (save && this.onSave) this.onSave();
+  }
+
+  // Ce qui manque au dernier personnage connecté pour le TOB : objets portés sans détail (ni dans le bloc, ni dans le
+  // cache), talents absents (ni dans le bloc, ni gardés d'une connexion précédente).
+  gaps(name) {
+    const c = this.chars.get(name);
+    const s = c && c.sessions[c.sessions.length - 1];
+    if (!s) return null;
+    // Appelé à chaque rafraîchissement de l'accueil : recalculé seulement si le perso ou le cache a changé.
+    const memo = `${name}|${c.rev}|${this.items.size}`;
+    if (this._gaps && this._gaps.memo === memo) return this._gaps.val;
+    const val = this._gapsOf(c, s);
+    this._gaps = { memo, val };
+    return val;
+  }
+
+  _gapsOf(c, s) {
+    const inBlock = bagItems(s.lines);
+    const worn = [...new Set(this._worn(c).values())];
+    return {
+      gear: worn.filter((uid) => !inBlock.has(uid) && !this.items.has(uid)).length,
+      worn: worn.length,
+      talents: !s.lines.some((l) => l.startsWith('+geniusInfos+info')) && !c.anchors.geniusInfos,
+    };
+  }
+
+  // Gardé entre deux lancements de l'app : { items: { identifiant: [at, lignes, 'x' si reconstruit] },
+  // anchors: { nom: { rubrique: ... } }, refers: { refer: { id, g } } }.
   saveData() {
     const items = {};
-    for (const [id, it] of this.items) items[id] = [it.at, it.lines];
-    return { items, anchors: Object.fromEntries(this.saved) };
+    for (const [id, it] of this.items) items[id] = it.src ? [it.at, it.lines, it.src] : [it.at, it.lines];
+    return { items, anchors: Object.fromEntries(this.saved), refers: this.refers };
   }
 
   loadData(d) {
     const list = Object.entries((d && d.items) || {}).filter(([, v]) => Array.isArray(v) && Array.isArray(v[1]))
       .sort((a, b) => a[1][0] - b[1][0]);
-    for (const [id, [at, lines]] of list.slice(-MAX_ITEMS)) this.items.set(id, { at, lines });
+    for (const [id, [at, lines, src]] of list.slice(-MAX_ITEMS)) this.items.set(id, src === 'x' ? { at, lines, src } : { at, lines });
+    for (const [k, v] of Object.entries((d && d.refers) || {})) if (v && typeof v.id === 'string') this.refers[k] = { id: v.id, g: v.g === 'Suffix' ? 'Suffix' : 'Prefix' };
     for (const [name, anchors] of Object.entries((d && d.anchors) || {})) {
       const ok = {};
       for (const [top, a] of Object.entries(anchors || {}))

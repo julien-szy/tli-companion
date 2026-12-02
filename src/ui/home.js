@@ -151,12 +151,16 @@ const Home = (() => {
       { key: 'char', ok: lv.character ? true : lv.logsOn === false ? false : null, fix: 'h.fixChar', extra: lv.character ? lv.character.name : '' },
       { key: 'bag', ok: s.snapshotReady ? true : lv.logsOn === false ? false : null, fix: 'h.fixBag' },
     ] : [];
+    // Perso vu, mais le jeu n'a pas écrit tout son équipement ou ses talents à la connexion (TOB incomplet).
+    const gaps = ok && lv.character && lv.character.gaps;
+    if (gaps && gaps.worn) checks.splice(2, 0, { key: 'gear', ok: gaps.gear === 0, fix: 'h.fixGear', extra: String(gaps.gear) });
+    if (gaps) checks.splice(2, 0, { key: 'talents', ok: !gaps.talents, fix: 'h.fixTalents' });
     const allOk = checks.length > 0 && checks.every((c) => c.ok === true);
     // Le cadre s'affiche dès que le jeu a écrit quelque chose (logs actifs ou coupés) et qu'il manque une info.
     const healthCard = !ok || allOk || lv.logsOn == null ? '' : `
       <div class="card setup health"><h2>${esc(t(lv.logsOn === false ? 'h.healthOff' : 'h.healthTitle'))}</h2>
         <ul class="health-list">${checks.map((c) => `<li class="${c.ok === true ? 'ok' : 'ko'}"><b>${c.ok === true ? '✓' : '✗'}</b>
-          <span>${esc(t('h.check_' + c.key, { name: c.extra || '' }))}${c.ok === true ? '' : `<small class="muted">${esc(t(c.fix))}</small>`}</span></li>`).join('')}</ul>
+          <span>${esc(t('h.check_' + c.key, { name: c.extra || '' }))}${c.ok === true ? '' : `<small class="muted">${esc(t(c.fix, { n: c.extra || '' }))}</small>`}</span></li>`).join('')}</ul>
         <p class="muted" style="margin-top:8px">${esc(t('h.healthAfter'))}</p></div>`;
     const timeMs = s.timeMode === 'map' ? ss.mapTimeMs : ss.realTimeMs;
     const last = s.current || s.lastRun;

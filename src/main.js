@@ -201,7 +201,8 @@ function logView() {
   const live = status.state === 'live';
   const logsOn = !live ? null : logHealth.minimal > logHealth.lua ? false : logHealth.lua > 0 ? true : null;
   const cur = charCap.current && charCap.chars.get(charCap.current);
-  return { logsOn, bag: !!tracker.snapshotReady, character: cur ? { name: cur.name.replace(/#\d+$/, ''), at: cur.at } : null };
+  // gaps : objets portés sans détail et talents absents (le jeu coupe parfois le bloc de connexion, voir charcapture.js).
+  return { logsOn, bag: !!tracker.snapshotReady, character: cur ? { name: cur.name.replace(/#\d+$/, ''), at: cur.at, gaps: charCap.gaps(cur.name) } : null };
 }
 let status = { logPath: null, state: 'init', progress: 0, error: '', msgKey: null, msgVars: null };
 
