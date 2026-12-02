@@ -6,7 +6,8 @@ const path = require('path');
 const RULES = [
   ['embers', /^灰烬$/],
   ['compass', /罗盘|探针/],
-  ['beacon', /信标|虚海请柬/],
+  ['invitation', /虚海请柬/],
+  ['beacon', /信标/],
   ['gear', /^传奇装备$|装备蓝图/],
   ['skills', /技能/],
   ['fate', /命运|宿命/],

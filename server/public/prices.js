@@ -1,6 +1,6 @@
 // Page Prix : tous les prix de l'hôtel des ventes vus par les joueurs de TLI Companion, sans modification.
 // Recherche, catégories, tri par colonne, courbe des 7 derniers jours et variations sur 24 h / 7 jours.
-const CATS = ['materials', 'embers', 'compass', 'beacon', 'memory', 'organs', 'fate', 'divinity', 'prism', 'spices', 'gear', 'skills', 'other'];
+const CATS = ['materials', 'embers', 'compass', 'beacon', 'invitation', 'memory', 'organs', 'fate', 'divinity', 'prism', 'spices', 'gear', 'skills', 'other'];
 let ITEMS = [], cat = '', sort = { key: 'price', dir: -1 }, q = '';
 let openId = null, openDays = 30; // ligne ouverte (détail sous la ligne, comme poe.ninja)
 const histCache = {};
