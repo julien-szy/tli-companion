@@ -66,6 +66,16 @@ const at = ex.indexOf('+bag+bags+99+items+1+Item+Id [121_aaaa-0001]');
 assert.ok(at > 0 && at < end, 'objet reconstruit ajouté au bloc envoyé au TOB');
 assert.ok(ex.includes('+bag+bags+99+items+2+Item+Id [3711_bbbb-0002]'));
 
+// Deux bagues de même base : la 1re reconstruite, le price check de la 2e va à celle qui reste inconnue.
+const rings = new CharCapture();
+const ringPc = (v) => priceCheck(5, [{ key: 4, refer: 121, params: [] }, affix('101010003_d1_mt3', v)]);
+for (const l of [...login(), worn('121_eeee-0005', 3), worn('121_ffff-0006', 4), ...ringPc(90)]) rings.feed(l);
+assert.strictEqual(rings.items.size, 0, 'deux objets possibles : on ne choisit pas');
+rings.items.set('121_eeee-0005', { at: 1, lines: X.buildItem('121_eeee-0005', X.readPriceCheck(ringPc(90).slice(1, -2)), require('../data/xchg-affixes.json').refers), src: 'x' });
+for (const l of ringPc(70)) rings.feed(l);
+assert.deepStrictEqual(X.readItem(rings.items.get('121_ffff-0006').lines).Prefix[0].args, [70], '2e bague reconstruite');
+assert.deepStrictEqual(X.readItem(rings.items.get('121_eeee-0005').lines).Prefix[0].args, [90], '1re inchangée');
+
 // Objet porté de même base qu'un autre déjà connu par sa vraie fiche : pas de confusion possible, on ne touche à rien.
 const cc2 = new CharCapture();
 const gearBag = ['+bag+wearItems+1+Item+Id [121_dddd-0004]', '|   |         | |    +Prefix+1+Id [106010001]', '|   |         | |    |      | +DynArgs+1 [38.0]',

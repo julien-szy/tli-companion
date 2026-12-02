@@ -309,8 +309,12 @@ class CharCapture {
     const c = this.current && this.chars.get(this.current);
     const base = pc.gold ? this.goldBase.get(pc.gold) || GOLD_BASES[pc.gold] || [...this.items.values()].map((it) => xchg.readItem(it.lines)).find((it) => it.gold === pc.gold)?.base : pc.base;
     if (c && base) {
-      // Objet porté de cette base dont le détail n'est pas connu (ou seulement reconstruit) : il doit être le seul.
-      const cand = [...new Set(this._worn(c).values())].filter((uid) => +uid.split('_')[0] === base && (!this.items.has(uid) || this.items.get(uid).src === 'x'));
+      // Objet porté de cette base dont le détail n'est pas connu : il doit être le seul (deux bagues de même base : la
+      // 2e est celle qui reste inconnue). Sinon un seul déjà reconstruit de cette base : mis à jour (objet modifié).
+      const sameBase = [...new Set(this._worn(c).values())].filter((uid) => +uid.split('_')[0] === base);
+      const unknown = sameBase.filter((uid) => !this.items.has(uid));
+      const rebuilt = sameBase.filter((uid) => this.items.has(uid) && this.items.get(uid).src === 'x');
+      const cand = unknown.length ? unknown : rebuilt;
       const built = cand.length === 1 ? xchg.buildItem(cand[0], pc, this._dict()) : null;
       if (built) {
         this.items.delete(cand[0]);
