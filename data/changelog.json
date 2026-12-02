@@ -5,6 +5,20 @@
   },
   "releases": [
     {
+      "version": "2.3.2",
+      "date": "2026-12-02",
+      "en": [
+        "Character import: if the game did not write your gear at login, price check each equipped piece at the Auction House (tick all affixes) with the app open: the app rebuilds the item (base, level, every affix and its value) and sends it to TOB.",
+        "Talents, traits and Hero Memories are only written by the game at login: after changing them, log in to the character again. The home page now tells you when they changed since your last login.",
+        "TOB: damage for many more builds: generic spells (Fire Burst, Split Firebolt, Shadow Shot…) no longer show 0 DPS, Spell Burst at its real pace, Ignite, Wilt and Trauma with their Reaping, Synthetic Troops, Shotgun projectiles, and about 50 more affix wordings."
+      ],
+      "fr": [
+        "Import du personnage : si le jeu n'a pas écrit ton équipement à la connexion, fais un price check de chaque pièce portée à l'hôtel des ventes (coche tous les affixes) avec l'app ouverte : l'app reconstruit l'objet (base, niveau, chaque affixe et sa valeur) et l'envoie au TOB.",
+        "Le jeu n'écrit les talents, les traits et les mémoires qu'à la connexion : après les avoir changés, reconnecte-toi au personnage. L'accueil te prévient quand ils ont changé depuis ta dernière connexion.",
+        "TOB : dégâts calculés pour beaucoup plus de builds : les sorts génériques (Fire Burst, Split Firebolt, Shadow Shot…) n'affichent plus 0 de DPS, Spell Burst à son vrai rythme, Ignite, Wilt et Trauma avec leur Reaping, troupes synthétiques, projectiles en Shotgun, et une cinquantaine de tournures d'affixes en plus."
+      ]
+    },
+    {
       "version": "2.3.1",
       "date": "2026-12-02",
       "en": [
