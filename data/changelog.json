@@ -5,6 +5,16 @@
   },
   "releases": [
     {
+      "version": "2.2.1",
+      "date": "2026-12-02",
+      "en": [
+        "Beta: joining now means helping. The beta exists to make the build planner match the game, so being a beta tester means the app sends your measurements (stat sheet, training dummy, character). You can leave at any time and everything is deleted."
+      ],
+      "fr": [
+        "Bêta : rejoindre, c'est aider. La bêta sert à caler le planificateur de builds sur le jeu : être bêta-testeur veut dire que l'app envoie tes mesures (fiche de stats, mannequin, perso). Tu peux partir à tout moment et tout est effacé."
+      ]
+    },
+    {
       "version": "2.2.0",
       "date": "2026-12-02",
       "en": [
