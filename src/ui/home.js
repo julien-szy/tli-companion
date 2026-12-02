@@ -155,6 +155,8 @@ const Home = (() => {
     const gaps = ok && lv.character && lv.character.gaps;
     if (gaps && gaps.worn) checks.splice(2, 0, { key: 'gear', ok: gaps.gear === 0, fix: 'h.fixGear', extra: String(gaps.gear) });
     if (gaps) checks.splice(2, 0, { key: 'talents', ok: !gaps.talents, fix: 'h.fixTalents' });
+    // Talents ou mémoires changés en jeu depuis la connexion : le jeu ne les réécrit qu'à la connexion suivante.
+    if (gaps && gaps.edited && gaps.edited.length) checks.splice(2, 0, { key: 'edited', ok: false, fix: 'h.fixEdited' });
     const allOk = checks.length > 0 && checks.every((c) => c.ok === true);
     // Le cadre s'affiche dès que le jeu a écrit quelque chose (logs actifs ou coupés) et qu'il manque une info.
     const healthCard = !ok || allOk || lv.logsOn == null ? '' : `

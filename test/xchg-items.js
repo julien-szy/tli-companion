@@ -50,12 +50,12 @@ const cc = new CharCapture();
 let saved = 0;
 cc.onSave = () => saved++;
 for (const l of [...login(), worn('121_aaaa-0001', 2), worn('3711_bbbb-0002', 1), worn('4729_cccc-0003', 8)]) cc.feed(l);
-assert.deepStrictEqual(cc.gaps('Testeur#1'), { gear: 3, worn: 3, talents: false }, '3 objets portés sans détail');
+assert.deepStrictEqual(cc.gaps('Testeur#1'), { gear: 3, worn: 3, talents: false, edited: [] }, '3 objets portés sans détail');
 for (const l of rarePc) cc.feed(l);
 // Légendaire : base trouvée par la table de l'app (data/xchg-affixes.json, goldBases), affixes propres au légendaire.
 for (const l of priceCheck(2, [{ key: 16, refer: 112212 }, { key: 21 }, affix('101010011_d1_mt6', 229), affix('722678272_d1_mt6', 10),
   affix('101140017_d1_mt6', 68), affix('101070020_mt6')])) cc.feed(l);
-assert.deepStrictEqual(cc.gaps('Testeur#1'), { gear: 1, worn: 3, talents: false }, 'arme et légendaire reconstruits');
+assert.deepStrictEqual(cc.gaps('Testeur#1'), { gear: 1, worn: 3, talents: false, edited: [] }, 'arme et légendaire reconstruits');
 assert.ok(saved >= 2, 'cache sauvegardé');
 const leg = X.readItem(cc.items.get('3711_bbbb-0002').lines);
 assert.deepStrictEqual([leg.base, leg.gold, leg.Prefix.map((a) => a.id), leg.Prefix.map((a) => a.args)],
@@ -108,5 +108,12 @@ const cc6 = new CharCapture();
 cc6.loadData(JSON.parse(JSON.stringify({ ...cc3.saveData(), items: cc.saveData().items })));
 assert.deepStrictEqual(cc6.refers, cc3.refers);
 assert.strictEqual(cc6.items.get('121_aaaa-0001').src, 'x');
+
+// Talents / mémoires changés en jeu après la connexion : signalés jusqu'à la connexion suivante.
+const ed = new CharCapture();
+for (const l of [...login(), '[x]TLLua: Display: [Game] MsgMgr@:Show MsgValue = Func_Talent_RepentSuccess', '[x]TLLua: Display: [Game] AudioMgr@PlayAudio  AudioEnum  == HeroSpecial_Install']) ed.feed(l);
+assert.deepStrictEqual(ed.gaps('Testeur#1').edited, ['talents', 'memories'], 'talents et mémoires changés');
+for (const l of login()) ed.feed(l);
+assert.deepStrictEqual(ed.gaps('Testeur#1').edited, [], 'reconnexion : à jour');
 
 console.log('xchg-items : OK');

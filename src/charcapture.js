@@ -39,6 +39,9 @@ const BACKUPS = 3; // UE_game-backup-*.log relus au démarrage (les plus récent
 // « AttributeMgr:SetPlayerEquipment(BaseId=3711, GoldId=112212, 1) » (comparaison de l'infobulle) : base d'un légendaire.
 const SET_EQUIP = /AttributeMgr:SetPlayerEquipment\(BaseId=(\d+), GoldId=(\d+),/;
 const WORN_CHANGE = /ItemChange@ (Update|Add|Delete) Id=(\d+_[0-9a-f-]+)(?: BagNum=\d+)? in PageId=-1 SlotId=(\d+)/;
+// Talents et mémoires changés en jeu : le jeu ne réécrit ni le nœud ni la mémoire (seulement à la connexion suivante).
+const TALENT_EDIT = /MsgValue = Func_Talent_(RepentSuccess|AddPointSuccess)/;
+const MEMORY_EDIT = /AudioEnum\s+== HeroSpecial_(Install|Uninstall)\b/;
 let SEED_REFERS = {};
 let GOLD_BASES = {}; // légendaire -> BaseId de sa base
 try { ({ refers: SEED_REFERS = {}, goldBases: GOLD_BASES = {} } = require('../data/xchg-affixes.json')); } catch { /* facultatif */ }
@@ -169,6 +172,8 @@ class CharCapture {
     if (j) this.joinName = j[1].trim();
     const c = this.current && this.chars.get(this.current);
     if (!c) return;
+    const edit = TALENT_EDIT.test(line) ? 'talents' : MEMORY_EDIT.test(line) ? 'memories' : null;
+    if (edit && !c.edited[edit]) { c.edited = { ...c.edited, [edit]: true }; c.editRev = (c.editRev || 0) + 1; }
     if (CHANGE.test(line) || SERVANT.test(line)) {
       const s = c.sessions[c.sessions.length - 1];
       if (s.extra.length < MAX_SESSION_EXTRA) { s.extra.push(line); c.rev++; if (this.onChange) this.onChange(c.name); }
@@ -200,6 +205,7 @@ class CharCapture {
     }
     const seq = ++this.seq;
     c.sessions.push({ seq, lines, extra: [] });
+    c.edited = {}; // talents / mémoires changés en jeu depuis cette connexion
     if (c.sessions.length > KEEP_SESSIONS) c.sessions.splice(0, c.sessions.length - KEEP_SESSIONS);
     let save = false;
     for (const [top, sub] of ANCHORS) {
@@ -334,7 +340,7 @@ class CharCapture {
     const s = c && c.sessions[c.sessions.length - 1];
     if (!s) return null;
     // Appelé à chaque rafraîchissement de l'accueil : recalculé seulement si le perso ou le cache a changé.
-    const memo = `${name}|${c.rev}|${this.items.size}`;
+    const memo = `${name}|${c.rev}|${this.items.size}|${c.editRev || 0}`;
     if (this._gaps && this._gaps.memo === memo) return this._gaps.val;
     const val = this._gapsOf(c, s);
     this._gaps = { memo, val };
@@ -348,6 +354,7 @@ class CharCapture {
       gear: worn.filter((uid) => !inBlock.has(uid) && !this.items.has(uid)).length,
       worn: worn.length,
       talents: !s.lines.some((l) => l.startsWith('+geniusInfos+info')) && !c.anchors.geniusInfos,
+      edited: Object.keys(c.edited || {}), // « talents », « memories » : changés en jeu depuis la connexion
     };
   }
 
