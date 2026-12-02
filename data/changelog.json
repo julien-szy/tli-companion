@@ -5,6 +5,16 @@
   },
   "releases": [
     {
+      "version": "2.3.0",
+      "date": "2026-12-02",
+      "en": [
+        "Help TOB without an account: in Settings › Beta (or the card on the home page), « Help TOB » sends your measurements anonymously once you agree, no sign-in needed. Sign in later to open TOB and the guides on the website: your measurements follow you. « Stop and delete » removes everything."
+      ],
+      "fr": [
+        "Aider le TOB sans compte : dans Réglages › Bêta (ou la carte de l'accueil), « Aider le TOB » envoie tes mesures de façon anonyme une fois ton accord donné, sans connexion. Connecte-toi plus tard pour ouvrir le TOB et les guides sur le site : tes mesures te suivent. « Arrêter et effacer » supprime tout."
+      ]
+    },
+    {
       "version": "2.2.1",
       "date": "2026-12-02",
       "en": [
