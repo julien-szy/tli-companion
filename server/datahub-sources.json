@@ -1,0 +1,61 @@
+{
+  "_doc": "Tables de la base de données du jeu (/data, server/datahub.js). scripts/datahub-seed.js lit ce fichier et écrit server/datahub-seed/ (une table par fichier, envoyé par deploy.ps1). Seules les tables de « tables » sont publiées. « held » : importables mais NON publiées tant que la licence de leur source n'est pas claire (passer une table dans « tables » seulement après accord). « excluded » : jamais publiées. Jamais de prix ni de données de joueurs ici.",
+  "patch": "SS14",
+  "license": "CC0-1.0",
+  "sources": {
+    "shef1k-tli-dps-calc": {
+      "label": "tli-dps-calc (SheF1k) — data/derived",
+      "url": "https://github.com/SheF1k/tli-dps-calc",
+      "license": "CC0-1.0",
+      "credit": "Measured game tables by SheF1k and the Sheet DPS Calculator contributors, dedicated to the public domain (CC0 1.0). Each table keeps its measured/estimate class and source id from data/sources.json."
+    },
+    "tlicompanion-game-log": {
+      "label": "TLI Companion — read from the game's own log",
+      "url": "https://tlicompanion.com",
+      "license": "CC0-1.0",
+      "credit": "Values the TLI Companion app reads from the log the game writes (UE_game.log), dedicated to the public domain (CC0 1.0)."
+    },
+    "community": {
+      "label": "Community proposal",
+      "url": "https://tlicompanion.com/data",
+      "license": "CC0-1.0",
+      "credit": "Corrections proposed on tlicompanion.com/data and accepted by a validator. Each one cites its own source."
+    }
+  },
+  "tables": [
+    { "id": "affix-pools", "title": "Affix pools by item type", "source": "shef1k-tli-dps-calc", "file": "data/derived/affix-pools.json", "key": ["types"] },
+    { "id": "affixes", "title": "Affixes (affix classes)", "source": "shef1k-tli-dps-calc", "file": "data/derived/affixes.json" },
+    { "id": "affixes-2", "title": "Affixes (modifiers and ranges)", "source": "shef1k-tli-dps-calc", "file": "data/derived/affixes-2.json" },
+    { "id": "attack-coefficients", "title": "Attack skill weapon damage coefficients", "source": "shef1k-tli-dps-calc", "file": "data/derived/attack-coefficients.json", "key": ["stoneId"] },
+    { "id": "character-buffs", "title": "Character buffs", "source": "shef1k-tli-dps-calc", "file": "data/derived/character-buffs.json" },
+    { "id": "direct-dot-curves", "title": "Direct damage over time curves", "source": "shef1k-tli-dps-calc", "file": "data/derived/direct-dot-curves.json", "key": ["stoneId"] },
+    { "id": "hero-traits", "title": "Hero traits", "source": "shef1k-tli-dps-calc", "file": "data/derived/hero-traits.json" },
+    { "id": "item-bases", "title": "Item bases", "source": "shef1k-tli-dps-calc", "file": "data/derived/item-bases.json" },
+    { "id": "legendaries", "title": "Legendary items", "source": "shef1k-tli-dps-calc", "file": "data/derived/legendaries.json" },
+    { "id": "memories", "title": "Hero memories", "source": "shef1k-tli-dps-calc", "file": "data/derived/memories.json" },
+    { "id": "minion-attributes", "title": "Minion attributes by level", "source": "shef1k-tli-dps-calc", "file": "data/derived/minion-attributes.json" },
+    { "id": "npc-reference", "title": "Monster reference values by level", "source": "shef1k-tli-dps-calc", "file": "data/derived/npc-reference.json" },
+    { "id": "pactspirits", "title": "Pactspirits", "source": "shef1k-tli-dps-calc", "file": "data/derived/pactspirits.json" },
+    { "id": "prisms", "title": "Prisms", "source": "shef1k-tli-dps-calc", "file": "data/derived/prisms.json" },
+    { "id": "skill-damage", "title": "Skill damage by level", "source": "shef1k-tli-dps-calc", "file": "data/derived/skill-damage.json" },
+    { "id": "skill-stones", "title": "Skill stones", "source": "shef1k-tli-dps-calc", "file": "data/derived/skill-stones.json" },
+    { "id": "slates", "title": "Divinity slates", "source": "shef1k-tli-dps-calc", "file": "data/derived/slates.json" },
+    { "id": "stats", "title": "Stats", "source": "shef1k-tli-dps-calc", "file": "data/derived/stats.json" },
+    { "id": "supports", "title": "Support skills", "source": "shef1k-tli-dps-calc", "file": "data/derived/supports.json" },
+    { "id": "tags", "title": "Tags", "source": "shef1k-tli-dps-calc", "file": "data/derived/tags.json" },
+    { "id": "talents", "title": "Talents", "source": "shef1k-tli-dps-calc", "file": "data/derived/talents.json" },
+    { "id": "xchg-affix-refers", "title": "Auction House search refers → item affix", "source": "tlicompanion-game-log", "file": "data/xchg-affixes.json", "select": "refers", "kind": "game-file" }
+  ],
+  "held": [
+    { "what": "data/geardata.json, data/gear_affixes.json, data/builddata.json, data/voidchart.json, data/heroes.json, data/loot_pacts.json", "source": "tlidb.com (scraped by scripts/geardata.js, gearaffixes.js, buildsdata.js, voidchart.js)", "reason": "tlidb.com publishes no licence for its data: unclear licence." },
+    { "what": "../tli-pob/src/data/* (skills, supports, legendary, gear-base, gear-affix, talent, hero-memory, hero-trait, pactspirit, prism, destiny, core-talent, blend, vorax)", "source": "Torchlight of Building (aclinia, MIT code) — the data is generated from tlidb.com pages", "reason": "MIT covers the code; the data itself comes from tlidb.com, whose licence is unclear." },
+    { "what": "data/xchg-affixes.json goldBases", "source": "../tli-pob game-ids.json + Legendaries (tlidb.com)", "reason": "Same as tli-pob data: tlidb.com, unclear licence. Only the refers part (read from the game log) is published." },
+    { "what": "data/zone_names.json", "source": "TITrack (github.com/astockman99/TITrack)", "reason": "The TITrack repository has no licence file: all rights reserved by default." },
+    { "what": "data/game_names.json", "source": "Hero Ranking read by the app joined with tliherorank.com public exports", "reason": "tliherorank.com exports carry no licence: unclear." }
+  ],
+  "excluded": [
+    { "what": "TorchOfBuilding (github.com/tlidpscalc/TorchOfBuilding)", "reason": "GPL-3.0: nothing derived from it is published here." },
+    { "what": "Prices, price history, players, builds, farm sessions", "reason": "Not game data: prices stay out (public price API closed on 11/11/2026), player data is never published here." },
+    { "what": "tli-dps-calc data/engine/*.data.ts", "reason": "TypeScript constants mixed with code; only the JSON tables of data/derived are imported." }
+  ]
+}

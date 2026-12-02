@@ -1,0 +1,87 @@
+// Prépare les tables de la base de données du jeu (/data sur le site, server/datahub.js) : lit server/datahub-sources.json,
+// prend chaque table publiée à sa source et écrit server/datahub-seed/ (index.json + une table par fichier .json.gz),
+// envoyé par server/deploy/deploy.ps1. Au démarrage, le serveur importe une table nouvelle ; une table déjà là et changée
+// à sa source devient une proposition de modification à valider (rien n'est écrasé).
+//
+//   git clone https://github.com/SheF1k/tli-dps-calc ../tli-dps-calc   (une fois ; git pull ensuite)
+//   node scripts/datahub-seed.js [--shef1k <dossier de tli-dps-calc>] [--out <dossier>]
+//
+// Seules les tables de « tables » sont écrites : celles de « held » (licence pas claire) et « excluded » jamais.
+const fs = require('fs');
+const path = require('path');
+const zlib = require('zlib');
+const crypto = require('crypto');
+const { execFileSync } = require('child_process');
+
+const ROOT = path.join(__dirname, '..');
+const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i > 0 ? process.argv[i + 1] : def; };
+const SHEF1K = path.resolve(arg('shef1k', process.env.SHEF1K_DIR || path.join(ROOT, '..', 'tli-dps-calc')));
+const OUT = path.resolve(arg('out', path.join(ROOT, 'server', 'datahub-seed')));
+const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'server', 'datahub-sources.json'), 'utf8'));
+
+const gitCommit = (dir) => { try { return execFileSync('git', ['-C', dir, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(); } catch { return null; } };
+const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
+// Classe de source de tli-dps-calc (data/sources.json) -> kind de la base.
+const KIND = { measured: 'measured', 'published estimate': 'estimate', estimate: 'estimate', 'game-file': 'game-file' };
+
+// Lignes d'une table : { id, data }. Identifiant stable : champ id, sinon les champs de « key », sinon la clé de l'objet.
+function rowsOf(json, spec) {
+  if (spec.select) json = json[spec.select];
+  let rows;
+  if (Array.isArray(json)) {
+    const keys = spec.key || ['id'];
+    rows = json.map((d) => ({ id: keys.map((k) => (Array.isArray(d[k]) ? d[k].join('.') : String(d[k]))).join('-'), data: d }));
+  } else if (json && typeof json === 'object') {
+    // Objet : chaque clé est une ligne. Une valeur qui n'est pas un objet est rangée dans { value }.
+    rows = Object.entries(json).map(([k, v]) => ({ id: k, data: v && typeof v === 'object' && !Array.isArray(v) ? v : { value: v } }));
+  } else throw new Error(`${spec.id} : ni tableau ni objet`);
+  const seen = new Set();
+  for (const r of rows) {
+    if (!r.id || r.id === 'undefined') throw new Error(`${spec.id} : ligne sans identifiant`);
+    if (seen.has(r.id)) throw new Error(`${spec.id} : identifiant en double ${r.id}`);
+    seen.add(r.id);
+  }
+  return rows;
+}
+
+function build() {
+  if (!fs.existsSync(path.join(SHEF1K, 'data', 'derived'))) {
+    console.error(`tli-dps-calc introuvable dans ${SHEF1K}\n  git clone https://github.com/SheF1k/tli-dps-calc ${SHEF1K}\n  ou --shef1k <dossier>`);
+    process.exit(1);
+  }
+  const shefSources = JSON.parse(fs.readFileSync(path.join(SHEF1K, 'data', 'sources.json'), 'utf8'));
+  const commits = { 'shef1k-tli-dps-calc': gitCommit(SHEF1K), 'tlicompanion-game-log': gitCommit(ROOT) };
+  fs.mkdirSync(OUT, { recursive: true });
+  for (const f of fs.readdirSync(OUT)) if (/\.json(\.gz)?$/.test(f)) fs.unlinkSync(path.join(OUT, f));
+  const index = { builtAt: new Date().toISOString(), patch: manifest.patch, tables: [] };
+  for (const spec of manifest.tables) {
+    const src = manifest.sources[spec.source];
+    if (!src) throw new Error(`${spec.id} : source inconnue ${spec.source}`);
+    const shef = spec.source === 'shef1k-tli-dps-calc';
+    const file = path.join(shef ? SHEF1K : ROOT, spec.file);
+    const rows = rowsOf(JSON.parse(fs.readFileSync(file, 'utf8')), spec);
+    // Source de chaque valeur : celle de tli-dps-calc (fichier + sourceId + classe) ou la nôtre.
+    const label = shef ? shefSources[spec.file.replace(/^data\//, '')] : null;
+    if (shef && !label) throw new Error(`${spec.id} : absent de data/sources.json de tli-dps-calc`);
+    const kind = shef ? KIND[label.sourceClass] : spec.kind || 'game-file';
+    if (!kind) throw new Error(`${spec.id} : classe de source inconnue ${label && label.sourceClass}`);
+    const commit = commits[spec.source];
+    const ref = {
+      source: spec.source,
+      sourceId: shef ? label.sourceId : null,
+      file: spec.file + (spec.select ? `#${spec.select}` : ''),
+      commit,
+      url: shef ? `${src.url}/blob/${commit || 'main'}/${spec.file}` : src.url,
+    };
+    const body = JSON.stringify({ table: spec.id, title: spec.title, kind, ref, rows });
+    const hash = sha(JSON.stringify(rows));
+    fs.writeFileSync(path.join(OUT, `${spec.id}.json.gz`), zlib.gzipSync(body, { level: 9 }));
+    index.tables.push({ id: spec.id, title: spec.title, kind, ref, rows: rows.length, hash });
+    console.log(`${spec.id.padEnd(22)} ${String(rows.length).padStart(6)} lignes  ${kind}`);
+  }
+  fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify(index, null, 1));
+  console.log(`\n${index.tables.length} tables -> ${OUT}`);
+}
+
+if (require.main === module) build();
+module.exports = { rowsOf };

@@ -961,6 +961,8 @@ require('./accountChars')({ db, route, readJson, rateLimit, HttpError, auth });
 // Programme bêta (ouvert ; captures envoyées par l'app avec l'accord du joueur, retours, admin) : beta.js.
 require('./beta')({ db, route, readJson, rateLimit, HttpError, Accounts, clientIp, DATA_DIR, appOnly });
 require('./guides')({ db, route, readJson, rateLimit, HttpError, auth, clientIp, L });
+// Base de données ouverte du jeu (/data, /api/data/v1, propositions et validateurs) : datahub.js. Jamais de prix ici.
+const Datahub = require('./datahub')({ db, route, readJson, rateLimit, clientIp, send, HttpError, Accounts, DATA_DIR });
 // API publique fermée (prix) ; reste la lecture des builds partagés du TOB pour le planner du site : voir publicApi.js.
 const publicApi = require('./publicApi')({
   db, priceTable: () => priceTable(L.DEFAULT), league: L.DEFAULT, ITEM_CATS, rateLimit, clientIp, send, HttpError, TobShare,
@@ -1172,7 +1174,7 @@ function serveDownload(req, res, name) {
 
 const PAGES = {
   '/': '/home.html', '/strategies': '/strategies.html', '/meta': '/meta.html',
-  '/download': '/download.html', '/prices': '/prices.html', '/pacts': '/pacts.html', '/guide': '/guide.html', '/account': '/account.html', '/planner': '/planner.html', '/privacy': '/privacy.html', '/beta': '/beta.html', '/login': '/login.html', '/admin/beta': '/admin-beta.html', '/terms': '/terms.html', '/league': '/league.html', '/why': '/why.html',
+  '/download': '/download.html', '/prices': '/prices.html', '/pacts': '/pacts.html', '/guide': '/guide.html', '/account': '/account.html', '/planner': '/planner.html', '/privacy': '/privacy.html', '/beta': '/beta.html', '/login': '/login.html', '/admin/beta': '/admin-beta.html', '/terms': '/terms.html', '/league': '/league.html', '/why': '/why.html', '/data': '/data.html', '/data/review': '/data.html',
 };
 // TOB, le planificateur façon POB (alpha publique, application d'une seule page) : servi sous /builds/, ses
 // propres routes renvoient vers son index.html ; les fichiers de assets/ ont un nom unique, donc gardés en
@@ -1249,6 +1251,8 @@ const server = http.createServer(async (req, res) => {
   try {
     // API publique : pas de contrôle de version de l'app, ouverte aux autres sites (CORS).
     if (publicApi(req, res, url)) return;
+    // Données du jeu en lecture seule (CORS *) : /api/data/v1/… (datahub.js).
+    if (Datahub.handle(req, res, url)) return;
     if (url.pathname.startsWith('/api/')) {
       rateLimit('ip:' + clientIp(req), 600, 60000);
       if (ext.onApiRequest) ext.onApiRequest(req); // avant le contrôle : le compteur voit aussi les demandes refusées

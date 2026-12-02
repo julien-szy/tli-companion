@@ -29,3 +29,6 @@ server/public/builds/
 
 # Clé qui signe les demandes de prix de l'app (copie côté serveur dans server/local/)
 src/pricekey.js
+
+# Tables de la base de données du jeu, préparées avant déploiement (node scripts/datahub-seed.js)
+server/datahub-seed/

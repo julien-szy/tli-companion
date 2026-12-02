@@ -1,0 +1,720 @@
+// Base de données ouverte du jeu (tlicompanion.com/data) : tables du JEU seulement (compétences, affixes, talents…),
+// jamais de prix ni de données de joueurs.
+//
+// - Chaque valeur a un identifiant stable (table + ligne + chemin dans la ligne), un kind (measured | estimate |
+//   game-file), une source (id + adresse) et un historique.
+// - Lecture publique : /api/data/v1/… (CORS *, cache, limite de débit) et téléchargements JSON (une table ou tout le
+//   paquet), régénérés par le serveur à chaque modification acceptée, versionnés par patch du jeu (jamais à la main).
+// - Écriture : rien n'est écrasé. Un compte connecté envoie un JSON modifié (ou une valeur) : le serveur compare valeur
+//   par valeur et crée une proposition (ancienne -> nouvelle valeur, source et raison obligatoires). Les validateurs
+//   choisis par un admin (DATA_DIR/datahub-validators.json, page /data/review) acceptent ou refusent chaque valeur ;
+//   accepter crée une nouvelle version de la table. Tout est journalisé ; un admin peut annuler un changement accepté.
+// - Tables : server/datahub-seed/ (scripts/datahub-seed.js, d'après server/datahub-sources.json). Une table nouvelle est
+//   importée ; une table changée à sa source devient une proposition comme une autre.
+const fs = require('fs');
+const path = require('path');
+const zlib = require('zlib');
+
+const SITE = 'https://tlicompanion.com';
+const KINDS = ['measured', 'estimate', 'game-file'];
+const SYSTEM = 'system:seed';
+const MAX_UPLOAD = 16 * 1024 * 1024;
+const MAX_CHANGES = 5000;
+const KEEP_FILES = 3; // versions gardées par table (et paquets complets)
+const TABLE_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
+const ROW_RE = /^[^\u0000-\u001f]{1,120}$/;
+
+// ---------- Comparaison valeur par valeur (aussi utilisée par les tests) ----------
+
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+function same(a, b) {
+  if (a === b) return true;
+  if (Array.isArray(a)) return Array.isArray(b) && a.length === b.length && a.every((x, i) => same(x, b[i]));
+  if (isObj(a)) {
+    if (!isObj(b)) return false;
+    const ka = Object.keys(a);
+    return ka.length === Object.keys(b).length && ka.every((k) => Object.prototype.hasOwnProperty.call(b, k) && same(a[k], b[k]));
+  }
+  return false;
+}
+// Changements de `next` par rapport à `prev` : [{ path, old, new }], au niveau le plus fin possible. Un tableau qui change
+// de longueur, ou un objet qui gagne ou perd une clé, change en entier. `partial` : au premier niveau, un champ absent de
+// `next` est laissé tel quel (envoi partiel), un champ inconnu est une erreur (problems).
+function diffValues(prev, next, pathArr = [], out = [], partial = false, problems = null) {
+  if (same(prev, next)) return out;
+  if (isObj(prev) && isObj(next)) {
+    const kp = Object.keys(prev);
+    const kn = Object.keys(next);
+    if (partial) {
+      for (const k of kn) {
+        if (!Object.prototype.hasOwnProperty.call(prev, k)) { if (problems) problems.push(`unknown field "${k}"`); continue; }
+        diffValues(prev[k], next[k], [...pathArr, k], out);
+      }
+      return out;
+    }
+    if (kp.length === kn.length && kn.every((k) => Object.prototype.hasOwnProperty.call(prev, k))) {
+      for (const k of kn) diffValues(prev[k], next[k], [...pathArr, k], out);
+      return out;
+    }
+  } else if (Array.isArray(prev) && Array.isArray(next) && prev.length === next.length) {
+    next.forEach((v, i) => diffValues(prev[i], v, [...pathArr, i], out));
+    return out;
+  }
+  out.push({ path: pathArr, old: prev === undefined ? null : prev, new: next });
+  return out;
+}
+const getAt = (o, p) => p.reduce((x, k) => (x == null ? undefined : x[k]), o);
+function setAt(o, p, v) {
+  if (!p.length) return v;
+  const copy = Array.isArray(o) ? [...o] : { ...o };
+  copy[p[0]] = setAt(o[p[0]], p.slice(1), v);
+  return copy;
+}
+// Chemin lisible : levels[3].effectiveness
+const pathText = (p) => p.map((k, i) => (typeof k === 'number' ? `[${k}]` : (i ? '.' : '') + k)).join('') || '(row)';
+// Sources par valeur ({ '["levels",3]': {...} } en base) -> { 'levels[3]': {...} } pour les lecteurs.
+const metaOut = (m) => Object.fromEntries(Object.entries(m).map(([k, v]) => [pathText(JSON.parse(k)), v]));
+const startsWith = (p, q) => q.length <= p.length && q.every((k, i) => p[i] === k);
+
+module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientIp, send, HttpError, Accounts, DATA_DIR, seedDir }) {
+  const SEED_DIR = seedDir || process.env.DATAHUB_SEED || path.join(__dirname, 'datahub-seed');
+  const OUT_DIR = path.join(DATA_DIR, 'datahub');
+  const VALIDATORS_FILE = path.join(DATA_DIR, 'datahub-validators.json');
+  const MANIFEST = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'datahub-sources.json'), 'utf8')); } catch { return { sources: {}, tables: [], held: [], excluded: [] }; } })();
+  fs.mkdirSync(OUT_DIR, { recursive: true });
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS hub_tables (
+      id TEXT PRIMARY KEY, title TEXT NOT NULL, kind TEXT NOT NULL, ref TEXT NOT NULL, version INTEGER NOT NULL,
+      seed_hash TEXT, row_count INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS hub_rows (
+      tbl TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL, meta TEXT, version INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+      PRIMARY KEY (tbl, id)
+    );
+    CREATE TABLE IF NOT EXISTS hub_versions (
+      tbl TEXT NOT NULL, version INTEGER NOT NULL, patch TEXT NOT NULL, action TEXT NOT NULL, user_id TEXT, note TEXT, at INTEGER NOT NULL,
+      PRIMARY KEY (tbl, version)
+    );
+    CREATE TABLE IF NOT EXISTS hub_proposals (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, tbl TEXT NOT NULL, kind TEXT NOT NULL, source TEXT NOT NULL,
+      reason TEXT NOT NULL, base_version INTEGER NOT NULL, status TEXT NOT NULL, created_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS hub_proposals_user ON hub_proposals (user_id, created_at);
+    CREATE INDEX IF NOT EXISTS hub_proposals_status ON hub_proposals (status, created_at);
+    CREATE TABLE IF NOT EXISTS hub_changes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, proposal_id INTEGER, tbl TEXT NOT NULL, row_id TEXT NOT NULL, path TEXT NOT NULL,
+      old TEXT, new TEXT, status TEXT NOT NULL, reviewer_id TEXT, comment TEXT, decided_at INTEGER, version INTEGER,
+      old_meta TEXT, revert_of INTEGER
+    );
+    CREATE INDEX IF NOT EXISTS hub_changes_prop ON hub_changes (proposal_id);
+    CREATE INDEX IF NOT EXISTS hub_changes_row ON hub_changes (tbl, row_id);
+    CREATE INDEX IF NOT EXISTS hub_changes_status ON hub_changes (status, decided_at);
+    CREATE TABLE IF NOT EXISTS hub_audit (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, user_id TEXT, action TEXT NOT NULL, tbl TEXT, detail TEXT
+    );
+    CREATE TABLE IF NOT EXISTS hub_meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);
+  `);
+
+  const metaGet = (k, d = null) => { const r = db.prepare('SELECT v FROM hub_meta WHERE k = ?').get(k); return r ? r.v : d; };
+  const metaSet = (k, v) => db.prepare('INSERT INTO hub_meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').run(k, String(v));
+  const patch = () => metaGet('patch', MANIFEST.patch || 'current');
+  const audit = (userId, action, tbl, detail) => db.prepare('INSERT INTO hub_audit (at, user_id, action, tbl, detail) VALUES (?, ?, ?, ?, ?)')
+    .run(Date.now(), userId || null, action, tbl || null, detail == null ? null : JSON.stringify(detail));
+  function tx(fn) {
+    db.exec('BEGIN');
+    try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; }
+  }
+  const tableRow = (id) => db.prepare('SELECT * FROM hub_tables WHERE id = ?').get(id);
+  function needTable(id) {
+    const t = TABLE_RE.test(String(id || '')) && tableRow(id);
+    if (!t) throw new HttpError(404, `unknown table "${String(id || '').slice(0, 40)}"`);
+    return t;
+  }
+  const sourceInfo = (t) => {
+    const ref = JSON.parse(t.ref);
+    const s = MANIFEST.sources[ref.source] || {};
+    return { id: ref.source, sourceId: ref.sourceId || null, label: s.label || ref.source, url: ref.url || s.url || null, license: s.license || null, file: ref.file || null, commit: ref.commit || null };
+  };
+
+  // ---------- Validateurs (fichier modifiable par les admins) ----------
+  let valCache = { at: -1, ids: new Set() };
+  function validatorIds() {
+    const f = [VALIDATORS_FILE, path.join(__dirname, 'local', 'datahub-validators.json')].find((p) => fs.existsSync(p));
+    if (!f) return new Set();
+    let m = 0;
+    try { m = fs.statSync(f).mtimeMs; } catch { return new Set(); }
+    if (m !== valCache.at) {
+      try { valCache = { at: m, ids: new Set((JSON.parse(fs.readFileSync(f, 'utf8')).validatorIds || []).map(String)) }; } catch { valCache = { at: m, ids: new Set() }; }
+    }
+    return valCache.ids;
+  }
+  const isAdmin = (id) => !!(id && Accounts.isAdminId(id));
+  const isValidator = (id) => !!(id && (validatorIds().has(id) || isAdmin(id)));
+  function needValidator(req) {
+    const u = Accounts.auth(req);
+    if (!isValidator(u.id)) throw new HttpError(403, 'validators only');
+    return u;
+  }
+  function needAdmin(req) {
+    const u = Accounts.auth(req);
+    if (!isAdmin(u.id)) throw new HttpError(403, 'admins only');
+    return u;
+  }
+
+  // ---------- Fichiers téléchargeables (régénérés par le serveur, jamais à la main) ----------
+  const fileName = (tbl, version, p = patch()) => `${tbl}.${String(p).toLowerCase().replace(/[^a-z0-9]+/g, '-')}-v${version}.json`;
+  function tableDoc(t) {
+    const src = sourceInfo(t);
+    const rows = db.prepare('SELECT id, data, meta FROM hub_rows WHERE tbl = ? ORDER BY rowid').all(t.id).map((r) => {
+      const o = { id: r.id, data: JSON.parse(r.data) };
+      if (r.meta) o.values = metaOut(JSON.parse(r.meta));
+      return o;
+    });
+    return {
+      format: 'tlicompanion-gamedata', formatVersion: 1, table: t.id, title: t.title, patch: patch(), version: t.version,
+      generatedAt: new Date().toISOString(), license: MANIFEST.license || 'CC0-1.0', homepage: `${SITE}/data`,
+      kind: t.kind, source: src,
+      _values: 'Each row has the table kind and source unless its "values" map gives another kind/source for a path (dotted, [n] for array items).',
+      rows,
+    };
+  }
+  function prune(prefix) {
+    const files = fs.readdirSync(OUT_DIR).filter((f) => f.startsWith(prefix) && f.endsWith('.json'))
+      .map((f) => ({ f, at: fs.statSync(path.join(OUT_DIR, f)).mtimeMs })).sort((a, b) => b.at - a.at);
+    for (const x of files.slice(KEEP_FILES)) { for (const ext of ['', '.gz']) try { fs.unlinkSync(path.join(OUT_DIR, x.f + ext)); } catch { /* déjà parti */ } }
+  }
+  function writeOut(name, obj) {
+    const body = Buffer.from(JSON.stringify(obj));
+    fs.writeFileSync(path.join(OUT_DIR, name + '.tmp'), body);
+    fs.renameSync(path.join(OUT_DIR, name + '.tmp'), path.join(OUT_DIR, name));
+    fs.writeFileSync(path.join(OUT_DIR, name + '.gz'), zlib.gzipSync(body, { level: 6 }));
+  }
+  function writeTable(id) {
+    const t = tableRow(id);
+    const name = fileName(id, t.version);
+    if (!fs.existsSync(path.join(OUT_DIR, name))) { writeOut(name, tableDoc(t)); prune(id + '.'); }
+    return name;
+  }
+  const packName = () => `pack.${String(patch()).toLowerCase().replace(/[^a-z0-9]+/g, '-')}-r${metaGet('pack_rev', '0')}.json`;
+  let packTimer = null;
+  function writePack() {
+    clearTimeout(packTimer); packTimer = null;
+    const name = packName();
+    if (fs.existsSync(path.join(OUT_DIR, name))) return name;
+    const tables = db.prepare('SELECT * FROM hub_tables ORDER BY id').all().map(tableDoc);
+    writeOut(name, { format: 'tlicompanion-gamedata-pack', formatVersion: 1, patch: patch(), revision: +metaGet('pack_rev', '0'),
+      generatedAt: new Date().toISOString(), license: MANIFEST.license || 'CC0-1.0', homepage: `${SITE}/data`, credits: credits(), tables });
+    prune('pack.');
+    return name;
+  }
+  // Après un changement : la table tout de suite, le paquet complet un peu après (plusieurs décisions d'affilée).
+  function changed(tbls) {
+    metaSet('pack_rev', +metaGet('pack_rev', '0') + 1);
+    for (const t of tbls) writeTable(t);
+    clearTimeout(packTimer);
+    packTimer = setTimeout(() => { try { writePack(); } catch (e) { console.error('datahub pack', e); } }, 3000);
+    packTimer.unref();
+  }
+  const credits = () => Object.entries(MANIFEST.sources).map(([id, s]) => ({ id, label: s.label, url: s.url, license: s.license, credit: s.credit }));
+
+  // ---------- Import des tables (server/datahub-seed) ----------
+  function syncSeed(dir = SEED_DIR) {
+    let index;
+    try { index = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8')); } catch { return { imported: [], proposed: [] }; }
+    if (!metaGet('patch') && index.patch) metaSet('patch', index.patch);
+    const imported = [];
+    const proposed = [];
+    for (const it of index.tables || []) {
+      if (!TABLE_RE.test(it.id)) continue;
+      const cur = tableRow(it.id);
+      if (cur && cur.seed_hash === it.hash) continue;
+      const seed = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir, `${it.id}.json.gz`))).toString('utf8'));
+      if (!KINDS.includes(seed.kind)) throw new Error(`datahub seed ${it.id}: bad kind ${seed.kind}`);
+      const now = Date.now();
+      if (!cur) {
+        tx(() => {
+          db.prepare('INSERT INTO hub_tables (id, title, kind, ref, version, seed_hash, row_count, created_at, updated_at) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?)')
+            .run(it.id, seed.title || it.id, seed.kind, JSON.stringify(seed.ref || {}), it.hash, seed.rows.length, now, now);
+          const ins = db.prepare('INSERT INTO hub_rows (tbl, id, data, meta, version, updated_at) VALUES (?, ?, ?, NULL, 1, ?)');
+          for (const r of seed.rows) ins.run(it.id, String(r.id), JSON.stringify(r.data), now);
+          db.prepare('INSERT INTO hub_versions (tbl, version, patch, action, user_id, note, at) VALUES (?, 1, ?, ?, ?, ?, ?)')
+            .run(it.id, patch(), 'import', SYSTEM, `Imported from ${(seed.ref && seed.ref.url) || 'source'}`, now);
+          audit(SYSTEM, 'import', it.id, { rows: seed.rows.length, ref: seed.ref });
+        });
+        imported.push(it.id);
+        continue;
+      }
+      // Table déjà là, changée à sa source : une proposition (rien n'est écrasé), à valider comme les autres.
+      const live = new Map(db.prepare('SELECT id, data FROM hub_rows WHERE tbl = ?').all(it.id).map((r) => [r.id, JSON.parse(r.data)]));
+      const changes = [];
+      for (const r of seed.rows) {
+        const id = String(r.id);
+        if (!live.has(id)) changes.push({ row: id, path: [], old: null, new: r.data });
+        else for (const c of diffValues(live.get(id), r.data)) changes.push({ row: id, ...c });
+      }
+      tx(() => {
+        db.prepare('UPDATE hub_tables SET seed_hash = ? WHERE id = ?').run(it.hash, it.id);
+        if (!changes.length) return;
+        const ref = seed.ref || {};
+        const pid = createProposal({ userId: SYSTEM, tbl: it.id, kind: seed.kind, base: cur.version,
+          source: `${ref.url || ref.source || 'source'}${ref.sourceId ? ` (${ref.sourceId})` : ''}`.slice(0, 300),
+          reason: `The source of this table changed${ref.commit ? ` (commit ${String(ref.commit).slice(0, 12)})` : ''}: ${changes.length} value(s) differ from the live table.` }, changes);
+        proposed.push({ table: it.id, proposal: pid, changes: changes.length });
+      });
+    }
+    for (const t of db.prepare('SELECT id FROM hub_tables').all()) writeTable(t.id);
+    // Paquet complet : plus tard (gros fichier), ou à la première demande.
+    if (!fs.existsSync(path.join(OUT_DIR, packName()))) { clearTimeout(packTimer); packTimer = setTimeout(() => { try { writePack(); } catch (e) { console.error('datahub pack', e); } }, 5000); packTimer.unref(); }
+    return { imported, proposed };
+  }
+
+  // ---------- Propositions ----------
+  function createProposal({ userId, tbl, kind, source, reason, base }, changes) {
+    const now = Date.now();
+    const pid = db.prepare('INSERT INTO hub_proposals (user_id, tbl, kind, source, reason, base_version, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(userId, tbl, kind, source, reason, base, 'pending', now).lastInsertRowid;
+    const ins = db.prepare("INSERT INTO hub_changes (proposal_id, tbl, row_id, path, old, new, status) VALUES (?, ?, ?, ?, ?, ?, 'pending')");
+    for (const c of changes) ins.run(pid, tbl, c.row, JSON.stringify(c.path), JSON.stringify(c.old), JSON.stringify(c.new));
+    audit(userId, 'propose', tbl, { proposal: Number(pid), changes: changes.length });
+    return Number(pid);
+  }
+  const cleanText = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, max);
+
+  // Lignes envoyées : { rows: [{ id, data }] } (fichier téléchargé, modifié), ou { row, path, value } (une valeur).
+  function proposalChanges(t, body) {
+    const problems = [];
+    let rows;
+    const doc = isObj(body.file) ? body.file : body;
+    if (doc.table !== undefined && doc.table !== t.id) throw new HttpError(400, `this file is for table "${String(doc.table).slice(0, 40)}", not "${t.id}"`);
+    if (body.row !== undefined) {
+      const p = Array.isArray(body.path) ? body.path : String(body.path || '').split('.').filter(Boolean).map((k) => (/^\d+$/.test(k) ? +k : k));
+      if (!p.length) throw new HttpError(400, 'path: which value of the row to change (e.g. levels.3.effectiveness)');
+      rows = [{ id: body.row, data: null, single: { path: p, value: body.value } }];
+    } else if (Array.isArray(doc.rows)) rows = doc.rows;
+    else throw new HttpError(400, 'send the edited table file ({ "table", "rows": [{ "id", "data" }] }) or one value ({ "row", "path", "value" })');
+    if (rows.length > 200000) throw new HttpError(413, 'too many rows');
+    const get = db.prepare('SELECT data FROM hub_rows WHERE tbl = ? AND id = ?');
+    // Champs qui font l'identifiant de la ligne (id, ou « key » de datahub-sources.json) : jamais modifiables.
+    const spec = (MANIFEST.tables || []).find((x) => x.id === t.id) || {};
+    const keys = spec.key || ['id'];
+    const seen = new Set();
+    const changes = [];
+    for (const [i, r] of rows.entries()) {
+      if (problems.length >= 20) break;
+      const id = r && r.id != null ? String(r.id) : '';
+      if (!id || !ROW_RE.test(id)) { problems.push(`row ${i + 1}: missing or invalid "id"`); continue; }
+      if (seen.has(id)) { problems.push(`row "${id}": sent twice`); continue; }
+      seen.add(id);
+      const live = get.get(t.id, id);
+      if (!live) { problems.push(`unknown id "${id.slice(0, 60)}" (new rows are not accepted: only existing values can be corrected)`); continue; }
+      const cur = JSON.parse(live.data);
+      if (r.single) {
+        const p = r.single.path;
+        const parent = getAt(cur, p.slice(0, -1));
+        const last = p[p.length - 1];
+        if (parent == null || typeof parent !== 'object' || !Object.prototype.hasOwnProperty.call(parent, last)) { problems.push(`row "${id}": unknown value "${pathText(p)}"`); continue; }
+        if (keys.includes(p[0])) { problems.push(`row "${id}": "${p[0]}" is the row's id and cannot be changed`); continue; }
+        if (!same(parent[last], r.single.value)) changes.push({ row: id, path: p, old: parent[last], new: r.single.value });
+        continue;
+      }
+      if (!isObj(r.data)) { problems.push(`row "${id}": "data" must be an object`); continue; }
+      const rowProblems = [];
+      const d = diffValues(cur, r.data, [], [], true, rowProblems);
+      for (const p of rowProblems) problems.push(`row "${id}": ${p}`);
+      for (const c of d) {
+        if (keys.includes(c.path[0])) { problems.push(`row "${id}": "${c.path[0]}" is the row's id and cannot be changed`); continue; }
+        changes.push({ row: id, ...c });
+      }
+    }
+    if (problems.length) throw new HttpError(400, `${problems.length >= 20 ? '20+' : problems.length} problem(s): ${problems.join('; ')}`);
+    if (!changes.length) throw new HttpError(400, 'nothing changed: every value sent is the same as the live table');
+    if (changes.length > MAX_CHANGES) throw new HttpError(413, `too many changed values (${changes.length}, max ${MAX_CHANGES}): split the proposal`);
+    return changes;
+  }
+
+  route('POST', /^\/api\/datahub\/proposals$/, async (req) => {
+    const u = Accounts.auth(req);
+    rateLimit('datahub-propose:' + u.id, 20, 3600000);
+    const body = await readJson(req, MAX_UPLOAD);
+    const t = needTable(body.table || (isObj(body.file) && body.file.table));
+    const kind = String(body.kind || '');
+    if (!KINDS.includes(kind)) throw new HttpError(400, `kind: one of ${KINDS.join(', ')} (how the new values were obtained)`);
+    const source = cleanText(body.source, 300);
+    if (source.length < 3) throw new HttpError(400, 'source required: where the new values come from (a link, a screenshot, a game file, a test you ran…)');
+    const reason = cleanText(body.reason, 1000);
+    if (reason.length < 3) throw new HttpError(400, 'reason required: why the live values are wrong');
+    const changes = proposalChanges(t, body);
+    const id = tx(() => createProposal({ userId: u.id, tbl: t.id, kind, source, reason, base: t.version }, changes));
+    return { id, table: t.id, changes: changes.length, status: 'pending' };
+  });
+
+  const userName = (id) => (id === SYSTEM ? 'Source update' : (db.prepare('SELECT name FROM users WHERE id = ?').get(id) || {}).name || 'unknown');
+  function changeOut(c) {
+    return { id: c.id, row: c.row_id, path: JSON.parse(c.path), pathText: pathText(JSON.parse(c.path)), old: JSON.parse(c.old), new: JSON.parse(c.new),
+      status: c.status, comment: c.comment || null, reviewer: c.reviewer_id ? userName(c.reviewer_id) : null, decidedAt: c.decided_at || null, version: c.version || null };
+  }
+  function proposalOut(p, withChanges = 500) {
+    const counts = Object.fromEntries(db.prepare('SELECT status, COUNT(*) n FROM hub_changes WHERE proposal_id = ? GROUP BY status').all(p.id).map((r) => [r.status, r.n]));
+    const live = new Map();
+    const getLive = db.prepare('SELECT data FROM hub_rows WHERE tbl = ? AND id = ?');
+    const changes = db.prepare('SELECT * FROM hub_changes WHERE proposal_id = ? ORDER BY id LIMIT ?').all(p.id, withChanges).map((c) => {
+      const o = changeOut(c);
+      // Valeur actuelle (la table a pu changer depuis la proposition) : conflit si elle n'est plus l'ancienne valeur.
+      if (c.status === 'pending') {
+        if (!live.has(c.row_id)) { const r = getLive.get(c.tbl, c.row_id); live.set(c.row_id, r ? JSON.parse(r.data) : undefined); }
+        const cur = o.path.length ? getAt(live.get(c.row_id), o.path) : live.get(c.row_id);
+        o.current = cur === undefined ? null : cur;
+        o.conflict = !same(cur === undefined ? null : cur, o.old);
+      }
+      return o;
+    });
+    return { id: p.id, table: p.tbl, by: userName(p.user_id), mine: undefined, kind: p.kind, source: p.source, reason: p.reason, baseVersion: p.base_version,
+      status: p.status, createdAt: p.created_at, counts, total: Object.values(counts).reduce((a, b) => a + b, 0), changes };
+  }
+
+  route('GET', /^\/api\/datahub\/proposals$/, (req, url) => {
+    const u = Accounts.auth(req);
+    const q = url.searchParams;
+    let rows;
+    if (q.get('mine') === '1') rows = db.prepare('SELECT * FROM hub_proposals WHERE user_id = ? ORDER BY created_at DESC LIMIT 50').all(u.id);
+    else {
+      if (!isValidator(u.id)) throw new HttpError(403, 'validators only');
+      const status = ['pending', 'done', 'withdrawn'].includes(q.get('status')) ? q.get('status') : 'pending';
+      rows = db.prepare(`SELECT * FROM hub_proposals WHERE status = ? ORDER BY created_at ${status === 'pending' ? 'ASC' : 'DESC'} LIMIT 50`).all(status);
+    }
+    return { proposals: rows.map((p) => ({ ...proposalOut(p, 200), mine: p.user_id === u.id })) };
+  });
+  route('GET', /^\/api\/datahub\/proposals\/(\d+)$/, (req, url, m) => {
+    const u = Accounts.auth(req);
+    const p = db.prepare('SELECT * FROM hub_proposals WHERE id = ?').get(+m[1]);
+    if (!p || (p.user_id !== u.id && !isValidator(u.id))) throw new HttpError(404, 'unknown proposal');
+    return { ...proposalOut(p, MAX_CHANGES), mine: p.user_id === u.id };
+  });
+  route('POST', /^\/api\/datahub\/proposals\/(\d+)\/withdraw$/, (req, url, m) => {
+    const u = Accounts.auth(req);
+    const p = db.prepare('SELECT * FROM hub_proposals WHERE id = ?').get(+m[1]);
+    if (!p || p.user_id !== u.id) throw new HttpError(404, 'unknown proposal');
+    tx(() => {
+      db.prepare("UPDATE hub_changes SET status = 'withdrawn', decided_at = ? WHERE proposal_id = ? AND status = 'pending'").run(Date.now(), p.id);
+      closeIfDone(p.id);
+      audit(u.id, 'withdraw', p.tbl, { proposal: p.id });
+    });
+    return { ok: true };
+  });
+  function closeIfDone(pid) {
+    const left = db.prepare("SELECT COUNT(*) n FROM hub_changes WHERE proposal_id = ? AND status = 'pending'").get(pid).n;
+    if (left) return;
+    const any = db.prepare("SELECT COUNT(*) n FROM hub_changes WHERE proposal_id = ? AND status IN ('accepted', 'rejected', 'reverted')").get(pid).n;
+    db.prepare('UPDATE hub_proposals SET status = ? WHERE id = ?').run(any ? 'done' : 'withdrawn', pid);
+  }
+
+  // Applique des changements (ancienne valeur vérifiée) en une nouvelle version par table. changes : lignes de hub_changes
+  // (ou de quoi les créer pour une annulation). Renvoie { table: version }.
+  function apply(list, { userId, action, note, metaFor }) {
+    const byTable = new Map();
+    for (const c of list) { if (!byTable.has(c.tbl)) byTable.set(c.tbl, []); byTable.get(c.tbl).push(c); }
+    const now = Date.now();
+    const versions = {};
+    for (const [tbl, cs] of byTable) {
+      const t = tableRow(tbl);
+      const version = t.version + 1;
+      const rows = new Map();
+      const rowOf = (id) => {
+        if (!rows.has(id)) { const r = db.prepare('SELECT data, meta FROM hub_rows WHERE tbl = ? AND id = ?').get(tbl, id); rows.set(id, r ? { data: JSON.parse(r.data), meta: r.meta ? JSON.parse(r.meta) : {}, isNew: false } : { data: undefined, meta: {}, isNew: true }); }
+        return rows.get(id);
+      };
+      for (const c of cs) {
+        const r = rowOf(c.row_id);
+        const p = JSON.parse(c.path);
+        const oldMeta = {};
+        for (const k of Object.keys(r.meta)) if (startsWith(JSON.parse(k), p)) { oldMeta[k] = r.meta[k]; delete r.meta[k]; }
+        r.data = p.length ? setAt(r.data, p, JSON.parse(c.new)) : JSON.parse(c.new);
+        r.remove = r.data === null; // annulation d'une ligne ajoutée par une mise à jour de la source
+        const m = metaFor(c, version);
+        if (m.restore) Object.assign(r.meta, m.restore);
+        else r.meta[c.path] = m.value;
+        c._oldMeta = oldMeta;
+        c._version = version;
+      }
+      for (const [id, r] of rows) {
+        const meta = Object.keys(r.meta).length ? JSON.stringify(r.meta) : null;
+        if (r.remove) { if (!r.isNew) db.prepare('DELETE FROM hub_rows WHERE tbl = ? AND id = ?').run(tbl, id); continue; }
+        if (r.isNew) db.prepare('INSERT INTO hub_rows (tbl, id, data, meta, version, updated_at) VALUES (?, ?, ?, ?, ?, ?)').run(tbl, id, JSON.stringify(r.data), meta, version, now);
+        else db.prepare('UPDATE hub_rows SET data = ?, meta = ?, version = ?, updated_at = ? WHERE tbl = ? AND id = ?').run(JSON.stringify(r.data), meta, version, now, tbl, id);
+      }
+      const count = db.prepare('SELECT COUNT(*) n FROM hub_rows WHERE tbl = ?').get(tbl).n;
+      db.prepare('UPDATE hub_tables SET version = ?, row_count = ?, updated_at = ? WHERE id = ?').run(version, count, now, tbl);
+      db.prepare('INSERT INTO hub_versions (tbl, version, patch, action, user_id, note, at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(tbl, version, patch(), action, userId, note, now);
+      versions[tbl] = version;
+    }
+    return versions;
+  }
+  const keyOfPath = (p) => JSON.stringify(p);
+
+  function decide(u, ids, decision, comment, max = MAX_CHANGES) {
+    if (!['accept', 'reject'].includes(decision)) throw new HttpError(400, 'decision: accept or reject');
+    comment = cleanText(comment, 500);
+    if (decision === 'reject' && comment.length < 3) throw new HttpError(400, 'a comment is required to reject (tell the proposer why)');
+    if (!Array.isArray(ids) || !ids.length || ids.length > max) throw new HttpError(400, 'changeIds (or proposalId): the values to decide');
+    const list = [];
+    for (const id of ids) {
+      const c = db.prepare('SELECT c.*, p.user_id proposer, p.kind pkind, p.source psource, p.reason preason FROM hub_changes c JOIN hub_proposals p ON p.id = c.proposal_id WHERE c.id = ?').get(+id);
+      if (!c) throw new HttpError(404, `unknown change #${+id}`);
+      if (c.status !== 'pending') throw new HttpError(409, `change #${c.id} is already ${c.status}`);
+      if (decision === 'accept' && c.proposer === u.id) throw new HttpError(403, `change #${c.id}: you cannot accept your own proposal (another validator must)`);
+      list.push(c);
+    }
+    const now = Date.now();
+    return tx(() => {
+      let versions = {};
+      if (decision === 'accept') {
+        const conflicts = [];
+        const cache = new Map();
+        for (const c of list) {
+          const k = c.tbl + '\u0000' + c.row_id;
+          if (!cache.has(k)) { const r = db.prepare('SELECT data FROM hub_rows WHERE tbl = ? AND id = ?').get(c.tbl, c.row_id); cache.set(k, r ? JSON.parse(r.data) : undefined); }
+          const p = JSON.parse(c.path);
+          const cur = p.length ? getAt(cache.get(k), p) : cache.get(k);
+          if (!same(cur === undefined ? null : cur, JSON.parse(c.old))) conflicts.push(`#${c.id} (${c.row_id} ${pathText(p)})`);
+        }
+        if (conflicts.length) throw new HttpError(409, `the live value changed since the proposal for ${conflicts.slice(0, 10).join(', ')}: reject it and ask for a new proposal`);
+        versions = apply(list, { userId: u.id, action: 'accept', note: `Proposal(s) ${[...new Set(list.map((c) => c.proposal_id))].map((x) => '#' + x).join(', ')}`,
+          metaFor: (c, version) => ({ value: { kind: c.pkind, source: c.psource, version, change: c.id } }) });
+      }
+      for (const c of list) {
+        db.prepare('UPDATE hub_changes SET status = ?, reviewer_id = ?, comment = ?, decided_at = ?, version = ?, old_meta = ? WHERE id = ?')
+          .run(decision === 'accept' ? 'accepted' : 'rejected', u.id, comment || null, now, c._version || null, c._oldMeta && Object.keys(c._oldMeta).length ? JSON.stringify(c._oldMeta) : null, c.id);
+      }
+      for (const pid of new Set(list.map((c) => c.proposal_id))) closeIfDone(pid);
+      audit(u.id, decision, list[0].tbl, { changes: list.map((c) => c.id), versions, comment: comment || null });
+      return { decided: list.length, versions };
+    });
+  }
+  route('POST', /^\/api\/datahub\/decide$/, async (req) => {
+    const u = needValidator(req);
+    rateLimit('datahub-decide:' + u.id, 300, 3600000);
+    const b = await readJson(req, 256 * 1024);
+    // { proposalId } : toutes les valeurs encore en attente d'une proposition (grosse mise à jour d'une source).
+    let ids = b.changeIds;
+    if (b.proposalId != null) {
+      ids = db.prepare("SELECT id FROM hub_changes WHERE proposal_id = ? AND status = 'pending'").all(+b.proposalId).map((r) => r.id);
+      if (!ids.length) throw new HttpError(404, 'no pending value in this proposal');
+    }
+    const out = decide(u, ids, b.decision, b.comment, b.proposalId != null ? 500000 : MAX_CHANGES);
+    if (Object.keys(out.versions).length) changed(Object.keys(out.versions));
+    return out;
+  });
+
+  // Annulation (admin) : remet l'ancienne valeur de changements acceptés, en une nouvelle version. Une valeur modifiée
+  // depuis par un autre changement n'est pas touchée (conflit).
+  function revert(u, ids, reason) {
+    reason = cleanText(reason, 500);
+    if (reason.length < 3) throw new HttpError(400, 'reason required');
+    const list = ids.map((id) => {
+      const c = db.prepare('SELECT * FROM hub_changes WHERE id = ?').get(+id);
+      if (!c) throw new HttpError(404, `unknown change #${+id}`);
+      if (c.status !== 'accepted') throw new HttpError(409, `change #${c.id} is ${c.status}, only accepted changes can be reverted`);
+      return c;
+    }).sort((a, b) => b.id - a.id);
+    return tx(() => {
+      const conflicts = [];
+      for (const c of list) {
+        const r = db.prepare('SELECT data FROM hub_rows WHERE tbl = ? AND id = ?').get(c.tbl, c.row_id);
+        const p = JSON.parse(c.path);
+        const cur = r ? (p.length ? getAt(JSON.parse(r.data), p) : JSON.parse(r.data)) : undefined;
+        if (!same(cur, JSON.parse(c.new))) conflicts.push(`#${c.id}`);
+      }
+      if (conflicts.length) throw new HttpError(409, `changed again since: ${conflicts.join(', ')} (revert the later change first)`);
+      const now = Date.now();
+      const rev = list.map((c) => {
+        const id = db.prepare("INSERT INTO hub_changes (proposal_id, tbl, row_id, path, old, new, status, reviewer_id, comment, decided_at, revert_of) VALUES (NULL, ?, ?, ?, ?, ?, 'accepted', ?, ?, ?, ?)")
+          .run(c.tbl, c.row_id, c.path, c.new, c.old, u.id, `Revert of #${c.id}: ${reason}`, now, c.id).lastInsertRowid;
+        return { ...c, id: Number(id), old: c.new, new: c.old, origin: c };
+      });
+      const versions = apply(rev, { userId: u.id, action: 'revert', note: `Revert ${list.map((c) => '#' + c.id).join(', ')}: ${reason}`,
+        metaFor: (c) => ({ restore: c.origin.old_meta ? JSON.parse(c.origin.old_meta) : {} }) });
+      for (const c of rev) {
+        db.prepare('UPDATE hub_changes SET version = ? WHERE id = ?').run(c._version, c.id);
+        db.prepare("UPDATE hub_changes SET status = 'reverted' WHERE id = ?").run(c.origin.id);
+      }
+      audit(u.id, 'revert', list[0].tbl, { changes: list.map((c) => c.id), versions, reason });
+      return { reverted: list.length, versions };
+    });
+  }
+  route('POST', /^\/api\/datahub\/revert$/, async (req) => {
+    const u = needAdmin(req);
+    const b = await readJson(req, 64 * 1024);
+    let ids = Array.isArray(b.changeIds) ? b.changeIds : [];
+    if (b.table && b.version) ids = db.prepare("SELECT id FROM hub_changes WHERE tbl = ? AND version = ? AND status = 'accepted'").all(String(b.table), +b.version).map((r) => r.id);
+    if (!ids.length || ids.length > MAX_CHANGES) throw new HttpError(400, 'changeIds (or table + version): the accepted changes to revert');
+    const out = revert(u, ids, b.reason);
+    changed(Object.keys(out.versions));
+    return out;
+  });
+
+  route('GET', /^\/api\/datahub\/me$/, (req) => {
+    const u = Accounts.authOptional(req);
+    if (!u) return { user: null, validator: false, admin: false };
+    const pending = isValidator(u.id) ? db.prepare("SELECT COUNT(*) n FROM hub_proposals WHERE status = 'pending'").get().n : null;
+    return { user: { id: u.id, name: u.name }, validator: isValidator(u.id), admin: isAdmin(u.id), pending };
+  });
+  route('GET', /^\/api\/datahub\/validators$/, (req) => {
+    needAdmin(req);
+    return { validators: [...validatorIds()].map((id) => ({ id, name: (db.prepare('SELECT name FROM users WHERE id = ?').get(id) || {}).name || null })) };
+  });
+  // { add: "id ou nom" } ou { remove: "id" } : un admin choisit les validateurs.
+  route('PUT', /^\/api\/datahub\/validators$/, async (req) => {
+    const u = needAdmin(req);
+    const b = await readJson(req, 16 * 1024);
+    const ids = new Set(validatorIds());
+    if (b.add) {
+      const v = String(b.add).trim();
+      const byId = db.prepare('SELECT id, name FROM users WHERE id = ?').get(v);
+      const byName = byId ? [] : db.prepare('SELECT id, name FROM users WHERE name = ? COLLATE NOCASE').all(v);
+      const who = byId || (byName.length === 1 ? byName[0] : null);
+      if (!who) throw new HttpError(byName.length > 1 ? 409 : 404, byName.length > 1 ? 'several accounts have this name: give the account id' : 'unknown account (id or exact name)');
+      ids.add(who.id);
+      audit(u.id, 'validator-add', null, { id: who.id, name: who.name });
+    }
+    if (b.remove) { ids.delete(String(b.remove)); audit(u.id, 'validator-remove', null, { id: String(b.remove) }); }
+    fs.writeFileSync(VALIDATORS_FILE, JSON.stringify({ validatorIds: [...ids] }, null, 1));
+    valCache.at = -1;
+    return { validators: [...ids] };
+  });
+  route('PUT', /^\/api\/datahub\/patch$/, async (req) => {
+    const u = needAdmin(req);
+    const b = await readJson(req, 4096);
+    const p = cleanText(b.patch, 24);
+    if (!/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,23}$/.test(p)) throw new HttpError(400, 'patch: e.g. SS15');
+    metaSet('patch', p);
+    audit(u.id, 'patch', null, { patch: p });
+    changed(db.prepare('SELECT id FROM hub_tables').all().map((t) => t.id));
+    return { patch: p };
+  });
+  route('GET', /^\/api\/datahub\/audit$/, (req, url) => {
+    needAdmin(req);
+    const before = +url.searchParams.get('before') || Number.MAX_SAFE_INTEGER;
+    return { audit: db.prepare('SELECT * FROM hub_audit WHERE id < ? ORDER BY id DESC LIMIT 100').all(before)
+      .map((a) => ({ id: a.id, at: a.at, by: a.user_id ? userName(a.user_id) : null, action: a.action, table: a.tbl, detail: a.detail ? JSON.parse(a.detail) : null })) };
+  });
+  // Changements acceptés récents, pour l'annulation (admin) et le journal public.
+  function recentChanges(tbl, limit, before) {
+    const args = [];
+    let where = "c.status IN ('accepted', 'reverted')";
+    if (tbl) { where += ' AND c.tbl = ?'; args.push(tbl); }
+    if (before) { where += ' AND c.id < ?'; args.push(before); }
+    return db.prepare(`SELECT c.*, p.kind pkind, p.source psource, p.reason preason, p.user_id proposer FROM hub_changes c LEFT JOIN hub_proposals p ON p.id = c.proposal_id
+      WHERE ${where} ORDER BY c.id DESC LIMIT ?`).all(...args, limit).map((c) => ({
+      ...changeOut(c), table: c.tbl, kind: c.pkind || null, source: c.psource || null, reason: c.preason || c.comment || null,
+      by: c.proposer ? userName(c.proposer) : null, revertOf: c.revert_of || null,
+    }));
+  }
+
+  // ---------- Lecture publique : /api/data/v1/… ----------
+  const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' };
+  function tableMeta(t) {
+    const latest = fileName(t.id, t.version);
+    return { id: t.id, title: t.title, rows: t.row_count, version: t.version, patch: patch(), kind: t.kind, source: sourceInfo(t), updatedAt: new Date(t.updated_at).toISOString(),
+      download: { latest: `/api/data/v1/download/${t.id}.json`, versioned: `/api/data/v1/download/${latest}` } };
+  }
+  function index() {
+    const pn = packName();
+    return {
+      name: 'TLI Companion — Torchlight: Infinite game data', homepage: `${SITE}/data`, license: MANIFEST.license || 'CC0-1.0', patch: patch(),
+      about: 'Game data only (no prices, no player data). Every value has a stable id (table + row id + path), a kind (measured, estimate, game-file), a source and a history. Corrections are proposed on the site and accepted by validators; files are regenerated on each accepted change.',
+      credits: credits(),
+      tables: db.prepare('SELECT * FROM hub_tables ORDER BY id').all().map(tableMeta),
+      pack: { latest: '/api/data/v1/download/pack.json', versioned: `/api/data/v1/download/${pn}`, revision: +metaGet('pack_rev', '0') },
+      notPublished: { held: MANIFEST.held || [], excluded: MANIFEST.excluded || [] },
+    };
+  }
+  function rowOut(t, r) {
+    const o = { id: r.id, data: JSON.parse(r.data), version: r.version };
+    if (r.meta) o.values = metaOut(JSON.parse(r.meta));
+    return o;
+  }
+  function rows(t, q) {
+    const limit = Math.min(100, Math.max(1, +q.get('limit') || 50));
+    const offset = Math.max(0, +q.get('offset') || 0);
+    const s = cleanText(q.get('q'), 80);
+    const where = ['tbl = ?'];
+    const args = [t.id];
+    if (s) { where.push("(id LIKE ? ESCAPE '\\' OR data LIKE ? ESCAPE '\\')"); const like = `%${s.replace(/[\\%_]/g, (c) => '\\' + c)}%`; args.push(like, like); }
+    if (q.get('changed') === '1') where.push('meta IS NOT NULL');
+    const total = db.prepare(`SELECT COUNT(*) n FROM hub_rows WHERE ${where.join(' AND ')}`).get(...args).n;
+    const list = db.prepare(`SELECT id, data, meta, version FROM hub_rows WHERE ${where.join(' AND ')} ORDER BY rowid LIMIT ? OFFSET ?`).all(...args, limit, offset);
+    return { table: tableMeta(t), total, offset, limit, rows: list.map((r) => rowOut(t, r)) };
+  }
+  function rowDetail(t, id) {
+    const r = db.prepare('SELECT id, data, meta, version FROM hub_rows WHERE tbl = ? AND id = ?').get(t.id, id);
+    if (!r) throw new HttpError(404, 'unknown row');
+    const hist = db.prepare(`SELECT c.*, p.kind pkind, p.source psource, p.reason preason, p.user_id proposer FROM hub_changes c LEFT JOIN hub_proposals p ON p.id = c.proposal_id
+      WHERE c.tbl = ? AND c.row_id = ? AND c.status IN ('accepted', 'reverted') ORDER BY c.version, c.id`).all(t.id, id).map((c) => ({
+      ...changeOut(c), kind: c.pkind || null, source: c.psource || null, reason: c.preason || c.comment || null, by: c.proposer ? userName(c.proposer) : null, revertOf: c.revert_of || null,
+    }));
+    const pending = db.prepare("SELECT COUNT(*) n FROM hub_changes WHERE tbl = ? AND row_id = ? AND status = 'pending'").get(t.id, id).n;
+    const imp = db.prepare("SELECT version, note, at FROM hub_versions WHERE tbl = ? AND action = 'import' ORDER BY version LIMIT 1").get(t.id);
+    return { table: tableMeta(t), ...rowOut(t, r), kind: t.kind, source: sourceInfo(t), imported: imp ? { version: imp.version, note: imp.note, at: imp.at } : null, history: hist, pendingChanges: pending };
+  }
+  function serveFile(req, res, name, immutable) {
+    const file = path.join(OUT_DIR, name);
+    const gz = /\bgzip\b/.test(String(req.headers['accept-encoding'] || '')) && fs.existsSync(file + '.gz');
+    const data = fs.readFileSync(gz ? file + '.gz' : file);
+    res.writeHead(200, {
+      ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff', Vary: 'Accept-Encoding',
+      'Cache-Control': immutable ? 'public, max-age=31536000, immutable' : 'public, max-age=300',
+      'Content-Disposition': `inline; filename="${name}"`, ...(gz ? { 'Content-Encoding': 'gzip' } : {}),
+    });
+    res.end(req.method === 'HEAD' ? undefined : data);
+  }
+
+  function handle(req, res, url) {
+    if (!url.pathname.startsWith('/api/data/')) return false;
+    try {
+      if (req.method === 'OPTIONS') { res.writeHead(204, CORS); res.end(); return true; }
+      if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'read-only API: propose changes on https://tlicompanion.com/data');
+      let m;
+      const p = url.pathname.replace(/\/+$/, '');
+      if ((m = /^\/api\/data\/v1\/download\/([a-z0-9.-]{1,80}\.json)$/.exec(p))) {
+        rateLimit('data-dl:' + clientIp(req), 30, 60000);
+        let name = m[1];
+        const immutable = /-[vr]\d+\.json$/.test(name); // nom versionné : ne change jamais ; nom court : dernière version
+        if (name === 'pack.json') name = writePack();
+        else if (/^[a-z0-9-]+\.json$/.test(name)) name = writeTable(needTable(name.slice(0, -5)).id);
+        else if (!/^[a-z0-9-]+\.[a-z0-9-]+-[vr]\d+\.json$/.test(name) || !fs.existsSync(path.join(OUT_DIR, name))) throw new HttpError(404, 'unknown file (old versions are kept for a while only)');
+        serveFile(req, res, name, immutable);
+        return true;
+      }
+      rateLimit('data:' + clientIp(req), 120, 60000);
+      let body;
+      if (p === '/api/data/v1') body = index();
+      else if ((m = /^\/api\/data\/v1\/tables\/([a-z0-9-]{1,40})$/.exec(p))) body = rows(needTable(m[1]), url.searchParams);
+      else if ((m = /^\/api\/data\/v1\/tables\/([a-z0-9-]{1,40})\/rows\/([^/]{1,200})$/.exec(p))) {
+        let id;
+        try { id = decodeURIComponent(m[2]); } catch { throw new HttpError(400, 'bad row id'); }
+        body = rowDetail(needTable(m[1]), id);
+      } else if (p === '/api/data/v1/changes') {
+        const tbl = url.searchParams.get('table');
+        if (tbl) needTable(tbl);
+        body = { changes: recentChanges(tbl, Math.min(100, +url.searchParams.get('limit') || 50), +url.searchParams.get('before') || 0) };
+      } else throw new HttpError(404, 'unknown route: see /api/data/v1');
+      const json = JSON.stringify(body);
+      res.writeHead(200, { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=60' });
+      res.end(req.method === 'HEAD' ? undefined : json);
+    } catch (e) {
+      const status = e.status || 500;
+      if (!e.status) console.error(new Date().toISOString(), 'data api', url.pathname, e);
+      res.writeHead(status, { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ error: e.status ? e.message : 'server error' }));
+    }
+    return true;
+  }
+
+  try { const r = syncSeed(); if (r.imported.length || r.proposed.length) console.log('datahub:', JSON.stringify(r)); } catch (e) { console.error('datahub seed', e); }
+  return { handle, syncSeed, writePack };
+};
+module.exports.diffValues = diffValues;
+module.exports.same = same;
+module.exports.setAt = setAt;
+module.exports.pathText = pathText;

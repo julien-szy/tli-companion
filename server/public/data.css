@@ -1,0 +1,43 @@
+/* Base de données du jeu (/data, /data/review) */
+.dh-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 16px; align-items: start; }
+@media (max-width: 900px) { .dh-grid { grid-template-columns: 1fr; } }
+.dh-tables td, .dh-tables th { padding: 6px 8px; vertical-align: top; }
+.dh-tables tr.on td { background: rgba(255, 138, 61, .08); }
+.dh-tables a.tname { font-weight: 650; }
+.dh-kind { font-size: 11px; padding: 2px 7px; border-radius: 4px; white-space: nowrap; border: 1px solid var(--line); }
+.dh-kind.measured { color: #7fd99a; border-color: rgba(127, 217, 154, .45); }
+.dh-kind.estimate { color: #f2c66d; border-color: rgba(242, 198, 109, .45); }
+.dh-kind.game-file { color: #8ab8ff; border-color: rgba(138, 184, 255, .45); }
+.dh-rows { list-style: none; margin: 0; padding: 0; }
+.dh-rows li { padding: 7px 8px; border-bottom: 1px solid var(--line); cursor: pointer; display: flex; gap: 10px; align-items: baseline; }
+.dh-rows li:hover, .dh-rows li.on { background: rgba(255, 255, 255, .04); }
+.dh-rows .rid { font-weight: 650; min-width: 70px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+.dh-rows .rprev { color: var(--muted); font-family: ui-monospace, Consolas, monospace; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+.dh-mono, .dh-json { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+.dh-json { white-space: pre-wrap; word-break: break-all; background: rgba(0, 0, 0, .18); border: 1px solid var(--line); border-radius: 8px; padding: 10px; max-height: 360px; overflow: auto; }
+.dh-leaves { max-height: 320px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+.dh-leaves table { width: 100%; }
+.dh-leaves td { padding: 4px 8px; border-bottom: 1px solid var(--line); font-family: ui-monospace, Consolas, monospace; font-size: 12px; word-break: break-all; }
+.dh-leaves tr.ov td:first-child { color: var(--accent); }
+.dh-form { display: grid; gap: 8px; margin-top: 10px; }
+.dh-form label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.dh-form textarea { background: var(--panel); border: 1px solid var(--line); color: var(--text); border-radius: 6px; padding: 7px 10px; font: inherit; min-height: 60px; resize: vertical; }
+.dh-msg { padding: 8px 10px; border-radius: 8px; margin-top: 8px; font-size: 13px; }
+.dh-msg.ok { background: rgba(127, 217, 154, .12); color: #7fd99a; }
+.dh-msg.err { background: rgba(255, 107, 107, .12); color: var(--neg); word-break: break-word; }
+.dh-hist { list-style: none; margin: 0; padding: 0; }
+.dh-hist li { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.dh-diff { width: 100%; border-collapse: collapse; }
+.dh-diff td, .dh-diff th { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; text-align: left; }
+.dh-diff .old { background: rgba(255, 107, 107, .08); }
+.dh-diff .new { background: rgba(127, 217, 154, .08); }
+.dh-diff .v { font-family: ui-monospace, Consolas, monospace; font-size: 12px; word-break: break-all; max-width: 320px; }
+.dh-diff tr.conflict td { outline: 1px dashed var(--neg); }
+.dh-st { font-size: 11px; padding: 2px 7px; border-radius: 4px; background: #222631; color: var(--muted); }
+.dh-st.accepted { color: #7fd99a; } .dh-st.rejected { color: var(--neg); } .dh-st.pending { color: #f2c66d; } .dh-st.reverted { color: #8ab8ff; }
+.dh-pager { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+.dh-howto code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; background: rgba(0, 0, 0, .18); padding: 1px 5px; border-radius: 4px; }
+.dh-howto li { margin: 4px 0; }
+.dh-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.dh-actions input[type=text] { flex: 1; min-width: 200px; }
+.btn.small { padding: 4px 10px; font-size: 12px; border-radius: 8px; }
