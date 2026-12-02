@@ -1,18 +1,17 @@
-// Réglages › Bêta (bêta ouverte) : rejoindre en un clic, envoi des mesures facultatif (accord donné ou retiré à tout
-// moment), ce qui est envoyé, mises à jour bêta, protocoles de test avec minuteur, retours. Le travail est fait par main.js (ipc « beta »).
+// Réglages › Bêta (bêta ouverte) : rejoindre = accepter l'envoi des mesures (obligatoire), inscrit en attente d'accord,
+// ce qui est envoyé, mises à jour bêta, protocoles de test avec minuteur, retours. Le travail est fait par main.js (ipc « beta »).
 const Beta = (() => {
   const S = {
     en: {
+      intro: 'The beta is open to everyone: you get the build planner (TOB) and the guides on tlicompanion.com before everyone else, and in return your app sends your measurements so we can tune TOB to the game.',
+      joinText: 'The beta is there to tune TOB to the game: the app sends your stat sheet, your training dummy sessions and your character at login. Never your chats, your trades or the rest of the log. You can leave whenever you want, everything is deleted.',
+      consent: 'I agree that the app sends my measurements', join: 'Join and help', needConsent: 'Tick the box: the beta needs your measurements.',
+      pendingTitle: 'The beta now needs your measurements', pendingText: 'To keep access to TOB and the guides, accept that the app sends your measurements. Otherwise you lose your beta access (nothing else is deleted).',
+      decline: 'No thanks, leave the beta', declineConfirm: 'Leave the beta? You lose access to TOB and the guides.',
+      banner: 'Beta: accept sending your measurements to keep your access →',
+      status: 'You are a beta tester: the app sends your measurements while you play',
       title: 'Beta program', noAccount: 'Sign in (Settings › Account, with Google or Discord) to join the beta.',
-      intro: 'The beta is open to everyone: join in one click to get the build planner (TOB) and the guides on tlicompanion.com before everyone else.',
-      join: 'Join the beta', joinHelp: 'Immediate access. Sending your measurements is optional: you choose right after.',
       dTitle: 'Join the Discord for tests and feedback', dHelp: 'Optional: test protocols, news and answers to your feedback are posted there.', discordJoin: 'Join the Discord',
-      dataTitle: 'Send my measurements (optional)', dataWhy: 'This is what helps us most: with real numbers from the game, we tune TOB so it matches what you see in game. Nothing to do: the app sends them by itself while you play.',
-      consent: 'I agree that the app sends my measurements', consentHint: 'You can turn it off at any time, here or on the website.', dataOff: 'Off: nothing is sent. You keep access to TOB and the guides.',
-      consentBtn: 'Turn on sending', needConsent: 'Tick the box to turn on sending.',
-      banner: 'You are in the beta! Help us tune TOB: choose whether the app sends your measurements →',
-      status: 'You are a beta tester', capture: 'Send my measurements', captureHelp: 'Stat sheets, dummy sessions and tests. Off: nothing is sent, you keep TOB and the guides.',
-      captureOff: 'Turn on "Send my measurements" to run a test.',
       sends: 'What the app sends', s1: 'The stat sheet of the Attributes tab (C key): names and numbers, each time you open it.',
       s2: 'Training dummy sessions: start and end time, the defense value shown by the game, the dummy\'s messages.',
       s3: 'Your character at each login (gear, skills, talents, pacts, slates).', s4: 'What you type in a test (damage counter, settings, note) and your feedback.',
@@ -31,16 +30,15 @@ const Beta = (() => {
       yes: 'Yes', no: 'No',
     },
     fr: {
+      intro: 'La bêta est ouverte à tous : tu as le planificateur de builds (TOB) et les guides sur tlicompanion.com avant tout le monde, et en échange ton app envoie tes mesures pour qu\'on cale le TOB sur le jeu.',
+      joinText: 'La bêta sert à caler le TOB sur le jeu : l\'app envoie ta fiche de stats, tes séances au mannequin et ton perso à la connexion. Jamais tes discussions, tes échanges ni le reste du log. Tu peux quitter quand tu veux, tout est effacé.',
+      consent: 'J\'accepte que l\'app envoie mes mesures', join: 'Rejoindre et aider', needConsent: 'Coche la case : la bêta a besoin de tes mesures.',
+      pendingTitle: 'La bêta a maintenant besoin de tes mesures', pendingText: 'Pour garder l\'accès au TOB et aux guides, accepte que l\'app envoie tes mesures. Sinon tu perds ton accès bêta (rien d\'autre n\'est effacé).',
+      decline: 'Non merci, quitter la bêta', declineConfirm: 'Quitter la bêta ? Tu perds l\'accès au TOB et aux guides.',
+      banner: 'Bêta : accepte l\'envoi de tes mesures pour garder ton accès →',
+      status: 'Tu es bêta-testeur : l\'app envoie tes mesures pendant que tu joues',
       title: 'Programme bêta', noAccount: 'Connecte-toi (Réglages › Compte, avec Google ou Discord) pour rejoindre la bêta.',
-      intro: 'La bêta est ouverte à tous : rejoins-la en un clic pour avoir le planificateur de builds (TOB) et les guides sur tlicompanion.com avant tout le monde.',
-      join: 'Rejoindre la bêta', joinHelp: 'Accès immédiat. Envoyer tes mesures est facultatif : tu choisis juste après.',
       dTitle: 'Rejoins le Discord pour les tests et les retours', dHelp: 'Facultatif : on y poste les protocoles de test, les nouveautés et les réponses à tes retours.', discordJoin: 'Rejoindre le Discord',
-      dataTitle: 'Envoyer mes mesures (facultatif)', dataWhy: 'C\'est ce qui nous aide le plus : avec des chiffres réels du jeu, on cale le TOB pour qu\'il colle à ce que tu vois en jeu. Rien à faire : l\'app les envoie toute seule pendant que tu joues.',
-      consent: 'J\'accepte que l\'app envoie mes mesures', consentHint: 'Tu peux le couper à tout moment, ici ou sur le site.', dataOff: 'Désactivé : rien n\'est envoyé. Tu gardes l\'accès au TOB et aux guides.',
-      consentBtn: 'Activer l\'envoi', needConsent: 'Coche la case pour activer l\'envoi.',
-      banner: 'Tu es dans la bêta ! Aide-nous à caler le TOB : choisis si l\'app envoie tes mesures →',
-      status: 'Tu es bêta-testeur', capture: 'Envoyer mes mesures', captureHelp: 'Fiches de stats, séances au mannequin et tests. Désactivé : rien n\'est envoyé, tu gardes le TOB et les guides.',
-      captureOff: 'Active « Envoyer mes mesures » pour lancer un test.',
       sends: 'Ce que l\'app envoie', s1: 'La fiche de stats de l\'onglet Attributs (touche C) : noms et valeurs, à chaque ouverture.',
       s2: 'Les séances au mannequin : heure de début et de fin, la défense affichée par le jeu, les messages du mannequin.',
       s3: 'Ton personnage à chaque connexion (équipement, sorts, talents, pactes, tablettes).', s4: 'Ce que tu tapes dans un test (compteur de dégâts, réglages, remarque) et tes retours.',
@@ -60,16 +58,15 @@ const Beta = (() => {
     },
     // Русский (à faire relire par des joueurs natifs)
     ru: {
+      intro: 'Бета открыта для всех: ты раньше всех получаешь планировщик билдов (TOB) и гайды на tlicompanion.com, а взамен приложение отправляет твои замеры, чтобы мы настроили TOB под игру.',
+      joinText: 'Бета нужна, чтобы настроить TOB под игру: приложение отправляет твои характеристики, сессии у манекена и персонажа при входе. Никогда — твои чаты, обмены или остальной лог. Можно выйти когда угодно, всё будет удалено.',
+      consent: 'Я согласен, что приложение отправляет мои замеры', join: 'Вступить и помочь', needConsent: 'Отметь галочку: бете нужны твои замеры.',
+      pendingTitle: 'Теперь бете нужны твои замеры', pendingText: 'Чтобы сохранить доступ к TOB и гайдам, согласись на отправку замеров. Иначе ты потеряешь доступ к бете (больше ничего не удаляется).',
+      decline: 'Нет, выйти из беты', declineConfirm: 'Выйти из беты? Ты потеряешь доступ к TOB и гайдам.',
+      banner: 'Бета: согласись на отправку замеров, чтобы сохранить доступ →',
+      status: 'Ты бета-тестер: приложение отправляет твои замеры, пока ты играешь',
       title: 'Бета-программа', noAccount: 'Войди (Настройки › Аккаунт, через Google или Discord), чтобы вступить в бету.',
-      intro: 'Бета открыта для всех: вступи в один клик и получи планировщик билдов (TOB) и гайды на tlicompanion.com раньше всех.',
-      join: 'Вступить в бету', joinHelp: 'Доступ сразу. Отправка замеров необязательна: решишь сразу после.',
       dTitle: 'Вступи в Discord для тестов и отзывов', dHelp: 'Необязательно: там публикуются тестовые протоколы, новости и ответы на твои отзывы.', discordJoin: 'Вступить в Discord',
-      dataTitle: 'Отправлять мои замеры (необязательно)', dataWhy: 'Это помогает нам больше всего: по реальным числам из игры мы настраиваем TOB, чтобы он совпадал с игрой. Делать ничего не нужно: приложение отправляет их само, пока ты играешь.',
-      consent: 'Я согласен, что приложение отправляет мои замеры', consentHint: 'Можно отключить в любой момент, здесь или на сайте.', dataOff: 'Выключено: ничего не отправляется. Доступ к TOB и гайдам остаётся.',
-      consentBtn: 'Включить отправку', needConsent: 'Отметь галочку, чтобы включить отправку.',
-      banner: 'Ты в бете! Помоги настроить TOB: реши, отправлять ли замеры →',
-      status: 'Ты бета-тестер', capture: 'Отправлять мои замеры', captureHelp: 'Характеристики, сессии у манекена и тесты. Выключено: ничего не отправляется, TOB и гайды остаются.',
-      captureOff: 'Включи «Отправлять мои замеры», чтобы запустить тест.',
       sends: 'Что отправляет приложение', s1: 'Характеристики со вкладки «Атрибуты» (клавиша C): названия и значения, при каждом открытии.',
       s2: 'Сессии у манекена: время начала и конца, значение защиты из игры, сообщения манекена.',
       s3: 'Твой персонаж при каждом входе (экипировка, навыки, таланты, пакты, скрижали).', s4: 'То, что ты вводишь в тесте (счётчик урона, настройки, заметка), и твои отзывы.',
@@ -89,16 +86,15 @@ const Beta = (() => {
     },
     // 简体中文 (à faire relire par des joueurs natifs)
     zh: {
+      intro: '测试对所有人开放：你可以抢先在 tlicompanion.com 使用构筑规划器（TOB）和攻略，作为交换，应用会发送你的数据，帮助我们按游戏校准 TOB。',
+      joinText: '测试用于按游戏校准 TOB：应用会发送你的属性面板、训练木桩记录和登录时的角色。绝不发送你的聊天、交易或日志的其他部分。你可以随时退出，所有数据都会被删除。',
+      consent: '我同意应用发送我的数据', join: '加入并帮助', needConsent: '请勾选：测试需要你的数据。',
+      pendingTitle: '测试现在需要你的数据', pendingText: '要保留 TOB 和攻略的访问权限，请同意应用发送你的数据。否则你将失去测试资格（不会删除其他内容）。',
+      decline: '不用了，退出测试', declineConfirm: '退出测试？你将失去 TOB 和攻略的访问权限。',
+      banner: '测试：同意发送数据以保留访问权限 →',
+      status: '你是测试玩家：玩游戏时应用会发送你的数据',
       title: '测试计划', noAccount: '请登录（设置 › 账号，使用 Google 或 Discord）以加入测试。',
-      intro: '测试对所有人开放：一键加入，抢先在 tlicompanion.com 使用构筑规划器（TOB）和攻略。',
-      join: '加入测试', joinHelp: '立即获得访问权限。是否发送数据可自行选择，加入后即可设置。',
       dTitle: '加入 Discord 参与测试和反馈', dHelp: '可选：测试流程、更新消息和对你反馈的回复都会发布在那里。', discordJoin: '加入 Discord',
-      dataTitle: '发送我的数据（可选）', dataWhy: '这对我们帮助最大：有了游戏中的真实数值，我们才能校准 TOB，让它与游戏一致。无需任何操作：你玩游戏时应用会自动发送。',
-      consent: '我同意应用发送我的数据', consentHint: '你可以随时在这里或网站上关闭。', dataOff: '已关闭：不会发送任何内容。你仍可使用 TOB 和攻略。',
-      consentBtn: '开启发送', needConsent: '请勾选以开启发送。',
-      banner: '你已加入测试！帮助我们校准 TOB：选择是否让应用发送数据 →',
-      status: '你是测试玩家', capture: '发送我的数据', captureHelp: '属性面板、木桩记录和测试。关闭：不发送任何内容，仍可使用 TOB 和攻略。',
-      captureOff: '开启“发送我的数据”后才能开始测试。',
       sends: '应用发送的内容', s1: '属性页（C 键）的属性面板：每次打开时的名称与数值。',
       s2: '训练木桩记录：开始与结束时间、游戏显示的防御值、木桩提示信息。',
       s3: '每次登录时的角色（装备、技能、天赋、契约、石板）。', s4: '你在测试中填写的内容（伤害统计、设置、备注）以及你的反馈。',
@@ -154,8 +150,7 @@ const Beta = (() => {
       action = `<div style="margin-top:8px"><b id="bLeft">${esc(run.stopping ? bt('stopping') : bt('running', { s: Math.max(0, Math.ceil((run.endsAt - Date.now()) / 1000)) }))}</b>
         <button class="btn" id="bStop">${esc(bt('stop'))}</button> <button class="btn" id="bCancel">${esc(bt('cancel'))}</button></div>`;
     } else {
-      action = `<div style="margin-top:8px">${fields}<button class="btn primary" data-pstart="${esc(p.id)}" ${busy || !(st.consent && st.capture) ? 'disabled' : ''}>${esc(bt('start'))}</button>
-        ${!(st.consent && st.capture) ? `<span class="muted small"> ${esc(bt('captureOff'))}</span>` : ''}</div>`;
+      action = `<div style="margin-top:8px">${fields}<button class="btn primary" data-pstart="${esc(p.id)}" ${busy ? 'disabled' : ''}>${esc(bt('start'))}</button></div>`;
     }
     return `<details class="card" style="margin:8px 0" ${mine ? 'open' : ''} data-proto="${esc(p.id)}"><summary><b>${esc(loc(p.title))}</b> <span class="muted">· ${p.timerS} s</span></summary>
       <p class="muted">${esc(loc(p.goal))}</p><ol>${(p.steps || []).map((x) => `<li>${esc(loc(x))}</li>`).join('')}</ol>${action}</details>`;
@@ -175,27 +170,26 @@ const Beta = (() => {
       <button class="btn" id="bDiscord" style="margin-top:6px;background:#5865f2;color:#fff;border-color:#5865f2">${esc(bt('discordJoin'))}</button></div>`;
     const wireDiscord = () => { if ($('bDiscord')) $('bDiscord').onclick = () => tli.openDiscord(); };
     if (!st.account) { root.innerHTML = `${msgHtml}<p>${esc(bt('intro'))}</p><p class="muted">${esc(bt('noAccount'))}</p>${discordCard}`; wireDiscord(); return; }
+    // Pas testeur (ou inscrit sans accord) : une case obligatoire, « Rejoindre et aider ».
     if (!st.beta) {
-      root.innerHTML = `${msgHtml}<p>${esc(bt('intro'))}</p>
-        <p><button class="btn primary" id="bJoin">${esc(bt('join'))}</button></p><div class="muted small">${esc(bt('joinHelp'))}</div>${discordCard}`;
+      const pending = !!st.pending;
+      root.innerHTML = `${msgHtml}${pending ? `<div class="card" style="margin-bottom:10px;max-width:760px"><b>${esc(bt('pendingTitle'))}</b><p>${esc(bt('pendingText'))}</p></div>` : `<p>${esc(bt('intro'))}</p>`}
+        <div class="card" style="margin:10px 0;max-width:760px"><p>${esc(bt('joinText'))}</p>
+        <label style="display:flex;gap:8px;align-items:flex-start;margin:10px 0"><input type="checkbox" id="bConsent"><b>${esc(bt('consent'))}</b></label>
+        <button class="btn primary" id="bJoin">${esc(bt('join'))}</button>${pending ? ` <button class="btn" id="bDecline">${esc(bt('decline'))}</button>` : ''}
+        <details style="margin-top:10px"><summary class="muted">${esc(bt('sends'))}</summary>${whatSent()}</details></div>${discordCard}`;
       wireDiscord();
-      $('bJoin').onclick = async () => { st = await call('join', {}); msg = ''; await loadProtocols(); render(true); };
+      $('bJoin').onclick = async () => {
+        if (!$('bConsent').checked) { msg = bt('needConsent'); render(true); return; }
+        st = await call('join', { consent: true }); msg = ''; await loadProtocols(); render(true);
+      };
+      if ($('bDecline')) $('bDecline').onclick = async () => { if (!confirm(bt('declineConfirm'))) return; st = await call('decline'); msg = ''; render(true); };
       return;
     }
-    // Le joueur a vu le choix de l'envoi : le bandeau en haut de l'app ne revient plus.
-    if (!st.seen) tli.beta('seen').catch(() => {});
-    const sending = st.consent && st.capture;
-    const dataCard = st.consent ? '' : `<div class="card" style="margin:10px 0;max-width:760px"><b>${esc(bt('dataTitle'))}</b><p>${esc(bt('dataWhy'))}</p>${whatSent()}
-        <p class="muted">${esc(bt('dataOff'))}</p>
-        <label style="display:flex;gap:8px;align-items:flex-start;margin:10px 0"><input type="checkbox" id="bConsent"><span><b>${esc(bt('consent'))}</b> · <span class="muted">${esc(bt('consentHint'))}</span></span></label>
-        <button class="btn primary" id="bOk">${esc(bt('consentBtn'))}</button></div>`;
     const sent = st.sent || {};
     root.innerHTML = `${msgHtml}
       <p><b>✓ ${esc(bt('status'))}</b> · <span class="muted">${esc(st.char ? bt('char', { c: st.char }) : bt('noChar'))}${st.inDummy ? ' · ' + esc(bt('inDummy')) : ''}</span></p>
-      ${dataCard}
       <div class="settings">
-        ${st.consent ? `<div>${esc(bt('capture'))}</div><div><label><input type="checkbox" id="bCap" ${sending ? 'checked' : ''}> ${esc(sending ? bt('yes') : bt('no'))}</label></div>` : ''}
-        ${st.consent ? `<div class="help">${esc(bt('captureHelp'))}</div>` : ''}
         <div>${esc(bt('updates'))}</div><div><label><input type="checkbox" id="bUpd" ${st.updates ? 'checked' : ''}> ${esc(st.channel === 'beta' ? bt('channelBeta') : bt('channelLatest'))}</label></div>
         <div class="help">${esc(bt('updatesHelp'))}</div>
       </div>
@@ -210,14 +204,9 @@ const Beta = (() => {
       <div><button class="btn primary" id="bFbSend">${esc(bt('fbSend'))}</button></div>
       <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="bPage">${esc(bt('page'))}</button>
         ${st.admin ? `<button class="btn" id="bAdmin">${esc(bt('admin'))}</button>` : ''}<button class="btn danger" id="bLeave">${esc(bt('leave'))}</button></div>
-      ${st.consent ? `<details style="margin-top:12px"><summary class="muted">${esc(bt('sends'))}</summary>${whatSent()}</details>` : ''}${discordCard}`;
+      <details style="margin-top:12px"><summary class="muted">${esc(bt('sends'))}</summary>${whatSent()}</details>${discordCard}`;
     wireDiscord();
 
-    if ($('bCap')) $('bCap').onchange = async (e) => { st = await call('consent', { consent: e.target.checked }); render(true); };
-    if ($('bOk')) $('bOk').onclick = async () => {
-      if (!$('bConsent').checked) { msg = bt('needConsent'); render(true); return; }
-      st = await call('consent', { consent: true }); msg = ''; render(true);
-    };
     $('bUpd').onchange = async (e) => { st = await call('updates', { on: e.target.checked }); render(true); };
     for (const b of root.querySelectorAll('[data-pstart]')) b.onclick = async () => {
       const p = protocols.protocols.find((x) => x.id === b.dataset.pstart);
@@ -274,13 +263,13 @@ const Beta = (() => {
       startTick();
       render(true);
     },
-    // Bandeau en haut de l'app : testeur qui n'a pas encore vu le choix de l'envoi des mesures (une fois).
+    // Bandeau en haut de l'app : inscrit qui doit accepter l'envoi des mesures pour garder son accès bêta.
     banner(s) {
       const b = $('betaBanner');
       if (!b) return;
-      const on = !!(s && s.beta && !s.consent && !s.seen);
+      const on = !!(s && !s.beta && s.pending);
       b.hidden = !on;
-      if (on) { b.textContent = '🎉 ' + bt('banner'); b.onclick = (e) => { e.preventDefault(); showTab('sbeta'); }; }
+      if (on) { b.textContent = '🔔 ' + bt('banner'); b.onclick = (e) => { e.preventDefault(); showTab('sbeta'); }; }
     },
     update(s) {
       if (!s) return;

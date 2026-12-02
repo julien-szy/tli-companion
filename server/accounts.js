@@ -309,7 +309,9 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
     return tobAcc;
   }
   const tobIds = () => { const f = tobFile(); return f ? f.ids : null; };
-  const isBeta = (id) => { try { return !!(db.prepare('SELECT beta_at FROM users WHERE id = ?').get(id) || {}).beta_at; } catch { return false; } };
+  // Bêta-testeur = inscrit ET accord d'envoi des mesures donné (obligatoire). Inscrit sans accord (ancienne bêta ouverte) :
+  // en attente, sans accès tant qu'il n'a pas accepté (profil.betaPending).
+  const isBeta = (id) => { try { const r = db.prepare('SELECT beta_at, beta_consent_at FROM users WHERE id = ?').get(id) || {}; return !!(r.beta_at && r.beta_consent_at); } catch { return false; } };
   const isAdminId = (id) => { const f = tobFile(); return !!(f && id && f.admins.has(id)); };
   const tobOk = (id) => { const ids = tobIds(); return !ids || ids.has(id) || isBeta(id); };
   function tobAllowed(req) {
@@ -325,7 +327,7 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
     let betaApply = null;
     try { betaApply = (db.prepare('SELECT status FROM beta_applications WHERE user_id = ?').get(id) || {}).status || null; } catch { /* table pas encore créée */ }
     return { userId: u.id, name: u.name, avatar: u.avatar || null, bio: u.bio || '', google: !!u.google_sub, discord: !!u.discord_id, discordName: u.discord_name || null, named: !!u.named, createdAt: u.created_at,
-      tob: tobOk(u.id), beta: !!u.beta_at, betaConsent: !!u.beta_consent_at, betaApply, admin: isAdminId(u.id) };
+      tob: tobOk(u.id), beta: !!(u.beta_at && u.beta_consent_at), betaConsent: !!(u.beta_at && u.beta_consent_at), betaPending: !!(u.beta_at && !u.beta_consent_at), betaApply, admin: isAdminId(u.id) };
   }
   route('GET', /^\/api\/me$/, (req) => profile(auth(req).id));
   route('PATCH', /^\/api\/me$/, async (req) => {

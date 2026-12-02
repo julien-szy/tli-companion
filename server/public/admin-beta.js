@@ -3,7 +3,7 @@
 const AB = {
   en: {
     title: 'Beta admin', denied: 'Admins only.',
-    open: 'Open beta', openHelp: 'Anyone signed in joins with one click. Sending game data is a separate, optional choice.', consent: 'Data', consentYes: 'yes', consentNo: 'no',
+    open: 'Open beta', openHelp: 'Anyone signed in joins by accepting that the app sends their measurements (required). Signed up without that consent: no access until they accept.', consent: 'Status', consentYes: 'tester', consentNo: 'waiting for consent', app: 'App linked', appYes: 'yes', appNo: 'no',
     hookOn: 'Discord notifications: on (one message per minute at most, grouped)', hookOff: 'Discord notifications: off (no webhook configured on the server)', applyLink: 'Link to post on Discord', discord: 'Discord', testers: 'Testers', name: 'Pseudo', since: 'Since',
     caps: 'Measurements', last: 'Last', fb: 'Feedback', remove: 'Remove', removeConfirm: 'Remove {n} from the beta and delete their beta data?',
     feedback: 'Feedback', status: 'Status', reply: 'Reply', save: 'Save', saved: 'Saved', captures: 'Latest measurements', view: 'View',
@@ -11,7 +11,7 @@ const AB = {
   },
   fr: {
     title: 'Admin bêta', denied: 'Réservé aux admins.',
-    open: 'Bêta ouverte', openHelp: 'Tout compte connecté rejoint en un clic. L\'envoi des mesures est un choix séparé et facultatif.', consent: 'Mesures', consentYes: 'oui', consentNo: 'non',
+    open: 'Bêta ouverte', openHelp: 'Tout compte connecté rejoint en acceptant que l\'app envoie ses mesures (obligatoire). Inscrit sans cet accord : pas d\'accès tant qu\'il n\'a pas accepté.', consent: 'Statut', consentYes: 'testeur', consentNo: 'attend l\'accord', app: 'App reliée', appYes: 'oui', appNo: 'non',
     hookOn: 'Notifications Discord : actives (au plus un message par minute, groupé)', hookOff: 'Notifications Discord : inactives (aucun webhook configuré sur le serveur)', applyLink: 'Lien à poster sur Discord', discord: 'Discord', testers: 'Testeurs', name: 'Pseudo', since: 'Depuis',
     caps: 'Mesures', last: 'Dernière', fb: 'Retours', remove: 'Retirer', removeConfirm: 'Retirer {n} de la bêta et effacer ses données bêta ?',
     feedback: 'Retours', status: 'Statut', reply: 'Réponse', save: 'Enregistrer', saved: 'Enregistré', captures: 'Dernières mesures', view: 'Voir',
@@ -35,8 +35,8 @@ async function load() {
   $('content').innerHTML = `<div class="pagehead"><h1>${esc(at('title'))}</h1></div>
     <div class="card"><h2>${esc(at('open'))}</h2><p class="muted">${esc(at('openHelp'))}</p>
       <p class="muted">${esc(at('applyLink'))} : <b class="ab-codes">${esc(location.origin)}/beta</b> · ${esc(d.settings.webhook ? at('hookOn') : at('hookOff'))}</p></div>
-    <div class="card"><h2>${esc(at('testers'))} (${d.testers.length})</h2>${d.testers.length ? `<div class="ab-wrap"><table class="ab-t"><tr><th>${esc(at('name'))}</th><th>${esc(at('discord'))}</th><th>${esc(at('since'))}</th><th>${esc(at('consent'))}</th><th>${esc(at('caps'))}</th><th>${esc(at('last'))}</th><th>${esc(at('fb'))}</th><th></th></tr>
-      ${d.testers.map((x) => `<tr><td>${esc(x.name)}</td><td>${esc(x.discord || '')}</td><td>${esc(dt(x.since))}</td><td>${esc(x.consentAt ? at('consentYes') : at('consentNo'))}</td><td>${x.captures}</td><td>${esc(dt(x.lastCapture))}</td><td>${x.feedback}</td>
+    <div class="card"><h2>${esc(at('testers'))} (${d.testers.length})</h2>${d.testers.length ? `<div class="ab-wrap"><table class="ab-t"><tr><th>${esc(at('name'))}</th><th>${esc(at('discord'))}</th><th>${esc(at('since'))}</th><th>${esc(at('consent'))}</th><th>${esc(at('app'))}</th><th>${esc(at('caps'))}</th><th>${esc(at('last'))}</th><th>${esc(at('fb'))}</th><th></th></tr>
+      ${d.testers.map((x) => `<tr><td>${esc(x.name)}</td><td>${esc(x.discord || '')}</td><td>${esc(dt(x.since))}</td><td>${esc(x.consentAt ? at('consentYes') : at('consentNo'))}</td><td>${esc(x.appLinked ? at('appYes') : at('appNo'))}</td><td>${x.captures}</td><td>${esc(dt(x.lastCapture))}</td><td>${x.feedback}</td>
         <td><button class="btn danger" data-rm="${esc(x.id)}" data-n="${esc(x.name)}">${esc(at('remove'))}</button></td></tr>`).join('')}</table></div>` : `<p class="muted">${esc(at('none'))}</p>`}</div>
     <div class="card ab-fb"><h2>${esc(at('feedback'))} (${d.feedback.length})</h2>${d.feedback.length ? `<div class="ab-wrap"><table class="ab-t">${d.feedback.map((f) => `<tr data-fb="${f.id}">
       <td>${esc(dt(f.createdAt))}<div class="muted">${esc(f.user)}${f.char ? ' · ' + esc(f.char) : ''}${f.appVersion ? ' · v' + esc(f.appVersion) : ''}</div></td>

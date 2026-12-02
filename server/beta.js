@@ -1,6 +1,7 @@
-// Programme bêta (ouvert) : tout compte connecté peut rejoindre (bouton « Rejoindre la bêta ») et voit le TOB et les
-// guides. Séparément et facultativement, avec son accord explicite (révocable), son app envoie de quoi comparer le TOB
-// au jeu. Jamais le log brut : seulement des valeurs
+// Programme bêta (ouvert) : tout compte connecté peut rejoindre (« Rejoindre et aider »), à une condition : accepter que
+// son app envoie de quoi comparer le TOB au jeu. Testeur = inscrit + accord ; retirer l'accord = quitter la bêta (TOB et
+// guides fermés, données bêta effacées). Les inscrits sans accord (ancienne bêta ouverte) n'ont plus accès tant qu'ils
+// n'ont pas accepté. Jamais le log brut : seulement des valeurs
 // extraites par l'app (src/betacapture.js) :
 //   - sheet : fiche de stats du jeu (onglet Attributs, lignes RoleAttrMgr) { values: { "Total Life": [v] | [min, max] } }
 //   - dummy : séance au mannequin (début, fin, défense relevée par le jeu, messages du mannequin)
@@ -106,7 +107,7 @@ module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError,
   function betaUser(req) {
     const u = Accounts.auth(req);
     const r = db.prepare('SELECT beta_at, beta_consent_at FROM users WHERE id = ?').get(u.id) || {};
-    if (!r.beta_at) throw new HttpError(403, 'beta access required');
+    if (!r.beta_at || !r.beta_consent_at) throw new HttpError(403, 'beta access required');
     return { ...u, consentAt: r.beta_consent_at };
   }
   function admin(req) {
@@ -126,40 +127,39 @@ module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError,
       db.exec('COMMIT');
     } catch (e) { db.exec('ROLLBACK'); throw e; }
   }
+  const appLinked = (userId) => !!(db.prepare("SELECT 1 FROM sessions WHERE user_id = ? AND kind = 'app' LIMIT 1").get(userId)
+    || db.prepare('SELECT 1 FROM beta_captures WHERE user_id = ? LIMIT 1').get(userId));
   const captureView = (r, withData) => ({ id: r.id, kind: r.kind, char: r.char_name, at: r.at, protocolId: r.protocol_id, runId: r.run_id,
     appVersion: r.app_version, createdAt: r.created_at, ...(withData ? { data: JSON.parse(r.data) } : {}) });
   const fbView = (r) => ({ id: r.id, kind: r.kind, message: r.message, captureId: r.capture_id, char: r.char_name, buildId: r.build_id,
     appVersion: r.app_version, status: r.status, reply: r.reply, createdAt: r.created_at, updatedAt: r.updated_at });
 
   // ---------- Joueur ----------
-  // Rejoindre la bêta : ouvert à tout compte connecté, accès immédiat (TOB, guides). L'accord de collecte est
-  // séparé et facultatif : consent: true le donne en même temps (anciennes versions de l'app), sinon rien ne part.
+  // Rejoindre la bêta : ouvert à tout compte connecté, avec l'accord d'envoi des mesures (obligatoire). Accès immédiat
+  // (TOB, guides). Un inscrit sans accord (ancienne bêta ouverte) l'accepte par la même route et retrouve l'accès.
   route('POST', /^\/api\/beta\/join$/, async (req) => {
     const u = Accounts.auth(req);
     rateLimit('betajoin:' + u.id, 10, 3600000);
     rateLimit('betajoin-ip:' + clientIp(req), 20, 3600000);
     const b = await readJson(req, 4096);
-    const consent = b.consent === true;
+    if (b.consent !== true) throw new HttpError(400, 'consent required: the beta needs the app to send your measurements');
     const now = Date.now();
-    const cur = db.prepare('SELECT beta_at FROM users WHERE id = ?').get(u.id) || {};
-    if (cur.beta_at) {
-      if (consent) db.prepare('UPDATE users SET beta_consent_at = COALESCE(beta_consent_at, ?) WHERE id = ?').run(now, u.id);
-      return { beta: true };
-    }
-    db.prepare('UPDATE users SET beta_at = ?, beta_consent_at = ? WHERE id = ?').run(now, consent ? now : null, u.id);
+    const cur = db.prepare('SELECT beta_at, beta_consent_at FROM users WHERE id = ?').get(u.id) || {};
+    if (cur.beta_at && cur.beta_consent_at) return { beta: true };
+    db.prepare('UPDATE users SET beta_at = COALESCE(beta_at, ?), beta_consent_at = ? WHERE id = ?').run(now, now, u.id);
     syncRole(u.id, true);
-    announce(u.id, consent);
-    return { beta: true, consent };
+    announce(u.id, !!cur.beta_at);
+    return { beta: true, appLinked: appLinked(u.id) };
   });
 
   // État du joueur : rôle, accord, ce qu'il a envoyé (sans le détail), ses retours.
   route('GET', /^\/api\/me\/beta$/, (req) => {
     const u = Accounts.auth(req);
     const r = db.prepare('SELECT beta_at, beta_consent_at FROM users WHERE id = ?').get(u.id) || {};
-    if (!r.beta_at) return { beta: false };
+    if (!r.beta_at || !r.beta_consent_at) return { beta: false, pending: !!r.beta_at };
     const counts = Object.fromEntries(db.prepare('SELECT kind, COUNT(*) n FROM beta_captures WHERE user_id = ? GROUP BY kind').all(u.id).map((x) => [x.kind, x.n]));
     return {
-      beta: true, since: r.beta_at, consentAt: r.beta_consent_at, counts,
+      beta: true, since: r.beta_at, consentAt: r.beta_consent_at, appLinked: appLinked(u.id), counts,
       captures: db.prepare('SELECT id, kind, char_name, at, protocol_id, run_id, app_version, created_at FROM beta_captures WHERE user_id = ? ORDER BY at DESC LIMIT 50').all(u.id).map((x) => captureView(x, false)),
       feedback: db.prepare('SELECT * FROM beta_feedback WHERE user_id = ? ORDER BY created_at DESC LIMIT 100').all(u.id).map(fbView),
     };
@@ -176,7 +176,7 @@ module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError,
     if (!db.prepare('DELETE FROM beta_captures WHERE id = ? AND user_id = ?').run(+m[1], u.id).changes) throw new HttpError(404, 'capture not found');
     return { deleted: true };
   });
-  // Quitter la bêta : plus d'accès bêta, captures et retours effacés.
+  // Quitter la bêta : plus d'accès bêta, captures et retours effacés (c'est aussi retirer son accord).
   route('DELETE', /^\/api\/me\/beta$/, (req) => {
     const u = Accounts.auth(req);
     wipe(u.id);
@@ -232,7 +232,7 @@ module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError,
 
   // ---------- Anciennes candidatures ----------
   // La bêta était sur candidature (/beta/apply). Elle est ouverte : les candidatures encore en attente sont acceptées
-  // au démarrage, SANS accord de collecte (chacun le donne lui-même). La table reste pour l'historique et part avec
+  // au démarrage, sans accord : l'inscrit doit encore accepter l'envoi des mesures pour avoir l'accès. La table reste pour l'historique et part avec
   // la désinscription ou la suppression du compte ; les refusées sont effacées après 90 jours.
   db.exec(`
     CREATE TABLE IF NOT EXISTS beta_applications (
@@ -285,14 +285,14 @@ module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError,
     timer = null;
     if (!queue.length) return;
     const list = queue; queue = []; lastSent = Date.now();
-    const total = db.prepare('SELECT COUNT(*) n FROM users WHERE beta_at IS NOT NULL').get().n;
-    const lines = list.slice(0, 25).map((x) => `• ${md(x.name)}${x.discord ? ` · Discord : ${md(x.discord)}` : ''} · collecte : ${x.consent ? 'oui ✅' : 'non'}`);
+    const total = db.prepare('SELECT COUNT(*) n FROM users WHERE beta_at IS NOT NULL AND beta_consent_at IS NOT NULL').get().n;
+    const lines = list.slice(0, 25).map((x) => `• ${md(x.name)}${x.discord ? ` · Discord : ${md(x.discord)}` : ''} · app reliée : ${appLinked(x.id) ? 'oui ✅' : 'non'}${x.back ? ' (a accepté l\'envoi)' : ''}`);
     if (list.length > 25) lines.push(`… et ${list.length - 25} autre(s)`);
     notify([list.length > 1 ? `**${list.length} nouveaux bêta-testeurs**` : '**Nouveau bêta-testeur**', ...lines, `${total} testeur(s) au total`].join('\n'));
   }
-  function announce(userId, consent) {
+  function announce(userId, back) {
     const r = db.prepare('SELECT name, discord_name FROM users WHERE id = ?').get(userId) || {};
-    queue.push({ name: r.name || '?', discord: r.discord_name, consent });
+    queue.push({ id: userId, name: r.name || '?', discord: r.discord_name, back });
     if (timer) return;
     timer = setTimeout(flush, Math.max(0, lastSent + NOTIFY_GAP - Date.now()));
     timer.unref();
@@ -316,26 +316,21 @@ module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError,
       .then((r) => r.ok, (e) => { console.error('rôle Discord :', e.message); return false; });
   }
 
-  // Ancienne route de candidature (apps 2.1.x) : rejoint directement, sans accord de collecte.
-  route('POST', /^\/api\/beta\/apply$/, (req) => {
-    const u = Accounts.auth(req);
-    rateLimit('betajoin:' + u.id, 10, 3600000);
-    if (!(db.prepare('SELECT beta_at FROM users WHERE id = ?').get(u.id) || {}).beta_at) {
-      db.prepare('UPDATE users SET beta_at = ? WHERE id = ?').run(Date.now(), u.id);
-      syncRole(u.id, true);
-      announce(u.id, false);
-    }
-    return { beta: true, application: null };
-  });
-  // Accord de collecte : donné (consent: true) ou retiré (consent: false) à tout moment, sur /beta ou dans l'app.
-  // Le retirer arrête les envois ; les mesures déjà envoyées restent jusqu'à ce que le joueur les efface ou quitte.
+  // Accord d'envoi : true = rejoindre (comme /api/beta/join) ; false = quitter. Testeur : tout est effacé (comme
+  // DELETE /api/me/beta). Inscrit en attente qui refuse : il perd seulement son statut bêta.
   route('POST', /^\/api\/me\/beta\/consent$/, async (req) => {
-    const u = betaUser(req);
+    const u = Accounts.auth(req);
     const b = await readJson(req, 1024);
     if (typeof b.consent !== 'boolean') throw new HttpError(400, 'consent must be true or false');
-    if (b.consent) db.prepare('UPDATE users SET beta_consent_at = COALESCE(beta_consent_at, ?) WHERE id = ?').run(Date.now(), u.id);
-    else db.prepare('UPDATE users SET beta_consent_at = NULL WHERE id = ?').run(u.id);
-    return { consent: b.consent };
+    const r = db.prepare('SELECT beta_at, beta_consent_at FROM users WHERE id = ?').get(u.id) || {};
+    if (!r.beta_at) throw new HttpError(403, 'beta access required');
+    if (b.consent) {
+      if (!r.beta_consent_at) { db.prepare('UPDATE users SET beta_consent_at = ? WHERE id = ?').run(Date.now(), u.id); syncRole(u.id, true); announce(u.id, true); }
+      return { consent: true, beta: true };
+    }
+    if (r.beta_consent_at) wipe(u.id);
+    else db.prepare('UPDATE users SET beta_at = NULL WHERE id = ?').run(u.id);
+    return { consent: false, beta: false };
   });
   const adminExtra = () => ({ settings: { webhook: !!webhookUrl() } });
 
@@ -349,7 +344,7 @@ module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError,
           (SELECT MAX(created_at) FROM beta_captures c WHERE c.user_id = u.id) last_capture,
           (SELECT COUNT(*) FROM beta_feedback f WHERE f.user_id = u.id) feedback
         FROM users u WHERE u.beta_at IS NOT NULL ORDER BY u.beta_at DESC`).all()
-        .map((r) => ({ id: r.id, name: r.name, since: r.beta_at, consentAt: r.beta_consent_at, captures: r.captures, lastCapture: r.last_capture, feedback: r.feedback, discord: r.discord_name })),
+        .map((r) => ({ id: r.id, name: r.name, since: r.beta_at, consentAt: r.beta_consent_at, pending: !r.beta_consent_at, appLinked: appLinked(r.id), captures: r.captures, lastCapture: r.last_capture, feedback: r.feedback, discord: r.discord_name })),
       feedback: db.prepare('SELECT f.*, u.name FROM beta_feedback f JOIN users u ON u.id = f.user_id ORDER BY f.created_at DESC LIMIT 300').all()
         .map((r) => ({ ...fbView(r), user: r.name, userId: r.user_id })),
       captures: db.prepare('SELECT c.id, c.kind, c.char_name, c.at, c.protocol_id, c.run_id, c.app_version, c.created_at, u.name FROM beta_captures c JOIN users u ON u.id = c.user_id ORDER BY c.created_at DESC LIMIT 200').all()
@@ -402,7 +397,7 @@ module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError,
     const chars = url.searchParams.get('chars') !== '0';
     return {
       at: Date.now(), since,
-      testers: db.prepare('SELECT id, name, beta_at FROM users WHERE beta_at IS NOT NULL').all().map((r) => ({ id: r.id, name: r.name, since: r.beta_at })),
+      testers: db.prepare('SELECT id, name, beta_at FROM users WHERE beta_at IS NOT NULL AND beta_consent_at IS NOT NULL').all().map((r) => ({ id: r.id, name: r.name, since: r.beta_at })),
       captures: db.prepare('SELECT * FROM beta_captures WHERE created_at > ? ORDER BY created_at ASC LIMIT 5000').all(since)
         .map((r) => ({ ...captureView(r, true), userId: r.user_id })),
       feedback: db.prepare('SELECT * FROM beta_feedback WHERE updated_at > ? ORDER BY created_at ASC LIMIT 2000').all(since)

@@ -1,4 +1,4 @@
-// Programme bêta (server/beta.js, ouvert) : rejoindre en un clic, accord d'envoi facultatif et révocable, accès au TOB,
+// Programme bêta (server/beta.js, ouvert) : rejoindre = accord d'envoi obligatoire, inscrits en attente d'accord, accès au TOB,
 // captures (nettoyées, privées, sans doublons), retours, admin, export, notification groupée, reprise des anciennes
 // candidatures, connexion Discord, désinscription et suppression. Base vide. Lancé par npm test.
 const assert = require('assert');
@@ -97,35 +97,40 @@ assert.strictEqual(cleanData('nope', {}), null);
     // /beta/apply n'existe plus : redirection vers /beta.
     assert.strictEqual((await call('GET', '/beta/apply', { 'User-Agent': 'Mozilla/5.0 test' })).location, '/beta');
 
-    // Rejoindre : connecté, un clic, accès immédiat ; aucun envoi tant que l'accord n'est pas donné.
-    assert.strictEqual((await call('POST', '/api/beta/join', { 'User-Agent': 'Mozilla/5.0 test' }, {})).status, 401, 'connexion requise');
-    let r = await call('POST', '/api/beta/join', site(users.alice), {});
-    assert.deepStrictEqual(r.json, { beta: true, consent: false });
+    // Rejoindre : connecté ET accord d'envoi des mesures (obligatoire) ; accès immédiat.
+    assert.strictEqual((await call('POST', '/api/beta/join', { 'User-Agent': 'Mozilla/5.0 test' }, { consent: true })).status, 401, 'connexion requise');
+    assert.strictEqual((await call('POST', '/api/beta/join', site(users.alice), {})).status, 400, 'accord obligatoire');
+    assert.strictEqual((await call('POST', '/api/beta/join', site(users.alice), { consent: false })).status, 400, 'accord obligatoire');
+    assert.strictEqual((await me(users.alice)).beta, false);
+    let r = await call('POST', '/api/beta/join', site(users.alice), { consent: true });
+    assert.deepStrictEqual(r.json, { beta: true, appLinked: true });
     let m = await me(users.alice);
-    assert.ok(m.beta && m.tob && !m.betaConsent && !m.admin);
+    assert.ok(m.beta && m.betaConsent && !m.betaPending && m.tob && !m.admin);
     assert.strictEqual(await tob(users.alice), 200, 'bêta-testeur : TOB ouvert');
     assert.ok((await call('GET', '/api/beta/protocols', appH(users.alice))).json.protocols.length >= 3);
-    assert.strictEqual((await call('POST', '/api/beta/captures', appH(users.alice), { kind: 'sheet', data: sheet })).status, 403, 'pas d\'envoi sans accord');
-    // Accord : true / false seulement ; donné, puis retiré, puis redonné.
     assert.strictEqual((await call('POST', '/api/me/beta/consent', site(users.alice), {})).status, 400);
-    assert.strictEqual((await call('POST', '/api/me/beta/consent', site(users.bob), { consent: true })).status, 403, 'pas testeur');
-    assert.strictEqual((await call('POST', '/api/me/beta/consent', appH(users.alice), { consent: true })).status, 200);
-    assert.strictEqual((await me(users.alice)).betaConsent, true);
-    // Anciennes apps (2.1.x) : code + accord dans la même requête ; le code est ignoré, l'accord est pris.
+    assert.strictEqual((await call('POST', '/api/me/beta/consent', site(users.bob), { consent: true })).status, 403, 'pas inscrit');
+    // Anciennes apps (2.1.x) : code + accord ; le code est ignoré.
     r = await call('POST', '/api/beta/join', appH(users.bob), { code: 'ABCD-1234', consent: true });
-    assert.deepStrictEqual(r.json, { beta: true, consent: true });
+    assert.strictEqual(r.json.beta, true);
+    assert.strictEqual((await call('POST', '/api/beta/apply', site(users.dana), { agree: true })).status, 404, 'plus d\'entrée sans accord');
 
     // Notification « nouveau bêta-testeur » : la première part tout de suite, les suivantes (< 1 min) sont groupées.
     await wait(300);
-    assert.strictEqual(hooks.length, 2 - 1, 'alice tout de suite, bob en attente');
-    assert.ok(hooks[0].content.includes('Nouveau bêta-testeur') && hooks[0].content.includes('alice') && hooks[0].content.includes('collecte : non'));
+    assert.strictEqual(hooks.length, 1, 'alice tout de suite, bob en attente');
+    assert.ok(hooks[0].content.includes('Nouveau bêta-testeur') && hooks[0].content.includes('alice') && hooks[0].content.includes('app reliée : oui'));
     assert.deepStrictEqual(hooks[0].allowed_mentions, { parse: [] }, 'aucune mention possible');
+    // carl n'a jamais connecté l'app : « app reliée : non ».
     db.prepare("UPDATE users SET name = '@everyone' WHERE id = ?").run(users.carl.id);
-    await call('POST', '/api/beta/join', site(users.carl), {});
+    db.prepare("DELETE FROM sessions WHERE user_id = ? AND kind = 'app'").run(users.carl.id);
+    r = await call('POST', '/api/beta/join', site(users.carl), { consent: true });
+    assert.strictEqual(r.json.appLinked, false);
+    assert.strictEqual((await call('GET', '/api/me/beta', site(users.carl))).json.appLinked, false);
     await wait(700);
     assert.strictEqual(hooks.length, 2, 'bob et carl dans un seul message');
-    assert.ok(hooks[1].content.includes('2 nouveaux bêta-testeurs') && hooks[1].content.includes('bob') && hooks[1].content.includes('collecte : oui'));
+    assert.ok(hooks[1].content.includes('2 nouveaux bêta-testeurs') && hooks[1].content.includes('bob') && hooks[1].content.includes('app reliée : non'));
     assert.ok(!hooks[1].content.includes('@everyone'), '@everyone neutralisé');
+    assert.strictEqual((await call('GET', '/api/admin/beta', site(users.admin))).json.testers.find((x) => x.id === users.carl.id).appLinked, false);
     await call('DELETE', '/api/me/beta', site(users.carl));
 
     // Captures : nettoyées, sans doublons, privées.
@@ -144,15 +149,7 @@ assert.strictEqual(cleanData('nope', {}), null);
     assert.deepStrictEqual(mine.counts, { dummy: 1, run: 1, sheet: 1 });
     assert.strictEqual((await call('GET', `/api/me/beta/captures/${sheetId}`, site(users.alice))).json.data.secret, undefined);
     assert.strictEqual((await call('GET', `/api/me/beta/captures/${sheetId}`, site(users.bob))).status, 404, 'privé');
-    // Accord retiré : plus aucun envoi, ce qui est déjà envoyé reste (le joueur peut l'effacer) ; puis redonné.
-    assert.deepStrictEqual((await call('POST', '/api/me/beta/consent', site(users.alice), { consent: false })).json, { consent: false });
-    assert.strictEqual((await call('POST', '/api/beta/captures', appH(users.alice), { kind: 'sheet', data: sheet })).status, 403, 'accord retiré');
-    m = await me(users.alice);
-    assert.ok(m.beta && m.tob && !m.betaConsent, 'accès gardé sans accord');
-    assert.strictEqual((await call('GET', '/api/me/beta', site(users.alice))).json.counts.sheet, 1);
-    await call('POST', '/api/me/beta/consent', site(users.alice), { consent: true });
-
-    // Retours (possibles aussi sans accord d'envoi : c'est le joueur qui les écrit).
+    // Retours.
     assert.strictEqual((await call('POST', '/api/beta/feedback', appH(users.alice), { kind: 'gap', message: '' })).status, 400);
     r = await call('POST', '/api/beta/feedback', appH(users.alice), { kind: 'gap', message: 'DPS du TOB 40 fois trop bas', captureId: dummyId, char: 'Alice#1' });
     const fbId = r.json.id;
@@ -162,7 +159,7 @@ assert.strictEqual(cleanData('nope', {}), null);
     assert.strictEqual((await call('GET', '/api/admin/beta', site(users.alice))).status, 403);
     const adm = (await call('GET', '/api/admin/beta', site(users.admin))).json;
     assert.deepStrictEqual(adm.testers.map((x) => x.name).sort(), ['alice', 'bob']);
-    assert.ok(adm.testers.every((x) => x.consentAt));
+    assert.ok(adm.testers.every((x) => x.consentAt && !x.pending && x.appLinked));
     assert.strictEqual(adm.settings.webhook, true);
     assert.ok(!('applications' in adm) && !('invites' in adm) && !('autoAccept' in adm.settings));
     assert.strictEqual(adm.feedback[0].captureId, dummyId);
@@ -177,7 +174,7 @@ assert.strictEqual(cleanData('nope', {}), null);
     const exp = (await call('GET', '/api/admin/beta/export?since=0', appH(users.admin))).json;
     assert.strictEqual(exp.captures.length, 3);
     assert.strictEqual(exp.captures.find((c) => c.kind === 'run').data.recountDps, 68.6e9);
-    assert.deepStrictEqual(exp.chars.map((c) => c.name), ['Alice#1'], 'personnages des testeurs avec accord seulement');
+    assert.deepStrictEqual(exp.chars.map((c) => c.name), ['Alice#1'], 'personnages des testeurs seulement');
     assert.strictEqual((await call('GET', '/api/admin/beta/export', appH(users.alice))).status, 403);
     // Clé d'export : lecture de l'export seulement.
     const key = (await call('POST', '/api/admin/beta/export-key', site(users.admin))).json.key;
@@ -189,9 +186,8 @@ assert.strictEqual(cleanData('nope', {}), null);
     await call('POST', '/api/admin/beta/export-key', site(users.admin));
     assert.strictEqual((await call('GET', '/api/admin/beta/export?since=0', kh)).status, 401, 'ancienne clé remplacée');
 
-    // Désinscription : plus de bêta, plus de TOB, données effacées. Un admin peut aussi retirer un testeur.
-    r = await call('DELETE', '/api/me/beta', site(users.alice));
-    assert.strictEqual(r.json.deleted, true);
+    // Retirer son accord = quitter la bêta : plus de TOB, données effacées. Un admin peut aussi retirer un testeur.
+    assert.deepStrictEqual((await call('POST', '/api/me/beta/consent', appH(users.alice), { consent: false })).json, { consent: false, beta: false });
     assert.strictEqual((await call('GET', '/api/me/beta', site(users.alice))).json.beta, false);
     assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM beta_captures WHERE user_id = ?').get(users.alice.id).n, 0);
     assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM beta_feedback WHERE user_id = ?').get(users.alice.id).n, 0);
@@ -202,7 +198,7 @@ assert.strictEqual(cleanData('nope', {}), null);
     assert.strictEqual((await me(users.bob)).beta, false);
     assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM beta_captures').get().n, 0);
     // Suppression du compte : données bêta et personnages partent aussi.
-    await call('POST', '/api/beta/join', site(users.bob), {});
+    await call('POST', '/api/beta/join', site(users.bob), { consent: true });
     await call('POST', '/api/beta/feedback', appH(users.bob), { kind: 'idea', message: 'une idée' });
     db.prepare("INSERT INTO account_chars (user_id, name, season_id, at, excerpt, updated_at) VALUES (?, 'Bob#2', 1601, 1, 'RecvMessage STT----GetPlayerData', ?)").run(users.bob.id, Date.now());
     r = await call('DELETE', '/api/me', site(users.bob), { confirm: 'DELETE' });
@@ -210,21 +206,31 @@ assert.strictEqual(cleanData('nope', {}), null);
     assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM beta_feedback').get().n, 0);
     assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM account_chars WHERE user_id = ?').get(users.bob.id).n, 0);
 
-    // Anciennes candidatures : en attente → acceptées au démarrage, sans accord ; refusées laissées telles quelles.
+    // Inscrits sans accord (bêta ouverte d'avant, anciennes candidatures acceptées au démarrage) : plus d'accès tant
+    // qu'ils n'ont pas accepté ; accepter rend l'accès, refuser retire seulement le statut bêta.
     db.prepare("INSERT INTO beta_applications (user_id, discord, status, created_at) VALUES (?, 'gina', 'pending', ?)").run(users.gina.id, Date.now());
-    db.prepare("INSERT INTO beta_applications (user_id, discord, status, created_at, decided_at) VALUES (?, 'dana', 'refused', ?, ?)").run(users.dana.id, Date.now(), Date.now());
+    db.prepare('UPDATE users SET beta_at = ? WHERE id = ?').run(Date.now(), users.dana.id);
+    db.prepare("INSERT INTO beta_feedback (user_id, kind, message, created_at, updated_at) VALUES (?, 'idea', 'ancienne idée', ?, ?)").run(users.dana.id, Date.now(), Date.now());
     srv.kill();
     await wait(300);
     srv = await start();
+    for (const u of [users.gina, users.dana]) {
+      m = await me(u);
+      assert.ok(!m.beta && m.betaPending && !m.tob, 'en attente : pas d\'accès');
+      assert.strictEqual(await tob(u), 302);
+      assert.deepStrictEqual((await call('GET', '/api/me/beta', site(u))).json, { beta: false, pending: true });
+      assert.strictEqual((await call('POST', '/api/beta/captures', appH(u), { kind: 'sheet', data: sheet })).status, 403);
+    }
+    assert.strictEqual((await call('GET', '/api/admin/beta', site(users.admin))).json.testers.find((x) => x.id === users.gina.id).pending, true);
+    assert.deepStrictEqual((await call('POST', '/api/me/beta/consent', site(users.gina), { consent: true })).json, { consent: true, beta: true });
     m = await me(users.gina);
-    assert.ok(m.beta && m.tob && !m.betaConsent, 'candidature en attente : acceptée, sans accord');
-    assert.strictEqual((await call('POST', '/api/beta/captures', appH(users.gina), { kind: 'sheet', data: sheet })).status, 403);
-    assert.strictEqual((await me(users.dana)).beta, false);
-    // Ancienne route de candidature (apps 2.1.x) : rejoint directement, sans accord.
-    r = await call('POST', '/api/beta/apply', site(users.dana), { agree: true });
-    assert.strictEqual(r.json.beta, true);
+    assert.ok(m.beta && !m.betaPending && m.tob);
+    assert.deepStrictEqual((await call('POST', '/api/me/beta/consent', site(users.dana), { consent: false })).json, { consent: false, beta: false });
     m = await me(users.dana);
-    assert.ok(m.beta && !m.betaConsent);
+    assert.ok(!m.beta && !m.betaPending);
+    assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM beta_feedback WHERE user_id = ?').get(users.dana.id).n, 1, 'refus : seulement le statut retiré');
+    await wait(800);
+    assert.ok(hooks[hooks.length - 1].content.includes('gina') && hooks[hooks.length - 1].content.includes("a accepté l'envoi"));
 
     // ---------- Connexion Discord (méthode de connexion ; facultative pour la bêta) ----------
     // Passe par /auth/discord (cookie = liaison au compte connecté) puis le retour de Discord avec ce code.
@@ -256,13 +262,13 @@ assert.strictEqual(cleanData('nope', {}), null);
     assert.strictEqual(lg.location, '/beta', 'liaison : retour sur /beta, même session');
     assert.ok(!asked.some((u) => u.includes('guilds')), 'liste des serveurs jamais demandée');
     // Rôle « Bêta » (bot, inactif par défaut) : donné en rejoignant, retiré en quittant. Pseudo Discord dans la notification.
-    await call('POST', '/api/beta/join', site(users.fred), {});
+    await call('POST', '/api/beta/join', site(users.fred), { consent: true });
     await wait(800);
     assert.strictEqual(roleCalls.length, 0, 'rôle Discord : rien sans configuration');
     assert.ok(hooks[hooks.length - 1].content.includes('ZED'), 'pseudo Discord dans la notification');
     fs.writeFileSync(path.join(dir, 'auth.local.json'), JSON.stringify({ ...authCfg, discordBotToken: 'bot-secret', discordBetaRoleId: '777777', discordRoleSync: true }));
     r = await call('POST', '/api/beta/join', site(users.eve), { consent: true });
-    assert.deepStrictEqual(r.json, { beta: true, consent: true });
+    assert.strictEqual(r.json.beta, true);
     await wait(300);
     assert.deepStrictEqual(roleCalls, [`PUT /api/v10/guilds/${GUILD}/members/${dIds.eve}/roles/777777 Bot bot-secret`]);
     await call('DELETE', '/api/me/beta', site(users.eve));

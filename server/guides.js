@@ -117,9 +117,11 @@ module.exports = function ({ db, route, readJson, rateLimit, HttpError, auth, cl
       });
     } catch { return []; } // table pas encore créée
   };
+  // Badge « Testeur TOB » : l'auteur est bêta-testeur (inscrit + accord d'envoi des mesures, voir beta.js).
+  const isTester = (id) => { try { const u = db.prepare('SELECT beta_at, beta_consent_at FROM users WHERE id = ?').get(id) || {}; return !!(u.beta_at && u.beta_consent_at); } catch { return false; } };
   const card = (r) => ({
     id: r.id, slug: r.slug, title: r.title, summary: r.summary, hero: r.hero, playstyle: r.playstyle, tags: JSON.parse(r.tags),
-    author: authorName(r.user_id), awards: authorAwards(r.user_id), published: !!r.published, views: r.views, createdAt: r.created_at, updatedAt: r.updated_at,
+    author: authorName(r.user_id), awards: authorAwards(r.user_id), tester: isTester(r.user_id), published: !!r.published, views: r.views, createdAt: r.created_at, updatedAt: r.updated_at,
   });
   const full = (r, me) => ({ ...card(r), build: JSON.parse(r.build), blocks: JSON.parse(r.blocks), mine: !!me && me.id === r.user_id });
   const mineOr404 = (id, u) => {
