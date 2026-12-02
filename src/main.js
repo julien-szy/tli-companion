@@ -8,7 +8,7 @@ const { Tracker, zoneLabel, isHardcoreSeason, TARTARUS_ENTRY, TARTARUS_MAX, STAR
 const { StatsBook } = require('./stats');
 const { ItemDb, PriceBook } = require('./prices');
 const { LogWatcher, findLogPath, findGameDir, expectedLogDir, resolveGameDir } = require('./logwatcher');
-const { CharCapture } = require('./charcapture');
+const { CharCapture, readBackups } = require('./charcapture');
 const { JsonStore } = require('./store');
 const { buildReport, setReportPrice, addReportLoot, removeReportLoot, sharedView, publicView } = require('./report');
 const { CommunityClient } = require('./community');
@@ -364,6 +364,9 @@ function stopFarm(title, open = true) {
 // Personnages du jeu -> compte TLI Companion (privé) : le TOB du site recrée le build sans choisir UE_game.log.
 // Envoyé un peu après chaque connexion ou changement d'équipement / de sorts, seulement si quelque chose a changé.
 let charCap = new CharCapture();
+// Détail des objets vus dans une rubrique « bag », et derniers talents / tablettes / traits de chaque personnage : le
+// jeu ne les écrit plus à chaque connexion (voir charcapture.js), gardés entre deux lancements de l'app.
+const charItems = new JsonStore(path.join(userDir, 'char-items.json'), { items: {}, anchors: {} });
 const charSent = new Map(); // nom -> rev envoyée
 let charTimer = null;
 function scheduleCharUpload(delay = 30000) {
@@ -568,6 +571,8 @@ async function startWatching() {
   tracker.replay = true;
   logHealth = { lines: 0, game: 0, bag: 0, lua: 0, minimal: 0 };
   charCap = new CharCapture();
+  charCap.loadData(charItems.data);
+  charCap.onSave = () => { Object.assign(charItems.data, charCap.saveData()); charItems.save(5000); };
   charCap.onChange = () => { if (!tracker.replay) scheduleCharUpload(); };
   betaCap = newBetaCapture();
   watcher = new LogWatcher(file, (l) => {
@@ -580,8 +585,11 @@ async function startWatching() {
     else if (MINIMAL_LOG.test(l)) logHealth.minimal = logHealth.lines;
     parser.feed(l);
   });
-  watcher.onRotate = () => { tracker.resetBag(); broadcast(); };
+  watcher.onRotate = () => { tracker.resetBag(); charCap.endFile(); broadcast(); };
   try {
+    // Connexions des lancements précédents du jeu (UE_game.log est recréé à chaque lancement) : seulement pour les
+    // personnages (équipement / talents que le jeu a coupés de toutes les connexions du log actuel).
+    if (!process.env.TLI_SIMULATE_MB) await readBackups(charCap, file);
     const simulateMb = +(process.env.TLI_SIMULATE_MB || 0);
     await watcher.bootstrap((p) => { status.progress = p; broadcastThrottled(); }, simulateMb * 1024 * 1024);
   } catch (e) {
@@ -3083,5 +3091,5 @@ if (!app.requestSingleInstanceLock()) {
     if (process.env.TLI_SHOT) debugScreenshots(process.env.TLI_SHOT);
   });
   app.on('window-all-closed', (e) => e.preventDefault()); // reste dans la barre des tâches
-  app.on('will-quit', () => { globalShortcut.unregisterAll(); prices.save(); meta.flush(); stats.store.flush(); });
+  app.on('will-quit', () => { globalShortcut.unregisterAll(); prices.save(); meta.flush(); stats.store.flush(); charItems.flush(); });
 }

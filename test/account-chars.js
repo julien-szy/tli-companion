@@ -41,6 +41,48 @@ const cut = new CharCapture();
 for (const l of ['[x]TLLua: Display: [Game] SwitchBattleAreaUtil:_JoinFight Carl#77:700', '[2026.12.01-02.46.35:475][414]TLNetGame: Display: [Game] ----Socket RecvMessage STT----GetPlayerData----SynId = 9', '+bag+wearItems+1+Index [1]', '----Socket RecvMessage End----']) cut.feed(l);
 assert.deepStrictEqual(cut.list().map((c) => c.name), ['Carl#77']);
 assert.ok(cut.excerpt('Carl#77').split('\n').includes('+player+Name [Carl#77]'), 'nom ajouté au bloc pour le TOB');
+// Équipement porté / talents coupés de toutes les connexions gardées : la dernière connexion qui les avait est gardée,
+// réduite à ces rubriques, avec les changements d'équipement porté qui ont suivi (même dans les sessions sorties).
+const { sectionLines } = require('../src/charcapture');
+assert.deepStrictEqual(sectionLines(['+bag+bags+1+x [1]', '|   +wearItems+1+Index [2]', '|   |         +Item+Id [5_a]', '|   +other [3]', '+z [1]'], 'bag', 'wearItems'),
+  ['+bag+wearItems+1+Index [2]', '|   |         +Item+Id [5_a]'], 'sous-rubrique qui n\'est pas la 1re : réécrite « +bag+... » à la même colonne');
+const login = (n, extra) => [`[2026.12.01-10.0${n}.00:000][  0]GameLog: Display: [Game] RecvMessage STT----GetPlayerData`,
+  '+player+Name [Dora#5]', '+SeasonId [1601]', '+rewards+big [1]', ...extra, '----Socket RecvMessage End----'];
+const anc = new CharCapture();
+for (const l of [
+  ...login(1, ['+geniusInfos+info+1+geniusCareerId [2]', '|           |    +x [1]', '+bag+wearItems+1+Index [1]', '|   |         +Item+Id [5_old]', '|   +bags+1+bagType [100]']),
+  '[x] ItemChange@ Update Id=6_aa in PageId=-1 SlotId=1',
+  ...login(2, []), '[x] ItemChange@ Update Id=7_bb in PageId=-1 SlotId=2', '[x] ItemChange@ Update Id=8_cc in PageId=100 SlotId=2',
+  ...login(3, []), ...login(4, []), '[x] ItemChange@ Update Id=9_dd in PageId=-1 SlotId=3',
+]) anc.feed(l);
+const ae = anc.excerpt('Dora#5').split('\n');
+assert.strictEqual(ae.filter((l) => l.includes('GetPlayerData')).length, 3, 'connexion des rubriques + 2 dernières sessions');
+assert.ok(ae.includes('+bag+wearItems+1+Index [1]') && ae.includes('+geniusInfos+info+1+geniusCareerId [2]'), 'équipement et talents gardés');
+assert.strictEqual(ae.filter((l) => l === '+rewards+big [1]').length, 2, 'rien d\'autre de cette connexion');
+assert.ok(!ae.includes('|   +bags+1+bagType [100]'), 'sac non porté pas gardé');
+const chg = ae.filter((l) => /ItemChange/.test(l));
+assert.deepStrictEqual(chg.map((l) => /Id=(\w+)/.exec(l)[1]), ['6_aa', '7_bb', '9_dd'], 'changements d\'équipement porté rejoués dans l\'ordre, sessions sorties comprises');
+assert.ok(ae.indexOf(chg[1]) < ae.findIndex((l, i) => i > 0 && l.includes('10.03.00')), 'changement de la session sortie avant les sessions gardées');
+// Le serveur n'écrit plus « +bag » : détail des objets gardé par identifiant (durable), ajouté au dernier bloc pour les
+// objets portés que le jeu annonce après la connexion ; talents gardés d'un lancement à l'autre de l'app.
+const gear = [
+  '+bag+wearItems+1+Item+Id [5_aa]', '|   |         | |    +Prefix+1+Id [1]', '|   |         | |    +BaseId [5]', '|   |         | +Index [1]', '|   |         | +PageId [-1]',
+  '|   +bags+1+items+1+Item+Id [7_sk]', '|   |               |  |    +Level [20]', '|   |               |  +PageId [-6]', // sort : pas gardé
+  '|   |       |     +2+Item+Id [6_bb]', '|   |       |     |  |    +Suffix+1+Id [2]', '|   |       |     |  +PageId [100]',
+];
+const before = new CharCapture();
+for (const l of login(1, ['+geniusInfos+info+1+geniusCareerId [3]', ...gear])) before.feed(l);
+assert.deepStrictEqual([...before.items.keys()], ['5_aa', '6_bb'], 'objets portés et équipement des sacs gardés, pas les sorts');
+const saved = JSON.parse(JSON.stringify(before.saveData()));
+const after = new CharCapture();
+after.loadData(saved);
+for (const l of [...login(5, []), '[x] ItemChange@ Update Id=6_bb BagNum=1 in PageId=-1 SlotId=1', '[x] ItemChange@ Update Id=9_zz BagNum=1 in PageId=-1 SlotId=2']) after.feed(l);
+const xe = after.excerpt('Dora#5').split('\n');
+const endAt = xe.lastIndexOf('----Socket RecvMessage End----');
+assert.ok(xe.indexOf('+bag+bags+99+items+1+Item+Id [6_bb]') > 0 && xe.indexOf('+bag+bags+99+items+1+Item+Id [6_bb]') < endAt, 'objet porté ajouté au dernier bloc');
+assert.ok(xe.includes(' '.repeat('+bag+bags+99+items+1'.length + 6) + '+Suffix+1+Id [2]'), 'détail à la bonne colonne');
+assert.ok(!xe.some((l) => l.includes('5_aa') && l.includes('+bags+')) && !xe.some((l) => l.includes('Item+Id [9_zz]')), 'seulement les objets portés connus');
+assert.ok(xe.includes('+geniusInfos+info+1+geniusCareerId [3]'), 'talents repris du lancement précédent');
 
 // ---------- Serveur ----------
 (async () => {
