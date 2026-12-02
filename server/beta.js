@@ -343,8 +343,11 @@ module.exports = function setupBeta({ db, route, readJson, rateLimit, HttpError,
           (SELECT COUNT(*) FROM beta_captures c WHERE c.user_id = u.id) captures,
           (SELECT MAX(created_at) FROM beta_captures c WHERE c.user_id = u.id) last_capture,
           (SELECT COUNT(*) FROM beta_feedback f WHERE f.user_id = u.id) feedback
-        FROM users u WHERE u.beta_at IS NOT NULL ORDER BY u.beta_at DESC`).all()
-        .map((r) => ({ id: r.id, name: r.name, since: r.beta_at, consentAt: r.beta_consent_at, pending: !r.beta_consent_at, appLinked: appLinked(r.id), captures: r.captures, lastCapture: r.last_capture, feedback: r.feedback, discord: r.discord_name })),
+        FROM users u WHERE u.beta_at IS NOT NULL AND u.beta_consent_at IS NOT NULL ORDER BY u.beta_at DESC`).all()
+        .map((r) => ({ id: r.id, name: r.name, since: r.beta_at, consentAt: r.beta_consent_at, appLinked: appLinked(r.id), captures: r.captures, lastCapture: r.last_capture, feedback: r.feedback, discord: r.discord_name })),
+      // Inscrits sans accord d'envoi (avant qu'il soit obligatoire) : pas d'accès tant qu'ils n'ont pas accepté.
+      pending: db.prepare('SELECT id, name, discord_id, discord_name, beta_at FROM users WHERE beta_at IS NOT NULL AND beta_consent_at IS NULL ORDER BY beta_at DESC').all()
+        .map((r) => ({ id: r.id, name: r.name, since: r.beta_at, discordLinked: !!r.discord_id, discord: r.discord_name, appLinked: appLinked(r.id) })),
       feedback: db.prepare('SELECT f.*, u.name FROM beta_feedback f JOIN users u ON u.id = f.user_id ORDER BY f.created_at DESC LIMIT 300').all()
         .map((r) => ({ ...fbView(r), user: r.name, userId: r.user_id })),
       captures: db.prepare('SELECT c.id, c.kind, c.char_name, c.at, c.protocol_id, c.run_id, c.app_version, c.created_at, u.name FROM beta_captures c JOIN users u ON u.id = c.user_id ORDER BY c.created_at DESC LIMIT 200').all()
