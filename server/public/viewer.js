@@ -18,7 +18,7 @@ const VS = {
   en: {
     publish: 'Make this build public', pubTitle: 'Make this build public', isPublic: 'Public build', seeList: 'See the public builds', pubConfirm: 'Make it public', cancel: 'Cancel', unpublish: 'Make private', unpubConfirm: 'Make this build private? It leaves the public list; the link keeps working.', pubErr: 'Could not make it public',
     pubWarnIn: 'It will appear in the public Builds list under your account name ({n}). You can make it private again at any time, from this page.', pubLogin: 'Log in to make this build public: public builds are tied to an account, which can make them private again.', login: 'Log in',
-    pasteTitle: 'Build viewer', pasteSub: 'Paste a TOB1 build code (TOB, TorchOfBuilding, tli-dps-calc) to see the whole build, then share it with a short link.',
+    pasteTitle: 'Build viewer', pasteSub: 'Paste a TOB1 build code (TorchOfBuilding, tli-dps-calc) to see the whole build. You get a short link to share right away.',
     pastePh: 'TOB1:… or https://tlicompanion.com/b/…', view: 'View the build', bad: 'This is not a TOB1 build code', badWhy: { 'not-tob1': 'it must start with “TOB1:”', 'too-long': 'it is longer than 256K characters', 'bad-base64': 'it has characters a TOB1 code never has', 'too-short': 'it is too short', 'too-large': 'the build is too large', 'bad-zlib': 'it is cut or damaged', 'bad-json': 'it is damaged', 'not-object': 'it holds no build', 'not-a-build': 'it holds no build' },
     loading: 'Loading the build…', notFound: 'This build link does not exist (or was removed).', tobOnly: 'This build was shared from the TOB planner, which is not open to everyone yet: it can only be opened there.', loadErr: 'Could not load the build',
     code: 'TOB1 code', raw: 'Raw TOB1', rawTip: 'Only the TOB1 code, as plain text (for “Import from link” in other tools)', copy: 'Copy', copied: 'Copied!', openTob: 'Open in TorchOfBuilding', openTobMin: 'Needs TorchOfBuilding {v}+, started once', openTobTip: 'Opens the build in the TorchOfBuilding app (installed, recent version)', importHint: 'Import it in TOB, TorchOfBuilding or tli-dps-calc.',
@@ -35,7 +35,7 @@ const VS = {
   fr: {
     publish: 'Rendre ce build public', pubTitle: 'Rendre ce build public', isPublic: 'Build public', seeList: 'Voir les builds publics', pubConfirm: 'Le rendre public', cancel: 'Annuler', unpublish: 'Rendre privé', unpubConfirm: 'Rendre ce build privé ? Il quitte la liste publique ; le lien marche toujours.', pubErr: 'Impossible de le rendre public',
     pubWarnIn: 'Il apparaîtra dans la liste publique des builds sous le nom de ton compte ({n}). Tu pourras le rendre privé à tout moment, depuis cette page.', pubLogin: 'Connecte-toi pour rendre ce build public : un build public est lié à un compte, qui peut le rendre privé.', login: 'Se connecter',
-    pasteTitle: 'Visionneuse de builds', pasteSub: 'Colle un code de build TOB1 (TOB, TorchOfBuilding, tli-dps-calc) pour voir tout le build, puis partage-le avec un lien court.',
+    pasteTitle: 'Visionneuse de builds', pasteSub: 'Colle un code de build TOB1 (TorchOfBuilding, tli-dps-calc) pour voir tout le build. Tu obtiens tout de suite un lien court à partager.',
     pastePh: 'TOB1:… ou https://tlicompanion.com/b/…', view: 'Voir le build', bad: "Ce n'est pas un code de build TOB1", badWhy: { 'not-tob1': 'il doit commencer par « TOB1: »', 'too-long': 'il dépasse 256K caractères', 'bad-base64': "il contient des caractères qu'un code TOB1 n'a jamais", 'too-short': 'il est trop court', 'too-large': 'le build est trop gros', 'bad-zlib': 'il est coupé ou abîmé', 'bad-json': 'il est abîmé', 'not-object': 'il ne contient pas de build', 'not-a-build': 'il ne contient pas de build' },
     loading: 'Chargement du build…', notFound: "Ce lien de build n'existe pas (ou a été retiré).", tobOnly: "Ce build a été partagé depuis le planificateur TOB, qui n'est pas encore ouvert à tous : il ne s'ouvre que là-bas.", loadErr: 'Impossible de charger le build',
     code: 'Code TOB1', raw: 'TOB1 brut', rawTip: 'Seulement le code TOB1, en texte brut (pour « Importer depuis un lien » dans les autres outils)', copy: 'Copier', copied: 'Copié !', openTob: 'Ouvrir dans TorchOfBuilding', openTobMin: 'Nécessite TorchOfBuilding {v}+, lancé une fois', openTobTip: "Ouvre le build dans l'appli TorchOfBuilding (installée, version récente)", importHint: "À importer dans le TOB, TorchOfBuilding ou tli-dps-calc.",
@@ -52,7 +52,7 @@ const VS = {
   ru: {
     publish: 'Сделать билд публичным', pubTitle: 'Сделать билд публичным', isPublic: 'Публичный билд', seeList: 'Публичные билды', pubConfirm: 'Сделать публичным', cancel: 'Отмена', unpublish: 'Сделать приватным', unpubConfirm: 'Сделать билд приватным? Он исчезнет из публичного списка; ссылка продолжит работать.', pubErr: 'Не удалось сделать публичным',
     pubWarnIn: 'Он появится в списке публичных билдов под именем вашего аккаунта ({n}). Вы сможете сделать его приватным в любой момент на этой странице.', pubLogin: 'Войдите, чтобы сделать билд публичным: публичный билд привязан к аккаунту, который может снова сделать его приватным.', login: 'Войти',
-    pasteTitle: 'Просмотр билдов', pasteSub: 'Вставьте код билда TOB1 (TOB, TorchOfBuilding, tli-dps-calc), чтобы увидеть весь билд, и поделитесь им короткой ссылкой.',
+    pasteTitle: 'Просмотр билдов', pasteSub: 'Вставьте код билда TOB1 (TorchOfBuilding, tli-dps-calc), чтобы увидеть весь билд. Короткая ссылка для обмена создаётся сразу.',
     pastePh: 'TOB1:eJy…', view: 'Показать билд', bad: 'Это не код билда TOB1', badWhy: { 'not-tob1': 'он должен начинаться с «TOB1:»', 'too-long': 'он длиннее 256K символов', 'bad-base64': 'в нём есть символы, которых не бывает в коде TOB1', 'too-short': 'он слишком короткий', 'too-large': 'билд слишком большой', 'bad-zlib': 'он обрезан или повреждён', 'bad-json': 'он повреждён', 'not-object': 'в нём нет билда', 'not-a-build': 'в нём нет билда' },
     loading: 'Загрузка билда…', notFound: 'Такой ссылки на билд нет (или она удалена).', tobOnly: 'Этот билд опубликован из планировщика TOB, который пока открыт не всем: открыть его можно только там.', loadErr: 'Не удалось загрузить билд',
     code: 'Код TOB1', openTob: 'Открыть в TorchOfBuilding', openTobMin: 'Нужен TorchOfBuilding {v}+, запущенный хотя бы раз', openTobTip: 'Открывает билд в приложении TorchOfBuilding (установленном, свежей версии)', raw: 'TOB1 текстом', rawTip: 'Только код TOB1 обычным текстом (для «Импорта по ссылке» в других инструментах)', copy: 'Копировать', copied: 'Скопировано!', importHint: 'Импортируйте его в TOB, TorchOfBuilding или tli-dps-calc.',
@@ -69,7 +69,7 @@ const VS = {
   zh: {
     publish: '公开此构筑', pubTitle: '公开此构筑', isPublic: '公开构筑', seeList: '查看公开构筑', pubConfirm: '设为公开', cancel: '取消', unpublish: '设为私密', unpubConfirm: '将此构筑设为私密？它会离开公开列表；链接仍然有效。', pubErr: '无法公开',
     pubWarnIn: '它将以你的账号名（{n}）出现在公开构筑列表中。你可以随时在此页面将其设为私密。', pubLogin: '登录后才能公开此构筑：公开构筑绑定到账号，账号可以随时将其设为私密。', login: '登录',
-    pasteTitle: '构筑查看器', pasteSub: '粘贴 TOB1 构筑代码（TOB、TorchOfBuilding、tli-dps-calc），查看完整构筑，并用短链接分享。',
+    pasteTitle: '构筑查看器', pasteSub: '粘贴 TOB1 构筑代码（TorchOfBuilding、tli-dps-calc），查看完整构筑，并立即获得可分享的短链接。',
     pastePh: 'TOB1:eJy…', view: '查看构筑', bad: '这不是 TOB1 构筑代码', badWhy: { 'not-tob1': '必须以“TOB1:”开头', 'too-long': '超过 256K 个字符', 'bad-base64': '包含 TOB1 代码不会有的字符', 'too-short': '太短', 'too-large': '构筑太大', 'bad-zlib': '代码不完整或已损坏', 'bad-json': '代码已损坏', 'not-object': '其中没有构筑', 'not-a-build': '其中没有构筑' },
     loading: '正在加载构筑…', notFound: '此构筑链接不存在（或已被删除）。', tobOnly: '此构筑是从 TOB 规划器分享的，TOB 尚未对所有人开放：只能在那里打开。', loadErr: '无法加载构筑',
     code: 'TOB1 代码', openTob: '在 TorchOfBuilding 中打开', openTobMin: '需要 TorchOfBuilding {v}+，并至少启动过一次', openTobTip: '在 TorchOfBuilding 应用中打开此构筑（需安装较新版本）', raw: 'TOB1 原始文本', rawTip: '仅 TOB1 代码的纯文本（供其他工具“从链接导入”）', copy: '复制', copied: '已复制！', importHint: '可导入 TOB、TorchOfBuilding 或 tli-dps-calc。',
@@ -460,6 +460,17 @@ function pastePage(err) {
     const d = await decodeTob1(ta.value);
     if (!d.ok) { document.getElementById('bvErr').textContent = `${vs('bad')} : ${vs('badWhy')[d.error] || d.error}`; return; }
     st.build = d.build; st.code = d.code; st.strict = d.strict; st.share = null; st.lo = 0;
+    // Lien court créé tout de suite (pas besoin de cliquer sur « Partager ») : la page devient /b/<id>.
+    // En cas d'échec (limite atteinte, hors ligne), le build s'affiche quand même, avec « Partager » pour réessayer.
+    try {
+      const r = await fetch('/api/v/share', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: d.code }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.id) {
+        if (j.key) saveKey(j.id, j.key);
+        st.share = { id: j.id, title: '', author: '' };
+        history.replaceState(null, '', `/b/${j.id}`);
+      }
+    } catch { /* affiché sans lien */ }
     await loadData;
     render();
     window.scrollTo(0, 0);
