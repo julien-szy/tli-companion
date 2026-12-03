@@ -402,6 +402,84 @@ for (const t of manifest.tables) {
     // Un meilleur nom remplace l'accepté (ancienne valeur = le nom actuel).
     const pT2 = ok(await call('POST', '/api/datahub/proposals', bob, { ...nm, row: 'tag:2', value: { en: 'Fire Skill' }, reason: 'Better name' }), 'meilleur nom');
     assert.deepStrictEqual(ok(await call('GET', `/api/datahub/proposals/${pT2.id}`, bob), 'ancien').changes[0].old, { en: 'Fire', fr: 'Feu' });
+    // ---------- Écriture par l'API (outil avec une clé data) : propositions relues comme celles du site ----------
+    const keyData = 'tlic_' + 'D'.repeat(43);
+    const keyPrices = 'tlic_' + 'P'.repeat(43);
+    const keyOther = 'tlic_' + 'O'.repeat(43);
+    const insKey = db.prepare("INSERT INTO api_keys (user_id, tool, url, contact, sends, scope, status, key_hash, key_hint, created_at) VALUES (?, ?, 'https://tool.example', 'dev', 'x', ?, 'active', ?, 'xx', ?)");
+    insKey.run(users.carl.id, 'TorchOfBuilding', 'data', sha(keyData), Date.now());
+    insKey.run(users.carl.id, 'Prices Only', 'prices', sha(keyPrices), Date.now());
+    insKey.run(users.bob.id, 'Other Tool', 'both', sha(keyOther), Date.now());
+    const kh = (k) => ({ ...anon, Authorization: `Bearer ${k}` });
+    const P = '/api/data/v1/proposals';
+    err(await call('POST', P, anon, { items: [] }), 401, /api key required/, 'écriture : clé requise');
+    err(await call('GET', P + '?mine=1', anon), 401, /api key required/, 'lecture des siennes : clé requise');
+    err(await call('POST', P, kh(keyPrices), { items: [] }), 403, /not for game data/, 'clé prix seulement');
+    err(await call('POST', P, kh('tlic_' + 'Z'.repeat(43)), { items: [] }), 401, null, 'clé inconnue');
+    const preW = await fetch(base + P, { method: 'OPTIONS' });
+    assert.match(preW.headers.get('access-control-allow-methods'), /POST/);
+    err(await call('POST', P, kh(keyData), { items: Array.from({ length: 201 }, () => ({})) }), 413, /at most 200/, 'lot trop gros');
+    const cur0 = ok(await call('GET', '/api/data/v1/tables/skills/rows/1'), 'ligne 1').data.levels[0].dmg;
+    const src = { source: 'Tested in game, 3 runs' };
+    const batch = ok(await call('POST', P, kh(keyData), { items: [
+      { type: 'value', table: 'skills', row: '1', path: 'levels.0.dmg', value: cur0 + 1000, ...src },
+      { type: 'measured', table: 'skills', row: '2', path: ['levels', 0, 'dmg'], value: 7, url: 'https://example.com/clip', patch: 'SS14', ...src },
+      { type: 'value', table: 'skills', row: '1', path: 'levels.0.dmg', value: 'abc', ...src },
+      { type: 'value', table: 'nope', row: '1', path: 'x', value: 1, ...src },
+      { type: 'value', table: 'skills', row: '1', path: 'levels.0.dmg', value: 3, color: 'red', ...src },
+      { type: 'value', table: 'skills', row: '1', path: 'levels.0.nothere', value: 3, ...src },
+      { type: 'value', table: 'skills', row: '1', path: 'levels.0.dmg', value: 4 },
+      { type: 'name', id: 'tag:999', names: { en: 'Lightning', fr: 'Foudre' }, ...src },
+      { type: 'name', id: 'stat:5', names: { de: 'Frost' }, ...src },
+      { type: 'description', skill: 1, text: { en: 'Deals damage.' }, ...src },
+      { type: 'measured', table: 'skills', row: '1', path: 'levels.0.dmg', value: 5, url: 'javascript:alert(1)', ...src },
+    ] }), 'lot');
+    assert.deepStrictEqual([batch.accepted, batch.rejected], [3, 8]);
+    assert.deepStrictEqual(batch.results.map((x) => x.ok), [true, true, false, false, false, false, false, true, false, false, false]);
+    const why = batch.results.map((x) => x.error || '');
+    assert.match(why[2], /expected number, got string/);
+    assert.match(why[3], /unknown table/);
+    assert.match(why[4], /unknown field.*color/);
+    assert.match(why[5], /unknown value/);
+    assert.match(why[6], /source required/);
+    assert.match(why[8], /languages/);
+    assert.match(why[9], /unknown skill/);
+    assert.match(why[10], /url/);
+    const [idV, idM, idN] = [batch.results[0].id, batch.results[1].id, batch.results[7].id];
+    // Même changement déjà en attente : la proposition existante, pas une nouvelle.
+    const again = ok(await call('POST', P, kh(keyData), { type: 'value', table: 'skills', row: '1', path: 'levels.0.dmg', value: cur0 + 1000, ...src }), 'doublon');
+    assert.deepStrictEqual([again.results[0].id, again.results[0].duplicate], [idV, true]);
+    // Le même changement déjà proposé sur le site par un joueur : son id, lisible (pas retirable) avec la clé.
+    const pendSite = ok(await call('GET', '/api/datahub/proposals', site(users.val)), 'en attente').proposals.find((x) => !x.api && x.changes.some((c) => c.row === '1' && c.status === 'pending'));
+    const cS = pendSite.changes.find((c) => c.status === 'pending');
+    const dupS = ok(await call('POST', P, kh(keyData), { table: pendSite.table, row: cS.row, path: cS.path, value: cS.new, ...src }), 'doublon du site').results[0];
+    assert.deepStrictEqual([dupS.id, dupS.duplicate], [pendSite.id, true]);
+    assert.strictEqual(ok(await call('GET', `${P}/${pendSite.id}`, kh(keyData)), 'lisible').status, 'pending');
+    err(await call('DELETE', `${P}/${pendSite.id}`, kh(keyData)), 404, null, 'pas retirable');
+    const mineW = ok(await call('GET', P + '?mine=1', kh(keyData)), 'les miennes').proposals;
+    assert.deepStrictEqual(mineW.map((x) => [x.id, x.status]), [[idN, 'pending'], [idM, 'pending'], [idV, 'pending']]);
+    assert.deepStrictEqual(ok(await call('GET', P + '?mine=1', kh(keyOther)), 'pas celles des autres').proposals, []);
+    // File des validateurs : le nom de l'outil, le badge API, le lien et la version.
+    const queue = ok(await call('GET', '/api/datahub/proposals', site(users.val)), 'file').proposals;
+    const qM = queue.find((x) => x.id === idM);
+    assert.deepStrictEqual([qM.by, qM.api, qM.url, qM.patch, qM.kind], ['TorchOfBuilding', true, 'https://example.com/clip', 'SS14', 'measured']);
+    assert.strictEqual(ok(await call('GET', '/api/data/v1/tables/skills/rows/2'), 'rien avant validation').data.levels[0].dmg !== 7, true);
+    // Le propriétaire de la clé ne peut pas accepter les propositions de son outil.
+    err(await call('POST', '/api/datahub/decide', site(users.carl), { proposalId: idM, decision: 'accept' }), 403, null, 'pas un validateur');
+    ok(await call('POST', '/api/datahub/decide', site(users.val), { proposalId: idM, decision: 'accept', comment: 'Matches my test' }), 'accepter');
+    ok(await call('POST', '/api/datahub/decide', site(users.val), { proposalId: idV, decision: 'reject', comment: 'Off by one: see the clip' }), 'refuser');
+    assert.strictEqual(ok(await call('GET', '/api/data/v1/tables/skills/rows/2'), 'appliqué').data.levels[0].dmg, 7);
+    const histM = ok(await call('GET', '/api/data/v1/tables/skills/rows/2'), 'historique').history.pop();
+    assert.deepStrictEqual([histM.by, histM.api], ['TorchOfBuilding', true], 'historique public : le nom de l outil, pas le compte');
+    const gM = ok(await call('GET', `${P}/${idM}`, kh(keyData)), 'acceptée');
+    assert.deepStrictEqual([gM.status, gM.changes[0].status, gM.changes[0].reviewer, gM.changes[0].note, gM.patch], ['accepted', 'accepted', 'val', 'Matches my test', 'SS14']);
+    const gV = ok(await call('GET', `${P}/${idV}`, kh(keyData)), 'refusée');
+    assert.deepStrictEqual([gV.status, gV.changes[0].note], ['refused', 'Off by one: see the clip']);
+    // Retirer une proposition encore en attente ; plus possible ensuite.
+    assert.strictEqual(ok(await call('DELETE', `${P}/${idN}`, kh(keyData)), 'retirer').status, 'withdrawn');
+    err(await call('DELETE', `${P}/${idN}`, kh(keyData)), 409, /no longer pending/, 'déjà retirée');
+    err(await call('DELETE', `${P}/${idM}`, kh(keyOther)), 404, null, 'pas la sienne');
+    assert.deepStrictEqual(ok(await call('GET', P + '?mine=1&status=pending', kh(keyData)), 'filtre').proposals, []);
     // Redémarrage sans changement de la source : rien de nouveau.
     srv.kill();
     await new Promise((res) => setTimeout(res, 300));

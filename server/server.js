@@ -970,7 +970,7 @@ const DATA_KEY_BOOST = 5;
 const dataKeyOf = new WeakMap();
 const dataClientIp = (req) => (dataKeyOf.has(req) ? '\u0000key:' + dataKeyOf.get(req) : clientIp(req));
 const dataRateLimit = (key, max, windowMs) => rateLimit(key, String(key).includes(':\u0000key:') ? max * DATA_KEY_BOOST : max, windowMs);
-const Datahub = require('./datahub')({ db, route, readJson, rateLimit: dataRateLimit, clientIp: dataClientIp, send, HttpError, Accounts, DATA_DIR });
+const Datahub = require('./datahub')({ db, route, readJson, rateLimit: dataRateLimit, clientIp: dataClientIp, send, HttpError, Accounts, DATA_DIR, apiKeyOf: (req) => (dataKeyOf.has(req) ? dataKeyOf.get(req) : null) });
 const itemNameOf = (id) => (ITEM_NAMES[id] ? { name: ITEM_NAMES[id][0], img: ITEM_NAMES[id][1] } : db.prepare('SELECT name, img FROM item_names WHERE id = ?').get(id));
 // Nom anglais exact -> identifiant(s) de l'objet (pour les outils qui envoient un nom), table refaite toutes les 10 min.
 let nameIndex = { at: 0, map: new Map() };
@@ -1311,7 +1311,7 @@ const server = http.createServer(async (req, res) => {
     // Données du jeu en lecture seule (CORS *) : /api/data/v1/… (datahub.js). Une clé d'outil facultative
     // (Authorization: Bearer) est vérifiée ici : fausse ou révoquée = 401, sans la portée data = 403.
     if (url.pathname.startsWith('/api/data/')) {
-      const DATA_CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Max-Age': '86400' };
+      const DATA_CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, HEAD, POST, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Max-Age': '86400' };
       if (req.method === 'OPTIONS') { res.writeHead(204, DATA_CORS); res.end(); return; }
       try {
         const k = PriceTools.dataKey(req);

@@ -88,7 +88,7 @@ const pathText = (p) => p.map((k, i) => (typeof k === 'number' ? `[${k}]` : (i ?
 const metaOut = (m) => Object.fromEntries(Object.entries(m).map(([k, v]) => [pathText(JSON.parse(k)), v]));
 const startsWith = (p, q) => q.length <= p.length && q.every((k, i) => p[i] === k);
 
-module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientIp, send, HttpError, Accounts, DATA_DIR, seedDir }) {
+module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientIp, send, HttpError, Accounts, DATA_DIR, seedDir, apiKeyOf = () => null }) {
   const SEED_DIR = seedDir || process.env.DATAHUB_SEED || path.join(__dirname, 'datahub-seed');
   const OUT_DIR = path.join(DATA_DIR, 'datahub');
   const VALIDATORS_FILE = path.join(DATA_DIR, 'datahub-validators.json');
@@ -117,9 +117,9 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
   const humanize = (k) => String(k).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').trim().replace(/\b\w/g, (c) => c.toUpperCase());
   // Nom lisible d'une ligne : son nom en jeu (dans la langue demandée si connue : zh, ru, ko), sinon « Compétence #1370 », jamais un hachage.
   function nameOf(tbl, id) { const n = (NAMES.tables[tbl] || {})[id]; return n || null; }
-  const COMM_KIND = { tag: 'Tag', stat: 'Stat', weapon: 'Weapon kind', desc: 'Skill description' };
+  const COMM_KIND = { tag: 'Tag', stat: 'Stat', weapon: 'Weapon kind', buff: 'Buff', desc: 'Skill description' };
   function labelOf(tbl, id, lang) {
-    const cm = tbl === 'community-names' && /^(tag|stat|weapon|desc):(\d+)$/.exec(id);
+    const cm = tbl === 'community-names' && /^(tag|stat|weapon|buff|desc):(\d+)$/.exec(id);
     if (cm) { const sk = (NAMES.tables['skill-stones'] || {})[cm[2]] || (NAMES.tables.supports || {})[cm[2]]; return `${COMM_KIND[cm[1]]} ${cm[2]}${cm[1] === 'desc' && sk ? ` (${nameIn(sk, lang)})` : ''}`; }
     const n = nameOf(tbl, id);
     if (n) return nameIn(n, lang);
@@ -160,6 +160,12 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
     );
     CREATE TABLE IF NOT EXISTS hub_meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);
   `);
+  // Propositions envoyées par un outil (API, clé data) : la clé, le nom de l'outil, le lien de la preuve, la version du jeu.
+  {
+    const cols = new Set(db.prepare('PRAGMA table_info(hub_proposals)').all().map((c) => c.name));
+    for (const [c, t] of [['api_key_id', 'INTEGER'], ['tool', 'TEXT'], ['url', 'TEXT'], ['game_patch', 'TEXT']]) if (!cols.has(c)) db.exec(`ALTER TABLE hub_proposals ADD COLUMN ${c} ${t}`);
+    db.exec('CREATE INDEX IF NOT EXISTS hub_proposals_key ON hub_proposals (api_key_id, id)');
+  }
 
   const metaGet = (k, d = null) => { const r = db.prepare('SELECT v FROM hub_meta WHERE k = ?').get(k); return r ? r.v : d; };
   const metaSet = (k, v) => db.prepare('INSERT INTO hub_meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').run(k, String(v));
@@ -187,7 +193,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
   // « desc:1110 » -> description d'une compétence (même forme, blocs séparés par une ligne vide). Proposée et validée
   // comme une valeur ; une fois acceptée, elle passe devant le nom connu partout où l'id apparaît (pages et API).
   const COMMUNITY = 'community-names';
-  const COMM_RE = /^(tag|stat|weapon|desc):(\d{1,12})$/;
+  const COMM_RE = /^(tag|stat|weapon|buff|desc):(\d{1,12})$/;
   const COMM_LANGS = ['en', 'fr', 'ru', 'zh', 'ko'];
   if (!tableRow(COMMUNITY)) {
     const now = Date.now();
@@ -223,7 +229,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
   function communityChange(body) {
     const row = String(body.row || '');
     const m = COMM_RE.exec(row);
-    if (!m) throw new HttpError(400, 'row: tag:<id>, stat:<id>, weapon:<id> or desc:<skill id>');
+    if (!m) throw new HttpError(400, 'row: tag:<id>, stat:<id>, weapon:<id>, buff:<id> or desc:<skill id>');
     if (m[1] === 'desc' && !(NAMES.skills || {})[m[2]]) throw new HttpError(404, 'unknown skill');
     const max = m[1] === 'desc' ? 6000 : 120;
     const v = isObj(body.value) ? body.value : { en: body.value };
@@ -386,10 +392,10 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
   }
 
   // ---------- Propositions ----------
-  function createProposal({ userId, tbl, kind, source, reason, base }, changes) {
+  function createProposal({ userId, tbl, kind, source, reason, base, apiKeyId = null, tool = null, url = null, gamePatch = null }, changes) {
     const now = Date.now();
-    const pid = db.prepare('INSERT INTO hub_proposals (user_id, tbl, kind, source, reason, base_version, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(userId, tbl, kind, source, reason, base, 'pending', now).lastInsertRowid;
+    const pid = db.prepare('INSERT INTO hub_proposals (user_id, tbl, kind, source, reason, base_version, status, created_at, api_key_id, tool, url, game_patch) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(userId, tbl, kind, source, reason, base, 'pending', now, apiKeyId, tool, url, gamePatch).lastInsertRowid;
     const ins = db.prepare("INSERT INTO hub_changes (proposal_id, tbl, row_id, path, old, new, status) VALUES (?, ?, ?, ?, ?, ?, 'pending')");
     for (const c of changes) ins.run(pid, tbl, c.row, JSON.stringify(c.path), JSON.stringify(c.old), JSON.stringify(c.new));
     audit(userId, 'propose', tbl, { proposal: Number(pid), changes: changes.length });
@@ -485,7 +491,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       }
       return o;
     });
-    return { id: p.id, table: p.tbl, by: userName(p.user_id), mine: undefined, kind: p.kind, source: p.source, reason: p.reason, baseVersion: p.base_version,
+    return { id: p.id, table: p.tbl, by: p.tool || userName(p.user_id), ...(p.api_key_id ? { api: true } : {}), ...(p.url ? { url: p.url } : {}), ...(p.game_patch ? { patch: p.game_patch } : {}), mine: undefined, kind: p.kind, source: p.source, reason: p.reason, baseVersion: p.base_version,
       status: p.status, createdAt: p.created_at, counts, total: Object.values(counts).reduce((a, b) => a + b, 0), changes };
   }
 
@@ -721,15 +727,15 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
     let where = "c.status IN ('accepted', 'reverted')";
     if (tbl) { where += ' AND c.tbl = ?'; args.push(tbl); }
     if (before) { where += ' AND c.id < ?'; args.push(before); }
-    return db.prepare(`SELECT c.*, p.kind pkind, p.source psource, p.reason preason, p.user_id proposer FROM hub_changes c LEFT JOIN hub_proposals p ON p.id = c.proposal_id
+    return db.prepare(`SELECT c.*, p.kind pkind, p.source psource, p.reason preason, p.user_id proposer, p.tool ptool FROM hub_changes c LEFT JOIN hub_proposals p ON p.id = c.proposal_id
       WHERE ${where} ORDER BY c.id DESC LIMIT ?`).all(...args, limit).map((c) => ({
       ...changeOut(c), table: c.tbl, kind: c.pkind || null, source: c.psource || null, reason: c.preason || c.comment || null,
-      by: c.proposer ? userName(c.proposer) : null, revertOf: c.revert_of || null,
+      by: c.ptool || (c.proposer ? userName(c.proposer) : null), ...(c.ptool ? { api: true } : {}), revertOf: c.revert_of || null,
     }));
   }
 
   // ---------- Lecture publique : /api/data/v1/… ----------
-  const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' };
+  const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, HEAD, POST, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Max-Age': '86400' };
   function tableMeta(t, lang = 'en') {
     const latest = fileName(t.id, t.version);
     const L = LABELS.tables[t.id] || {};
@@ -902,9 +908,9 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
   function rowDetail(t, id, lang = 'en') {
     const r = db.prepare('SELECT id, data, meta, version FROM hub_rows WHERE tbl = ? AND id = ?').get(t.id, id);
     if (!r) throw new HttpError(404, 'unknown row');
-    const hist = db.prepare(`SELECT c.*, p.kind pkind, p.source psource, p.reason preason, p.user_id proposer FROM hub_changes c LEFT JOIN hub_proposals p ON p.id = c.proposal_id
+    const hist = db.prepare(`SELECT c.*, p.kind pkind, p.source psource, p.reason preason, p.user_id proposer, p.tool ptool FROM hub_changes c LEFT JOIN hub_proposals p ON p.id = c.proposal_id
       WHERE c.tbl = ? AND c.row_id = ? AND c.status IN ('accepted', 'reverted') ORDER BY c.version, c.id`).all(t.id, id).map((c) => ({
-      ...changeOut(c), kind: c.pkind || null, source: c.psource || null, reason: c.preason || c.comment || null, by: c.proposer ? userName(c.proposer) : null, revertOf: c.revert_of || null,
+      ...changeOut(c), kind: c.pkind || null, source: c.psource || null, reason: c.preason || c.comment || null, by: c.ptool || (c.proposer ? userName(c.proposer) : null), ...(c.ptool ? { api: true } : {}), revertOf: c.revert_of || null,
     }));
     const pending = db.prepare("SELECT COUNT(*) n FROM hub_changes WHERE tbl = ? AND row_id = ? AND status = 'pending'").get(t.id, id).n;
     const imp = db.prepare("SELECT version, note, at FROM hub_versions WHERE tbl = ? AND action = 'import' ORDER BY version LIMIT 1").get(t.id);
@@ -916,6 +922,138 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       // Même nom dans les autres tables (la compétence et ses dégâts par niveau…).
       related: (() => { const n = nameOf(t.id, id); if (!n) return []; return NAME_INDEX.filter((x) => x.n.en === n.en && !(x.tbl === t.id && x.id === id)).slice(0, 12)
         .map((x) => ({ table: x.tbl, tableTitle: tr(LABELS.tables[x.tbl], lang) || x.tbl, id: x.id, label: labelOf(x.tbl, x.id, lang), ...(x.n.sub ? { sub: x.n.sub } : {}) })); })() };
+  }
+  // ---------- Écriture par l'API : propositions d'un outil (clé data ou both), relues comme celles du site ----------
+  // POST /api/data/v1/proposals { items: [...] } (ou un seul item) : chaque item devient une proposition en attente.
+  // Rien n'est appliqué sans un validateur. Types d'item :
+  //   value       { table, row, path, value }                       une valeur d'une ligne (comme le ✎ du site)
+  //   measured    { table, row, path, value, url?, patch? }         la même, mesurée en jeu (kind = measured)
+  //   name        { id: "tag:6001180" | "stat:…" | "weapon:…" | "buff:…", names: { en, fr?, ru?, zh?, ko? } }
+  //   description { skill: 1110, text: { en, fr?, … } }
+  // Champs communs : source (obligatoire : d'où vient la valeur), reason, kind (measured | estimate | game-file), url, patch.
+  const API_MAX_ITEMS = 200;
+  const ITEM_TYPES = ['value', 'measured', 'name', 'description'];
+  const ITEM_FIELDS = {
+    value: ['table', 'row', 'path', 'value'], measured: ['table', 'row', 'path', 'value'], name: ['id', 'names'], description: ['skill', 'text'],
+  };
+  const COMMON_FIELDS = ['type', 'source', 'reason', 'kind', 'url', 'patch'];
+  const keyInfo = (id) => db.prepare('SELECT id, user_id, tool FROM api_keys WHERE id = ?').get(id);
+  function needKey(req) {
+    const id = apiKeyOf(req);
+    if (id == null) throw new HttpError(401, 'api key required to send corrections: Authorization: Bearer <key> with the "data" or "both" scope (request one on https://tlicompanion.com/api)');
+    const k = keyInfo(id);
+    if (!k) throw new HttpError(401, 'invalid or revoked api key');
+    return k;
+  }
+  // Une valeur envoyée doit avoir le type de la valeur actuelle (nombre, texte, oui/non, liste, objet) et une taille raisonnable.
+  function checkType(cur, v) {
+    const kind = (x) => (x === null ? 'null' : Array.isArray(x) ? 'array' : typeof x);
+    if (cur !== undefined && kind(cur) !== 'null' && kind(v) !== kind(cur)) throw new HttpError(400, `value: expected ${kind(cur)}, got ${kind(v)}`);
+    if (typeof v === 'number' && !Number.isFinite(v)) throw new HttpError(400, 'value: not a finite number');
+    if (typeof v === 'string' && v.length > 2000) throw new HttpError(400, 'value: at most 2000 characters');
+    if (v && typeof v === 'object' && JSON.stringify(v).length > 20000) throw new HttpError(400, 'value: at most 20 KB of JSON');
+  }
+  function apiItem(it, k) {
+    if (!isObj(it)) throw new HttpError(400, 'each item must be an object');
+    const type = it.type == null ? (it.id != null && it.names ? 'name' : it.skill != null ? 'description' : 'value') : String(it.type);
+    if (!ITEM_TYPES.includes(type)) throw new HttpError(400, `type: one of ${ITEM_TYPES.join(', ')}`);
+    const allowed = new Set([...COMMON_FIELDS, ...ITEM_FIELDS[type]]);
+    const unknown = Object.keys(it).filter((x) => !allowed.has(x));
+    if (unknown.length) throw new HttpError(400, `unknown field(s) for a "${type}" item: ${unknown.slice(0, 5).join(', ')}`);
+    const kind = type === 'measured' ? 'measured' : String(it.kind || 'measured');
+    if (!KINDS.includes(kind)) throw new HttpError(400, `kind: one of ${KINDS.join(', ')}`);
+    const source = cleanText(it.source, 300);
+    if (source.length < 3) throw new HttpError(400, 'source required: where the value comes from (in-game test, screenshot, game file…)');
+    let url = null;
+    if (it.url != null && it.url !== '') {
+      url = cleanText(it.url, 300);
+      if (!/^https?:\/\/[^\s]+$/i.test(url)) throw new HttpError(400, 'url: an http(s) link');
+    }
+    let gamePatch = null;
+    if (it.patch != null && it.patch !== '') {
+      gamePatch = cleanText(it.patch, 24);
+      if (!/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,23}$/.test(gamePatch)) throw new HttpError(400, 'patch: a game version such as SS14 or 1.4.2');
+    }
+    const reason = cleanText(it.reason, 1000) || `Sent by ${k.tool} through the API`;
+    let t;
+    let changes;
+    if (type === 'name' || type === 'description') {
+      t = tableRow(COMMUNITY);
+      const row = type === 'name' ? String(it.id || '') : `desc:${String(it.skill == null ? '' : it.skill)}`;
+      if (type === 'name' && !/^(tag|stat|weapon|buff):/.test(row)) throw new HttpError(400, 'id: tag:<id>, stat:<id>, weapon:<id> or buff:<id>');
+      const text = type === 'name' ? it.names : it.text;
+      if (!isObj(text)) throw new HttpError(400, `${type === 'name' ? 'names' : 'text'}: an object { "en": "…", "fr"?: "…" }`);
+      const extra = Object.keys(text).filter((l) => !COMM_LANGS.includes(l));
+      if (extra.length) throw new HttpError(400, `languages: ${COMM_LANGS.join(', ')} (not ${extra.slice(0, 3).join(', ')})`);
+      changes = communityChange({ row, value: text });
+    } else {
+      if (it.table === COMMUNITY) throw new HttpError(400, 'names and descriptions: use a "name" or "description" item');
+      t = needTable(it.table);
+      if (it.row == null || it.path == null || !('value' in it)) throw new HttpError(400, 'row, path and value are required');
+      const p = Array.isArray(it.path) ? it.path : String(it.path).split('.').filter(Boolean).map((x) => (/^\d+$/.test(x) ? +x : x));
+      if (!p.length || p.length > 12 || p.some((x) => !(typeof x === 'string' ? x.length <= 80 : Number.isInteger(x) && x >= 0))) throw new HttpError(400, 'path: e.g. "levels.3.effectiveness" or ["levels", 3, "effectiveness"]');
+      const live = db.prepare('SELECT data FROM hub_rows WHERE tbl = ? AND id = ?').get(t.id, String(it.row));
+      if (live) checkType(getAt(JSON.parse(live.data), p), it.value);
+      changes = proposalChanges(t, { row: String(it.row), path: p, value: it.value });
+    }
+    const c = changes[0];
+    // Même changement déjà en attente : on rend la proposition existante au lieu d'en créer une autre.
+    const dup = db.prepare("SELECT proposal_id FROM hub_changes WHERE tbl = ? AND row_id = ? AND path = ? AND new = ? AND status = 'pending' ORDER BY id LIMIT 1")
+      .get(t.id, c.row, JSON.stringify(c.path), JSON.stringify(c.new));
+    if (dup) return { id: dup.proposal_id, status: 'pending', duplicate: true };
+    const id = createProposal({ userId: k.user_id, tbl: t.id, kind, source, reason, base: t.version, apiKeyId: k.id, tool: k.tool, url, gamePatch }, changes);
+    return { id, status: 'pending' };
+  }
+  // État lisible d'une proposition d'outil : pending, accepted, refused, withdrawn ou reverted, et la note du validateur.
+  function apiProposal(p) {
+    const o = proposalOut(p, 50);
+    const st = o.changes.map((c) => c.status);
+    const state = p.status === 'pending' ? 'pending' : st.includes('accepted') ? 'accepted' : st.includes('reverted') ? 'reverted' : st.includes('rejected') ? 'refused' : 'withdrawn';
+    return { id: o.id, status: state, table: o.table, kind: o.kind, source: o.source, reason: o.reason, url: o.url || null, patch: o.patch || null, createdAt: new Date(o.createdAt).toISOString(),
+      changes: o.changes.map((c) => ({ row: c.row, path: c.path, old: c.old, new: c.new, status: c.status === 'rejected' ? 'refused' : c.status, note: c.comment, reviewer: c.reviewer, decidedAt: c.decidedAt ? new Date(c.decidedAt).toISOString() : null, version: c.version })) };
+  }
+  async function writeApi(req, p, q) {
+    rateLimit('data:' + clientIp(req), 120, 60000);
+    const k = needKey(req);
+    let m;
+    if (p === '/api/data/v1/proposals' && req.method === 'POST') {
+      rateLimit('data-write:' + k.id, 60, 3600000);
+      const body = await readJson(req, 2 * 1024 * 1024);
+      const items = Array.isArray(body) ? body : Array.isArray(body.items) ? body.items : [body];
+      if (!items.length) throw new HttpError(400, 'items: at least one');
+      if (items.length > API_MAX_ITEMS) throw new HttpError(413, `at most ${API_MAX_ITEMS} items per request`);
+      const results = items.map((it, index) => {
+        try { return { index, ok: true, ...tx(() => apiItem(it, k)) }; } catch (e) { if (!e.status) throw e; return { index, ok: false, status: 'rejected', error: e.message }; }
+      });
+      const created = results.filter((r) => r.ok && !r.duplicate).length;
+      if (created) audit(k.user_id, 'api-propose', null, { key: k.id, created });
+      return { accepted: results.filter((r) => r.ok).length, rejected: results.filter((r) => !r.ok).length, results,
+        note: 'Every proposal is reviewed by a validator before it changes the data. Follow them with GET /api/data/v1/proposals?mine=1.' };
+    }
+    if (p === '/api/data/v1/proposals' && req.method === 'GET') {
+      const limit = Math.min(100, Math.max(1, +q.get('limit') || 50));
+      const before = +q.get('before') || Number.MAX_SAFE_INTEGER;
+      const status = q.get('status');
+      const list = db.prepare('SELECT * FROM hub_proposals WHERE api_key_id = ? AND id < ? ORDER BY id DESC LIMIT ?').all(k.id, before, limit).map(apiProposal);
+      return { proposals: status ? list.filter((x) => x.status === status) : list, ...(list.length === limit ? { next: `/api/data/v1/proposals?mine=1&before=${list[list.length - 1].id}` } : {}) };
+    }
+    if ((m = /^\/api\/data\/v1\/proposals\/(\d+)$/.exec(p))) {
+      // Lecture de toute proposition par son id (un doublon peut renvoyer celle d'un autre) ; retrait des siennes seulement.
+      const pr = db.prepare('SELECT * FROM hub_proposals WHERE id = ?').get(+m[1]);
+      if (!pr) throw new HttpError(404, 'unknown proposal');
+      if (req.method === 'GET') return apiProposal(pr);
+      if (req.method === 'DELETE') {
+        if (pr.api_key_id !== k.id) throw new HttpError(404, 'unknown proposal (only the proposals sent with this key can be withdrawn)');
+        if (pr.status !== 'pending') throw new HttpError(409, 'this proposal is no longer pending');
+        tx(() => {
+          db.prepare("UPDATE hub_changes SET status = 'withdrawn', decided_at = ? WHERE proposal_id = ? AND status = 'pending'").run(Date.now(), pr.id);
+          closeIfDone(pr.id);
+          audit(k.user_id, 'withdraw', pr.tbl, { proposal: pr.id, key: k.id });
+        });
+        return apiProposal(db.prepare('SELECT * FROM hub_proposals WHERE id = ?').get(pr.id));
+      }
+    }
+    throw new HttpError(405, 'method not allowed here');
   }
   function serveFile(req, res, name, immutable) {
     const file = path.join(OUT_DIR, name);
@@ -933,6 +1071,16 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
     if (!url.pathname.startsWith('/api/data/')) return false;
     try {
       if (req.method === 'OPTIONS') { res.writeHead(204, CORS); res.end(); return true; }
+      // Propositions d'un outil (clé obligatoire) : lecture et écriture, réponse jamais mise en cache.
+      const pw = url.pathname.replace(/\/+$/, '');
+      if (/^\/api\/data\/v1\/proposals(\/\d+)?$/.test(pw)) {
+        const out = (status, body) => { res.writeHead(status, { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(body)); };
+        writeApi(req, pw, url.searchParams).then((body) => out(200, body), (e) => {
+          if (!e.status) console.error(new Date().toISOString(), 'data api write', pw, e);
+          out(e.status || 500, { error: e.status ? e.message : 'server error' });
+        });
+        return true;
+      }
       if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'read-only API: propose changes on https://tlicompanion.com/data');
       let m;
       const p = url.pathname.replace(/\/+$/, '');

@@ -104,3 +104,4 @@ mark.dh-chg { background: none; }
 .dh-levels.dh-full .dh-lshort { display: none; }
 .dh-chip .dh-pen-nm { margin-left: .15em; padding: 0 .15em; }
 textarea.dh-desc-in { min-height: 14em; font-family: inherit; }
+.dh-api { font-size: 10px; padding: 0 4px; margin-left: 4px; }
