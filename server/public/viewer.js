@@ -8,9 +8,9 @@
 'use strict';
 
 // Bouton « Ouvrir dans TorchOfBuilding » (comme « Open in PoB » sur pobb.in) : lien torchofbuilding://import/<id>,
-// l'appli lit https://tlicompanion.com/b/<id>.tob1. À mettre à true seulement quand Gdefiled confirme la version
-// de TorchOfBuilding qui gère ce protocole (forme id seulement : les liens longs sont coupés par Windows).
-const TOB_OPEN = false;
+// l'appli lit https://tlicompanion.com/b/<id>.tob1. Allumé avant la sortie de la version de TorchOfBuilding qui le gère
+// (à la demande de l'utilisateur). Forme id seulement : les liens longs sont coupés par Windows.
+const TOB_OPEN = true;
 // Version minimale de TorchOfBuilding qui gère le lien (à remplir avec celle annoncée par Gdefiled), lancée au moins une fois.
 const TOB_OPEN_MIN = '';
 
