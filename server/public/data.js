@@ -78,14 +78,16 @@ const msg = (el, ok, text) => { el.innerHTML = `<div class="dh-msg ${ok ? 'ok' :
 const API_LANG = ['fr', 'zh', 'ru'].includes(LANG) ? LANG : 'en';
 const withLang = (p) => p + (p.includes('?') ? '&' : '?') + 'lang=' + API_LANG;
 async function call(method, p, body) {
-  const r = await fetch(p, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+  // cache: 'no-cache' : une correction envoyée ou décidée se voit tout de suite (l'API garde son cache pour les autres sites).
+  const r = await fetch(p, { method, cache: 'no-cache', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
   return tlidbDeep(j);
 }
 const loginHref = () => `/login?next=${encodeURIComponent(location.pathname + location.search)}`;
 const rowHref = (t, r) => `/data?t=${encodeURIComponent(t)}&r=${encodeURIComponent(r)}`;
-const iconImg = (src, size = 32) => (src ? `<img class="dh-ic" src="${esc(src)}" width="${size}" height="${size}" loading="lazy" alt="" onerror="this.style.visibility='hidden'">` : '');
+const iconImg = (src, size = 32) => (src ? `<img class="dh-ic" src="${esc(src)}" width="${size}" height="${size}" loading="lazy" alt="">` : '');
+// Pas de onerror="…" ici : la CSP du site (script-src 'self') l'interdit ; common.js gère déjà les images en erreur.
 const kindTag = (k, label) => `<span class="dh-kind ${esc(k)}">${esc(label || (IDX && IDX.kinds[k] ? IDX.kinds[k].label : k))}</span>`;
 
 // ---------- Mise en forme des valeurs ----------
