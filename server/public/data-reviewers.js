@@ -4,9 +4,9 @@ const RV = {
   en: {
     title: 'Reviewers', sub: 'Reviewers check the corrections sent by players before they change the data. Developers of Torchlight: Infinite tools and experienced players are welcome.',
     none: 'No reviewer listed yet.', become: 'Become a reviewer', loginTo: 'Log in to apply', youAre: 'You are a reviewer.', goReview: 'Check corrections',
-    formTitle: 'Apply to become a reviewer', discord: 'Discord name', discordPh: 'e.g. shef1k', tool: 'Your tool or project (optional)', toolPh: 'e.g. TLI DPS calculator',
+    formTitle: 'Apply to become a reviewer', discord: 'Discord name', discordPh: '', tool: 'Your tool or project (optional)', toolPh: 'TLI DPS calculator',
     toolUrl: 'Link to it (optional)', toolUrlPh: 'https://…', themes: 'What do you want to check?', why: 'Why you? Your experience with the game data',
-    whyPh: 'e.g. “I measured skill damage in game for my calculator”, “I play since season 1 and test every patch”…', dev: 'I develop a Torchlight: Infinite tool',
+    whyPh: '“I measured skill damage in game for my calculator”, “I play since season 1 and test every patch”…', dev: 'I develop a Torchlight: Infinite tool',
     send: 'Send my request', save: 'Save', cancel: 'Cancel my request', close: 'Close', edit: 'Edit', sure: 'Cancel your request?',
     mine: 'Your request', sentOn: 'sent {d}', st: { pending: 'waiting for an admin', accepted: 'accepted', refused: 'refused', cancelled: 'cancelled' },
     again: 'Apply again', publicNote: 'If accepted, your account name and your tool (with its link) are shown in the public list of reviewers.',
@@ -18,9 +18,9 @@ const RV = {
   fr: {
     title: 'Validateurs', sub: 'Les validateurs vérifient les corrections envoyées par les joueurs avant qu’elles changent les données. Les développeurs d’outils Torchlight: Infinite et les joueurs expérimentés sont les bienvenus.',
     none: 'Aucun validateur listé pour l’instant.', become: 'Devenir validateur', loginTo: 'Connecte-toi pour postuler', youAre: 'Tu es validateur.', goReview: 'Vérifier les corrections',
-    formTitle: 'Postuler pour devenir validateur', discord: 'Nom Discord', discordPh: 'ex. shef1k', tool: 'Ton outil ou projet (facultatif)', toolPh: 'ex. Calculateur DPS TLI',
+    formTitle: 'Postuler pour devenir validateur', discord: 'Nom Discord', discordPh: '', tool: 'Ton outil ou projet (facultatif)', toolPh: 'Calculateur DPS TLI',
     toolUrl: 'Son lien (facultatif)', toolUrlPh: 'https://…', themes: 'Que veux-tu vérifier ?', why: 'Pourquoi toi ? Ton expérience des données du jeu',
-    whyPh: 'ex. « J’ai mesuré les dégâts des compétences en jeu pour mon calculateur », « Je joue depuis la saison 1 et je teste chaque patch »…', dev: 'Je développe un outil pour Torchlight: Infinite',
+    whyPh: '« J’ai mesuré les dégâts des compétences en jeu pour mon calculateur », « Je joue depuis la saison 1 et je teste chaque patch »…', dev: 'Je développe un outil pour Torchlight: Infinite',
     send: 'Envoyer ma demande', save: 'Enregistrer', cancel: 'Annuler ma demande', close: 'Fermer', edit: 'Modifier', sure: 'Annuler ta demande ?',
     mine: 'Ta demande', sentOn: 'envoyée le {d}', st: { pending: 'en attente d’un admin', accepted: 'acceptée', refused: 'refusée', cancelled: 'annulée' },
     again: 'Postuler à nouveau', publicNote: 'Si tu es accepté, le nom de ton compte et ton outil (avec son lien) apparaissent dans la liste publique des validateurs.',
