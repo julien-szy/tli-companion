@@ -550,10 +550,18 @@ function shareBox() {
 
 async function start() {
   if (!shareId) {
-    const h = decodeURIComponent(location.hash.slice(1));
-    if (h.startsWith(TAG)) {
+    // Ouverture directe par un autre outil, sans rien stocker : /v#TOB1:… (le fragment ne quitte pas le navigateur),
+    // ou un lien court : /v#b=<id>, /v?b=<id>.
+    let h = location.hash.slice(1);
+    try { h = decodeURIComponent(h); } catch { /* tel quel */ }
+    const b = (/^b=([A-Za-z0-9]{8})$/.exec(h) || [])[1] || new URLSearchParams(location.search).get('b');
+    if (b && /^[A-Za-z0-9]{8}$/.test(b)) { location.replace(`/b/${b}`); return; }
+    if (h.replace(/\s+/g, '').startsWith(TAG)) {
       const d = await decodeTob1(h);
-      if (d.ok) { st.build = d.build; st.code = d.code; st.strict = d.strict; await loadData; return render(); }
+      if (d.ok) { st.build = d.build; st.code = d.code; st.strict = d.strict; st.share = null; st.lo = 0; await loadData; return render(); }
+      pastePage(`${vs('bad')} : ${vs('badWhy')[d.error] || d.error}`);
+      document.getElementById('bvCode').value = h;
+      return;
     }
     return pastePage();
   }
@@ -575,3 +583,5 @@ async function start() {
   }
 }
 start();
+// Un autre code mis dans le fragment (/v#TOB1:…) sans recharger la page.
+window.addEventListener('hashchange', () => { if (!shareId) start(); });

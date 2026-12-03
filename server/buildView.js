@@ -22,7 +22,8 @@ const SITE = 'https://tlicompanion.com';
 const BUILD_FIELDS = ['skills', 'items', 'inventory', 'equipped', 'traits', 'hero', 'talents', 'pactspirits', 'slates', 'hero_memories', 'config', 'character_level', 'follower', 'loadouts'];
 
 // Lit un code TOB1. Permissif comme TorchOfBuilding 0.10.0 (longueur annoncée = indication, octets après le flux
-// zlib ignorés), mais refuse ce qui n'est pas un build. { ok, build, strict } ou { ok: false, error }.
+// zlib ignorés), mais refuse ce qui n'est pas un build. { ok, build, strict } ou { ok: false, error }. strict : la
+// longueur annoncée est exacte et rien ne suit le flux zlib (lecteur strict de TorchOfBuilding).
 function decodeTob1(input) {
   const code = String(input || '').replace(/\s+/g, '');
   if (!code.startsWith(TAG)) return { ok: false, error: 'not-tob1' };
@@ -33,13 +34,16 @@ function decodeTob1(input) {
   if (buf.length < 5) return { ok: false, error: 'too-short' };
   const declared = buf.readUInt32BE(0);
   if (declared > MAX_JSON) return { ok: false, error: 'too-large' };
-  let raw;
-  try { raw = zlib.inflateSync(buf.subarray(4), { maxOutputLength: MAX_JSON }); } catch { return { ok: false, error: 'bad-zlib' }; }
+  let raw, used;
+  try {
+    const r = zlib.inflateSync(buf.subarray(4), { maxOutputLength: MAX_JSON, info: true });
+    raw = r.buffer; used = r.engine.bytesWritten;
+  } catch { return { ok: false, error: 'bad-zlib' }; }
   let build;
   try { build = JSON.parse(raw.toString('utf8')); } catch { return { ok: false, error: 'bad-json' }; }
   if (!build || typeof build !== 'object' || Array.isArray(build)) return { ok: false, error: 'not-object' };
   if (!BUILD_FIELDS.some((k) => Object.prototype.hasOwnProperty.call(build, k))) return { ok: false, error: 'not-a-build' };
-  return { ok: true, build, code, strict: declared === raw.length };
+  return { ok: true, build, code, strict: declared === raw.length && used === buf.length - 4 };
 }
 
 // DPS porté par le build : notre champ tlicompanion (s'il en a un), sinon le meilleur essai sur mannequin.
@@ -79,9 +83,16 @@ const compact = (n) => {
   return u ? `${(n / u[0]).toFixed(n / u[0] >= 100 ? 0 : 2).replace(/\.?0+$/, '')}${u[1]}` : String(Math.round(n));
 };
 const escAttr = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Raisons données aux outils quand un code est refusé.
+const REASONS = {
+  'not-tob1': 'the code must start with "TOB1:"', 'too-long': 'the code is longer than 262144 characters', 'bad-base64': 'not base64url text after "TOB1:"',
+  'too-short': 'too short to hold a length and a zlib stream', 'too-large': 'the build JSON is larger than 8 MB', 'bad-zlib': 'not a complete zlib stream (cut or damaged)',
+  'bad-json': 'the inflated data is not UTF-8 JSON', 'not-object': 'the JSON is not an object', 'not-a-build': 'the JSON object has none of the build fields (skills, items, traits, talents…)',
+  'bad-length': 'the declared length is not the JSON length, or bytes follow the zlib stream (TorchOfBuilding refuses it)',
+};
 const oneLine = (s, max) => String(s || '').normalize('NFKC').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
 
-module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, HttpError, TobShare, PUBLIC_DIR, SECURITY_HEADERS }) {
+module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, HttpError, TobShare, PriceTools, PUBLIC_DIR, SECURITY_HEADERS }) {
   db.exec(`CREATE TABLE IF NOT EXISTS build_views (
     id          TEXT PRIMARY KEY,
     code_hash   TEXT NOT NULL,
@@ -92,6 +103,8 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     summary     TEXT NOT NULL DEFAULT '{}',
     created_at  INTEGER NOT NULL
   )`);
+  // Outil qui a créé le lien par l'API publique avec sa clé (nom de l'outil), vide sinon.
+  try { db.exec("ALTER TABLE build_views ADD COLUMN source TEXT NOT NULL DEFAULT ''"); } catch { /* déjà là */ }
   db.exec('CREATE INDEX IF NOT EXISTS build_views_hash ON build_views (code_hash)');
   db.exec('CREATE INDEX IF NOT EXISTS build_views_created ON build_views (created_at)');
 
@@ -107,36 +120,46 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     const o = String(req.headers.origin || '');
     return o === SITE || /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(o);
   };
-  const DAY_CAP = 3000; // partages par jour, tous visiteurs confondus
+  const DAY_CAP = 3000; // partages par jour sans clé d'outil, tous visiteurs confondus
+  const TOOL_DAY_CAP = 20000; // partages par jour avec une clé d'outil, toutes clés confondues
 
-  // Partager : { code, title?, author? } → { id, url, key? }. Le même code avec le même titre et le même auteur
-  // redonne le même lien (sans clé : seul le premier qui l'a partagé peut le retirer).
+  // Partager (visionneuse et API publique) : un code TOB1, un titre et un auteur facultatifs. Le même code avec le
+  // même titre et le même auteur redonne le même lien, sans clé de retrait (seul le premier peut le retirer).
+  // strict : refuse aussi ce que le lecteur strict de TorchOfBuilding refuse. source : nom de l'outil (clé d'API).
+  function share({ code, title, author }, { strict = false, source = '' } = {}) {
+    const d = decodeTob1(code);
+    if (!d.ok) throw Object.assign(new HttpError(400, `invalid TOB1 code: ${REASONS[d.error] || d.error}`), { reason: d.error });
+    if (strict && !d.strict) throw Object.assign(new HttpError(400, `invalid TOB1 code: ${REASONS['bad-length']}`), { reason: 'bad-length' });
+    title = oneLine(title, 80);
+    author = oneLine(author, 40);
+    const hash = sha256('bv:' + d.code + '\n' + title + '\n' + author);
+    const dup = db.prepare('SELECT id FROM build_views WHERE code_hash = ?').get(hash);
+    if (dup) return { id: dup.id, key: null, created: false };
+    const since = Date.now() - 86400000;
+    const n = db.prepare(`SELECT COUNT(*) n FROM build_views WHERE created_at > ? AND source ${source ? "<> ''" : "= ''"}`).get(since).n;
+    if (n >= (source ? TOOL_DAY_CAP : DAY_CAP)) throw new HttpError(429, 'too many shared builds today, try again tomorrow');
+    const id = newId();
+    const key = crypto.randomBytes(18).toString('base64url');
+    db.prepare('INSERT INTO build_views (id, code_hash, key_hash, code, title, author, summary, source, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(id, hash, sha256('bvkey:' + key), d.code, title, author, JSON.stringify(summaryOf(d.build)), oneLine(source, 60), Date.now());
+    return { id, key, created: true };
+  }
+  const unshare = (id, key) => db.prepare('DELETE FROM build_views WHERE id = ? AND key_hash = ?').run(id, sha256('bvkey:' + String(key || ''))).changes > 0;
+
+  // Visionneuse : { code, title?, author? } → { id, url, key? }.
   route('POST', /^\/api\/v\/share$/, async (req) => {
     if (!originOk(req)) throw new HttpError(403, 'bad origin');
     rateLimit('bvshare:' + clientIp(req), 20, 3600000);
     const b = await readJson(req, MAX_CODE + 4096);
-    const d = decodeTob1(b.code);
-    if (!d.ok) throw new HttpError(400, 'invalid TOB1 code (' + d.error + ')');
-    const title = oneLine(b.title, 80);
-    const author = oneLine(b.author, 40);
-    const hash = sha256('bv:' + d.code + '\n' + title + '\n' + author);
-    const dup = db.prepare('SELECT id FROM build_views WHERE code_hash = ?').get(hash);
-    if (dup) return { id: dup.id, url: `/b/${dup.id}`, existing: true };
-    const since = Date.now() - 86400000;
-    if (db.prepare('SELECT COUNT(*) n FROM build_views WHERE created_at > ?').get(since).n >= DAY_CAP) throw new HttpError(429, 'too many shared builds today, try again tomorrow');
-    const id = newId();
-    const key = crypto.randomBytes(18).toString('base64url');
-    db.prepare('INSERT INTO build_views (id, code_hash, key_hash, code, title, author, summary, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(id, hash, sha256('bvkey:' + key), d.code, title, author, JSON.stringify(summaryOf(d.build)), Date.now());
-    return { id, key, url: `/b/${id}` };
+    const r = share(b);
+    return r.created ? { id: r.id, key: r.key, url: `/b/${r.id}` } : { id: r.id, url: `/b/${r.id}`, existing: true };
   });
 
   // Retirer son partage (clé donnée au partage).
   route('POST', /^\/api\/v\/([A-Za-z0-9]{8})\/delete$/, async (req, url, m) => {
     if (!originOk(req)) throw new HttpError(403, 'bad origin');
     const b = await readJson(req, 4096);
-    const r = db.prepare('DELETE FROM build_views WHERE id = ? AND key_hash = ?').run(m[1], sha256('bvkey:' + String(b.key || '')));
-    if (!r.changes) throw new HttpError(404, 'share not found');
+    if (!unshare(m[1], b.key)) throw new HttpError(404, 'share not found');
     return { deleted: true };
   });
 
@@ -211,6 +234,64 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
   // Un partage du TOB peut être mis à jour sous le même id et un partage peut être retiré : cache court + ETag.
   const RAW_RE = /^(?:\/b\/([A-Za-z0-9]{8})\.tob1|\/api\/public\/v1\/builds\/([A-Za-z0-9]{8})\/tob1)$/;
   const RAW_CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS', 'Access-Control-Allow-Headers': 'If-None-Match', 'Access-Control-Expose-Headers': 'ETag', 'Access-Control-Max-Age': '86400' };
+  // API publique des liens (CORS ouvert) : créer (POST /api/public/v1/builds), retirer (DELETE …/builds/<id>).
+  const API_CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Delete-Key', 'Access-Control-Max-Age': '86400' };
+  const readBody = (req, max) => new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > max) { reject(new HttpError(413, 'request too large')); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+  async function handleApi(req, res, url) {
+    const create = url.pathname === '/api/public/v1/builds';
+    const del = /^\/api\/public\/v1\/builds\/([A-Za-z0-9]{8})$/.exec(url.pathname);
+    if (!create && !(del && (req.method === 'DELETE' || req.method === 'OPTIONS'))) return false;
+    const json = (status, body, extra = {}) => {
+      res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', ...API_CORS, ...extra });
+      res.end(JSON.stringify(body));
+    };
+    if (req.method === 'OPTIONS') { res.writeHead(204, API_CORS); res.end(); return true; }
+    try {
+      if (create) {
+        if (req.method !== 'POST') return json(405, { error: 'method not allowed: POST a TOB1 code' }, { Allow: 'POST, OPTIONS' }), true;
+        // Clé d'outil facultative (toute portée) : limite par clé plus haute, nom de l'outil gardé comme source.
+        const k = req.headers.authorization ? PriceTools.anyKey(req) : null;
+        if (k) rateLimit('bvapi:key:' + k.id, 600, 3600000);
+        else rateLimit('bvshare:' + clientIp(req), 20, 3600000);
+        const text = await readBody(req, MAX_CODE + 8192);
+        let body;
+        if (/^application\/json/i.test(String(req.headers['content-type'] || ''))) {
+          try { body = JSON.parse(text); } catch { throw new HttpError(400, 'invalid JSON'); }
+          if (!body || typeof body !== 'object') throw new HttpError(400, 'invalid JSON: send { "code": "TOB1:…" }');
+          for (const f of ['title', 'author']) if (body[f] != null && typeof body[f] !== 'string') throw new HttpError(400, `${f}: text`);
+        } else body = { code: text };
+        if (typeof body.code !== 'string' || !body.code.trim()) throw Object.assign(new HttpError(400, 'code required: a TOB1 code, as JSON { "code": "TOB1:…" } or a text/plain body'), { reason: 'no-code' });
+        const r = share(body, { strict: true, source: k ? k.tool : '' });
+        const link = `${SITE}/b/${r.id}`;
+        return json(r.created ? 201 : 200, { id: r.id, url: link, raw: `${link}.tob1`, viewer: link, deleteKey: r.key, created: r.created }), true;
+      }
+      if (req.method !== 'DELETE') return false;
+      let key = String(req.headers['x-delete-key'] || '');
+      if (!key) {
+        const text = await readBody(req, 4096);
+        try { key = String((JSON.parse(text || '{}') || {}).deleteKey || ''); } catch { throw new HttpError(400, 'invalid JSON'); }
+      }
+      if (!key) throw new HttpError(400, 'deleteKey required: X-Delete-Key header or JSON { "deleteKey": "…" }');
+      rateLimit('bvdel:' + clientIp(req), 60, 3600000);
+      if (!unshare(del[1], key)) throw new HttpError(404, 'unknown build, or wrong deleteKey');
+      return json(200, { id: del[1], deleted: true }), true;
+    } catch (e) {
+      if (!e.status) throw e;
+      const extra = e.status === 429 ? { 'Retry-After': '3600' } : {};
+      return json(e.status, { error: e.message, ...(e.reason ? { reason: e.reason } : {}) }, extra), true;
+    }
+  }
+
   function handleRaw(req, res, url) {
     const m = RAW_RE.exec(url.pathname);
     if (!m) return false;
@@ -236,6 +317,7 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
 
   return {
     handleRaw,
+    async handlePublic(req, res, url) { return handleRaw(req, res, url) || (await handleApi(req, res, url)); },
     decodeTob1,
     summaryOf,
     // /v : la page vide (coller un code).

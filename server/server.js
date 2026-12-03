@@ -1137,7 +1137,7 @@ const SECURITY_HEADERS = {
   'Referrer-Policy': 'no-referrer',
 };
 // Visionneuse de builds (codes TOB1) : /v et les liens courts /b/<id>, voir buildView.js.
-const BuildView = require('./buildView')({ db, route, readJson, rateLimit, clientIp, sha256, HttpError, TobShare, PUBLIC_DIR, SECURITY_HEADERS });
+const BuildView = require('./buildView')({ db, route, readJson, rateLimit, clientIp, sha256, HttpError, TobShare, PriceTools, PUBLIC_DIR, SECURITY_HEADERS });
 
 // ---------------- Téléchargement de l'application ----------------
 // DOWNLOAD_DIR contient l'installateur et latest.json { version, file, size, sha256, date }.
@@ -1305,8 +1305,9 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   try {
     // API publique : pas de contrôle de version de l'app, ouverte aux autres sites (CORS).
-    // Code TOB1 brut d'un lien court (/b/<id>.tob1, alias /api/public/v1/builds/<id>/tob1) : buildView.js.
-    if (BuildView.handleRaw(req, res, url)) return;
+    // Liens de builds (buildView.js) : code TOB1 brut (/b/<id>.tob1, alias /api/public/v1/builds/<id>/tob1),
+    // création (POST /api/public/v1/builds) et retrait (DELETE /api/public/v1/builds/<id>) par les outils.
+    if (await BuildView.handlePublic(req, res, url)) return;
     if (publicApi(req, res, url)) return;
     // Données du jeu en lecture seule (CORS *) : /api/data/v1/… (datahub.js). Une clé d'outil facultative
     // (Authorization: Bearer) est vérifiée ici : fausse ou révoquée = 401, sans la portée data = 403.

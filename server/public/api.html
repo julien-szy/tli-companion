@@ -294,7 +294,7 @@ const { results } = await r.json(); // keep results[i].id to follow each one</co
   <p>Errors: <code>401</code> no key, wrong or revoked key; <code>403</code> a key without game data; <code>400</code> a whole request that is not JSON or has no item; <code>413</code> more than 200 items; <code>429</code> more than 60 sending requests per hour per key (reading your proposals counts like other reads). A rejected item does not stop the others.</p>
 
   <h2 id="builds" style="font-size:21px;margin-top:40px">Build links (TOB1)</h2>
-  <p>Builds shared on the <a href="/v">build viewer</a> or from the TOB planner get a short link <code>https://tlicompanion.com/b/&lt;id&gt;</code>. Add <code>.tob1</code> to get only the build's TOB1 share code, as plain text, so any tool can offer "Import from link". No key needed.</p>
+  <p>Builds shared on the <a href="/v">build viewer</a> or from the TOB planner get a short link <code>https://tlicompanion.com/b/&lt;id&gt;</code>. Add <code>.tob1</code> to get only the build's TOB1 share code, as plain text, so any tool can offer "Import from link". No key needed. Tools can also <a href="#builds-create">create a link</a>, <a href="#builds-open">open the viewer directly</a> and <a href="#builds-remove">remove a link</a>.</p>
   <ul>
     <li><code>GET https://tlicompanion.com/b/&lt;id&gt;.tob1</code> (alias <code>GET /api/public/v1/builds/&lt;id&gt;/tob1</code>)</li>
     <li><b>Body:</b> exactly the TOB1 code (<code>TOB1:…</code>), no surrounding whitespace, no final newline. <code>Content-Type: text/plain; charset=utf-8</code>.</li>
@@ -310,6 +310,56 @@ TOB1:AAAoIHja3VrpbttIEn6Vhg8js7BsiJI…</code></pre>
     <tr><td><code>429</code> <code>too many requests, try again in a minute</code></td><td>Rate limit reached</td></tr>
   </table></div>
   <p><b>Getting the id from a pasted link:</b> trim the text, take the first capture of <code>(?:^|/b/)([A-Za-z0-9]{8})(?:\.tob1)?/?(?:[?#].*)?$</code>, then fetch <code>https://tlicompanion.com/b/&lt;id&gt;.tob1</code>. It accepts a bare id, a full link with or without a trailing <code>/</code>, <code>.tob1</code>, <code>?query</code> or <code>#hash</code>. Ids are exactly 8 letters or digits, case-sensitive.</p>
+
+    <h3 id="builds-create">Create a link</h3>
+  <p>Your tool can create the short link itself, so its users never have to paste a code on <a href="/v">/v</a>. No key needed; with a key (any scope) your tool gets a higher limit.</p>
+  <ul>
+    <li><code>POST https://tlicompanion.com/api/public/v1/builds</code></li>
+    <li><b>Body:</b> JSON <code>{ "code": "TOB1:…", "title": "…", "author": "…" }</code> (<code>title</code> up to 80 characters and <code>author</code> up to 40, both optional), or a <code>text/plain</code> body that is only the code.</li>
+    <li><b>The code is checked like TorchOfBuilding's strict reader:</b> it starts with <code>TOB1:</code>, is at most 262,144 characters, the declared length is exactly the JSON length with nothing after the zlib stream, and the JSON object has at least one build field.</li>
+    <li><b>Same code + title + author = same link:</b> you get the existing <code>id</code> again, with <code>"created": false</code> and no <code>deleteKey</code>.</li>
+    <li><b>CORS:</b> open (<code>*</code>), with an <code>OPTIONS</code> preflight. Send <code>Authorization: Bearer tlic_…</code> from your server, never from a public page.</li>
+    <li><b>Limits:</b> without a key, 20 links per hour per IP (shared with /v); with a key, 600 per hour per key. Then <code>429</code> with <code>Retry-After</code>.</li>
+  </ul>
+  <pre><code>curl -X POST https://tlicompanion.com/api/public/v1/builds \
+  -H "Content-Type: application/json" \
+  -d '{"code":"TOB1:AAAoIHja3Vrpbtt…","title":"Erika Corrosive Throw","author":"Snoop"}'</code></pre>
+  <pre><code>const r = await fetch('https://tlicompanion.com/api/public/v1/builds', {
+  method: 'POST',
+  headers: { 'Content-Type': 'text/plain' }, // or application/json with { code, title, author }
+  body: tob1Code,
+});
+const link = await r.json(); // 201 new link, 200 existing one
+openUrl(link.url);</code></pre>
+  <pre><code>{
+  "id": "abcd1234",
+  "url": "https://tlicompanion.com/b/abcd1234",
+  "raw": "https://tlicompanion.com/b/abcd1234.tob1",
+  "viewer": "https://tlicompanion.com/b/abcd1234",
+  "deleteKey": "q1W…",
+  "created": true
+}</code></pre>
+  <p>Keep <code>deleteKey</code> if your tool lets its users remove the link: it is shown only once.</p>
+  <p>Errors are JSON <code>{ "error": "…", "reason": "…" }</code>:</p>
+  <div class="tbl"><table><tr><th>Status</th><th>When</th></tr>
+    <tr><td><code>400</code></td><td>Not a valid code. <code>reason</code>: <code>no-code</code>, <code>not-tob1</code>, <code>too-long</code>, <code>bad-base64</code>, <code>too-short</code>, <code>too-large</code>, <code>bad-zlib</code>, <code>bad-json</code>, <code>not-object</code>, <code>not-a-build</code> or <code>bad-length</code> (wrong declared length or bytes after the zlib stream). Also invalid JSON.</td></tr>
+    <tr><td><code>401</code></td><td>A wrong or revoked key (leave <code>Authorization</code> out to create without a key)</td></tr>
+    <tr><td><code>413</code></td><td>Body too large</td></tr>
+    <tr><td><code>429</code></td><td>Limit reached</td></tr>
+  </table></div>
+
+  <h3 id="builds-open">Open the viewer directly</h3>
+  <p>To show a build without storing anything, link to <code>https://tlicompanion.com/v#</code> followed by the code. The part after <code>#</code> never leaves the browser: the build is decoded and shown on the page, and the person can still click “Share” to get a short link.</p>
+  <pre><code>const viewerUrl = 'https://tlicompanion.com/v#' + tob1Code;</code></pre>
+  <p>Browsers accept long links (a real build is about 10,000 characters), but some chat apps cut them: for a link to post, create one with the API above. <code>/v?b=&lt;id&gt;</code> and <code>/v#b=&lt;id&gt;</code> also open the short link <code>/b/&lt;id&gt;</code>.</p>
+
+  <h3 id="builds-remove">Remove a link</h3>
+  <ul>
+    <li><code>DELETE https://tlicompanion.com/api/public/v1/builds/&lt;id&gt;</code> with the <code>deleteKey</code> in an <code>X-Delete-Key</code> header or a JSON body <code>{ "deleteKey": "…" }</code>.</li>
+    <li>Returns <code>{ "id": "abcd1234", "deleted": true }</code>. Then the link, the viewer page and <code>/b/&lt;id&gt;.tob1</code> answer <code>404</code>.</li>
+    <li>Errors: <code>400</code> no <code>deleteKey</code>; <code>404</code> unknown id or wrong <code>deleteKey</code>; <code>429</code> more than 60 removals per hour per IP.</li>
+  </ul>
+  <pre><code>curl -X DELETE https://tlicompanion.com/api/public/v1/builds/abcd1234 -H "X-Delete-Key: q1W…"</code></pre>
 
   <h2 id="keys" style="font-size:21px;margin-top:40px">One key for both APIs</h2>
   <p>Request one key below (signed in) and choose what your tool needs:</p>
@@ -521,7 +571,7 @@ const { results } = await r.json(); // garde results[i].id pour suivre chacune</
   <p>Erreurs : <code>401</code> pas de clé, clé fausse ou révoquée ; <code>403</code> une clé sans les données du jeu ; <code>400</code> une requête entière qui n'est pas du JSON ou sans élément ; <code>413</code> plus de 200 éléments ; <code>429</code> plus de 60 envois par heure et par clé (lire tes propositions compte comme les autres lectures). Un élément refusé n'arrête pas les autres.</p>
 
   <h2 id="builds-fr" style="font-size:21px;margin-top:40px">Liens de builds (TOB1)</h2>
-  <p>Les builds partagés sur la <a href="/v">visionneuse</a> ou depuis le TOB ont un lien court <code>https://tlicompanion.com/b/&lt;id&gt;</code>. Ajoute <code>.tob1</code> pour obtenir seulement le code TOB1 du build, en texte brut : n'importe quel outil peut proposer « Importer depuis un lien ». Pas besoin de clé.</p>
+  <p>Les builds partagés sur la <a href="/v">visionneuse</a> ou depuis le TOB ont un lien court <code>https://tlicompanion.com/b/&lt;id&gt;</code>. Ajoute <code>.tob1</code> pour obtenir seulement le code TOB1 du build, en texte brut : n'importe quel outil peut proposer « Importer depuis un lien ». Pas besoin de clé. Les outils peuvent aussi <a href="#builds-create-fr">créer un lien</a>, <a href="#builds-open-fr">ouvrir la visionneuse directement</a> et <a href="#builds-remove-fr">retirer un lien</a>.</p>
   <ul>
     <li><code>GET https://tlicompanion.com/b/&lt;id&gt;.tob1</code> (alias <code>GET /api/public/v1/builds/&lt;id&gt;/tob1</code>)</li>
     <li><b>Corps :</b> exactement le code TOB1 (<code>TOB1:…</code>), sans espace autour ni saut de ligne final. <code>Content-Type: text/plain; charset=utf-8</code>.</li>
@@ -537,6 +587,56 @@ TOB1:AAAoIHja3VrpbttIEn6Vhg8js7BsiJI…</code></pre>
     <tr><td><code>429</code> <code>too many requests, try again in a minute</code></td><td>Limite atteinte</td></tr>
   </table></div>
   <p><b>Tirer l'id d'un lien collé :</b> enlever les espaces autour, prendre le premier groupe de <code>(?:^|/b/)([A-Za-z0-9]{8})(?:\.tob1)?/?(?:[?#].*)?$</code>, puis appeler <code>https://tlicompanion.com/b/&lt;id&gt;.tob1</code>. Cela accepte un id seul, un lien complet avec ou sans <code>/</code> final, <code>.tob1</code>, <code>?paramètres</code> ou <code>#ancre</code>. Un id fait exactement 8 lettres ou chiffres, et les majuscules comptent.</p>
+
+    <h3 id="builds-create-fr">Créer un lien</h3>
+  <p>Ton outil peut créer le lien court lui-même : ses utilisateurs n'ont pas à coller de code sur <a href="/v">/v</a>. Pas besoin de clé ; avec une clé (n'importe quelle portée), ton outil a une limite plus haute.</p>
+  <ul>
+    <li><code>POST https://tlicompanion.com/api/public/v1/builds</code></li>
+    <li><b>Corps :</b> JSON <code>{ "code": "TOB1:…", "title": "…", "author": "…" }</code> (<code>title</code> jusqu'à 80 caractères et <code>author</code> jusqu'à 40, facultatifs), ou un corps <code>text/plain</code> qui est seulement le code.</li>
+    <li><b>Le code est vérifié comme le lecteur strict de TorchOfBuilding :</b> il commence par <code>TOB1:</code>, fait au plus 262 144 caractères, la longueur annoncée est exactement celle du JSON sans rien après le flux zlib, et l'objet JSON a au moins un champ de build.</li>
+    <li><b>Même code + titre + auteur = même lien :</b> tu retrouves l'<code>id</code> existant, avec <code>"created": false</code> et sans <code>deleteKey</code>.</li>
+    <li><b>CORS :</b> ouvert (<code>*</code>), avec un préflight <code>OPTIONS</code>. Envoie <code>Authorization: Bearer tlic_…</code> depuis ton serveur, jamais depuis une page publique.</li>
+    <li><b>Limites :</b> sans clé, 20 liens par heure et par IP (en commun avec /v) ; avec une clé, 600 par heure et par clé. Ensuite <code>429</code> avec <code>Retry-After</code>.</li>
+  </ul>
+  <pre><code>curl -X POST https://tlicompanion.com/api/public/v1/builds \
+  -H "Content-Type: application/json" \
+  -d '{"code":"TOB1:AAAoIHja3Vrpbtt…","title":"Erika Corrosive Throw","author":"Snoop"}'</code></pre>
+  <pre><code>const r = await fetch('https://tlicompanion.com/api/public/v1/builds', {
+  method: 'POST',
+  headers: { 'Content-Type': 'text/plain' }, // ou application/json avec { code, title, author }
+  body: tob1Code,
+});
+const link = await r.json(); // 201 nouveau lien, 200 lien existant
+openUrl(link.url);</code></pre>
+  <pre><code>{
+  "id": "abcd1234",
+  "url": "https://tlicompanion.com/b/abcd1234",
+  "raw": "https://tlicompanion.com/b/abcd1234.tob1",
+  "viewer": "https://tlicompanion.com/b/abcd1234",
+  "deleteKey": "q1W…",
+  "created": true
+}</code></pre>
+  <p>Garde <code>deleteKey</code> si ton outil permet à ses utilisateurs de retirer le lien : elle n'est donnée qu'une fois.</p>
+  <p>Les erreurs sont en JSON <code>{ "error": "…", "reason": "…" }</code> :</p>
+  <div class="tbl"><table><tr><th>Statut</th><th>Quand</th></tr>
+    <tr><td><code>400</code></td><td>Code invalide. <code>reason</code> : <code>no-code</code>, <code>not-tob1</code>, <code>too-long</code>, <code>bad-base64</code>, <code>too-short</code>, <code>too-large</code>, <code>bad-zlib</code>, <code>bad-json</code>, <code>not-object</code>, <code>not-a-build</code> ou <code>bad-length</code> (longueur annoncée fausse ou octets après le flux zlib). Aussi un JSON invalide.</td></tr>
+    <tr><td><code>401</code></td><td>Clé fausse ou révoquée (sans <code>Authorization</code>, le lien est créé sans clé)</td></tr>
+    <tr><td><code>413</code></td><td>Corps trop gros</td></tr>
+    <tr><td><code>429</code></td><td>Limite atteinte</td></tr>
+  </table></div>
+
+  <h3 id="builds-open-fr">Ouvrir la visionneuse directement</h3>
+  <p>Pour montrer un build sans rien stocker, fais un lien vers <code>https://tlicompanion.com/v#</code> suivi du code. Ce qui suit <code>#</code> ne quitte jamais le navigateur : le build est décodé et affiché sur la page, et la personne peut quand même cliquer sur « Partager » pour avoir un lien court.</p>
+  <pre><code>const viewerUrl = 'https://tlicompanion.com/v#' + tob1Code;</code></pre>
+  <p>Les navigateurs acceptent les longs liens (un vrai build fait environ 10 000 caractères), mais certaines messageries les coupent : pour un lien à publier, crée-le avec l'API ci-dessus. <code>/v?b=&lt;id&gt;</code> et <code>/v#b=&lt;id&gt;</code> ouvrent aussi le lien court <code>/b/&lt;id&gt;</code>.</p>
+
+  <h3 id="builds-remove-fr">Retirer un lien</h3>
+  <ul>
+    <li><code>DELETE https://tlicompanion.com/api/public/v1/builds/&lt;id&gt;</code> avec la <code>deleteKey</code> dans un en-tête <code>X-Delete-Key</code> ou un corps JSON <code>{ "deleteKey": "…" }</code>.</li>
+    <li>Réponse <code>{ "id": "abcd1234", "deleted": true }</code>. Ensuite le lien, la page de la visionneuse et <code>/b/&lt;id&gt;.tob1</code> répondent <code>404</code>.</li>
+    <li>Erreurs : <code>400</code> sans <code>deleteKey</code> ; <code>404</code> id inconnu ou mauvaise <code>deleteKey</code> ; <code>429</code> plus de 60 retraits par heure et par IP.</li>
+  </ul>
+  <pre><code>curl -X DELETE https://tlicompanion.com/api/public/v1/builds/abcd1234 -H "X-Delete-Key: q1W…"</code></pre>
 
   <h2 id="keys-fr" style="font-size:21px;margin-top:40px">Une seule clé pour les deux API</h2>
   <p>Demande une clé ci-dessous (connecté) et choisis ce dont ton outil a besoin :</p>

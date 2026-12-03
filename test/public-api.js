@@ -126,11 +126,14 @@ assert.ok(toolCap(0) < MIN_PLAYERS, 'des outils seuls n atteignent jamais minPla
     assert.strictEqual((await get('/api/public/v1/prices', {}, 'PUT')).status, 405);
     assert.strictEqual((await get('/api/public/v1/prices', {}, 'POST')).status, 401, 'écriture : clé requise');
 
-    // Builds partagés : toujours réservés au site (pas de CORS, pas de pré-vol).
+    // Builds partagés (JSON du TOB) : lecture toujours réservée au site (pas de CORS sur GET). Le pré-vol de cette
+    // adresse sert seulement au retrait d'un lien de build par les outils (DELETE, buildView.js), jamais à GET.
     r = await get('/api/public/v1/builds/Abcdefgh', { Origin: 'https://other.example' });
     assert.strictEqual(r.status, 404);
     assert.strictEqual(r.h.get('access-control-allow-origin'), null, 'pas de CORS sur les builds');
-    assert.strictEqual((await get('/api/public/v1/builds/Abcdefgh', {}, 'OPTIONS')).status, 405);
+    r = await get('/api/public/v1/builds/Abcdefgh', {}, 'OPTIONS');
+    assert.strictEqual(r.status, 204);
+    assert.ok(!/GET/.test(r.h.get('access-control-allow-methods') || ''), 'pré-vol sans GET');
 
     // ---------- Écriture par les outils ----------
     let ipN = 0;

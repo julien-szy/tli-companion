@@ -179,6 +179,90 @@ const BUILD = {
     const pub = await (await req(`/api/public/v1/builds/${withCode.id}`, { origin: null })).json();
     assert.strictEqual(pub.build && pub.build.name, 'From TOB', 'API publique des builds du TOB inchangée');
 
+    // API publique : créer un lien (POST /api/public/v1/builds), retirer (DELETE …/builds/<id>)
+    const api = (p, { method = 'GET', body, type = 'application/json', ip = '10.1.0.1', headers = {} } = {}) => fetch(base + p, {
+      method, headers: { Origin: 'https://some-tool.example', 'X-Forwarded-For': ip, ...(body != null ? { 'Content-Type': type } : {}), ...headers },
+      body: body == null ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
+    });
+    r = await api('/api/public/v1/builds', { method: 'OPTIONS', headers: { 'Access-Control-Request-Method': 'POST' } });
+    assert.ok(r.status === 204 && r.headers.get('access-control-allow-origin') === '*' && /POST/.test(r.headers.get('access-control-allow-methods')) && /Authorization/.test(r.headers.get('access-control-allow-headers')), 'préflight création');
+    const code2 = encode({ ...BUILD, character_level: 90 });
+    r = await api('/api/public/v1/builds', { method: 'POST', body: { code: code2, title: 'From a tool', author: 'Gdefiled' } });
+    const made = await r.json();
+    assert.strictEqual(r.status, 201, 'créé : 201 ' + JSON.stringify(made));
+    assert.strictEqual(r.headers.get('access-control-allow-origin'), '*', 'CORS ouvert');
+    assert.ok(/^[A-Za-z0-9]{8}$/.test(made.id) && made.deleteKey && made.created === true, 'id et clé de retrait');
+    assert.deepStrictEqual([made.url, made.raw, made.viewer], [`https://tlicompanion.com/b/${made.id}`, `https://tlicompanion.com/b/${made.id}.tob1`, `https://tlicompanion.com/b/${made.id}`], 'adresses');
+    assert.strictEqual(await (await fetch(`${base}/b/${made.id}.tob1`, { headers: { 'X-Forwarded-For': '10.1.0.9' } })).text(), code2, 'code brut du lien créé');
+    r = await api('/api/public/v1/builds', { method: 'POST', body: { code: code2, title: 'From a tool', author: 'Gdefiled' } });
+    let again2 = await r.json();
+    assert.ok(r.status === 200 && again2.id === made.id && again2.deleteKey === null && again2.created === false, 'même code : même id, sans clé');
+    r = await api('/api/public/v1/builds', { method: 'POST', body: code2, type: 'text/plain' });
+    const plain = await r.json();
+    assert.ok(r.status === 201 && plain.id !== made.id, 'corps text/plain accepté (sans titre : autre lien)');
+    // Lien venu de /v (même code, même titre, même auteur) = même id
+    r = await req('/api/v/share', { method: 'POST', body: { code: code2, title: 'From a tool', author: 'Gdefiled' }, ip: '10.1.0.2' });
+    assert.strictEqual((await r.json()).id, made.id, 'même logique que /v');
+    // Validation stricte, avec une raison
+    const bad = async (body, reason, type) => {
+      const x = await api('/api/public/v1/builds', { method: 'POST', body, type });
+      const j = await x.json();
+      assert.ok(x.status === 400 && j.reason === reason && j.error, `${reason} : ${x.status} ${JSON.stringify(j)}`);
+    };
+    await bad({ code: encode(BUILD, { length: 9 }) }, 'bad-length');
+    await bad({ code: encode(BUILD, { junk: Buffer.from('zz') }) }, 'bad-length');
+    await bad({ code: encode({ foo: 1 }) }, 'not-a-build');
+    await bad({ code: 'hello' }, 'not-tob1');
+    await bad({ code: 'TOB1:' + 'A'.repeat(257 * 1024) }, 'too-long');
+    await bad({ title: 'x' }, 'no-code');
+    await bad('', 'no-code', 'text/plain');
+    r = await api('/api/public/v1/builds', { method: 'POST', body: '{nope', ip: '10.1.0.1' });
+    assert.strictEqual(r.status, 400, 'JSON invalide');
+    assert.strictEqual((await api('/api/public/v1/builds', { method: 'GET' })).status, 405, 'GET sur la création : 405');
+    // Le lecteur de la visionneuse reste permissif (même code à longueur fausse : accepté sur /v)
+    assert.strictEqual((await req('/api/v/share', { method: 'POST', body: { code: encode(BUILD, { length: 9 }) }, ip: '10.1.0.3' })).status, 200, '/v permissif');
+    // Limite sans clé : 20 par heure et par IP (même compte que /v)
+    let st429 = 0;
+    for (let i = 0; i < 21; i++) st429 = (await api('/api/public/v1/builds', { method: 'POST', body: { code: code2, title: 'lim' + i }, ip: '10.1.0.5' })).status;
+    assert.strictEqual(st429, 429, 'sans clé : 21e création refusée');
+    // Avec une clé d'outil (toute portée) : limite par clé plus haute, nom de l'outil gardé
+    {
+      const { DatabaseSync } = require('node:sqlite');
+      const kdb = new DatabaseSync(path.join(dir, 'tli.db'));
+      const sha = (x) => require('crypto').createHash('sha256').update(x).digest('hex');
+      kdb.prepare('INSERT INTO users (id, name, token_hash, created_at) VALUES (?, ?, ?, ?)').run('dev1', 'dev', sha('t'), Date.now());
+      const ins = kdb.prepare("INSERT INTO api_keys (user_id, tool, url, contact, sends, status, key_hash, created_at, scope) VALUES ('dev1', ?, 'https://x', 'x', 'x', ?, ?, ?, ?)");
+      ins.run('TorchOfBuilding', 'active', sha('tlic_' + 'a'.repeat(43)), Date.now(), 'data');
+      ins.run('Old tool', 'revoked', sha('tlic_' + 'b'.repeat(43)), Date.now(), 'both');
+      kdb.close();
+    }
+    const KEY = { Authorization: 'Bearer tlic_' + 'a'.repeat(43) };
+    for (let i = 0; i < 25; i++) st429 = (await api('/api/public/v1/builds', { method: 'POST', body: { code: code2, title: 'key' + i }, ip: '10.1.0.5', headers: KEY })).status;
+    assert.strictEqual(st429, 201, 'avec clé : au-delà de la limite par IP');
+    r = await api('/api/public/v1/builds', { method: 'POST', body: { code: code2 }, headers: { Authorization: 'Bearer tlic_' + 'b'.repeat(43) } });
+    assert.strictEqual(r.status, 401, 'clé révoquée : 401');
+    r = await api('/api/public/v1/builds', { method: 'POST', body: { code: code2 }, headers: { Authorization: 'Bearer nope' } });
+    assert.strictEqual(r.status, 401, 'clé fausse : 401');
+    {
+      const { DatabaseSync } = require('node:sqlite');
+      const kdb = new DatabaseSync(path.join(dir, 'tli.db'));
+      assert.strictEqual(kdb.prepare("SELECT source FROM build_views WHERE title = 'key0'").get().source, 'TorchOfBuilding', 'nom de l outil gardé');
+      assert.strictEqual(kdb.prepare('SELECT source FROM build_views WHERE id = ?').get(made.id).source, '', 'sans clé : pas de source');
+      kdb.close();
+    }
+    // Retirer
+    r = await api(`/api/public/v1/builds/${made.id}`, { method: 'OPTIONS', headers: { 'Access-Control-Request-Method': 'DELETE' } });
+    assert.ok(r.status === 204 && /DELETE/.test(r.headers.get('access-control-allow-methods')) && /X-Delete-Key/.test(r.headers.get('access-control-allow-headers')), 'préflight retrait');
+    assert.strictEqual((await api(`/api/public/v1/builds/${made.id}`, { method: 'DELETE', body: { deleteKey: 'wrong' } })).status, 404, 'mauvaise clé : 404');
+    assert.strictEqual((await api(`/api/public/v1/builds/${made.id}`, { method: 'DELETE' })).status, 400, 'sans clé : 400');
+    r = await api(`/api/public/v1/builds/${made.id}`, { method: 'DELETE', body: { deleteKey: made.deleteKey } });
+    assert.deepStrictEqual([r.status, (await r.json()).deleted], [200, true], 'retiré');
+    assert.strictEqual((await fetch(`${base}/b/${made.id}.tob1`, { headers: { 'X-Forwarded-For': '10.1.0.9' } })).status, 404, 'code brut retiré');
+    r = await api(`/api/public/v1/builds/${plain.id}`, { method: 'DELETE', headers: { 'X-Delete-Key': plain.deleteKey } });
+    assert.strictEqual(r.status, 200, 'retrait par en-tête X-Delete-Key');
+    // GET /api/public/v1/builds/<id> (JSON des partages du TOB) toujours servi par l'API publique
+    assert.strictEqual((await fetch(`${base}/api/public/v1/builds/${withCode.id}`, { headers: { 'User-Agent': 'Mozilla/5.0' } })).status, 200, 'JSON du TOB inchangé');
+
     // Identifiants : jamais les mêmes pour les deux sortes de partage.
     const { DatabaseSync } = require('node:sqlite');
     const db = new DatabaseSync(path.join(dir, 'tli.db'));

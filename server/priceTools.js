@@ -145,16 +145,16 @@ module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, it
 
   // ---------- Envoi de prix ----------
   // Clé du header Authorization ; 401 sans clé, clé inconnue ou révoquée, 403 si elle ne sert pas à ça (need : prices
-  // ou data). Le message ne répète jamais la clé.
+  // ou data ; any : toute clé active, pour créer des liens de builds, buildView.js). Le message ne répète jamais la clé.
   function keyOf(req, need = 'prices') {
     const h = String(req.headers.authorization || '');
     if (!h) throw new HttpError(401, 'api key required: Authorization: Bearer <key> (request one on https://tlicompanion.com/api)');
     const m = KEY_RE.exec(h);
     if (!m) throw new HttpError(401, 'invalid api key');
-    const r = db.prepare('SELECT id, status, ignored, scope FROM api_keys WHERE key_hash = ?').get(sha(m[1]));
+    const r = db.prepare('SELECT id, status, ignored, scope, tool FROM api_keys WHERE key_hash = ?').get(sha(m[1]));
     if (!r) throw new HttpError(401, 'invalid or revoked api key');
     if (r.status !== 'active') throw new HttpError(401, 'api key revoked');
-    if (!hasScope(r.scope, need)) throw new HttpError(403, `this key is not for ${need === 'data' ? 'game data' : 'prices'}: request a key for both on https://tlicompanion.com/api`);
+    if (need !== 'any' && !hasScope(r.scope, need)) throw new HttpError(403, `this key is not for ${need === 'data' ? 'game data' : 'prices'}: request a key for both on https://tlicompanion.com/api`);
     return r;
   }
   // Données du jeu : null sans header Authorization (lecture ouverte) ; sinon la clé (erreur si fausse, révoquée ou
@@ -257,7 +257,7 @@ module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, it
     return { accepted, counted, stored, rejected };
   }
 
-  return { request, mine, newKey, adminList, adminAct, submit, dataKey, flushData };
+  return { request, mine, newKey, adminList, adminAct, submit, dataKey, flushData, anyKey: (req) => keyOf(req, 'any') };
 };
 module.exports.toolCap = toolCap;
 module.exports.isTool = isTool;
