@@ -106,7 +106,8 @@ assert.strictEqual(cleanData('nope', {}), null);
     assert.deepStrictEqual(r.json, { beta: true, appLinked: true });
     let m = await me(users.alice);
     assert.ok(m.beta && m.betaConsent && !m.betaPending && m.tob && !m.admin);
-    assert.strictEqual(await tob(users.alice), 200, 'bêta-testeur : TOB ouvert');
+    // TOB désactivé pour l'instant (PAGES_OFF dans server.js) : fermé aussi aux bêta-testeurs, ouvert aux admins.
+    assert.strictEqual(await tob(users.alice), 302, 'bêta-testeur : TOB désactivé (PAGES_OFF)');
     assert.ok((await call('GET', '/api/beta/protocols', appH(users.alice))).json.protocols.length >= 3);
     assert.strictEqual((await call('POST', '/api/me/beta/consent', site(users.alice), {})).status, 400);
     assert.strictEqual((await call('POST', '/api/me/beta/consent', site(users.bob), { consent: true })).status, 403, 'pas inscrit');
@@ -293,7 +294,7 @@ assert.strictEqual(cleanData('nope', {}), null);
     assert.deepStrictEqual(r.json, { claimed: true, moved: 2, beta: true });
     m = await me(users.ivy);
     assert.ok(m.beta && m.betaConsent && m.tob);
-    assert.strictEqual(await tob(users.ivy), 200);
+    assert.strictEqual(await tob(users.ivy), 302); // PAGES_OFF : TOB désactivé sauf admins
     const ivyB = (await call('GET', '/api/me/beta', site(users.ivy))).json;
     assert.deepStrictEqual(ivyB.counts, { run: 1, sheet: 1 });
     const ivyRun = ivyB.captures.find((c) => c.kind === 'run');

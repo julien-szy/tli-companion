@@ -424,6 +424,8 @@ window.SITE_STR = {
 
 const SUPPORT_URL = 'https://buymeacoffee.com/snoopiisz';
 const DISCORD_URL = 'https://discord.gg/QCX2XN6BCp';
+// Interrupteur (comme PAGES_OFF dans server.js) : TOB, guides de build et guide de l'app retirés du menu (sauf admins).
+const PAGES_OFF = true;
 
 // Thème clair (bouton ☀/🌙 de l'en-tête, gardé dans ce navigateur) : feuilles de style claires générées
 // par scripts/lighttheme.js, ajoutées après les sombres.
@@ -451,7 +453,7 @@ function renderLayout() {
     const link = (href, key, id) => `<a href="${href}" class="${page === id ? 'on' : ''}">${esc(t(key))}</a>`;
     header.innerHTML = `
       <a class="brand" href="/"><img class="logo" src="/logo.svg" alt="">TLI Companion</a>
-      <nav>${link('/', 'navHome', 'home')}${link('/meta', 'navMeta', 'meta')}<span id="tobNav" hidden>${link('/builds/', 'navBuilds', 'builds')}${link('/guides', 'navGuides', 'guides')}</span>${link('/strategies', 'navStrategies', 'strategies')}${link('/league', 'navLeague', 'league')}${link('/prices', 'navPrices', 'prices')}${link('/pacts', 'navPacts', 'pacts')}${link('/guide', 'navGuide', 'guide')}${link('/download', 'navDownload', 'download')}<details id="devNav" class="devnav" hidden><summary class="${/^\/(api|data)(\/|$)/.test(location.pathname) ? 'on' : ''}">${esc(t('navDev'))} ▾</summary><div class="devmenu"><a href="/data">${esc(t('navDevData'))}</a><a href="/data/review">${esc(t('navDevReview'))}</a><a href="/api">${esc(t('navApi'))}</a></div></details><details id="adminNav" class="devnav" hidden><summary class="${/^\/admin(\/|$)/.test(location.pathname) ? 'on' : ''}">${esc(t('navAdmin'))} ▾</summary><div class="devmenu"><a href="/admin/api-keys">${esc(t('navAdminKeys'))}</a><a href="/data/review#rvAdmin">${esc(t('navAdminData'))}</a><a href="/admin/beta">${esc(t('navAdminBeta'))}</a></div></details></nav>
+      <nav>${link('/', 'navHome', 'home')}${link('/meta', 'navMeta', 'meta')}<span id="tobNav" hidden>${link('/builds/', 'navBuilds', 'builds')}${link('/guides', 'navGuides', 'guides')}</span>${link('/strategies', 'navStrategies', 'strategies')}${link('/league', 'navLeague', 'league')}${link('/prices', 'navPrices', 'prices')}${link('/pacts', 'navPacts', 'pacts')}<span id="guideNav"${PAGES_OFF ? ' hidden' : ''}>${link('/guide', 'navGuide', 'guide')}</span>${link('/download', 'navDownload', 'download')}<details id="devNav" class="devnav"><summary class="${/^\/(api|data)(\/|$)/.test(location.pathname) ? 'on' : ''}">${esc(t('navDev'))} ▾</summary><div class="devmenu"><a href="/data">${esc(t('navDevData'))}</a><a href="/data/review" id="devNavReview" hidden>${esc(t('navDevReview'))}</a><a href="/api">${esc(t('navApi'))}</a></div></details><details id="adminNav" class="devnav" hidden><summary class="${/^\/admin(\/|$)/.test(location.pathname) ? 'on' : ''}">${esc(t('navAdmin'))} ▾</summary><div class="devmenu"><a href="/admin/api-keys">${esc(t('navAdminKeys'))}</a><a href="/data/review#rvAdmin">${esc(t('navAdminData'))}</a><a href="/admin/beta">${esc(t('navAdminBeta'))}</a></div></details></nav>
       <div class="right"><a class="btn discord" href="${DISCORD_URL}" target="_blank" rel="noopener" title="Discord"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.4 18.4 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18.1a19.9 19.9 0 0 0 6 3l1.3-2.1a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.8 19.8 0 0 0 6-3c.5-5.2-.8-9.7-3.6-13.7zM8.3 15.4c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm7.4 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg><span>Discord</span></a><a class="btn coffee" href="${SUPPORT_URL}" target="_blank" rel="noopener">☕ ${esc(t('supButton'))}</a><button class="lang" id="themeSwitch"></button><select class="lang" id="leagueSwitch" aria-label="League"></select><select class="lang" id="langSwitch" aria-label="Language"></select><a class="btn" id="accBtn" href="/account">${esc(t('navAccount'))}</a></div>`;
     document.getElementById('themeSwitch').onclick = () => setTheme(!isLight());
     setTheme(isLight());
@@ -461,11 +463,14 @@ function renderLayout() {
       if (me && me.name && b) { b.textContent = me.name; window.ME = me; document.dispatchEvent(new Event('me')); }
       // TOB et guides : seulement pour les comptes qui y ont accès (fermés au public pour l'instant).
       const tn = document.getElementById('tobNav');
-      if (tn && me && me.tob) tn.hidden = false;
-      // Menu Dév (données du jeu, revue, API) : réservé aux validateurs des données du jeu et aux admins.
+      if (tn && me && (PAGES_OFF ? me.admin : me.tob)) tn.hidden = false;
+      const gn = document.getElementById('guideNav');
+      if (gn && me && me.admin) gn.hidden = false;
+      // Menu Dév (données du jeu, API) : public ; « Revue » seulement pour les validateurs des données et les admins.
       const dn = document.getElementById('devNav');
-      if (dn && me && me.admin) dn.hidden = false;
-      else if (dn && me && me.name) fetch('/api/datahub/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && d.validator) dn.hidden = false; }).catch(() => {});
+      const rv = document.getElementById('devNavReview');
+      if (rv && me && me.admin) rv.hidden = false;
+      else if (rv && me && me.name) fetch('/api/datahub/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && d.validator) rv.hidden = false; }).catch(() => {});
       if (dn) document.addEventListener('click', (e) => { if (dn.open && !dn.contains(e.target)) dn.open = false; });
       // Menu Admin (clés d'API, validateurs des données, bêta) : réservé aux admins.
       const an = document.getElementById('adminNav');
