@@ -64,6 +64,18 @@ function diffValues(prev, next, pathArr = [], out = [], partial = false, problem
   return out;
 }
 const getAt = (o, p) => p.reduce((x, k) => (x == null ? undefined : x[k]), o);
+// Description du TOB : un bloc final qui ne fait que répéter des lignes déjà dites plus haut est retiré.
+function dedupeDesc(blocks) {
+  if (!Array.isArray(blocks)) return blocks;
+  const out = blocks.filter((b) => typeof b === 'string' && b.trim());
+  const norm = (l) => l.trim().replace(/\s+/g, ' ').replace(/\.$/, '').toLowerCase();
+  while (out.length > 1) {
+    const before = new Set(out.slice(0, -1).flatMap((b) => b.split('\n')).map(norm));
+    if (!out[out.length - 1].split('\n').map(norm).filter(Boolean).every((l) => before.has(l))) break;
+    out.pop();
+  }
+  return out;
+}
 function setAt(o, p, v) {
   if (!p.length) return v;
   const copy = Array.isArray(o) ? [...o] : { ...o };
@@ -105,7 +117,10 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
   const humanize = (k) => String(k).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').trim().replace(/\b\w/g, (c) => c.toUpperCase());
   // Nom lisible d'une ligne : son nom en jeu (dans la langue demandée si connue : zh, ru, ko), sinon « Compétence #1370 », jamais un hachage.
   function nameOf(tbl, id) { const n = (NAMES.tables[tbl] || {})[id]; return n || null; }
+  const COMM_KIND = { tag: 'Tag', stat: 'Stat', weapon: 'Weapon kind', desc: 'Skill description' };
   function labelOf(tbl, id, lang) {
+    const cm = tbl === 'community-names' && /^(tag|stat|weapon|desc):(\d+)$/.exec(id);
+    if (cm) { const sk = (NAMES.tables['skill-stones'] || {})[cm[2]] || (NAMES.tables.supports || {})[cm[2]]; return `${COMM_KIND[cm[1]]} ${cm[2]}${cm[1] === 'desc' && sk ? ` (${nameIn(sk, lang)})` : ''}`; }
     const n = nameOf(tbl, id);
     if (n) return nameIn(n, lang);
     if (/[a-z]/i.test(id) && !/\|/.test(id)) return humanize(id);
@@ -166,6 +181,63 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
     const s = MANIFEST.sources[ref.source] || {};
     return { id: ref.source, sourceId: ref.sourceId || null, label: s.label || ref.source, url: ref.url || s.url || null, license: s.license || null, file: ref.file || null, commit: ref.commit || null };
   };
+
+  // ---------- Noms et textes proposés par les joueurs (table community-names, CC0) ----------
+  // Une ligne par id nommé : « tag:6001180 », « stat:101010438 », « weapon:99 » -> { en, fr?, ru?, zh?, ko? } ;
+  // « desc:1110 » -> description d'une compétence (même forme, blocs séparés par une ligne vide). Proposée et validée
+  // comme une valeur ; une fois acceptée, elle passe devant le nom connu partout où l'id apparaît (pages et API).
+  const COMMUNITY = 'community-names';
+  const COMM_RE = /^(tag|stat|weapon|desc):(\d{1,12})$/;
+  const COMM_LANGS = ['en', 'fr', 'ru', 'zh', 'ko'];
+  if (!tableRow(COMMUNITY)) {
+    const now = Date.now();
+    tx(() => {
+      db.prepare('INSERT INTO hub_tables (id, title, kind, ref, version, seed_hash, row_count, created_at, updated_at) VALUES (?, ?, ?, ?, 1, NULL, 0, ?, ?)')
+        .run(COMMUNITY, 'Names proposed by players', 'measured', JSON.stringify({ source: 'community' }), now, now);
+      db.prepare('INSERT INTO hub_versions (tbl, version, patch, action, user_id, note, at) VALUES (?, 1, ?, ?, ?, ?, ?)')
+        .run(COMMUNITY, patch(), 'import', SYSTEM, 'Created empty: names and texts proposed by players', now);
+    });
+  }
+  let commCache = { v: -1, map: new Map() };
+  function community() {
+    const t = tableRow(COMMUNITY);
+    if (t && t.version !== commCache.v) {
+      commCache = { v: t.version, map: new Map(db.prepare('SELECT id, data FROM hub_rows WHERE tbl = ?').all(COMMUNITY).map((r) => [r.id, JSON.parse(r.data)])) };
+    }
+    return commCache.map;
+  }
+  const commIn = (x, lang) => (x ? x[lang] || x.en : null);
+  // Nom d'un tag ou d'un type d'arme : celui des joueurs d'abord (toutes ses langues), sinon celui du jeu.
+  function idName(kind, id) {
+    const c = community().get(`${kind}:${id}`);
+    const base = ((kind === 'tag' ? NAMES.tags : NAMES.weapons) || {})[id];
+    return c ? { ...(base || {}), ...c, community: true } : base || null;
+  }
+  // Texte d'une stat : celui des joueurs (« +{v}% Fire Damage » ; sans {v}, la valeur va après), sinon le modèle appris.
+  function statOf(id, lang) {
+    const c = community().get(`stat:${id}`);
+    if (!c) return (NAMES.stats || {})[id] || null;
+    const t = commIn(c, lang);
+    return { t: t.includes('{v}') ? t : `${t}: {v}`, community: true };
+  }
+  function communityChange(body) {
+    const row = String(body.row || '');
+    const m = COMM_RE.exec(row);
+    if (!m) throw new HttpError(400, 'row: tag:<id>, stat:<id>, weapon:<id> or desc:<skill id>');
+    if (m[1] === 'desc' && !(NAMES.skills || {})[m[2]]) throw new HttpError(404, 'unknown skill');
+    const max = m[1] === 'desc' ? 6000 : 120;
+    const v = isObj(body.value) ? body.value : { en: body.value };
+    const out = {};
+    for (const l of COMM_LANGS) {
+      const s = String(v[l] == null ? '' : v[l]).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim();
+      if (s.length > max) throw new HttpError(400, `${l}: at most ${max} characters`);
+      if (s) out[l] = s;
+    }
+    if (!out.en) throw new HttpError(400, 'en: the English text is required (other languages are optional)');
+    const cur = community().get(row) || null;
+    if (same(cur, out)) throw new HttpError(400, 'nothing changed: same text as now');
+    return [{ row, path: [], old: cur, new: out }];
+  }
 
   // ---------- Validateurs (fichier modifiable par les admins) ----------
   let valCache = { at: -1, ids: new Set() };
@@ -388,7 +460,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
     if (source.length < 3) throw new HttpError(400, 'source required: where the new values come from (a link, a screenshot, a game file, a test you ran…)');
     const reason = cleanText(body.reason, 1000);
     if (reason.length < 3) throw new HttpError(400, 'reason required: why the live values are wrong');
-    const changes = proposalChanges(t, body);
+    const changes = t.id === COMMUNITY ? communityChange(body) : proposalChanges(t, body);
     const id = tx(() => createProposal({ userId: u.id, tbl: t.id, kind, source, reason, base: t.version }, changes));
     return { id, table: t.id, changes: changes.length, status: 'pending' };
   });
@@ -772,15 +844,18 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
   }
   // Textes en jeu (anglais) des numéros cités dans une ligne : texts (id d'affixe ou de palier -> « +90 Strength »),
   // stats (statId -> { t: « +{v} Strength », k: multiplicateur de la valeur, abs: valeur absolue }). Servis avec la notice des noms.
-  function gameTexts(data) {
+  function gameTexts(data, lang = 'en') {
     const texts = {};
     const stats = {};
     const T = NAMES.texts || {};
-    const S = NAMES.stats || {};
     const tags = {};
-    const TG = NAMES.tags || {};
     const walk = (v) => {
-      if (typeof v === 'number') { const k = String(v); if (T[k]) texts[k] = T[k]; if (S[k]) stats[k] = S[k]; if (TG[k]) tags[k] = TG[k]; } else if (v && typeof v === 'object') for (const x of Object.values(v)) walk(x);
+      if (typeof v === 'number') {
+        const k = String(v);
+        if (T[k]) texts[k] = T[k];
+        const st = statOf(k, lang); if (st) stats[k] = st;
+        const tg = idName('tag', k); if (tg) tags[k] = tg;
+      } else if (v && typeof v === 'object') for (const x of Object.values(v)) walk(x);
     };
     walk(data);
     return Object.keys(texts).length || Object.keys(stats).length || Object.keys(tags).length ? { texts, stats, tags, textsNotice: NAMES.notice } : {};
@@ -793,7 +868,8 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
     if (!SKILL_TABLES.includes(t.id)) return null;
     const sk = (NAMES.skills || {})[id];
     if (!sk) return null;
-    const tagOf = (x) => ({ id: x, name: (NAMES.tags || {})[x] ? nameIn(NAMES.tags[x], lang) : null });
+    const nm = (kind, x) => { const o = idName(kind, x); return o ? (o.community ? commIn(o, lang) : nameIn(o, lang)) : null; };
+    const tagOf = (x) => ({ id: x, name: nm('tag', x) });
     const groupsOf = (gs) => (Array.isArray(gs) ? gs.map((g) => (Array.isArray(g) ? g : [g]).map(tagOf)) : undefined);
     const n = nameOf(t.id, id);
     const getRow = db.prepare('SELECT id, data FROM hub_rows WHERE tbl = ? AND id = ?');
@@ -801,6 +877,10 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       const r = getRow.get(x.tbl, x.id);
       return r ? { table: x.tbl, tableTitle: tr(LABELS.tables[x.tbl], lang) || x.tbl, id: x.id, sub: x.n.sub || null, data: JSON.parse(r.data) } : null;
     }).filter(Boolean) : [];
+    // Description : celle des joueurs si acceptée, sinon le TOB sans le dernier bloc qui répète des lignes déjà dites.
+    const cd = community().get(`desc:${id}`);
+    const desc = cd ? { blocks: commIn(cd, lang).split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean), source: 'community', text: cd }
+      : { blocks: dedupeDesc((sk.tob || {}).description), source: sk.tob && sk.tob.description ? 'tob' : null, text: null };
     const alts = (sk.alts || []).map((a) => {
       const tb = SKILL_TABLES.find((tt) => getRow.get(tt, a));
       return tb ? { id: a, table: tb, label: labelOf(tb, a, lang) } : null;
@@ -811,7 +891,10 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       ruleTags: sk.ruleTags ? sk.ruleTags.map(tagOf) : undefined,
       needs: groupsOf(sk.needs),
       excludes: groupsOf(sk.excludes),
-      weapons: sk.weapons ? sk.weapons.map((w) => ({ id: w, name: (NAMES.weapons || {})[w] ? nameIn(NAMES.weapons[w], lang) : null })) : undefined,
+      weapons: sk.weapons ? sk.weapons.map((w) => ({ id: w, name: nm('weapon', w) })) : undefined,
+      tob: sk.tob ? { ...sk.tob, description: desc.blocks } : undefined,
+      descSource: desc.source,
+      descText: desc.text,
       alts,
       damage,
     };
@@ -828,7 +911,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
     const meta = tableMeta(t, lang);
     return { table: meta, ...rowOut(t, r, lang), kind: t.kind, kindLabel: meta.kindLabel, kindHelp: meta.kindHelp, source: meta.source,
       imported: imp ? { version: imp.version, note: imp.note, at: imp.at } : null, history: hist, pendingChanges: pending, namesNotice: nameOf(t.id, id) ? NAMES.notice : null,
-      ...gameTexts(JSON.parse(r.data)),
+      ...gameTexts(t.id === COMMUNITY ? {} : JSON.parse(r.data), lang),
       skill: skillSheet(t, id, lang) || undefined,
       // Même nom dans les autres tables (la compétence et ses dégâts par niveau…).
       related: (() => { const n = nameOf(t.id, id); if (!n) return []; return NAME_INDEX.filter((x) => x.n.en === n.en && !(x.tbl === t.id && x.id === id)).slice(0, 12)
@@ -896,3 +979,4 @@ module.exports.diffValues = diffValues;
 module.exports.same = same;
 module.exports.setAt = setAt;
 module.exports.pathText = pathText;
+module.exports.dedupeDesc = dedupeDesc;

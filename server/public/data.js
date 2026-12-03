@@ -31,7 +31,7 @@ const DH = {
     accept: 'Accept', reject: 'Refuse', acceptSel: 'Accept selected', rejectSel: 'Refuse selected', acceptAll: 'Accept all {n}', rejectAll: 'Refuse all {n}', conflict: 'Changed since: now {v}',
     admin: 'Admin', validators: 'Validators', addVal: 'Add (account name or id)', add: 'Add', remove: 'Remove', patchL: 'Game patch of the files', save: 'Save',
     recent: 'Recent accepted corrections', revert: 'Cancel', revertReason: 'Why cancel it?', audit: 'Audit log', tabPending: 'Waiting', tabDone: 'Checked', source: 'Source',
-    propose: 'Propose a correction for this value', pickHelp: 'Click ✎ next to a value on this page to propose a correction, or search it in the technical details.', levelL: 'Level', fieldL: 'Field', searchVals: 'Search a value (name, path or number)', allVals: 'All values ({n})', skTitle: 'Skill', skType: 'Type', skTags: 'Tags', skOtherTags: 'Hidden tags', skMain: 'Main stat', skWeapons: 'Weapons', skNeeds: 'Supports', skExcludes: 'Cannot support', skMana: 'Mana cost multiplier', skCast: 'Cast time', skEff: 'Effectiveness of added damage', skDesc: 'Description', skDescNote: 'Game text (English) from Torchlight of Building, shown at level 20; the table below fills in each level’s values.', skLevels: 'By level', skCharLv: 'Character level', skLines: 'Fixed effects', skAlts: 'Variants', skMinion: 'Minion skills', skDamage: 'Damage values', skDamageNote: 'Values from {t} #{id}: ✎ proposes a correction there.', showAllLv: 'Show all levels ({n})', str: 'Strength', dex: 'Dexterity', int: 'Intelligence', skSlots: 'Slots', skSealed: 'Sealed mana', skFixed: 'Fixed affixes', levelSame: 'Same at every level', skKind: 'Kind', noStatName: 'stat {id} (no name yet)', showAll: 'Show all ({n})', rawToggle: 'Technical details / raw', sameAll: 'Same on every row', usually: 'except where shown', effect: 'Effect', groupN: 'Group {g}',
+    nmPen: "Propose a name for this id", nmTitle: "Name of {what} {id}", nm_tag: "tag", nm_stat: "stat", nm_weapon: "weapon kind", nmCur: "Current name", nmNone: "none yet", nmEn: "Name in English (required)", nmHelp: "The name as the game shows it. Once a validator accepts it, it shows everywhere this id appears, and in the API.", nmStatHelp: "Write {v} where the value goes, e.g. +{v}% Fire Damage. Once accepted, it shows everywhere this stat appears, and in the API.", nmOther: "Other languages (optional)", descPen: "Propose a new description", descEn: "Description in English (required): a blank line separates the parts", descHelp: "Write the numbers as at level 20: the table by level fills in each level’s values.", descNone: "No description yet.", descCommunity: "Text proposed by a player and accepted by a validator, shown at level 20; the table below fills in each level’s values.", lvShortNote: "Only the lines whose values change with the level. “Full text per level” shows the whole description.", lvNoChange: "No line of the description changes with the level.", lvChanges: "What changes", fullText: "Full text per level", shortText: "Only what changes",     propose: 'Propose a correction for this value', pickHelp: 'Click ✎ next to a value on this page to propose a correction, or search it in the technical details.', levelL: 'Level', fieldL: 'Field', searchVals: 'Search a value (name, path or number)', allVals: 'All values ({n})', skTitle: 'Skill', skType: 'Type', skTags: 'Tags', skOtherTags: 'Hidden tags', skMain: 'Main stat', skWeapons: 'Weapons', skNeeds: 'Supports', skExcludes: 'Cannot support', skMana: 'Mana cost multiplier', skCast: 'Cast time', skEff: 'Effectiveness of added damage', skDesc: 'Description', skDescNote: 'Game text (English) from Torchlight of Building, shown at level 20; the table below fills in each level’s values.', skLevels: 'By level', skCharLv: 'Character level', skLines: 'Fixed effects', skAlts: 'Variants', skMinion: 'Minion skills', skDamage: 'Damage values', skDamageNote: 'Values from {t} #{id}: ✎ proposes a correction there.', showAllLv: 'Show all levels ({n})', str: 'Strength', dex: 'Dexterity', int: 'Intelligence', skSlots: 'Slots', skSealed: 'Sealed mana', skFixed: 'Fixed affixes', levelSame: 'Same at every level', skKind: 'Kind', noStatName: 'stat {id} (no name yet)', showAll: 'Show all ({n})', rawToggle: 'Technical details / raw', sameAll: 'Same on every row', usually: 'except where shown', effect: 'Effect', groupN: 'Group {g}',
   },
   fr: {
     title: 'Données du jeu', sub: 'Les vrais chiffres de Torchlight: Infinite : dégâts des compétences par niveau, affixes, légendaires, talents, traits de héros, pactes… Chaque valeur dit d’où elle vient. Libre de réutilisation.',
@@ -62,11 +62,11 @@ const DH = {
     accept: 'Accepter', reject: 'Refuser', acceptSel: 'Accepter la sélection', rejectSel: 'Refuser la sélection', acceptAll: 'Tout accepter ({n})', rejectAll: 'Tout refuser ({n})', conflict: 'Modifiée depuis : maintenant {v}',
     admin: 'Admin', validators: 'Validateurs', addVal: 'Ajouter (nom du compte ou id)', add: 'Ajouter', remove: 'Retirer', patchL: 'Patch du jeu des fichiers', save: 'Enregistrer',
     recent: 'Corrections acceptées récentes', revert: 'Annuler', revertReason: 'Pourquoi l’annuler ?', audit: 'Journal', tabPending: 'En attente', tabDone: 'Vérifiées', source: 'Source',
-    propose: 'Proposer une correction pour cette valeur', pickHelp: 'Clique sur ✎ à côté d’une valeur de la page pour proposer une correction, ou cherche-la dans les détails techniques.', levelL: 'Niveau', fieldL: 'Champ', searchVals: 'Chercher une valeur (nom, chemin ou nombre)', allVals: 'Toutes les valeurs ({n})', skTitle: 'Compétence', skType: 'Type', skTags: 'Tags', skOtherTags: 'Tags cachés', skMain: 'Stat principale', skWeapons: 'Armes', skNeeds: 'Soutient', skExcludes: 'Ne soutient pas', skMana: 'Multiplicateur de coût en mana', skCast: 'Temps d’incantation', skEff: 'Efficacité des dégâts ajoutés', skDesc: 'Description', skDescNote: 'Texte du jeu (anglais) tiré de Torchlight of Building, au niveau 20 ; le tableau dessous remplit les valeurs de chaque niveau.', skLevels: 'Par niveau', skCharLv: 'Niveau du personnage', skLines: 'Effets fixes', skAlts: 'Variantes', skMinion: 'Compétences des serviteurs', skDamage: 'Valeurs de dégâts', skDamageNote: 'Valeurs de {t} #{id} : ✎ propose une correction là-bas.', showAllLv: 'Tous les niveaux ({n})', str: 'Force', dex: 'Dextérité', int: 'Intelligence', skSlots: 'Emplacements', skSealed: 'Mana scellé', skFixed: 'Affixes fixes', levelSame: 'Pareil à chaque niveau', skKind: 'Genre', noStatName: 'stat {id} (pas encore de nom)', showAll: 'Tout afficher ({n})', rawToggle: 'Détails techniques / brut', sameAll: 'Pareil sur chaque ligne', usually: 'sauf là où c’est indiqué', effect: 'Effet', groupN: 'Groupe {g}',
+    nmPen: "Proposer un nom pour cet id", nmTitle: "Nom — {what} {id}", nm_tag: "tag", nm_stat: "stat", nm_weapon: "type d’arme", nmCur: "Nom actuel", nmNone: "pas encore de nom", nmEn: "Nom en anglais (obligatoire)", nmHelp: "Le nom tel que le jeu l’affiche. Une fois accepté par un validateur, il s’affiche partout où cet id apparaît, et dans l’API.", nmStatHelp: "Écris {v} là où va la valeur, par ex. +{v}% Fire Damage. Une fois accepté, il s’affiche partout où cette stat apparaît, et dans l’API.", nmOther: "Autres langues (facultatif)", descPen: "Proposer une nouvelle description", descEn: "Description en anglais (obligatoire) : une ligne vide sépare les parties", descHelp: "Écris les nombres au niveau 20 : le tableau par niveau remplit les valeurs de chaque niveau.", descNone: "Pas encore de description.", descCommunity: "Texte proposé par un joueur et accepté par un validateur, au niveau 20 ; le tableau dessous remplit les valeurs de chaque niveau.", lvShortNote: "Seulement les lignes dont les valeurs changent avec le niveau. « Texte complet par niveau » montre toute la description.", lvNoChange: "Aucune ligne de la description ne change avec le niveau.", lvChanges: "Ce qui change", fullText: "Texte complet par niveau", shortText: "Seulement ce qui change",     propose: 'Proposer une correction pour cette valeur', pickHelp: 'Clique sur ✎ à côté d’une valeur de la page pour proposer une correction, ou cherche-la dans les détails techniques.', levelL: 'Niveau', fieldL: 'Champ', searchVals: 'Chercher une valeur (nom, chemin ou nombre)', allVals: 'Toutes les valeurs ({n})', skTitle: 'Compétence', skType: 'Type', skTags: 'Tags', skOtherTags: 'Tags cachés', skMain: 'Stat principale', skWeapons: 'Armes', skNeeds: 'Soutient', skExcludes: 'Ne soutient pas', skMana: 'Multiplicateur de coût en mana', skCast: 'Temps d’incantation', skEff: 'Efficacité des dégâts ajoutés', skDesc: 'Description', skDescNote: 'Texte du jeu (anglais) tiré de Torchlight of Building, au niveau 20 ; le tableau dessous remplit les valeurs de chaque niveau.', skLevels: 'Par niveau', skCharLv: 'Niveau du personnage', skLines: 'Effets fixes', skAlts: 'Variantes', skMinion: 'Compétences des serviteurs', skDamage: 'Valeurs de dégâts', skDamageNote: 'Valeurs de {t} #{id} : ✎ propose une correction là-bas.', showAllLv: 'Tous les niveaux ({n})', str: 'Force', dex: 'Dextérité', int: 'Intelligence', skSlots: 'Emplacements', skSealed: 'Mana scellé', skFixed: 'Affixes fixes', levelSame: 'Pareil à chaque niveau', skKind: 'Genre', noStatName: 'stat {id} (pas encore de nom)', showAll: 'Tout afficher ({n})', rawToggle: 'Détails techniques / brut', sameAll: 'Pareil sur chaque ligne', usually: 'sauf là où c’est indiqué', effect: 'Effet', groupN: 'Groupe {g}',
   },
   // Russe et chinois : seulement les textes des tableaux de valeurs ; le reste retombe sur l'anglais.
-  ru: { propose: 'Предложить исправление', pickHelp: 'Нажмите ✎ рядом со значением, чтобы предложить исправление, или найдите его в технических деталях.', levelL: 'Уровень', fieldL: 'Поле', searchVals: 'Поиск значения', allVals: 'Все значения ({n})', skTitle: 'Умение', skType: 'Тип', skTags: 'Теги', skOtherTags: 'Скрытые теги', skMain: 'Основной атрибут', skWeapons: 'Оружие', skNeeds: 'Поддерживает', skExcludes: 'Не поддерживает', skMana: 'Множитель затрат маны', skCast: 'Время применения', skEff: 'Эффективность добавленного урона', skDesc: 'Описание', skDescNote: 'Текст игры (английский) из Torchlight of Building, на 20 уровне; таблица ниже подставляет значения каждого уровня.', skLevels: 'По уровням', skCharLv: 'Уровень персонажа', skLines: 'Постоянные эффекты', skAlts: 'Варианты', skMinion: 'Умения миньонов', skDamage: 'Значения урона', skDamageNote: 'Значения из {t} #{id}: ✎ предлагает исправление там.', showAllLv: 'Все уровни ({n})', str: 'Сила', dex: 'Ловкость', int: 'Интеллект', skSlots: 'Слоты', skSealed: 'Запечатанная мана', skFixed: 'Фиксированные аффиксы', levelSame: 'Одинаково на всех уровнях', skKind: 'Вид', noStatName: 'стат {id} (пока без названия)', showAll: 'Показать все ({n})', rawToggle: 'Технические детали / сырые данные', sameAll: 'Одинаково во всех строках', usually: 'кроме указанных строк', effect: 'Эффект', groupN: 'Группа {g}' },
-  zh: { propose: '为此数值提出修正', pickHelp: '点击数值旁的 ✎ 提出修正，或在技术细节中搜索。', levelL: '等级', fieldL: '字段', searchVals: '搜索数值', allVals: '全部数值（{n}）', skTitle: '技能', skType: '类型', skTags: '标签', skOtherTags: '隐藏标签', skMain: '主属性', skWeapons: '武器', skNeeds: '辅助', skExcludes: '不能辅助', skMana: '魔力消耗倍率', skCast: '施法时间', skEff: '附加伤害效用', skDesc: '描述', skDescNote: '游戏文本（英文），来自 Torchlight of Building，为 20 级数值；下表填入每级数值。', skLevels: '按等级', skCharLv: '角色等级', skLines: '固定效果', skAlts: '变体', skMinion: '召唤物技能', skDamage: '伤害数值', skDamageNote: '数值来自 {t} #{id}：✎ 在那里提出修正。', showAllLv: '全部等级（{n}）', str: '力量', dex: '敏捷', int: '智慧', skSlots: '槽位', skSealed: '封印魔力', skFixed: '固定词缀', levelSame: '每级相同', skKind: '种类', noStatName: '属性 {id}（暂无名称）', showAll: '全部显示（{n}）', rawToggle: '技术细节 / 原始数据', sameAll: '每行相同', usually: '标注的行除外', effect: '效果', groupN: '组 {g}' },
+  ru: { nmPen: "Предложить название для этого id", nmTitle: "Название: {what} {id}", nm_tag: "тег", nm_stat: "стат", nm_weapon: "тип оружия", nmCur: "Текущее название", nmNone: "пока нет", nmEn: "Название на английском (обязательно)", nmHelp: "Название, как его показывает игра. После одобрения валидатором оно появится везде, где встречается этот id, и в API.", nmStatHelp: "Пишите {v} на месте значения, например +{v}% Fire Damage. После одобрения появится везде, где встречается этот стат, и в API.", nmOther: "Другие языки (необязательно)", descPen: "Предложить новое описание", descEn: "Описание на английском (обязательно): пустая строка разделяет части", descHelp: "Пишите числа для 20 уровня: таблица по уровням подставит значения каждого уровня.", descNone: "Описания пока нет.", descCommunity: "Текст предложен игроком и одобрен валидатором, на 20 уровне; таблица ниже подставляет значения каждого уровня.", lvShortNote: "Только строки, значения которых меняются с уровнем. «Полный текст по уровням» показывает всё описание.", lvNoChange: "Ни одна строка описания не меняется с уровнем.", lvChanges: "Что меняется", fullText: "Полный текст по уровням", shortText: "Только изменения", propose: 'Предложить исправление', pickHelp: 'Нажмите ✎ рядом со значением, чтобы предложить исправление, или найдите его в технических деталях.', levelL: 'Уровень', fieldL: 'Поле', searchVals: 'Поиск значения', allVals: 'Все значения ({n})', skTitle: 'Умение', skType: 'Тип', skTags: 'Теги', skOtherTags: 'Скрытые теги', skMain: 'Основной атрибут', skWeapons: 'Оружие', skNeeds: 'Поддерживает', skExcludes: 'Не поддерживает', skMana: 'Множитель затрат маны', skCast: 'Время применения', skEff: 'Эффективность добавленного урона', skDesc: 'Описание', skDescNote: 'Текст игры (английский) из Torchlight of Building, на 20 уровне; таблица ниже подставляет значения каждого уровня.', skLevels: 'По уровням', skCharLv: 'Уровень персонажа', skLines: 'Постоянные эффекты', skAlts: 'Варианты', skMinion: 'Умения миньонов', skDamage: 'Значения урона', skDamageNote: 'Значения из {t} #{id}: ✎ предлагает исправление там.', showAllLv: 'Все уровни ({n})', str: 'Сила', dex: 'Ловкость', int: 'Интеллект', skSlots: 'Слоты', skSealed: 'Запечатанная мана', skFixed: 'Фиксированные аффиксы', levelSame: 'Одинаково на всех уровнях', skKind: 'Вид', noStatName: 'стат {id} (пока без названия)', showAll: 'Показать все ({n})', rawToggle: 'Технические детали / сырые данные', sameAll: 'Одинаково во всех строках', usually: 'кроме указанных строк', effect: 'Эффект', groupN: 'Группа {g}' },
+  zh: { nmPen: "为此 id 提出名称", nmTitle: "{what} {id} 的名称", nm_tag: "标签", nm_stat: "属性", nm_weapon: "武器类型", nmCur: "当前名称", nmNone: "暂无", nmEn: "英文名称（必填）", nmHelp: "游戏中显示的名称。验证者接受后，会显示在此 id 出现的所有地方以及 API 中。", nmStatHelp: "在数值的位置写 {v}，例如 +{v}% Fire Damage。接受后，会显示在此属性出现的所有地方以及 API 中。", nmOther: "其他语言（可选）", descPen: "提出新的描述", descEn: "英文描述（必填）：用空行分隔各部分", descHelp: "按 20 级填写数字：等级表会填入每级的数值。", descNone: "暂无描述。", descCommunity: "由玩家提出并经验证者接受的文本，为 20 级数值；下表填入每级数值。", lvShortNote: "只显示数值随等级变化的行。“每级完整文本”显示全部描述。", lvNoChange: "描述中没有随等级变化的行。", lvChanges: "变化内容", fullText: "每级完整文本", shortText: "只看变化", propose: '为此数值提出修正', pickHelp: '点击数值旁的 ✎ 提出修正，或在技术细节中搜索。', levelL: '等级', fieldL: '字段', searchVals: '搜索数值', allVals: '全部数值（{n}）', skTitle: '技能', skType: '类型', skTags: '标签', skOtherTags: '隐藏标签', skMain: '主属性', skWeapons: '武器', skNeeds: '辅助', skExcludes: '不能辅助', skMana: '魔力消耗倍率', skCast: '施法时间', skEff: '附加伤害效用', skDesc: '描述', skDescNote: '游戏文本（英文），来自 Torchlight of Building，为 20 级数值；下表填入每级数值。', skLevels: '按等级', skCharLv: '角色等级', skLines: '固定效果', skAlts: '变体', skMinion: '召唤物技能', skDamage: '伤害数值', skDamageNote: '数值来自 {t} #{id}：✎ 在那里提出修正。', showAllLv: '全部等级（{n}）', str: '力量', dex: '敏捷', int: '智慧', skSlots: '槽位', skSealed: '封印魔力', skFixed: '固定词缀', levelSame: '每级相同', skKind: '种类', noStatName: '属性 {id}（暂无名称）', showAll: '全部显示（{n}）', rawToggle: '技术细节 / 原始数据', sameAll: '每行相同', usually: '标注的行除外', effect: '效果', groupN: '组 {g}' },
 };
 const DL = DH[LANG] || DH.en;
 const dt = (k, v) => String(DL[k] ?? DH.en[k] ?? k).replace(/\{(\w+)\}/g, (m, n) => (v && v[n] != null ? v[n] : m));
@@ -119,7 +119,10 @@ const TAG_KEYS = new Set(['tags', 'needs', 'excludes', 'addsTags', 'removesTags'
 // ✎ : propose une correction pour la valeur à ce chemin (data-fix), dans une autre table/ligne si data-fix-t/-r.
 const pen = (p, t, row) => (p ? ` <button class="dh-pen" type="button" data-fix="${esc(JSON.stringify(p))}"${t ? ` data-fix-t="${esc(t)}" data-fix-r="${esc(row)}"` : ''} title="${esc(dt('propose'))}" aria-label="${esc(dt('propose'))}">✎</button>` : '');
 // Tags : leur nom quand on le connaît, sinon le numéro brut.
-const tagHtml = (ids) => [].concat(ids).flat(Infinity).map((x) => (TX.tags[String(x)] ? `<span class="dh-chip">${esc(TX.tags[String(x)].en)}</span>` : idTag(x))).join(' ');
+// ✎ « proposer un nom » pour un id (tag, stat, type d'arme), connu ou pas : la proposition va sur l'id lui-même.
+const namePen = (kind, id, cur) => ` <button class="dh-pen dh-pen-nm" type="button" data-nm="${esc(`${kind}:${id}`)}" data-nm-cur="${esc(cur || '')}" title="${esc(dt('nmPen'))}" aria-label="${esc(dt('nmPen'))}">✎</button>`;
+const tagName = (x) => { const t = TX.tags[String(x)]; return t ? t[API_LANG] || t.en : null; };
+const tagHtml = (ids) => [].concat(ids).flat(Infinity).map((x) => (tagName(x) ? `<span class="dh-chip">${esc(tagName(x))}</span>` : idTag(x) + namePen('tag', x))).join(' ');
 const idTag = (id) => `<span class="dh-id" title="id">${esc(String(id))}</span>`;
 const isEmpty = (v) => v == null || (Array.isArray(v) ? v.every(isEmpty) : typeof v === 'object' ? Object.values(v).every(isEmpty) : false);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -145,9 +148,10 @@ function effectsHtml(x) {
   const effects = Array.isArray(x.effects) ? x.effects : [];
   const ranges = Array.isArray(x.ranges) ? x.ranges : [];
   const exact = x.id != null && TX.texts[String(x.id)];
-  if (exact) return `${esc(exact)}${effects.map(effTags).join('')} ${effects.map((e) => idTag(effStat(e))).join(' ')}`;
+  const sPen = (e) => namePen('stat', effStat(e), (TX.stats[String(effStat(e))] || {}).t);
+  if (exact) return `${esc(exact)}${effects.map(effTags).join('')} ${effects.map((e) => idTag(effStat(e)) + sPen(e)).join(' ')}`;
   if (!effects.length) return ranges.length ? esc(ranges.map((r) => rangeText(r)).join(', ')) : '–';
-  return effects.map((e, i) => `<div>${esc(statText(effStat(e), ranges.length === effects.length ? ranges[i] : ranges.length === 1 ? ranges[0] : null))}${effTags(e)} ${idTag(effStat(e))}</div>`).join('');
+  return effects.map((e, i) => `<div>${esc(statText(effStat(e), ranges.length === effects.length ? ranges[i] : ranges.length === 1 ? ranges[0] : null))}${effTags(e)} ${idTag(effStat(e))}${sPen(e)}</div>`).join('');
 }
 const MAX_ROWS = 10;
 const moreBtn = (n) => (n > MAX_ROWS ? `<button class="btn small dh-showall" data-showall>${esc(dt('showAll', { n }))}</button>` : '');
@@ -381,8 +385,10 @@ function summary(tbl, d) {
 }
 
 // ---------------- Fiche d'une compétence (pierre ou support) ----------------
-const tagChips = (arr) => (arr || []).map((t) => (t.name ? `<span class="dh-chip">${esc(t.name)}</span>` : idTag(t.id))).join(' ');
+const tagChips = (arr) => (arr || []).map((t) => (t.name ? `<span class="dh-chip">${esc(t.name)}${namePen('tag', t.id, t.name)}</span>` : idTag(t.id) + namePen('tag', t.id))).join(' ');
 const MAX_LV = 20;
+// Fiches de compétences : les tableaux par niveau s'arrêtent au niveau 20 (les chemins des ✎ restent les mêmes).
+const capLv = (d) => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, ['levels', 'weaponDamagePct'].includes(k) && Array.isArray(v) ? v.slice(0, MAX_LV) : v]));
 // Description du TOB (au niveau 20) avec les valeurs d'un niveau : un nombre égal à la valeur de niveau 20 d'une série
 // qui varie prend la valeur de ce niveau ; il ressort s'il change par rapport au niveau d'avant.
 function fillLevel(text, lv, i) {
@@ -414,13 +420,13 @@ function skillView(r) {
   const hidden = s.tags.filter((t) => !t.name).concat(s.ruleTags || []);
   const span = (a) => (Array.isArray(a) && a.length ? (a[0] === a[Math.min(19, a.length - 1)] ? nf3.format(a[0]) : `${nf3.format(a[0])} → ${nf3.format(a[Math.min(19, a.length - 1)])}`) : null);
   const curveText = (v) => (Array.isArray(v) ? (v.length && Array.isArray(v[0]) ? [v[0][1], v[v.length - 1][1]] : v) : [v, v]);
-  const lines = [...(s.lines || []), ...(s.lines2 || [])].map(([st, v]) => `<li>${esc(statText(st, curveText(v)))} ${idTag(st)}</li>`).join('');
+  const lines = [...(s.lines || []), ...(s.lines2 || [])].map(([st, v]) => `<li>${esc(statText(st, curveText(v)))} ${idTag(st)}${namePen('stat', st, (TX.stats[String(st)] || {}).t)}</li>`).join('');
   const dl = [
     [dt('skType'), `${esc(tob.type || s.kind || '–')} ${s.kind && tob.type ? `<span class="muted small">(${esc(s.kind)})</span>` : ''}`],
     [dt('skTags'), tagChips(named) || '–'],
     hidden.length && [dt('skOtherTags'), tagChips(hidden)],
     tob.mainStats && [dt('skMain'), esc(tob.mainStats.map((x) => dt(x)).join(', '))],
-    s.weapons && [dt('skWeapons'), esc(s.weapons.map((w) => w.name || `#${w.id}`).join(', '))],
+    s.weapons && [dt('skWeapons'), s.weapons.map((w) => `${w.name ? esc(w.name) : idTag(w.id)}${namePen('weapon', w.id, w.name)}`).join(', ')],
     s.needs && [dt('skNeeds'), s.needs.map(tagChips).join(' <span class="muted">/</span> ')],
     s.excludes && [dt('skExcludes'), s.excludes.map(tagChips).join(' <span class="muted">/</span> ')],
     (tob.manaCostMultiplierPct != null || s.mana) && [dt('skMana'), esc(tob.manaCostMultiplierPct != null ? `${nf3.format(tob.manaCostMultiplierPct)} %` : `${span(s.mana.map((x) => x[1]))} %`)],
@@ -435,21 +441,45 @@ function skillView(r) {
   ].filter(Boolean);
   const desc = Array.isArray(tob.description) ? tob.description : [];
   // Par niveau : niveau du personnage requis, efficacité, la description détaillée (ou les modèles des supports) remplie.
-  const n = Math.max((s.charLevel || []).length, ...Object.values(lv).map((a) => (Array.isArray(a) ? a.length : 0)), ...(tob.templates || []).map((t) => (t.levelValues || []).length), 0);
+  // La page s'arrête au niveau 20 (les données brutes peuvent aller plus loin).
+  const n = Math.min(MAX_LV, Math.max((s.charLevel || []).length, ...Object.values(lv).map((a) => (Array.isArray(a) ? a.length : 0)), ...(tob.templates || []).map((t) => (t.levelValues || []).length), 0));
   const detail = desc.length > 1 ? desc.slice(1) : desc;
+  // Lignes de la description, chacune avec le nom de sa partie (« Pummel: ») ; ne restent dans le tableau court que celles
+  // dont une valeur change avec le niveau, une seule fois même si plusieurs parties la disent.
+  const strip = (h) => h.replace(/<[^>]+>/g, '');
+  const varies = (text) => n > 1 && strip(fillLevel(text, lv, 0)) !== strip(fillLevel(text, lv, n - 1));
+  const vary = new Map();
+  for (const d of detail) {
+    const ls = d.split('\n');
+    const part = ls.length > 1 && /:\s*$/.test(ls[0]) ? ls.shift().replace(/:\s*$/, '') : null;
+    for (const l of ls) if (l.trim() && varies(l)) { if (!vary.has(l)) vary.set(l, []); if (part && !vary.get(l).includes(part)) vary.get(l).push(part); }
+  }
+  const tplLine = (t, i) => { const chg = i > 0 && t.levelValues[i] !== t.levelValues[i - 1]; return esc(t.template).replace('{value}', chg ? `<mark class="dh-chg">${esc(String(t.levelValues[i]))}</mark>` : esc(String(t.levelValues[i]))); };
+  const tpls = detail.length ? [] : (tob.templates || []).filter((t) => Array.isArray(t.levelValues) && t.levelValues.length);
+  const tplVary = tpls.filter((t) => t.levelValues.slice(0, n).some((v, _, a) => v !== a[0]));
+  const tplSame = tpls.filter((t) => !tplVary.includes(t));
+  const eff = lv.addedDmgEffPct;
+  const effVaries = Array.isArray(eff) && eff.slice(0, n).some((v, _, a) => v !== a[0]);
   const rows = [];
   for (let i = 0; i < n; i++) {
-    const parts = [];
-    if (lv.addedDmgEffPct && lv.addedDmgEffPct[i] != null) parts.push(`${esc(dt('skEff'))} ${fillLevel(String(lv.addedDmgEffPct[Math.min(19, lv.addedDmgEffPct.length - 1)]), { e: lv.addedDmgEffPct }, i)} %`);
-    for (const d of detail) parts.push(fillLevel(d, lv, i));
-    if (!detail.length) for (const t of tob.templates || []) if (t.levelValues && t.levelValues[i] != null) { const chg = i > 0 && t.levelValues[i] !== t.levelValues[i - 1]; parts.push(esc(t.template).replace('{value}', chg ? `<mark class="dh-chg">${esc(String(t.levelValues[i]))}</mark>` : esc(String(t.levelValues[i])))); }
+    const brief = [...[...vary].map(([l, parts]) => `${parts.length ? `<span class="muted">${esc(parts.join(', '))}:</span> ` : ''}${fillLevel(l, lv, i)}`),
+      ...tplVary.filter((t) => t.levelValues[i] != null).map((t) => tplLine(t, i))];
+    const full = [...detail.map((d) => fillLevel(d, lv, i)), ...tpls.filter((t) => t.levelValues[i] != null).map((t) => tplLine(t, i))];
     const cl = (s.charLevel || [])[i];
-    rows.push(`<tr id="lv-${i + 1}"${i >= MAX_LV ? ' class="dh-hide"' : ''}><td><b>${i + 1}</b></td><td class="r${i > 0 && cl !== s.charLevel[i - 1] ? ' dh-chg' : ''}">${cl == null ? '–' : esc(String(cl))}</td><td class="dh-desc">${parts.map((x) => `<div>${x}</div>`).join('') || '–'}</td></tr>`);
+    rows.push(`<tr id="lv-${i + 1}"><td><b>${i + 1}</b></td><td class="r${i > 0 && cl !== s.charLevel[i - 1] ? ' dh-chg' : ''}">${cl == null ? '–' : esc(String(cl))}</td>
+      ${effVaries ? `<td class="r nw">${eff[i] == null ? '–' : `${fillLevel(String(eff[Math.min(19, eff.length - 1)]), { e: eff }, i)} %`}</td>` : ''}
+      <td class="dh-desc"><div class="dh-lshort">${brief.map((x) => `<div>${x}</div>`).join('') || '–'}</div><div class="dh-lfull">${full.map((x) => `<div>${x}</div>`).join('') || '–'}</div></td></tr>`);
   }
-  const damage = (s.damage || []).map((x) => { const v = levelView(x.table, x.data, { t: x.table, r: x.id }); return v ? `<h3>${esc(x.tableTitle)}${x.sub ? ` · ${esc(x.sub)}` : ''}</h3><p class="small muted">${esc(dt('skDamageNote', { t: x.tableTitle, id: x.id }))} <a href="${rowHref(x.table, x.id)}">${esc(x.id)}</a></p>${v}` : ''; }).join('');
+  const damage = (s.damage || []).map((x) => { const v = levelView(x.table, capLv(x.data), { t: x.table, r: x.id }); return v ? `<h3>${esc(x.tableTitle)}${x.sub ? ` · ${esc(x.sub)}` : ''}</h3><p class="small muted">${esc(dt('skDamageNote', { t: x.tableTitle, id: x.id }))} <a href="${rowHref(x.table, x.id)}">${esc(x.id)}</a></p>${v}` : ''; }).join('');
+  const descPen = ` <button class="dh-pen" type="button" data-desc="${esc(String(r.id))}" title="${esc(dt('descPen'))}" aria-label="${esc(dt('descPen'))}">✎</button>`;
+  const hasShort = vary.size || tplVary.length;
   return `<div class="card dh-skill"><h2>${esc(dt('skTitle'))}</h2><dl class="dh-dl">${dl.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl></div>
-    ${desc.length ? `<div class="card"><h2>${esc(dt('skDesc'))}</h2>${desc.map((d) => `<p>${esc(d).replace(/\n/g, '<br>')}</p>`).join('')}<p class="small muted">${esc(dt('skDescNote'))}</p></div>` : ''}
-    ${n ? `<div class="card"><h2>${esc(dt('skLevels'))}</h2><div class="dh-tablewrap"><table class="dh-vt dh-levels"><thead><tr><th>${esc(dt('levelL'))}</th><th class="r">${esc(dt('skCharLv'))}</th><th>${esc(dt('skDesc'))}</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>${n > MAX_LV ? `<button class="btn small dh-showall" data-showall>${esc(dt('showAllLv', { n }))}</button>` : ''}</div>` : ''}
+    <div class="card"><h2>${esc(dt('skDesc'))}${descPen}</h2>${desc.length ? desc.map((d) => `<p>${esc(d).replace(/\n/g, '<br>')}</p>`).join('') : `<p class="muted">${esc(dt('descNone'))}</p>`}
+      ${desc.length ? `<p class="small muted">${esc(dt(s.descSource === 'community' ? 'descCommunity' : 'skDescNote'))}</p>` : ''}</div>
+    ${n ? `<div class="card"><h2>${esc(dt('skLevels'))}</h2>${tplSame.length ? `<p class="small muted dh-same">${esc(dt('levelSame'))} : ${tplSame.map((t) => tplLine(t, 0)).join(' · ')}</p>` : ''}
+      <p class="small muted">${esc(dt(hasShort ? 'lvShortNote' : 'lvNoChange'))}</p>
+      <div class="dh-tablewrap"><table class="dh-vt dh-levels"><thead><tr><th>${esc(dt('levelL'))}</th><th class="r">${esc(dt('skCharLv'))}</th>${effVaries ? `<th class="r">${esc(dt('skEff'))}</th>` : ''}<th>${esc(dt('lvChanges'))}</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
+      ${detail.length || tpls.length ? `<button class="btn small" type="button" data-fulltext>${esc(dt('fullText'))}</button>` : ''}</div>` : ''}
     ${damage ? `<div class="card"><h2>${esc(dt('skDamage'))}</h2>${damage}</div>` : ''}`;
 }
 
@@ -460,7 +490,7 @@ async function pageRow(tbl, id) {
   PAGE = { tbl, r };
   const t = r.table;
   const ov = r.values || {};
-  const view = levelView(tbl, r.data, { t: tbl, r: r.id });
+  const view = levelView(tbl, r.skill ? capLv(r.data) : r.data, { t: tbl, r: r.id });
   const shown = view ? Object.fromEntries(Object.entries(r.data).filter(([k]) => !['levels', 'weaponDamagePct', 'ranges', 'id', 'stoneId', 'damageId'].includes(k))) : Object.fromEntries(Object.entries(r.data).filter(([k]) => k !== 'id'));
   const otherNames = r.names ? Object.entries(r.names).filter(([l, n]) => n !== r.label).map(([l, n]) => `${n} (${l})`) : [];
   root.innerHTML = `<p><a href="/data">${esc(dt('back'))}</a> <span class="muted">› ${esc(t.groupTitle)} › <a href="/data?t=${esc(t.id)}">${esc(t.title)}</a></span></p>
@@ -550,9 +580,55 @@ function openFix(t, row, path) {
     } catch (e) { msg($('fxOut'), false, e.message); }
   };
 }
+// Nom d'un id (tag:…, stat:…, weapon:…) ou description d'une compétence (desc:…) : en anglais, autres langues en option.
+// Va dans la table community-names, validé comme une valeur, puis montré partout où l'id apparaît.
+const kindsHtml = () => `<fieldset class="dh-kinds"><legend>${esc(dt('howKnown'))}</legend>${['measured', 'estimate', 'game-file'].map((k, i) => `<label><input type="radio" name="fxKind" value="${k}" ${i ? '' : 'checked'}> ${esc((DL.kindHelpPick || DH.en.kindHelpPick)[k])}</label>`).join('')}</fieldset>`;
+const OTHER_LANGS = [['fr', 'Français'], ['ru', 'Русский'], ['zh', '中文'], ['ko', '한국어']];
+function openText(row, cur, prev) {
+  const box = $('fxForm');
+  if (!box) return;
+  box.closest('.card').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  if (!ME.user) return;
+  const [kind, id] = row.split(':');
+  const isDesc = kind === 'desc';
+  const text = Array.isArray(cur) ? cur.join('\n\n') : cur || '';
+  const known = prev || (kind === 'tag' ? TX.tags[id] : null) || {};
+  const input = (lid, v, ph) => (isDesc ? `<textarea id="${lid}" class="dh-desc-in" maxlength="6000" placeholder="${esc(ph || '')}">${esc(v || '')}</textarea>` : `<input id="${lid}" maxlength="120" value="${esc(v || '')}" placeholder="${esc(ph || '')}">`);
+  box.innerHTML = `<div class="dh-form dh-fixform"><p><b>${esc(dt(isDesc ? 'descPen' : 'nmTitle', { what: dt('nm_' + kind), id }))}</b></p>
+      ${isDesc ? '' : `<label>${esc(dt('nmCur'))}<input disabled value="${esc(text || dt('nmNone'))}"></label>`}
+      <label>${esc(dt(isDesc ? 'descEn' : 'nmEn'))}${input('nmEn', known.en || text)}</label>
+      <p class="small muted">${esc(dt(isDesc ? 'descHelp' : kind === 'stat' ? 'nmStatHelp' : 'nmHelp'))}</p>
+      <details class="dh-adv" ${OTHER_LANGS.some(([l]) => known[l]) ? 'open' : ''}><summary class="small">${esc(dt('nmOther'))}</summary>
+        ${OTHER_LANGS.map(([l, name]) => `<label>${esc(name)}${input('nm_' + l, known[l])}</label>`).join('')}</details>
+      ${kindsHtml()}
+      <label>${esc(dt('srcL'))}<input id="fxSrc" maxlength="300" placeholder="${esc(dt('srcPh'))}"></label>
+      <label>${esc(dt('reasonL'))}<textarea id="fxWhy" maxlength="1000" placeholder="${esc(dt('reasonPh'))}"></textarea></label>
+      <div><button class="btn primary" id="fxSend">${esc(dt('send'))}</button></div><div id="fxOut"></div></div>`;
+  $('nmEn').focus({ preventScroll: true });
+  $('fxSend').onclick = async () => {
+    const value = { en: $('nmEn').value.trim() };
+    for (const [l] of OTHER_LANGS) if ($('nm_' + l).value.trim()) value[l] = $('nm_' + l).value.trim();
+    if (!value.en) return msg($('fxOut'), false, dt('badValue'));
+    try {
+      const o = await call('POST', '/api/datahub/proposals', { table: 'community-names', kind: (document.querySelector('input[name=fxKind]:checked') || {}).value, source: $('fxSrc').value, reason: $('fxWhy').value, row, value });
+      msg($('fxOut'), true, dt('sent', { id: o.id }));
+      renderMine();
+    } catch (e) { msg($('fxOut'), false, e.message); }
+  };
+}
+// Texte complet par niveau ⇄ seulement ce qui change.
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-fulltext]');
+  if (!b) return;
+  const t = b.closest('.card').querySelector('.dh-levels');
+  const on = t.classList.toggle('dh-full');
+  b.textContent = dt(on ? 'shortText' : 'fullText');
+});
 document.addEventListener('click', (e) => {
   const b = e.target.closest('.dh-pen');
   if (!b || !PAGE.r) return;
+  if (b.dataset.nm) return openText(b.dataset.nm, b.dataset.nmCur);
+  if (b.dataset.desc) return openText(`desc:${b.dataset.desc}`, ((PAGE.r.skill || {}).tob || {}).description, (PAGE.r.skill || {}).descText);
   openFix(b.dataset.fixT || PAGE.tbl, b.dataset.fixR || PAGE.r.id, JSON.parse(b.dataset.fix));
 });
 // Détails techniques : toutes les valeurs de la ligne, cherchables, chacune avec son ✎ ; envoi d'un fichier entier.

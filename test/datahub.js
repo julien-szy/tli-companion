@@ -9,7 +9,7 @@ const os = require('os');
 const path = require('path');
 const zlib = require('zlib');
 const { spawn } = require('child_process');
-const { diffValues, same, setAt, pathText } = require('../server/datahub');
+const { diffValues, same, setAt, pathText, dedupeDesc } = require('../server/datahub');
 const { rowsOf } = require('../scripts/datahub-seed');
 const { buildNames, statTemplate, tagNames } = require('../scripts/datahub-names');
 
@@ -18,6 +18,9 @@ assert.deepStrictEqual(statTemplate('+(91–117) Strength', 91, 117).t, '+{v} St
 assert.deepStrictEqual(statTemplate('+90 Strength', 90, 90).t, '+{v} Strength');
 assert.deepStrictEqual(statTemplate('+(10–20)% Attack Speed', 0.1, 0.2), { t: '+{v}% Attack Speed', k: 100, abs: undefined });
 assert.strictEqual(statTemplate('+3% x, +3 y', 3, 3), null, 'deux fois la valeur : ambigu');
+// Description du TOB : le dernier bloc qui répète des lignes déjà dites est retiré, pas un bloc qui apporte une ligne.
+assert.deepStrictEqual(dedupeDesc(['Intro.\nA', 'Part:\nB +2', 'B +2\nA.']), ['Intro.\nA', 'Part:\nB +2']);
+assert.deepStrictEqual(dedupeDesc(['A', 'A\nC']), ['A', 'A\nC']);
 // Noms des tags : intersection des noms TOB sur les compétences qui portent le numéro, puis élimination.
 assert.deepStrictEqual(tagNames(
   [{ name: 'A', tags: ['Fire', 'Attack'] }, { name: 'B', tags: ['Fire', 'Spell'] }, { name: 'C', tags: ['Attack'] }],
@@ -157,7 +160,7 @@ for (const t of manifest.tables) {
     let idx = ok(r, 'index');
     assert.strictEqual(r.headers.get('access-control-allow-origin'), '*');
     assert.match(r.headers.get('cache-control'), /max-age/);
-    assert.deepStrictEqual(idx.tables.map((t) => [t.id, t.version, t.rows, t.kind]), [['refers', 1, 1, 'game-file'], ['skills', 1, 2, 'measured']]);
+    assert.deepStrictEqual(idx.tables.map((t) => [t.id, t.version, t.rows, t.kind]), [['community-names', 1, 0, 'measured'], ['refers', 1, 1, 'game-file'], ['skills', 1, 2, 'measured']]);
     assert.strictEqual(idx.license, 'CC0-1.0');
     assert.strictEqual(idx.patch, 'SS14');
     assert.ok(idx.credits.some((c) => c.url === 'https://github.com/SheF1k/tli-dps-calc'), 'crédit SheF1k');
@@ -234,7 +237,7 @@ for (const t of manifest.tables) {
     ok(r, 'version 1');
     assert.match(r.headers.get('cache-control'), /immutable/);
     let pack = ok(await call('GET', '/api/data/v1/download/pack.json'), 'paquet');
-    assert.strictEqual(pack.tables.length, 2);
+    assert.strictEqual(pack.tables.length, 3);
     const rev0 = pack.revision;
 
     // ---------- Propositions ----------
@@ -382,6 +385,23 @@ for (const t of manifest.tables) {
     assert.deepStrictEqual(srcChanges.map((c) => [c.row, c.pathText]).sort(), [['2', '(row)'], ['3', '(row)']].sort());
     ok(await call('POST', '/api/datahub/decide', val, { proposalId: pending[0].id, decision: 'accept' }), 'accepter toute la proposition de la source');
     assert.strictEqual(ok(await call('GET', '/api/data/v1/tables/skills'), 'table').total, 3);
+    // ---------- Noms proposés par les joueurs : sur l'id lui-même (tag:2, stat:5), validés, puis partout ----------
+    const nm = { table: 'community-names', kind: 'measured', source: 'Seen in game (tooltip)', reason: 'This id has no name yet' };
+    err(await call('POST', '/api/datahub/proposals', bob, { ...nm, row: 'skill:1', value: { en: 'x' } }), 400, /tag:<id>/, 'id de nom invalide');
+    err(await call('POST', '/api/datahub/proposals', bob, { ...nm, row: 'tag:2', value: { fr: 'Feu' } }), 400, /English text is required/, 'anglais obligatoire');
+    err(await call('POST', '/api/datahub/proposals', bob, { ...nm, row: 'desc:1', value: { en: 'Text' } }), 404, /unknown skill/, 'description : compétence inconnue');
+    const pT = ok(await call('POST', '/api/datahub/proposals', bob, { ...nm, row: 'tag:2', value: { en: 'Fire', fr: 'Feu', ru: '' } }), 'nom de tag');
+    const pS = ok(await call('POST', '/api/datahub/proposals', bob, { ...nm, row: 'stat:5', value: { en: '+{v}% Frost Damage' } }), 'nom de stat');
+    for (const p of [pT, pS]) ok(await call('POST', '/api/datahub/decide', val, { proposalId: p.id, decision: 'accept' }), 'accepter le nom');
+    const rT = ok(await call('GET', '/api/data/v1/tables/skills/rows/1?lang=fr'), 'tag nommé');
+    assert.deepStrictEqual([rT.tags['2'].en, rT.tags['2'].fr, rT.tags['2'].community], ['Fire', 'Feu', true]);
+    assert.deepStrictEqual(ok(await call('GET', '/api/data/v1/tables/skills/rows/2'), 'stat nommée').stats['5'], { t: '+{v}% Frost Damage', community: true });
+    err(await call('POST', '/api/datahub/proposals', bob, { ...nm, row: 'tag:2', value: { en: 'Fire', fr: 'Feu' } }), 400, /nothing changed/, 'même nom');
+    const cn = ok(await call('GET', '/api/data/v1/download/community-names.json'), 'fichier des noms');
+    assert.deepStrictEqual(cn.rows.map((x) => [x.id, x.label, x.data]).sort(), [['stat:5', 'Stat 5', { en: '+{v}% Frost Damage' }], ['tag:2', 'Tag 2', { en: 'Fire', fr: 'Feu' }]]);
+    // Un meilleur nom remplace l'accepté (ancienne valeur = le nom actuel).
+    const pT2 = ok(await call('POST', '/api/datahub/proposals', bob, { ...nm, row: 'tag:2', value: { en: 'Fire Skill' }, reason: 'Better name' }), 'meilleur nom');
+    assert.deepStrictEqual(ok(await call('GET', `/api/datahub/proposals/${pT2.id}`, bob), 'ancien').changes[0].old, { en: 'Fire', fr: 'Feu' });
     // Redémarrage sans changement de la source : rien de nouveau.
     srv.kill();
     await new Promise((res) => setTimeout(res, 300));

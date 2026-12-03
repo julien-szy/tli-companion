@@ -98,3 +98,9 @@ mark.dh-chg { background: none; }
 .dh-techlist { max-height: 320px; overflow: auto; padding-left: 18px; margin: 6px 0; }
 .dh-techlist li { margin: 2px 0; }
 .dh-fixform p { margin: 0 0 6px; }
+/* Tableau par niveau : seulement ce qui change, ou le texte complet (bouton « Texte complet par niveau »). */
+.dh-levels .dh-lfull { display: none; }
+.dh-levels.dh-full .dh-lfull { display: block; }
+.dh-levels.dh-full .dh-lshort { display: none; }
+.dh-chip .dh-pen-nm { margin-left: .15em; padding: 0 .15em; }
+textarea.dh-desc-in { min-height: 14em; font-family: inherit; }
