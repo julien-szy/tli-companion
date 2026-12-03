@@ -34,6 +34,8 @@
   .legal .toc a { padding: 3px 10px; border-radius: 999px; border: 1px solid transparent; text-decoration: none; white-space: nowrap; }
   .legal .toc a:hover { border-color: var(--line); }
   .legal .toc a.on { border-color: var(--accent); color: var(--accent); }
+  /* Téléphone : l'en-tête du site est haut, un menu collant cacherait le texte : menu normal, sur une ligne qui défile. */
+  @media (max-width: 760px) { .legal .toc { position: static; flex-wrap: nowrap; overflow-x: auto; box-shadow: none; -webkit-overflow-scrolling: touch; } .legal [id], #keyform { scroll-margin-top: 12px; } }
   .ak-form textarea { background: var(--bg); border: 1px solid var(--line); color: var(--text); border-radius: 6px; padding: 7px 10px; font: inherit; }
   .legal [id], #keyform { scroll-margin-top: calc(var(--hdr, 60px) + 64px); }
   [data-l] { display: none; }
