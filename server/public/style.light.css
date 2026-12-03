@@ -57,7 +57,16 @@ header.site { position: sticky; top: 0; z-index: 50; display: flex; align-items:
 header.site .brand { display: flex; align-items: center; gap: 10px; font-weight: 750; font-size: 16px; text-decoration: none; }
 header.site .logo { width: 32px; height: 32px; filter: drop-shadow(0 0 8px rgba(255,138,61,.35)); }
 header.site nav { display: flex; gap: 4px; flex-wrap: wrap; }
-header.site nav #tobNav:not([hidden]), header.site nav #apiNav:not([hidden]) { display: contents; } /* TOB + Guides : mêmes liens flex que les autres */
+header.site nav #tobNav:not([hidden]) { display: contents; } /* TOB + Guides : mêmes liens flex que les autres */
+header.site nav .devnav { position: relative; }
+header.site nav .devnav[hidden] { display: none; }
+header.site nav .devnav > summary { list-style: none; cursor: pointer; color: var(--muted); font-weight: 500; padding: 6px 12px; border-radius: 8px; user-select: none; }
+header.site nav .devnav > summary::-webkit-details-marker { display: none; }
+header.site nav .devnav > summary:hover, header.site nav .devnav[open] > summary { color: var(--text); background: rgba(255,255,255,.05); }
+header.site nav .devnav > summary.on { color: var(--text); background: rgba(255,138,61,.12); }
+header.site nav .devmenu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 50; min-width: 210px; display: flex; flex-direction: column; padding: 6px; background: var(--card, #151821); border: 1px solid var(--line, #262a33); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+header.site nav .devmenu a { white-space: nowrap; }
+header.site nav .devmenu a[hidden] { display: none; }
 header.site nav a { color: var(--muted); text-decoration: none; font-weight: 500; padding: 6px 12px; border-radius: 8px; }
 header.site nav a:hover { color: var(--text); background: #fafbfc; }
 header.site nav a.on { color: var(--text); background: rgba(255,138,61,.12); }
