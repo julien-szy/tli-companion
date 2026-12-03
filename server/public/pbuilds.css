@@ -7,6 +7,9 @@
 .pb .chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--soft); color: var(--text); font: inherit; font-size: 12.5px; cursor: pointer; }
 .pb .chip.on { border-color: var(--accent); color: var(--accent); }
 
+.pb-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.pb-head > div { flex: 1 1 420px; min-width: 0; }
+.pb-head > .btn { flex: none; margin-top: 6px; }
 .pb-head h1 { font-size: 28px; margin-bottom: 4px; }
 .pb-head p { max-width: 820px; margin-bottom: 16px; }
 

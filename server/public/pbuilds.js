@@ -11,7 +11,7 @@ const PS = {
     fSkill: 'Main skill', fItem: 'Items', fTrait: 'Traits', showAll: 'Show all ({n})', showLess: 'Show less', reset: 'Reset filters',
     cBuild: 'Build', cHero: 'Hero', cLevel: 'Level', cSkill: 'Main skill', cDps: 'DPS', cItems: 'Key items', cDate: 'Published',
     level: 'Level', dps: 'DPS', min: 'min', max: 'max', dpsPh: 'e.g. 1.5M', by: 'by {a}', loadMore: 'Show more', loading: 'Loading…', err: 'Could not load the builds',
-    empty: 'No public build matches these filters.', none: 'No public build yet.', cta: 'Paste a TOB1 code in the build viewer, share it, then log in and click “Make this build public”.', viewer: 'Open the build viewer',
+    empty: 'No public build matches these filters.', none: 'No public build yet.', cta: 'Paste a TOB1 code in the build viewer, then log in and click “Make this build public”.', viewer: 'Open the build viewer',
     filters: 'Filters', allHeroes: 'All heroes', noFacet: 'nothing here',
   },
   fr: {
@@ -20,7 +20,7 @@ const PS = {
     fSkill: 'Compétence principale', fItem: 'Objets', fTrait: 'Traits', showAll: 'Tout voir ({n})', showLess: 'Voir moins', reset: 'Effacer les filtres',
     cBuild: 'Build', cHero: 'Héros', cLevel: 'Niveau', cSkill: 'Compétence', cDps: 'DPS', cItems: 'Objets clés', cDate: 'Publié',
     level: 'Niveau', dps: 'DPS', min: 'min', max: 'max', dpsPh: 'ex. 1.5M', by: 'par {a}', loadMore: 'Voir plus', loading: 'Chargement…', err: 'Impossible de charger les builds',
-    empty: 'Aucun build public ne correspond à ces filtres.', none: "Pas encore de build public.", cta: 'Colle un code TOB1 dans la visionneuse, partage-le, puis connecte-toi et clique sur « Rendre ce build public ».', viewer: 'Ouvrir la visionneuse',
+    empty: 'Aucun build public ne correspond à ces filtres.', none: "Pas encore de build public.", cta: 'Colle un code TOB1 dans la visionneuse, puis connecte-toi et clique sur « Rendre ce build public ».', viewer: 'Ouvrir la visionneuse',
     filters: 'Filtres', allHeroes: 'Tous les héros', noFacet: 'rien ici',
   },
   ru: {
@@ -29,7 +29,7 @@ const PS = {
     fSkill: 'Основное умение', fItem: 'Предметы', fTrait: 'Черты', showAll: 'Показать все ({n})', showLess: 'Свернуть', reset: 'Сбросить фильтры',
     cBuild: 'Билд', cHero: 'Герой', cLevel: 'Уровень', cSkill: 'Умение', cDps: 'DPS', cItems: 'Ключевые предметы', cDate: 'Опубликован',
     level: 'Уровень', dps: 'DPS', min: 'мин', max: 'макс', dpsPh: 'напр. 1.5M', by: 'автор: {a}', loadMore: 'Показать ещё', loading: 'Загрузка…', err: 'Не удалось загрузить билды',
-    empty: 'Нет публичных билдов с такими фильтрами.', none: 'Публичных билдов пока нет.', cta: 'Вставьте код TOB1 в просмотрщик, поделитесь им, войдите в аккаунт и нажмите «Сделать билд публичным».', viewer: 'Открыть просмотрщик',
+    empty: 'Нет публичных билдов с такими фильтрами.', none: 'Публичных билдов пока нет.', cta: 'Вставьте код TOB1 в просмотрщик, затем войдите в аккаунт и нажмите «Сделать билд публичным».', viewer: 'Открыть просмотрщик',
     filters: 'Фильтры', allHeroes: 'Все герои', noFacet: 'пусто',
   },
   zh: {
@@ -38,7 +38,7 @@ const PS = {
     fSkill: '主技能', fItem: '装备', fTrait: '特性', showAll: '显示全部（{n}）', showLess: '收起', reset: '清除筛选',
     cBuild: '构筑', cHero: '英雄', cLevel: '等级', cSkill: '主技能', cDps: 'DPS', cItems: '关键装备', cDate: '发布时间',
     level: '等级', dps: 'DPS', min: '最小', max: '最大', dpsPh: '如 1.5M', by: '作者：{a}', loadMore: '显示更多', loading: '加载中…', err: '无法加载构筑',
-    empty: '没有符合这些筛选条件的公开构筑。', none: '还没有公开构筑。', cta: '在构筑查看器中粘贴 TOB1 代码，分享后登录并点击“公开此构筑”。', viewer: '打开构筑查看器',
+    empty: '没有符合这些筛选条件的公开构筑。', none: '还没有公开构筑。', cta: '在构筑查看器中粘贴 TOB1 代码，然后登录并点击“公开此构筑”。', viewer: '打开构筑查看器',
     filters: '筛选', allHeroes: '全部英雄', noFacet: '无',
   },
 };
@@ -132,7 +132,7 @@ const NARROW = matchMedia('(max-width: 900px)');
 function shell() {
   document.title = `${ps('title')} — TLI Companion`;
   main.innerHTML = `
-    <div class="pb-head"><div><h1>${esc(ps('title'))}</h1><p class="muted">${esc(ps('sub'))}</p></div></div>
+    <div class="pb-head"><div><h1>${esc(ps('title'))}</h1><p class="muted">${esc(ps('sub'))}</p></div><a class="btn primary" href="/v">＋ ${esc(ps('viewer'))}</a></div>
     <div class="pb-heroes" id="pbHeroes"></div>
     <div class="pb-body">
       <aside class="pb-side" id="pbSide">
