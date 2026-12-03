@@ -1,5 +1,7 @@
-// Prix envoyés par d'autres outils (API publique en écriture, POST /api/public/v1/prices, documentée sur /api).
-// - Un outil demande une clé depuis la page /api (compte connecté) : nom, lien, contact Discord, ce qu'il enverra.
+// Clés d'outils (une seule clé pour les deux API, documentées sur /api) et prix envoyés par ces outils
+// (API publique en écriture, POST /api/public/v1/prices).
+// - Un outil demande une clé depuis la page /api (compte connecté) : nom, lien, contact Discord, ce qu'il enverra, et
+//   ce dont il a besoin (scope) : prices (envoyer des prix), data (données du jeu, /api/data/v1) ou both.
 //   Un admin accepte, refuse ou révoque (/admin/api-keys). Le demandeur génère ensuite sa clé : affichée une seule
 //   fois, gardée hachée (sha256), jamais écrite dans les logs ; en générer une autre remplace l'ancienne.
 // - Chaque observation reçue est gardée telle quelle dans price_obs_tool (avec la clé qui l'a envoyée). Celles qui
@@ -9,6 +11,8 @@
 // - Anti-manipulation : poids limité des outils dans la médiane (toolCap), prix très loin de la médiane actuelle
 //   refusés (gardés de côté, statut « outlier »), objets avec affixes gardés sans compter, et un admin peut ignorer
 //   d'un coup toutes les observations d'une clé (et les remettre).
+// - Données du jeu : la lecture reste ouverte sans clé. Avec une clé data ou both (dataKey, appelé par server.js avant
+//   datahub.js), l'outil est identifié (dernier usage, nombre de requêtes) et a une limite de débit plus haute.
 const crypto = require('crypto');
 
 const MAX_BATCH = 500;
@@ -18,6 +22,8 @@ const FUTURE_SLACK = 5 * 60000;
 const OUTLIER_RATIO = 4; // plus de ×4 ou moins de ÷4 de la médiane actuelle : refusé
 const OUTLIER_MIN_N = 3; // seulement quand la médiane actuelle repose sur au moins 3 relevés
 const KEY_RE = /^Bearer (tlic_[A-Za-z0-9_-]{43})$/;
+const SCOPES = ['prices', 'data', 'both'];
+const hasScope = (scope, need) => scope === 'both' || scope === need;
 const FIELDS = new Set(['itemId', 'name', 'price', 'quantity', 'league', 'observedAt', 'rarity', 'affixes']);
 
 // Voix des outils pour un objet : au plus la moitié (arrondie au-dessus) des joueurs de l'app, au moins une.
@@ -57,6 +63,11 @@ module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, it
     );
     CREATE INDEX IF NOT EXISTS price_obs_tool_key ON price_obs_tool (key_id, ts);
   `);
+  // Ajouts du 03/12/2026 : ce dont l'outil a besoin (les clés d'avant ne servaient qu'aux prix), usage des données du jeu.
+  const cols = new Set(db.prepare('PRAGMA table_info(api_keys)').all().map((c) => c.name));
+  if (!cols.has('scope')) db.exec("ALTER TABLE api_keys ADD COLUMN scope TEXT NOT NULL DEFAULT 'prices'");
+  if (!cols.has('data_requests')) db.exec('ALTER TABLE api_keys ADD COLUMN data_requests INTEGER NOT NULL DEFAULT 0');
+  if (!cols.has('data_used')) db.exec('ALTER TABLE api_keys ADD COLUMN data_used INTEGER');
   const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
   const who = (keyId) => 't:' + keyId;
   const project = db.prepare(`INSERT INTO price_obs_anon (league, contributor, item_id, price, ts) VALUES (?, ?, ?, ?, ?)
@@ -84,17 +95,20 @@ module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, it
     if (re && !re.test(s)) throw new HttpError(400, `${field}: invalid`);
     return s;
   };
-  const mine = (userId) => db.prepare('SELECT id, tool, url, contact, sends, status, key_hint, created_at, decided_at, last_used FROM api_keys WHERE user_id = ? ORDER BY id DESC').all(userId)
-    .map((r) => ({ id: r.id, tool: r.tool, url: r.url, contact: r.contact, sends: r.sends, status: r.status, keyHint: r.key_hint, hasKey: !!r.key_hint, createdAt: r.created_at, decidedAt: r.decided_at, lastUsed: r.last_used }));
+  const mine = (userId) => db.prepare('SELECT id, tool, url, contact, sends, scope, status, key_hint, created_at, decided_at, last_used FROM api_keys WHERE user_id = ? ORDER BY id DESC').all(userId)
+    .map((r) => ({ id: r.id, tool: r.tool, url: r.url, contact: r.contact, sends: r.sends, scope: r.scope, status: r.status, keyHint: r.key_hint, hasKey: !!r.key_hint, createdAt: r.created_at, decidedAt: r.decided_at, lastUsed: r.last_used }));
 
   function request(userId, body) {
     const tool = str(body.tool, 60, 'tool');
     const url = str(body.url, 200, 'url', /^https?:\/\/[^\s]+$/);
     const contact = str(body.contact, 60, 'contact');
     const sends = str(body.sends, 1000, 'sends');
+    // Sans scope (demandes faites avant le choix) : prix seulement, comme avant.
+    const scope = body.scope == null || body.scope === '' ? 'prices' : body.scope;
+    if (!SCOPES.includes(scope)) throw new HttpError(400, 'scope: prices, data or both');
     const open = db.prepare("SELECT COUNT(*) n FROM api_keys WHERE user_id = ? AND status IN ('pending', 'active')").get(userId).n;
     if (open >= 3) throw new HttpError(429, 'at most 3 open key requests per account');
-    db.prepare('INSERT INTO api_keys (user_id, tool, url, contact, sends, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(userId, tool, url, contact, sends, Date.now());
+    db.prepare('INSERT INTO api_keys (user_id, tool, url, contact, sends, scope, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(userId, tool, url, contact, sends, scope, Date.now());
     return { requests: mine(userId) };
   }
   // Génère la clé d'une demande acceptée : renvoyée une seule fois, l'ancienne (s'il y en avait une) ne marche plus.
@@ -109,11 +123,12 @@ module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, it
 
   // ---------- Admin ----------
   function adminList() {
+    flushData();
     const counts = new Map(db.prepare('SELECT key_id, status, COUNT(*) n, MAX(received_at) last FROM price_obs_tool GROUP BY key_id, status').all()
       .reduce((m, r) => { const c = m.get(r.key_id) || {}; c[r.status] = r.n; m.set(r.key_id, c); return m; }, new Map()));
     return db.prepare('SELECT k.*, u.name AS user_name FROM api_keys k LEFT JOIN users u ON u.id = k.user_id ORDER BY k.status = \'pending\' DESC, k.id DESC').all()
-      .map((r) => ({ id: r.id, user: r.user_name, tool: r.tool, url: r.url, contact: r.contact, sends: r.sends, status: r.status, ignored: !!r.ignored,
-        keyHint: r.key_hint, createdAt: r.created_at, decidedAt: r.decided_at, lastUsed: r.last_used, observations: counts.get(r.id) || {} }));
+      .map((r) => ({ id: r.id, user: r.user_name, tool: r.tool, url: r.url, contact: r.contact, sends: r.sends, scope: r.scope, status: r.status, ignored: !!r.ignored,
+        keyHint: r.key_hint, createdAt: r.created_at, decidedAt: r.decided_at, lastUsed: r.last_used, dataRequests: r.data_requests, dataUsed: r.data_used, observations: counts.get(r.id) || {} }));
   }
   function adminAct(id, action) {
     const r = db.prepare('SELECT status, ignored FROM api_keys WHERE id = ?').get(id);
@@ -129,16 +144,36 @@ module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, it
   }
 
   // ---------- Envoi de prix ----------
-  // Clé du header Authorization ; 401 sans clé, clé inconnue ou révoquée (le message ne répète jamais la clé).
-  function keyOf(req) {
+  // Clé du header Authorization ; 401 sans clé, clé inconnue ou révoquée, 403 si elle ne sert pas à ça (need : prices
+  // ou data). Le message ne répète jamais la clé.
+  function keyOf(req, need = 'prices') {
     const h = String(req.headers.authorization || '');
     if (!h) throw new HttpError(401, 'api key required: Authorization: Bearer <key> (request one on https://tlicompanion.com/api)');
     const m = KEY_RE.exec(h);
     if (!m) throw new HttpError(401, 'invalid api key');
-    const r = db.prepare('SELECT id, status, ignored FROM api_keys WHERE key_hash = ?').get(sha(m[1]));
+    const r = db.prepare('SELECT id, status, ignored, scope FROM api_keys WHERE key_hash = ?').get(sha(m[1]));
     if (!r) throw new HttpError(401, 'invalid or revoked api key');
     if (r.status !== 'active') throw new HttpError(401, 'api key revoked');
+    if (!hasScope(r.scope, need)) throw new HttpError(403, `this key is not for ${need === 'data' ? 'game data' : 'prices'}: request a key for both on https://tlicompanion.com/api`);
     return r;
+  }
+  // Données du jeu : null sans header Authorization (lecture ouverte) ; sinon la clé (erreur si fausse, révoquée ou
+  // sans la portée data). L'usage est compté en mémoire et écrit au plus une fois par minute.
+  const dataUse = new Map();
+  function flushData() {
+    if (!dataUse.size) return;
+    const up = db.prepare('UPDATE api_keys SET data_requests = data_requests + ?, data_used = ? WHERE id = ?');
+    for (const [id, u] of dataUse) up.run(u.n, u.at, id);
+    dataUse.clear();
+  }
+  setInterval(flushData, 60000).unref();
+  function dataKey(req) {
+    if (!req.headers.authorization) return null;
+    const k = keyOf(req, 'data');
+    const u = dataUse.get(k.id) || { n: 0, at: 0 };
+    u.n++; u.at = Date.now();
+    dataUse.set(k.id, u);
+    return k;
   }
   function check(o, now) {
     if (!o || typeof o !== 'object' || Array.isArray(o)) return { reason: 'not an object' };
@@ -222,9 +257,10 @@ module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, it
     return { accepted, counted, stored, rejected };
   }
 
-  return { request, mine, newKey, adminList, adminAct, submit };
+  return { request, mine, newKey, adminList, adminAct, submit, dataKey, flushData };
 };
 module.exports.toolCap = toolCap;
 module.exports.isTool = isTool;
 module.exports.OUTLIER_RATIO = OUTLIER_RATIO;
 module.exports.MAX_BATCH = MAX_BATCH;
+module.exports.SCOPES = SCOPES;

@@ -40,7 +40,7 @@ const rvTool = (r) => (r.tool || r.toolUrl ? (/^https?:\/\//.test(r.toolUrl || '
 // ---------- /data : bouton, formulaire, statut, liste publique ----------
 async function dhReviewersHome() {
   const head = document.querySelector('.pagehead');
-  if (head && !$('rvJump')) head.insertAdjacentHTML('beforeend', `<p id="rvJump"><a class="btn small" href="#reviewers">🛡️ ${esc(ME.validator ? rt('title') : rt('become'))}</a>${ME.validator ? ` <a class="btn small" href="/api">🔧 ${esc(rt('api'))}</a>` : ''}</p>`);
+  if (head && !$('rvJump')) head.insertAdjacentHTML('beforeend', `<p id="rvJump"><a class="btn small" href="#reviewers">🛡️ ${esc(ME.validator ? rt('title') : rt('become'))}</a>${ME.validator ? ` <a class="btn small" href="/api#data">🔧 ${esc(rt('api'))}</a>` : ''}</p>`);
   const card = document.createElement('section');
   card.className = 'card dh-rv';
   card.id = 'reviewers';
@@ -61,7 +61,7 @@ async function rvRenderMine(openForm) {
   try { me = await call('GET', '/api/datahub/reviewer-requests/mine'); } catch (e) { msg(box, false, e.message); return; }
   const r = me.request;
   const adm = me.pendingCount ? `<p><a class="btn small" href="/data/review#rvReq">${esc(rt('reqN', { n: me.pendingCount }))}</a></p>` : '';
-  if (me.reviewer) { box.innerHTML = `<p>✅ ${esc(rt('youAre'))} <a href="/data/review">${esc(rt('goReview'))}</a> · <a href="/api">${esc(rt('api'))}</a></p>${adm}`; return; }
+  if (me.reviewer) { box.innerHTML = `<p>✅ ${esc(rt('youAre'))} <a href="/data/review">${esc(rt('goReview'))}</a> · <a href="/api#data">${esc(rt('api'))}</a></p>${adm}`; return; }
   const status = r ? `<div class="dh-rvme"><div><b>${esc(rt('mine'))}</b> <span class="dh-st ${r.status === 'refused' ? 'rejected' : esc(r.status)}">${esc(rvSt(r.status))}</span>
       <span class="muted small">${esc(rt('sentOn', { d: when(r.createdAt) }))}</span></div>
       <div class="small">${r.themes.map((t) => esc(rvTh(t))).join(', ')}${r.tool || r.toolUrl ? ` · ${rvTool(r)}` : ''}</div>

@@ -963,7 +963,14 @@ require('./accountChars')({ db, route, readJson, rateLimit, HttpError, auth });
 require('./beta')({ db, route, readJson, rateLimit, HttpError, Accounts, clientIp, DATA_DIR, appOnly });
 require('./guides')({ db, route, readJson, rateLimit, HttpError, auth, clientIp, L });
 // Base de données ouverte du jeu (/data, /api/data/v1, propositions et validateurs) : datahub.js. Jamais de prix ici.
-const Datahub = require('./datahub')({ db, route, readJson, rateLimit, clientIp, send, HttpError, Accounts, DATA_DIR });
+// Lecture sans clé, limitée par IP. Avec une clé d'outil (portée data ou both, vérifiée plus bas avant datahub.js),
+// la limite est comptée à la clé et DATA_KEY_BOOST fois plus haute : clientIp rend « \u0000key:<id> » pour cette requête
+// (\u0000 ne peut pas venir d'un header), rateLimit multiplie la limite pour ces compteurs-là.
+const DATA_KEY_BOOST = 5;
+const dataKeyOf = new WeakMap();
+const dataClientIp = (req) => (dataKeyOf.has(req) ? '\u0000key:' + dataKeyOf.get(req) : clientIp(req));
+const dataRateLimit = (key, max, windowMs) => rateLimit(key, String(key).includes(':\u0000key:') ? max * DATA_KEY_BOOST : max, windowMs);
+const Datahub = require('./datahub')({ db, route, readJson, rateLimit: dataRateLimit, clientIp: dataClientIp, send, HttpError, Accounts, DATA_DIR });
 const itemNameOf = (id) => (ITEM_NAMES[id] ? { name: ITEM_NAMES[id][0], img: ITEM_NAMES[id][1] } : db.prepare('SELECT name, img FROM item_names WHERE id = ?').get(id));
 // Nom anglais exact -> identifiant(s) de l'objet (pour les outils qui envoient un nom), table refaite toutes les 10 min.
 let nameIndex = { at: 0, map: new Map() };
@@ -1294,7 +1301,20 @@ const server = http.createServer(async (req, res) => {
   try {
     // API publique : pas de contrôle de version de l'app, ouverte aux autres sites (CORS).
     if (publicApi(req, res, url)) return;
-    // Données du jeu en lecture seule (CORS *) : /api/data/v1/… (datahub.js).
+    // Données du jeu en lecture seule (CORS *) : /api/data/v1/… (datahub.js). Une clé d'outil facultative
+    // (Authorization: Bearer) est vérifiée ici : fausse ou révoquée = 401, sans la portée data = 403.
+    if (url.pathname.startsWith('/api/data/')) {
+      const DATA_CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Max-Age': '86400' };
+      if (req.method === 'OPTIONS') { res.writeHead(204, DATA_CORS); res.end(); return; }
+      try {
+        const k = PriceTools.dataKey(req);
+        if (k) dataKeyOf.set(req, k.id);
+      } catch (e) {
+        if (!e.status) throw e;
+        send(res, e.status, { error: e.message }, { ...DATA_CORS, 'Cache-Control': 'no-store' });
+        return;
+      }
+    }
     if (Datahub.handle(req, res, url)) return;
     if (url.pathname.startsWith('/api/')) {
       rateLimit('ip:' + clientIp(req), 600, 60000);

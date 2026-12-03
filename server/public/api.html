@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TLI Companion — Price API</title>
-<meta name="description" content="Free public API of Torchlight: Infinite Auction House prices: read without a key (CORS open), and send prices from your own tool with a key.">
+<title>TLI Companion — API (prices, game data)</title>
+<meta name="description" content="Free public APIs for Torchlight: Infinite: Auction House prices (read without a key, send with a key) and open game data (skills, affixes, talents… CC0 values), CORS open.">
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/atelier.css?v=1" data-dark-only>
@@ -26,7 +26,13 @@
   .legal #apiKeys { margin-top: 28px; padding: 4px 16px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
   .ak-form { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; max-width: 560px; }
   .ak-form label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 13px; }
+  .ak-scope { border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px 8px; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+  .ak-scope legend { color: var(--muted); font-size: 13px; padding: 0 4px; }
+  .ak-scope label { flex-direction: row; align-items: center; gap: 6px; color: var(--text); font-size: 14px; }
+  .legal .toc { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 6px 0 4px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  .legal .toc b { color: var(--muted); font-weight: 600; }
   .ak-form textarea { background: var(--bg); border: 1px solid var(--line); color: var(--text); border-radius: 6px; padding: 7px 10px; font: inherit; }
+  .legal [id] { scroll-margin-top: 90px; }
   [data-l] { display: none; }
 </style>
 </head>
@@ -35,8 +41,11 @@
 <main class="legal">
 
 <div data-l="en">
-  <h1>TLI Companion price API</h1>
-  <p class="upd">Version 1 · free · read without a key, send with a key</p>
+  <h1>TLI Companion APIs</h1>
+  <p class="upd">Free · open to every website (CORS) · reading needs no key</p>
+  <nav class="toc"><b>On this page:</b> <a href="#prices">Prices</a> · <a href="#data">Game data</a> · <a href="#keys">Keys</a></nav>
+
+  <h2 id="prices" style="font-size:21px">Price API</h2>
   <p>Auction House prices seen in game by TLI Companion players and by approved tools, for your site, bot or tool. Reading is open to every website (CORS), updated every 10 minutes. Tools can also <a href="#send">send prices</a> with a key.</p>
   <ul>
     <li><b>Where prices come from</b>: Auction House searches captured by TLI Companion players, plus prices sent by approved tools (with a limited weight, see <a href="#rules">the rules</a>). Each item says how many of each in <code>sources</code>.</li>
@@ -152,16 +161,108 @@ const { accepted, rejected } = await r.json();</code></pre>
   </ul>
   <p>Prices you send are shown with the same attribution: please keep “Prices: tlicompanion.com” where you display the shared prices.</p>
 
-  <h2>Game data</h2>
-  <p>Looking for game data (skills, items, talents, numbers measured by players) rather than prices? It is on the open <a href="/data">game data hub</a>, with its own API. Prices are only here.</p>
+  <h2 id="data" style="font-size:21px;margin-top:40px">Game data API</h2>
+  <p>The numbers of Torchlight: Infinite (skill damage by level, skills and supports, affixes and their tiers, talents, item bases, legendaries, pactspirits…) as open data, for your build planner, calculator, bot or wiki. It is the same data as the <a href="/data">game data hub</a>: every value has a stable id (table + row + path), a kind (<code>measured</code>, <code>estimate</code>, <code>game-file</code>), a source and a history. <b>No prices and no player data here</b>: prices are only in the price API above.</p>
+  <ul>
+    <li><b>Read without a key</b>, from any website (CORS). A <a href="#keys">key</a> is optional: it gives a higher rate limit and tells us who uses the data.</li>
+    <li><b>Read-only</b>: corrections go through the site, see <a href="#data-fix">below</a>.</li>
+    <li><b>Version 1 stays stable</b>: fields can be added, never removed or renamed.</li>
+  </ul>
+
+  <h3>Endpoints</h3>
+  <div class="tbl"><table>
+    <tr><th>Request</th><th>What it gives</th></tr>
+    <tr><td><code>GET <a href="/api/data/v1">/api/data/v1</a></code><br><code>?lang=</code></td><td>The index: every table (id, title, description, group, number of rows, version, patch, kind, source, download links), the groups, the field labels, the credits, the names notice and the full pack.</td></tr>
+    <tr><td><code>GET /api/data/v1/search</code><br><code>?q=</code> <code>&amp;lang=</code> <code>&amp;limit=</code></td><td>Search by name in every table, in every game language (or by exact row id). <code>q</code>: at least 2 characters. <code>limit</code>: 1 to 100, 40 by default. Each result gives its table, row id, name, icon and the URL of the row.</td></tr>
+    <tr><td><code>GET /api/data/v1/tables/&lt;table&gt;</code><br><code>?q=</code> <code>&amp;offset=</code> <code>&amp;limit=</code> <code>&amp;lang=</code> <code>&amp;changed=1</code></td><td>The rows of one table, named rows first. <code>q</code> filters by name, id or value. <code>offset</code> (0 by default) and <code>limit</code> (1 to 100, 50 by default) page through <code>total</code>. <code>changed=1</code>: only rows changed since import.</td></tr>
+    <tr><td><code>GET /api/data/v1/tables/&lt;table&gt;/rows/&lt;id&gt;</code><br><code>?lang=</code></td><td>One row with everything: its data, its names in every language, the table's source, its history of accepted changes, pending changes, the in-game texts of the ids it cites, and the same name in other tables (<code>related</code>).</td></tr>
+    <tr><td><code>GET /api/data/v1/changes</code><br><code>?table=</code> <code>&amp;limit=</code> <code>&amp;before=</code></td><td>The latest accepted (or reverted) changes, newest first. <code>limit</code>: up to 100, 50 by default; <code>before</code>: a change id, to page back.</td></tr>
+    <tr><td><code>GET /api/data/v1/download/&lt;table&gt;.json</code><br><code>GET /api/data/v1/download/pack.json</code></td><td>One whole table, or every table in one file. The index gives the versioned names too (<code>skill-damage.ss14-v1.json</code>, <code>pack.ss14-r0.json</code>): they never change, cache them forever.</td></tr>
+  </table></div>
+
+  <h3>Example</h3>
+  <pre><code>GET <a href="/api/data/v1/search?q=chain%20lightning&amp;lang=en&amp;limit=2">https://tlicompanion.com/api/data/v1/search?q=chain%20lightning&amp;lang=en&amp;limit=2</a></code></pre>
+  <pre><code>{
+  "q": "chain lightning", "lang": "en", "total": 13,
+  "results": [
+    { "table": "skill-stones", "tableTitle": "Skills", "group": "skills", "groupTitle": "Skills",
+      "id": "1370", "label": "Chain Lightning", "name": "Chain Lightning",
+      "icon": "/icons/main_skills/Chain_Lightning.webp", "kind": "measured",
+      "url": "/api/data/v1/tables/skill-stones/rows/1370" },
+    { "table": "skill-damage", "tableTitle": "Skill damage by level", "group": "skills", "groupTitle": "Skills",
+      "id": "211", "label": "Chain Lightning", "name": "Chain Lightning", …,
+      "url": "/api/data/v1/tables/skill-damage/rows/211" }
+  ]
+}</code></pre>
+  <pre><code>GET <a href="/api/data/v1/tables/skill-damage/rows/211">https://tlicompanion.com/api/data/v1/tables/skill-damage/rows/211</a></code></pre>
+  <pre><code>{
+  "table": { "id": "skill-damage", "title": "Skill damage by level", "rows": 2230, "version": 1, "patch": "SS14",
+             "kind": "measured", "source": { "id": "shef1k-tli-dps-calc", "license": "CC0-1.0", … }, … },
+  "id": "211", "label": "Chain Lightning", "name": "Chain Lightning",
+  "names": { "en": "Chain Lightning", "zh": "闪电链", "ru": "Цепная молния", "ko": "번개 사슬" },
+  "icon": "/icons/main_skills/Chain_Lightning.webp",
+  "data": { "id": 211, "levels": [
+    { "level": 1, "effectiveness": 136, "kind": 1, "parts": [[{ "kind": 1, "attributes": [5108], "values": [1, 19, 0] }], [], [], []], "stats": [] },
+    …
+  ] },
+  "version": 1, "kind": "measured", "history": [], "pendingChanges": 0,
+  "namesNotice": "Names, texts and icons are in-game text and art of Torchlight: Infinite (© XD Inc.) …",
+  "related": [ { "table": "skill-stones", "tableTitle": "Skills", "id": "1370", "label": "Chain Lightning" } ]
+}</code></pre>
+  <pre><code>curl "https://tlicompanion.com/api/data/v1/search?q=chain%20lightning&amp;lang=en"
+curl "https://tlicompanion.com/api/data/v1/tables/skill-damage?offset=0&amp;limit=50"
+curl -O "https://tlicompanion.com/api/data/v1/download/skill-damage.json"
+# with a key (optional): higher rate limit
+curl -H "Authorization: Bearer $TLIC_KEY" "https://tlicompanion.com/api/data/v1/tables/skill-damage/rows/211"</code></pre>
+  <pre><code>// Every row of a table, page by page
+async function allRows(table) {
+  const rows = [];
+  for (let offset = 0; ; offset += 100) {
+    const r = await fetch(`https://tlicompanion.com/api/data/v1/tables/${table}?offset=${offset}&amp;limit=100`);
+    const page = await r.json();
+    rows.push(...page.rows);
+    if (offset + page.limit &gt;= page.total) return rows;
+  }
+}
+// Or the whole table in one file
+const table = await (await fetch('https://tlicompanion.com/api/data/v1/download/skill-damage.json')).json();</code></pre>
+
+  <h3>Languages</h3>
+  <p><code>lang</code> is <code>en</code> (default), <code>fr</code>, <code>ru</code>, <code>zh</code> or <code>ko</code>. It changes the in-game names (<code>name</code>, <code>label</code>) and our titles and descriptions. The game has no French: with <code>fr</code>, names stay in English and only our titles are in French. <code>names</code> always gives every language we know (<code>en</code>, <code>zh</code>, <code>ru</code>, <code>ko</code>). Search matches every language whatever <code>lang</code> is.</p>
+
+  <h3>Paging and limits</h3>
+  <ul>
+    <li>Tables: <code>offset</code> + <code>limit</code> (at most 100 rows per request); the answer gives <code>total</code>. For a whole table, the download is faster.</li>
+    <li>Without a key: 120 requests per minute per address, and 30 downloads per minute. With a key that includes game data: 600 requests and 150 downloads per minute per key. Above that, <code>429</code>.</li>
+    <li>Answers are cached 60 seconds, latest downloads 5 minutes, versioned downloads forever.</li>
+    <li>Errors come as <code>{ "error": "…" }</code>: <code>400</code> bad parameter, <code>404</code> unknown table, row or route, <code>405</code> anything but GET, <code>401</code> wrong or revoked key, <code>403</code> a key not made for game data.</li>
+  </ul>
+
+  <h3>Licence</h3>
+  <p class="credit">The <b>values</b> are dedicated to the public domain (<b>CC0 1.0</b>): use them freely, no credit required, though a link to <a href="https://tlicompanion.com/data">tlicompanion.com/data</a> and to the sources listed in <code>credits</code> is welcome. The <b>names, texts and icons</b> are in-game text and art of Torchlight: Infinite (© XD Inc.) and are <b>not</b> covered by CC0: every answer that has them carries the notice (<code>names.notice</code>, <code>namesNotice</code>, <code>textsNotice</code>).</p>
+
+  <h3 id="data-fix">Propose a correction</h3>
+  <p>A value is wrong or missing? Open its row on <a href="/data">/data</a> (signed in) and propose the new value with a source and a reason, or send a modified JSON file of the table. Nothing is overwritten: validators chosen by an admin review each value, accept or refuse it, and an accepted change makes a new version of the table (and of the files). Every change keeps its history (<code>history</code> on the row, <code>/api/data/v1/changes</code>), and an admin can revert one. Want to review corrections yourself? Ask on <a href="/data#reviewers">/data</a>.</p>
+
+  <h2 id="keys" style="font-size:21px;margin-top:40px">One key for both APIs</h2>
+  <p>Request one key below (signed in) and choose what your tool needs:</p>
+  <ul>
+    <li><b>Send prices</b>: required to <a href="#send">send prices</a> to the price API.</li>
+    <li><b>Game data</b>: optional. Game data stays readable without a key; with one, your tool gets a 5 times higher rate limit and we know who to contact if something changes.</li>
+    <li><b>Both</b>: the same key works for the two.</li>
+  </ul>
+  <p>Send it as <code>Authorization: Bearer tlic_…</code>. An admin reviews each request; once it is accepted, generate your key: it is shown only once (we only keep a hash of it). Keep it on your server, never in a public page or a browser extension. A key used for something it was not requested for gets <code>403</code>: request a new one with “Both”.</p>
 
   <h2>Contact</h2>
   <p>A question, a missing field, or you use this API? Tell us with the “Feedback” link at the bottom of the page, or on Discord.</p>
 </div>
 
 <div data-l="fr">
-  <h1>API des prix de TLI Companion</h1>
-  <p class="upd">Version 1 · gratuite · lecture sans clé, envoi avec une clé</p>
+  <h1>Les API de TLI Companion</h1>
+  <p class="upd">Gratuites · ouvertes à tous les sites (CORS) · lecture sans clé</p>
+  <nav class="toc"><b>Sur cette page :</b> <a href="#prices-fr">Prix</a> · <a href="#data-fr">Données du jeu</a> · <a href="#keys-fr">Clés</a></nav>
+
+  <h2 id="prices-fr" style="font-size:21px">API des prix</h2>
   <p>Les prix de l'hôtel des ventes vus en jeu par les joueurs de TLI Companion et par des outils acceptés, pour ton site, ton bot ou ton outil. La lecture est ouverte à tous les sites (CORS), mise à jour toutes les 10 minutes. Les outils peuvent aussi <a href="#send-fr">envoyer des prix</a> avec une clé.</p>
   <ul>
     <li><b>D'où viennent les prix</b> : les recherches à l'hôtel des ventes captées par les joueurs de TLI Companion, plus les prix envoyés par des outils acceptés (avec un poids limité, voir <a href="#rules-fr">les règles</a>). Chaque objet indique combien de chaque dans <code>sources</code>.</li>
@@ -237,14 +338,89 @@ Content-Type: application/json
   </ul>
   <p>Les prix envoyés sont montrés avec la même attribution : garde « Prices: tlicompanion.com » là où tu affiches les prix communs.</p>
 
-  <h2>Données du jeu</h2>
-  <p>Tu cherches les données du jeu (compétences, objets, talents, valeurs mesurées par les joueurs) plutôt que les prix ? Elles sont sur la <a href="/data">base ouverte des données du jeu</a>, avec sa propre API. Les prix, eux, sont seulement ici.</p>
+  <h2 id="data-fr" style="font-size:21px;margin-top:40px">API des données du jeu</h2>
+  <p>Les valeurs de Torchlight: Infinite (dégâts des compétences par niveau, compétences et supports, affixes et leurs paliers, talents, bases d'objets, légendaires, pactes…) en données ouvertes, pour ton planner de builds, ton calculateur, ton bot ou ton wiki. Ce sont les mêmes données que la <a href="/data">base ouverte des données du jeu</a> : chaque valeur a un identifiant stable (table + ligne + chemin), une nature (<code>measured</code>, <code>estimate</code>, <code>game-file</code>), une source et un historique. <b>Pas de prix ni de données de joueurs ici</b> : les prix sont seulement dans l'API des prix au-dessus.</p>
+  <ul>
+    <li><b>Lecture sans clé</b>, depuis n'importe quel site (CORS). Une <a href="#keys">clé</a> est facultative : elle donne une limite plus haute et nous dit qui utilise les données.</li>
+    <li><b>Lecture seule</b> : les corrections passent par le site, voir <a href="#data-fix-fr">plus bas</a>.</li>
+    <li><b>La version 1 reste stable</b> : des champs peuvent être ajoutés, jamais retirés ni renommés.</li>
+  </ul>
+
+  <h3>Les adresses</h3>
+  <div class="tbl"><table>
+    <tr><th>Requête</th><th>Ce qu'elle donne</th></tr>
+    <tr><td><code>GET <a href="/api/data/v1">/api/data/v1</a></code><br><code>?lang=</code></td><td>L'index : toutes les tables (id, titre, description, groupe, nombre de lignes, version, patch, nature, source, liens de téléchargement), les groupes, les noms des champs, les crédits, la notice des noms et le paquet complet.</td></tr>
+    <tr><td><code>GET /api/data/v1/search</code><br><code>?q=</code> <code>&amp;lang=</code> <code>&amp;limit=</code></td><td>Recherche par nom dans toutes les tables, dans toutes les langues du jeu (ou par identifiant exact). <code>q</code> : au moins 2 caractères. <code>limit</code> : 1 à 100, 40 par défaut. Chaque résultat donne sa table, l'id de la ligne, le nom, l'icône et l'adresse de la ligne.</td></tr>
+    <tr><td><code>GET /api/data/v1/tables/&lt;table&gt;</code><br><code>?q=</code> <code>&amp;offset=</code> <code>&amp;limit=</code> <code>&amp;lang=</code> <code>&amp;changed=1</code></td><td>Les lignes d'une table, les lignes nommées d'abord. <code>q</code> filtre par nom, id ou valeur. <code>offset</code> (0 par défaut) et <code>limit</code> (1 à 100, 50 par défaut) parcourent <code>total</code>. <code>changed=1</code> : seulement les lignes modifiées depuis l'import.</td></tr>
+    <tr><td><code>GET /api/data/v1/tables/&lt;table&gt;/rows/&lt;id&gt;</code><br><code>?lang=</code></td><td>Une ligne avec tout : ses données, ses noms dans toutes les langues, la source de la table, l'historique des changements acceptés, les changements en attente, les textes en jeu des identifiants qu'elle cite, et le même nom dans les autres tables (<code>related</code>).</td></tr>
+    <tr><td><code>GET /api/data/v1/changes</code><br><code>?table=</code> <code>&amp;limit=</code> <code>&amp;before=</code></td><td>Les derniers changements acceptés (ou annulés), du plus récent au plus ancien. <code>limit</code> : jusqu'à 100, 50 par défaut ; <code>before</code> : un id de changement, pour remonter.</td></tr>
+    <tr><td><code>GET /api/data/v1/download/&lt;table&gt;.json</code><br><code>GET /api/data/v1/download/pack.json</code></td><td>Une table entière, ou toutes les tables dans un seul fichier. L'index donne aussi les noms versionnés (<code>skill-damage.ss14-v1.json</code>, <code>pack.ss14-r0.json</code>) : ils ne changent jamais, garde-les en cache pour toujours.</td></tr>
+  </table></div>
+
+  <h3>Exemple</h3>
+  <pre><code>GET <a href="/api/data/v1/search?q=chain%20lightning&amp;lang=fr&amp;limit=2">https://tlicompanion.com/api/data/v1/search?q=chain%20lightning&amp;lang=fr&amp;limit=2</a></code></pre>
+  <pre><code>{
+  "q": "chain lightning", "lang": "fr", "total": 13,
+  "results": [
+    { "table": "skill-stones", "tableTitle": "Compétences", "group": "skills", "groupTitle": "Compétences",
+      "id": "1370", "label": "Chain Lightning", "name": "Chain Lightning",
+      "icon": "/icons/main_skills/Chain_Lightning.webp", "kind": "measured",
+      "url": "/api/data/v1/tables/skill-stones/rows/1370" },
+    { "table": "skill-damage", "tableTitle": "Dégâts des compétences par niveau", "group": "skills", "groupTitle": "Compétences",
+      "id": "211", "label": "Chain Lightning", "name": "Chain Lightning", …,
+      "url": "/api/data/v1/tables/skill-damage/rows/211" }
+  ]
+}</code></pre>
+  <p>Une ligne (<code>GET <a href="/api/data/v1/tables/skill-damage/rows/211?lang=fr">/api/data/v1/tables/skill-damage/rows/211</a></code>) donne <code>table</code> (titre, version, patch, nature, source et licence), <code>id</code>, <code>name</code>, <code>names</code> (<code>en</code>, <code>zh</code>, <code>ru</code>, <code>ko</code>), <code>icon</code>, <code>data</code> (les valeurs elles-mêmes, ici les dégâts niveau par niveau), <code>version</code>, <code>history</code>, <code>pendingChanges</code>, <code>namesNotice</code> et <code>related</code>. Un exemple complet est dans la version anglaise de cette page.</p>
+  <pre><code>curl "https://tlicompanion.com/api/data/v1/search?q=chain%20lightning&amp;lang=fr"
+curl "https://tlicompanion.com/api/data/v1/tables/skill-damage?offset=0&amp;limit=50"
+curl -O "https://tlicompanion.com/api/data/v1/download/skill-damage.json"
+# avec une clé (facultatif) : limite plus haute
+curl -H "Authorization: Bearer $TLIC_KEY" "https://tlicompanion.com/api/data/v1/tables/skill-damage/rows/211"</code></pre>
+  <pre><code>// Toutes les lignes d'une table, page par page
+async function allRows(table) {
+  const rows = [];
+  for (let offset = 0; ; offset += 100) {
+    const r = await fetch(`https://tlicompanion.com/api/data/v1/tables/${table}?offset=${offset}&amp;limit=100`);
+    const page = await r.json();
+    rows.push(...page.rows);
+    if (offset + page.limit &gt;= page.total) return rows;
+  }
+}
+// Ou la table entière en un seul fichier
+const table = await (await fetch('https://tlicompanion.com/api/data/v1/download/skill-damage.json')).json();</code></pre>
+
+  <h3>Langues</h3>
+  <p><code>lang</code> vaut <code>en</code> (par défaut), <code>fr</code>, <code>ru</code>, <code>zh</code> ou <code>ko</code>. Il change les noms en jeu (<code>name</code>, <code>label</code>) et nos titres et descriptions. Le jeu n'existe pas en français : avec <code>fr</code>, les noms restent en anglais et seuls nos titres sont en français. <code>names</code> donne toujours toutes les langues connues (<code>en</code>, <code>zh</code>, <code>ru</code>, <code>ko</code>). La recherche trouve toutes les langues, quel que soit <code>lang</code>.</p>
+
+  <h3>Pages et limites</h3>
+  <ul>
+    <li>Tables : <code>offset</code> + <code>limit</code> (au plus 100 lignes par requête) ; la réponse donne <code>total</code>. Pour une table entière, le téléchargement est plus rapide.</li>
+    <li>Sans clé : 120 requêtes par minute et par adresse, et 30 téléchargements par minute. Avec une clé qui inclut les données du jeu : 600 requêtes et 150 téléchargements par minute et par clé. Au-delà, <code>429</code>.</li>
+    <li>Les réponses sont en cache 60 secondes, les derniers téléchargements 5 minutes, les téléchargements versionnés pour toujours.</li>
+    <li>Les erreurs arrivent sous la forme <code>{ "error": "…" }</code> : <code>400</code> paramètre invalide, <code>404</code> table, ligne ou adresse inconnue, <code>405</code> tout sauf GET, <code>401</code> clé fausse ou révoquée, <code>403</code> clé qui n'a pas été demandée pour les données du jeu.</li>
+  </ul>
+
+  <h3>Licence</h3>
+  <p class="credit">Les <b>valeurs</b> sont versées dans le domaine public (<b>CC0 1.0</b>) : utilise-les librement, sans obligation de citer, même si un lien vers <a href="https://tlicompanion.com/data">tlicompanion.com/data</a> et vers les sources de <code>credits</code> fait plaisir. Les <b>noms, textes et icônes</b> sont des textes et images du jeu Torchlight: Infinite (© XD Inc.) et ne sont <b>pas</b> sous CC0 : chaque réponse qui en contient porte la notice (<code>names.notice</code>, <code>namesNotice</code>, <code>textsNotice</code>).</p>
+
+  <h3 id="data-fix-fr">Proposer une correction</h3>
+  <p>Une valeur est fausse ou manque ? Ouvre sa ligne sur <a href="/data">/data</a> (connecté) et propose la nouvelle valeur avec une source et une raison, ou envoie le fichier JSON modifié de la table. Rien n'est écrasé : des validateurs choisis par un admin regardent chaque valeur, l'acceptent ou la refusent, et un changement accepté crée une nouvelle version de la table (et des fichiers). Chaque changement garde son historique (<code>history</code> sur la ligne, <code>/api/data/v1/changes</code>), et un admin peut en annuler un. Tu veux relire les corrections toi aussi ? Demande-le sur <a href="/data#reviewers">/data</a>.</p>
+
+  <h2 id="keys-fr" style="font-size:21px;margin-top:40px">Une seule clé pour les deux API</h2>
+  <p>Demande une clé ci-dessous (connecté) et choisis ce dont ton outil a besoin :</p>
+  <ul>
+    <li><b>Envoyer des prix</b> : obligatoire pour <a href="#send">envoyer des prix</a> à l'API des prix.</li>
+    <li><b>Données du jeu</b> : facultatif. Les données du jeu restent lisibles sans clé ; avec une clé, ton outil a une limite 5 fois plus haute et nous savons qui prévenir si quelque chose change.</li>
+    <li><b>Les deux</b> : la même clé sert aux deux.</li>
+  </ul>
+  <p>Envoie-la dans <code>Authorization: Bearer tlic_…</code>. Un admin regarde chaque demande ; une fois acceptée, génère ta clé : elle n'est affichée qu'une seule fois (nous n'en gardons qu'une empreinte). Garde-la sur ton serveur, jamais dans une page publique ni une extension de navigateur. Une clé utilisée pour autre chose que ce qui a été demandé reçoit <code>403</code> : demandes-en une nouvelle avec « Les deux ».</p>
 
   <h2>Contact</h2>
   <p>Une question, un champ qui manque, ou tu utilises cette API ? Dis-le-nous avec le lien « Donner mon avis » en bas de la page, ou sur Discord.</p>
 </div>
 
-<section id="keys"><div id="apiKeys"></div></section>
+<section id="keyform"><div id="apiKeys"></div></section>
 
 </main>
 <footer class="site"></footer>

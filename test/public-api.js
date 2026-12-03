@@ -3,6 +3,8 @@
 // site), règle des 3 joueurs (liste, objet, jours de l'historique), limite de 60 requêtes par minute et par IP, page
 // /api servie. Écriture par les outils : demande de clé, admin (accepter, révoquer, mettre de côté), clé requise,
 // validation de chaque observation, limite par clé, valeur aberrante, une clé = un joueur, poids limité des outils.
+// Une clé pour les deux API : portée (prices, data, both), données du jeu sans clé ou avec (401, 403, limite plus haute,
+// usage compté) ; page /api (sommaire, doc des données), liens du menu Dev vers /api#data.
 // Serveur lancé sur une base vide. Lancé par npm test.
 const assert = require('assert');
 const fs = require('fs');
@@ -279,6 +281,51 @@ assert.ok(toolCap(0) < MIN_PLAYERS, 'des outils seuls n atteignent jamais minPla
     assert.strictEqual((await send(k2b, [{ itemId: C, price: 118, league: 'ss14', observedAt: iso() }])).status, 200);
     for (const k of [...keys, k2b]) assert.ok(!log.includes(k), 'jamais de clé dans les logs');
 
+    // Une clé pour les deux API : portée choisie à la demande (prices, data, both), sans portée = prices (demandes d'avant).
+    assert.strictEqual((await call('GET', '/api/apikeys', { user: 'dev' })).json.requests.find((q) => q.id === ids[1]).scope, 'prices', 'sans portée : prix');
+    assert.strictEqual((await call('POST', '/api/apikeys', { user: 'joe', body: { ...req, tool: 'Wiki', scope: 'everything' } })).status, 400, 'portée inconnue');
+    const jd = (await call('POST', '/api/apikeys', { user: 'joe', body: { ...req, tool: 'Wiki', scope: 'data' } })).json.requests[0];
+    const jb = (await call('POST', '/api/apikeys', { user: 'joe', body: { ...req, tool: 'Planner', scope: 'both' } })).json.requests[0];
+    assert.deepStrictEqual([jd.scope, jb.scope], ['data', 'both']);
+    for (const id of [jd.id, jb.id]) await call('POST', `/api/admin/apikeys/${id}`, { user: 'admin', body: { action: 'accept' } });
+    const kData = (await call('POST', `/api/apikeys/${jd.id}/key`, { user: 'joe' })).json.key;
+    const kBoth = (await call('POST', `/api/apikeys/${jb.id}/key`, { user: 'joe' })).json.key;
+    // Prix : une clé « données » seule ne peut pas en envoyer ; « both » oui.
+    r = await send(kData, [{ itemId: C, price: 100, league: 'ss14', observedAt: iso() }]);
+    assert.strictEqual(r.status, 403);
+    assert.match(r.json.error, /not for prices/);
+    assert.strictEqual((await send(kBoth, [{ itemId: C, price: 100, league: 'ss14', observedAt: iso() }])).status, 200);
+    // Données du jeu : ouvertes sans clé ; clé fausse 401, clé « prix » seule 403 (avec CORS), clé data ou both 200.
+    const dget = (key, ipx = '10.7.0.1') => call('GET', '/api/data/v1/changes?limit=1', { key, headers: { 'X-Forwarded-For': ipx } });
+    r = await fetch(base + '/api/data/v1', { method: 'OPTIONS' });
+    assert.strictEqual(r.status, 204);
+    assert.match(r.headers.get('access-control-allow-headers'), /Authorization/, 'préflight : Authorization permis');
+    assert.strictEqual((await dget()).status, 200, 'sans clé');
+    r = await dget('tlic_' + 'x'.repeat(43));
+    assert.strictEqual(r.status, 401);
+    assert.strictEqual(r.h.get('access-control-allow-origin'), '*');
+    r = await dget(k2b);
+    assert.strictEqual(r.status, 403);
+    assert.match(r.json.error, /not for game data/);
+    assert.strictEqual((await dget(kData)).status, 200);
+    assert.strictEqual((await dget(kBoth)).status, 200);
+    // Limite : 120 par minute et par IP sans clé ; avec une clé, comptée à la clé et 5 fois plus haute (même IP).
+    let dn = 0;
+    for (; dn < 130; dn++) if ((await dget(undefined, '10.7.0.2')).status === 429) break;
+    assert.strictEqual(dn, 120, 'sans clé : 429 à la 121e');
+    for (let i = 0; i < 130; i++) assert.strictEqual((await dget(kData, '10.7.0.2')).status, 200, `avec clé : requête ${i + 1}`);
+    // L'admin voit la portée et l'usage des données (compté en mémoire, écrit à la lecture de la liste).
+    r = await call('GET', '/api/admin/apikeys', { user: 'admin' });
+    const ad = r.json.keys.find((k) => k.id === jd.id);
+    assert.strictEqual(ad.scope, 'data');
+    assert.strictEqual(ad.dataRequests, 131, '1 + 130 lectures avec la clé');
+    assert.ok(ad.dataUsed > 0);
+    assert.strictEqual(r.json.keys.find((k) => k.id === jb.id).scope, 'both');
+    // Clé révoquée : 401 sur les données aussi.
+    await call('POST', `/api/admin/apikeys/${jd.id}`, { user: 'admin', body: { action: 'revoke' } });
+    assert.strictEqual((await dget(kData)).status, 401);
+    for (const k of [kData, kBoth]) assert.ok(!log.includes(k), 'jamais de clé dans les logs');
+
     // Pages : admin des clés servie.
     assert.strictEqual((await get('/admin/api-keys')).status, 200);
 
@@ -296,7 +343,14 @@ assert.ok(toolCap(0) < MIN_PLAYERS, 'des outils seuls n atteignent jamais minPla
     assert.match(r.text, /Prices: tlicompanion\.com/);
     assert.match(r.text, /href="\/data"/);
     assert.match(r.text, /data-l="fr"/);
-    assert.match(fs.readFileSync(path.join(__dirname, '..', 'server', 'public', 'layout.js'), 'utf8'), /href="\/api"/, 'lien /api dans le pied de page');
+    assert.match(r.text, /href="#prices">Prices<\/a> · <a href="#data">Game data<\/a> · <a href="#keys">Keys<\/a>/, 'sommaire');
+    for (const id of ['prices', 'data', 'keys', 'prices-fr', 'data-fr', 'keys-fr']) assert.match(r.text, new RegExp(`id="${id}"`), `ancre ${id}`);
+    for (const p of ['/api/data/v1/search', '/api/data/v1/tables/', '/api/data/v1/changes', '/api/data/v1/download/', 'CC0', 'XD Inc.']) assert.ok(r.text.includes(p), `doc des données : ${p}`);
+    const layout = fs.readFileSync(path.join(__dirname, '..', 'server', 'public', 'layout.js'), 'utf8');
+    assert.match(layout, /href="\/api"/, 'lien /api dans le pied de page');
+    assert.match(layout, /href="\/api#data"/, 'menu Dev : API des données vers la doc');
+    assert.ok(!/href="\/api\/data\/v1"/.test(layout), 'plus de lien vers le JSON brut');
+    assert.match(fs.readFileSync(path.join(__dirname, '..', 'server', 'public', 'data-reviewers.js'), 'utf8'), /href="\/api#data"/, 'bouton des validateurs vers la doc');
 
     console.log('public-api : OK');
   } finally {
