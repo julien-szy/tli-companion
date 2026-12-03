@@ -5,6 +5,16 @@
   },
   "releases": [
     {
+      "version": "2.3.5",
+      "date": "2026-12-03",
+      "en": [
+        "Prices: the price API has changed."
+      ],
+      "fr": [
+        "Prix : l'API des prix a changé."
+      ]
+    },
+    {
       "version": "2.3.4",
       "date": "2026-12-03",
       "en": [
