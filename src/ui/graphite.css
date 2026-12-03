@@ -4,7 +4,7 @@
    Chargé après app.css, seulement quand le thème Graphite est choisi (dashboard.js). */
 :root {
   --bg: #0d0f12; --side: #111418; --panel: #15181d; --panel2: #1b1f25; --tile: #1b1f25; --tile2: #222730; --line: #2a2f37; --line2: #1f2329;
-  --text: #e6e8eb; --soft: #b3b9c2; --muted: #8b929c; --accent: #5ccfe6; --accent2: #7fdcef; --accent-bg: rgba(92,207,230,.12);
+  --text: #e6e8eb; --soft: #b3b9c2; --muted: #8b929c; --accent: #5ccfe6; --accent2: #7fdcef; --accent-bg: rgba(92,207,230,.12); --acc-rgb: 92,207,230;
   --pos: #4ade80; --neg: #f87171; --radius: 8px;
 }
 
@@ -104,3 +104,13 @@ input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(-
 .carousel .cslide.card { border: 0; background: var(--tile) !important; }
 .modal-bg { background: rgba(5,6,8,.8); }
 #meta .bar-cell .bar { background: var(--accent); }
+
+/* ---------- Reprises d'app.css : plus de lueur ni de dégradé orange ---------- */
+aside.side .brand .logo { filter: none; }
+.btn.primary, .btn.primary:hover { box-shadow: none; filter: none; }
+.setup { background: var(--panel); }
+.soon-box { background: var(--panel); }
+.vce-links line.hot { stroke: var(--accent); }
+.vce-n.on .dot { fill: var(--accent); stroke: #c9f1fa; }
+.bw-cell.hit { box-shadow: 0 0 0 3px rgba(92,207,230,.25); animation: none; }
+.vcm-warn { background: rgba(92,207,230,.08); border-color: rgba(92,207,230,.35); color: var(--accent2); }
