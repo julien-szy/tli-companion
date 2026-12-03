@@ -844,7 +844,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
         const g = LABELS.groups.find((y) => y.id === L.group) || { id: 'technical' };
         return { table: x.tbl, tableTitle: tr(L, lang) || t.title, group: g.id, groupTitle: tr(g, lang) || g.id, id: x.id, label: labelOf(x.tbl, x.id, lang),
           name: nameIn(x.n, lang), ...(x.n && x.n.sub ? { sub: x.n.sub } : {}), ...(x.n && x.n.icon ? { icon: x.n.icon } : {}),
-          kind: t.kind, url: `/api/data/v1/tables/${x.tbl}/rows/${encodeURIComponent(x.id)}` };
+          kind: t.kind, url: `/api/data/v1/tables/${x.tbl}/rows/${encodeURIComponent(x.id)}`, entity: entityLink(x.tbl, x.id) };
       }),
     };
   }
@@ -905,14 +905,19 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       damage,
     };
   }
+  // Corrections acceptées (ou annulées) d'une ligne, et combien attendent une vérification.
+  function rowHistory(tbl, id) {
+    const history = db.prepare(`SELECT c.*, p.kind pkind, p.source psource, p.reason preason, p.user_id proposer, p.tool ptool FROM hub_changes c LEFT JOIN hub_proposals p ON p.id = c.proposal_id
+      WHERE c.tbl = ? AND c.row_id = ? AND c.status IN ('accepted', 'reverted') ORDER BY c.version, c.id`).all(tbl, id).map((c) => ({
+      ...changeOut(c), kind: c.pkind || null, source: c.psource || null, reason: c.preason || c.comment || null, by: c.ptool || (c.proposer ? userName(c.proposer) : null), ...(c.ptool ? { api: true } : {}), revertOf: c.revert_of || null,
+    }));
+    const pending = db.prepare("SELECT COUNT(*) n FROM hub_changes WHERE tbl = ? AND row_id = ? AND status = 'pending'").get(tbl, id).n;
+    return { history, pending };
+  }
   function rowDetail(t, id, lang = 'en') {
     const r = db.prepare('SELECT id, data, meta, version FROM hub_rows WHERE tbl = ? AND id = ?').get(t.id, id);
     if (!r) throw new HttpError(404, 'unknown row');
-    const hist = db.prepare(`SELECT c.*, p.kind pkind, p.source psource, p.reason preason, p.user_id proposer, p.tool ptool FROM hub_changes c LEFT JOIN hub_proposals p ON p.id = c.proposal_id
-      WHERE c.tbl = ? AND c.row_id = ? AND c.status IN ('accepted', 'reverted') ORDER BY c.version, c.id`).all(t.id, id).map((c) => ({
-      ...changeOut(c), kind: c.pkind || null, source: c.psource || null, reason: c.preason || c.comment || null, by: c.ptool || (c.proposer ? userName(c.proposer) : null), ...(c.ptool ? { api: true } : {}), revertOf: c.revert_of || null,
-    }));
-    const pending = db.prepare("SELECT COUNT(*) n FROM hub_changes WHERE tbl = ? AND row_id = ? AND status = 'pending'").get(t.id, id).n;
+    const { history: hist, pending } = rowHistory(t.id, id);
     const imp = db.prepare("SELECT version, note, at FROM hub_versions WHERE tbl = ? AND action = 'import' ORDER BY version LIMIT 1").get(t.id);
     const meta = tableMeta(t, lang);
     return { table: meta, ...rowOut(t, r, lang), kind: t.kind, kindLabel: meta.kindLabel, kindHelp: meta.kindHelp, source: meta.source,
@@ -921,7 +926,18 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       skill: skillSheet(t, id, lang) || undefined,
       // Même nom dans les autres tables (la compétence et ses dégâts par niveau…).
       related: (() => { const n = nameOf(t.id, id); if (!n) return []; return NAME_INDEX.filter((x) => x.n.en === n.en && !(x.tbl === t.id && x.id === id)).slice(0, 12)
-        .map((x) => ({ table: x.tbl, tableTitle: tr(LABELS.tables[x.tbl], lang) || x.tbl, id: x.id, label: labelOf(x.tbl, x.id, lang), ...(x.n.sub ? { sub: x.n.sub } : {}) })); })() };
+        .map((x) => ({ table: x.tbl, tableTitle: tr(LABELS.tables[x.tbl], lang) || x.tbl, id: x.id, label: labelOf(x.tbl, x.id, lang), ...(x.n.sub ? { sub: x.n.sub } : {}) })); })(),
+      // Fiche fusionnée de la chose du jeu (compétence, légendaire…) qui contient cette ligne : /api/data/v1/entities/…
+      entity: entityLink(t.id, id) };
+  }
+  // ---------- Fiches fusionnées : une par chose du jeu (datahub-entities.js) ----------
+  const Entities = require('./datahub-entities')({
+    db, HttpError, names: () => NAMES, LABELS, nameIn, namesOut, idName, statOf, commIn, skillSheet, tableRow, rowHistory, NAME_LANGS,
+    kindLabel: (k, lang) => tr(LABELS.kinds[k], lang) || k,
+    versionKey: () => `${metaGet('names_hash', '')}|${NAMES.tables ? Object.keys(NAMES.tables).length : 0}|${db.prepare('SELECT id, version FROM hub_tables ORDER BY id').all().map((t) => t.id + ':' + t.version).join(',')}`,
+  });
+  function entityLink(tbl, id) {
+    try { const e = Entities.entityOf(tbl, id); return e ? { ...e, url: `/api/data/v1/entities/${e.kind}/${encodeURIComponent(e.id)}` } : null; } catch { return null; }
   }
   // ---------- Écriture par l'API : propositions d'un outil (clé data ou both), relues comme celles du site ----------
   // POST /api/data/v1/proposals { items: [...] } (ou un seul item) : chaque item devient une proposition en attente.
@@ -1098,6 +1114,14 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       let body;
       if (p === '/api/data/v1') body = index(langOf(url.searchParams));
       else if (p === '/api/data/v1/search') body = search(url.searchParams);
+      else if (p === '/api/data/v1/entities') body = Entities.kinds(langOf(url.searchParams));
+      else if (p === '/api/data/v1/entities/search') body = Entities.search(url.searchParams, langOf(url.searchParams));
+      else if ((m = /^\/api\/data\/v1\/entities\/([a-z-]{1,20})$/.exec(p))) body = Entities.list(m[1], url.searchParams, langOf(url.searchParams));
+      else if ((m = /^\/api\/data\/v1\/entities\/([a-z-]{1,20})\/([^/]{1,80})$/.exec(p))) {
+        let id;
+        try { id = decodeURIComponent(m[2]); } catch { throw new HttpError(400, 'bad id'); }
+        body = Entities.entity(m[1], id, langOf(url.searchParams));
+      }
       else if ((m = /^\/api\/data\/v1\/tables\/([a-z0-9-]{1,40})$/.exec(p))) body = rows(needTable(m[1]), url.searchParams);
       else if ((m = /^\/api\/data\/v1\/tables\/([a-z0-9-]{1,40})\/rows\/([^/]{1,200})$/.exec(p))) {
         let id;

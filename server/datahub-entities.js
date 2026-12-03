@@ -1,0 +1,589 @@
+// Fiches fusionnées de la base de données du jeu (/data et /api/data/v1/entities/…) : une fiche par chose du jeu
+// (compétence, légendaire, base d'objet, talent, trait de héros, pacte, affixe), qui réunit toutes les tables où elle
+// apparaît (une compétence : sa pierre ou son soutien, ses dégâts par niveau « partie 1 / partie 2 », ses dégâts d'arme,
+// ses dégâts sur la durée, sa description). Les séries identiques sont dites une fois, les séries toutes à zéro
+// disparaissent. Chaque valeur garde sa source (table + ligne + chemin) pour les corrections relues.
+// Appelé par datahub.js avec ses outils (noms, textes, tables) ; rien n'est écrit ici, tout se lit.
+const MAX_LV = 20;
+
+// Textes lisibles (en, fr, ru, zh ; une langue absente retombe sur l'anglais).
+const T = {
+  skill: { en: 'Skills', fr: 'Compétences', ru: 'Умения', zh: '技能' },
+  legendary: { en: 'Legendary gear', fr: 'Équipement légendaire', ru: 'Легендарные предметы', zh: '传奇装备' },
+  item: { en: 'Item bases', fr: "Bases d'objets", ru: 'Базовые предметы', zh: '装备基底' },
+  talent: { en: 'Talents', fr: 'Talents', ru: 'Таланты', zh: '天赋' },
+  'hero-trait': { en: 'Hero traits', fr: 'Traits de héros', ru: 'Черты героев', zh: '英雄特性' },
+  pactspirit: { en: 'Pactspirits', fr: 'Pactes', ru: 'Духи договора', zh: '契灵' },
+  affix: { en: 'Affixes', fr: 'Affixes', ru: 'Аффиксы', zh: '词缀' },
+  skillOne: { en: 'Skill', fr: 'Compétence', ru: 'Умение', zh: '技能' },
+  legendaryOne: { en: 'Legendary', fr: 'Légendaire', ru: 'Легендарный предмет', zh: '传奇' },
+  itemOne: { en: 'Item base', fr: "Base d'objet", ru: 'Базовый предмет', zh: '装备基底' },
+  talentOne: { en: 'Talent', fr: 'Talent', ru: 'Талант', zh: '天赋' },
+  'hero-traitOne': { en: 'Hero trait', fr: 'Trait de héros', ru: 'Черта героя', zh: '英雄特性' },
+  pactspiritOne: { en: 'Pactspirit', fr: 'Pacte', ru: 'Дух договора', zh: '契灵' },
+  affixOne: { en: 'Affix', fr: 'Affixe', ru: 'Аффикс', zh: '词缀' },
+  skillDesc: { en: 'Every active, passive and support skill: tags, description, damage by level.', fr: 'Toutes les compétences actives, passives et de soutien : tags, description, dégâts par niveau.' },
+  legendaryDesc: { en: 'Every legendary item with its base and the affixes each line can roll.', fr: 'Chaque objet légendaire avec sa base et les affixes possibles sur chaque ligne.' },
+  itemDesc: { en: 'Weapons, armor and jewelry bases: required level, base stats, weapon damage.', fr: 'Bases d’armes, d’armures et de bijoux : niveau requis, stats de base, dégâts d’arme.' },
+  talentDesc: { en: 'Talent nodes of every god and class, with their effects.', fr: 'Les nœuds de talents de chaque dieu et classe, avec leurs effets.' },
+  'hero-traitDesc': { en: 'Hero traits and the level they unlock at.', fr: 'Les traits de héros et le niveau où ils se débloquent.' },
+  pactspiritDesc: { en: 'Pactspirits and the bonus of each point.', fr: 'Les pactes et le bonus de chaque point.' },
+  affixDesc: { en: 'Gear affixes with the values they can roll.', fr: 'Les affixes d’équipement et les valeurs qu’ils peuvent avoir.' },
+  // Types de compétence
+  active: { en: 'Active', fr: 'Active', ru: 'Активное', zh: '主动' },
+  passive: { en: 'Passive', fr: 'Passive', ru: 'Пассивное', zh: '被动' },
+  support: { en: 'Support', fr: 'Soutien', ru: 'Поддержка', zh: '辅助' },
+  magnificent: { en: 'Magnificent support', fr: 'Soutien magnifique', ru: 'Роскошная поддержка' },
+  noble: { en: 'Noble support', fr: 'Soutien noble', ru: 'Благородная поддержка' },
+  activation: { en: 'Activation medium', fr: 'Médium d’activation', ru: 'Медиум активации' },
+  triggered: { en: 'Triggered', fr: 'Déclenchée', ru: 'Срабатывающее' },
+  module: { en: 'Module', fr: 'Module', ru: 'Модуль' },
+  tartarus: { en: 'Tartarus', fr: 'Tartare', ru: 'Тартар' },
+  originTartarus: { en: 'Origin of Tartarus', fr: 'Origine du Tartare', ru: 'Исток Тартара' },
+  // Séries par niveau
+  dmg: { en: 'Base damage', fr: 'Dégâts de base', ru: 'Базовый урон', zh: '基础伤害' },
+  weapon: { en: 'Weapon damage', fr: 'Dégâts d’arme', ru: 'Урон оружия', zh: '武器伤害' },
+  eff: { en: 'Effectiveness of added damage', fr: 'Efficacité des dégâts ajoutés', ru: 'Эффективность добавленного урона', zh: '附加伤害效用' },
+  dot: { en: 'Damage over time', fr: 'Dégâts sur la durée', ru: 'Урон со временем', zh: '持续伤害' },
+  cast: { en: 'Cast time', fr: 'Temps d’incantation', ru: 'Время применения', zh: '施法时间' },
+  charLevel: { en: 'Required character level', fr: 'Niveau de personnage requis', ru: 'Требуемый уровень персонажа', zh: '需求角色等级' },
+  otherVal: { en: 'Other damage value', fr: 'Autre valeur de dégâts', ru: 'Другое значение урона' },
+  meleeDmgPct: { en: 'Melee damage bonus', fr: 'Bonus de dégâts de mêlée' },
+  spellDmgPct: { en: 'Spell damage bonus', fr: 'Bonus de dégâts des sorts' },
+  dmgPct: { en: 'Damage bonus', fr: 'Bonus de dégâts' },
+  attackDmgPct: { en: 'Attack damage bonus', fr: 'Bonus de dégâts d’attaque' },
+  projectileDmgPct: { en: 'Projectile damage bonus', fr: 'Bonus de dégâts des projectiles' },
+  projDmgPct: { en: 'Projectile damage bonus', fr: 'Bonus de dégâts des projectiles' },
+  areaDmgPct: { en: 'Area damage bonus', fr: 'Bonus de dégâts de zone' },
+  coldDmgPct: { en: 'Cold damage bonus', fr: 'Bonus de dégâts de froid' },
+  lightningDmgPct: { en: 'Lightning damage bonus', fr: 'Bonus de dégâts de foudre' },
+  erosionDmgPct: { en: 'Erosion damage bonus', fr: 'Bonus de dégâts d’érosion' },
+  ailmentDmgPct: { en: 'Ailment damage bonus', fr: 'Bonus de dégâts des altérations' },
+  dotDmgPct: { en: 'Damage over time bonus', fr: 'Bonus de dégâts sur la durée' },
+  skillAreaPct: { en: 'Skill area', fr: 'Zone de la compétence' },
+  movementSpeedPct: { en: 'Movement speed', fr: 'Vitesse de déplacement' },
+  projectileSpeedPct: { en: 'Projectile speed', fr: 'Vitesse des projectiles' },
+  critRating: { en: 'Critical strike rating', fr: 'Indice de coup critique' },
+  armor: { en: 'Armor', fr: 'Armure' }, evasion: { en: 'Evasion', fr: 'Esquive' }, energyShield: { en: 'Energy shield', fr: 'Bouclier d’énergie' },
+  // Éléments (attributs de dégâts des tables)
+  e5002: { en: 'Physical', fr: 'Physique', ru: 'Физический', zh: '物理' },
+  e5107: { en: 'Fire', fr: 'Feu', ru: 'Огонь', zh: '火焰' },
+  e5108: { en: 'Lightning', fr: 'Foudre', ru: 'Молния', zh: '闪电' },
+  e5109: { en: 'Cold', fr: 'Froid', ru: 'Холод', zh: '冰冷' },
+  e5402: { en: 'Erosion', fr: 'Érosion', ru: 'Эрозия', zh: '腐蚀' },
+  // Faits et sections
+  type: { en: 'Type', fr: 'Type', ru: 'Тип', zh: '类型' },
+  tags: { en: 'Tags', fr: 'Tags', ru: 'Теги', zh: '标签' },
+  mainStat: { en: 'Main attribute', fr: 'Attribut principal', ru: 'Основной атрибут', zh: '主属性' },
+  str: { en: 'Strength', fr: 'Force', ru: 'Сила', zh: '力量' }, dex: { en: 'Dexterity', fr: 'Dextérité', ru: 'Ловкость', zh: '敏捷' }, int: { en: 'Intelligence', fr: 'Intelligence', ru: 'Интеллект', zh: '智慧' },
+  weapons: { en: 'Weapons', fr: 'Armes', ru: 'Оружие', zh: '武器' },
+  mana: { en: 'Mana cost multiplier', fr: 'Multiplicateur de coût en mana', ru: 'Множитель затрат маны', zh: '魔力消耗倍率' },
+  sealed: { en: 'Sealed mana', fr: 'Mana scellé', ru: 'Запечатанная мана', zh: '封印魔力' },
+  supports: { en: 'Can support', fr: 'Peut soutenir', ru: 'Может поддерживать', zh: '可辅助' },
+  excludes: { en: 'Cannot support', fr: 'Ne soutient pas', ru: 'Не поддерживает', zh: '不能辅助' },
+  minions: { en: 'Minion skills', fr: 'Compétences des serviteurs', ru: 'Умения миньонов', zh: '召唤物技能' },
+  fixed: { en: 'Fixed effects', fr: 'Effets fixes', ru: 'Постоянные эффекты', zh: '固定效果' },
+  specials: { en: 'Its special supports', fr: 'Ses soutiens dédiés', ru: 'Особые поддержки', zh: '专属辅助' },
+  family: { en: 'Related', fr: 'Liées', ru: 'Связанные', zh: '相关' },
+  parentSkill: { en: 'Skill', fr: 'Compétence', ru: 'Умение', zh: '技能' },
+  base: { en: 'Base item', fr: 'Objet de base', ru: 'Базовый предмет', zh: '基底' },
+  slot: { en: 'Item type', fr: 'Type d’objet', ru: 'Тип предмета', zh: '装备类型' },
+  reqLevel: { en: 'Required level', fr: 'Niveau requis', ru: 'Требуемый уровень', zh: '需求等级' },
+  physDmg: { en: 'Physical damage', fr: 'Dégâts physiques', ru: 'Физический урон', zh: '物理伤害' },
+  crit: { en: 'Critical strike rating', fr: 'Indice de coup critique', ru: 'Рейтинг крит. удара', zh: '暴击值' },
+  aspd: { en: 'Attacks per second', fr: 'Attaques par seconde', ru: 'Атак в секунду', zh: '每秒攻击次数' },
+  baseStats: { en: 'Base stats', fr: 'Stats de base', ru: 'Базовые характеристики', zh: '基础属性' },
+  implicit: { en: 'Implicit affixes', fr: 'Affixes implicites', ru: 'Неявные аффиксы', zh: '基底词缀' },
+  usedBy: { en: 'Legendaries on this base', fr: 'Légendaires sur cette base', ru: 'Легендарные предметы на этой основе', zh: '使用此基底的传奇' },
+  lines: { en: 'Affixes', fr: 'Affixes', ru: 'Аффиксы', zh: '词缀' },
+  lineN: { en: 'Line {n}', fr: 'Ligne {n}', ru: 'Строка {n}', zh: '第 {n} 行' },
+  effects: { en: 'Effects', fr: 'Effets', ru: 'Эффекты', zh: '效果' },
+  god: { en: 'God / class', fr: 'Dieu / classe', ru: 'Бог / класс', zh: '神 / 职业' },
+  maxPoints: { en: 'Max points', fr: 'Points max', ru: 'Макс. очков', zh: '最大点数' },
+  gate: { en: 'Points needed in the tree', fr: 'Points requis dans l’arbre', ru: 'Нужно очков в древе', zh: '所需天赋点' },
+  requires: { en: 'Requires', fr: 'Nécessite', ru: 'Требует', zh: '前置' },
+  unlock: { en: 'Unlocks at level', fr: 'Débloqué au niveau', ru: 'Открывается на уровне', zh: '解锁等级' },
+  trait: { en: 'Trait', fr: 'Trait', ru: 'Черта', zh: '特性' },
+  levelN: { en: 'Level {n}', fr: 'Niveau {n}', ru: 'Уровень {n}', zh: '{n} 级' },
+  tierN: { en: 'Tier {n}', fr: 'Palier {n}', ru: 'Ступень {n}', zh: '阶段 {n}' },
+  pointN: { en: 'Point {n}', fr: 'Point {n}', ru: 'Очко {n}', zh: '第 {n} 点' },
+  rarity: { en: 'Rarity', fr: 'Rareté', ru: 'Редкость', zh: '稀有度' },
+  source: { en: 'Kind', fr: 'Genre', ru: 'Вид', zh: '种类' },
+  hidden: { en: '{n} more effect(s) without a text yet', fr: '{n} autre(s) effet(s) sans texte pour l’instant', ru: 'Ещё {n} эффект(ов) пока без текста', zh: '另有 {n} 个效果暂无文本' },
+  common: { en: 'Common nodes', fr: 'Nœuds communs', ru: 'Общие узлы', zh: '通用节点' },
+  byLevel: { en: 'By level', fr: 'Par niveau', ru: 'По уровням', zh: '按等级' },
+  rollsN: { en: 'or', fr: 'ou', ru: 'или', zh: '或' },
+};
+const tx = (k, lang, v) => String((T[k] && (T[k][lang] || T[k].en)) || k).replace(/\{(\w+)\}/g, (m, n) => (v && v[n] != null ? v[n] : m));
+const ELEMENTS = [5002, 5107, 5108, 5109, 5402];
+const nf = (x) => (typeof x === 'number' ? (Number.isInteger(x) ? String(x) : String(Math.round(x * 1000) / 1000)) : String(x));
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+module.exports = function entities(ctx) {
+  const { db, HttpError, names, LABELS, nameIn, namesOut, idName, statOf, commIn, skillSheet, tableRow, rowHistory, versionKey, kindLabel, NAME_LANGS } = ctx;
+  const KINDS = [
+    { id: 'skill', tables: ['skill-stones', 'supports'], icon: '✨' },
+    { id: 'legendary', tables: ['legendaries'], icon: '👑' },
+    { id: 'item', tables: ['item-bases'], icon: '🛡️' },
+    { id: 'talent', tables: ['talents'], icon: '🌟' },
+    { id: 'hero-trait', tables: ['hero-traits'], icon: '🦸' },
+    { id: 'pactspirit', tables: ['pactspirits'], icon: '🐾' },
+    { id: 'affix', tables: ['affixes', 'affixes-2'], icon: '📜' },
+  ];
+  const SKILL_ORDER = ['active', 'passive', 'support', 'magnificent', 'noble', 'activation', 'triggered', 'module', 'tartarus', 'originTartarus'];
+  const KIND = Object.fromEntries(KINDS.map((k) => [k.id, k]));
+  const getRow = db.prepare('SELECT id, data, meta, version FROM hub_rows WHERE tbl = ? AND id = ?');
+  const rowData = (tbl, id) => { const r = getRow.get(tbl, String(id)); return r ? JSON.parse(r.data) : null; };
+  const nameOf = (tbl, id) => ((names().tables || {})[tbl] || {})[String(id)] || null;
+  const textOf = (id) => (names().texts || {})[String(id)] || null;
+  const nm = (n, lang) => (n ? nameIn(n, lang) : null);
+  const tagName = (id, lang) => { const o = idName('tag', id); return o ? (o.community ? commIn(o, lang) : nameIn(o, lang)) : null; };
+  const weaponName = (id, lang) => { const o = idName('weapon', id); return o ? (o.community ? commIn(o, lang) : nameIn(o, lang)) : null; };
+
+  // Valeur d'une stat : « 90 » ou « 88–90 » (multipliée / en valeur absolue comme le texte de la stat l'attend).
+  function rangeText(r, st) {
+    let [lo, hi] = Array.isArray(r) ? [r[0], r.length > 1 ? r[1] : r[0]] : [r, r];
+    if (typeof lo !== 'number' || typeof hi !== 'number') return '#';
+    if (st && st.k) { lo *= st.k; hi *= st.k; }
+    if (st && st.abs) { lo = Math.abs(lo); hi = Math.abs(hi); }
+    return lo === hi ? nf(lo) : `${nf(lo)}–${nf(hi)}`;
+  }
+  // Texte d'une stat avec sa valeur ; null si on n'a pas encore son texte (jamais un numéro brut pour les joueurs).
+  function statLine(id, range, lang) {
+    const st = statOf(String(id), lang);
+    return st ? st.t.replace('{v}', range == null ? '#' : rangeText(range, st)) : null;
+  }
+  // Liste d'effets : les textes connus, et combien n'en ont pas encore (dits en une ligne discrète).
+  function effectList(list, lang) {
+    const items = [];
+    let hidden = 0;
+    const seen = new Set();
+    for (const x of list) {
+      const t = x.text || (x.stat != null ? statLine(x.stat, x.range, lang) : null);
+      if (!t) { hidden++; continue; }
+      const k = t + '\u0000' + (x.note || '');
+      if (seen.has(k)) continue;
+      seen.add(k);
+      items.push({ text: t, ...(x.note ? { note: x.note } : {}), ...(x.alt && x.alt.length ? { alt: x.alt } : {}) });
+    }
+    return { items, ...(hidden ? { hidden, hiddenText: tx('hidden', lang, { n: hidden }) } : {}) };
+  }
+  const paramRange = (ps) => { const n = (ps || []).filter((x) => typeof x === 'number'); return n.length ? [n[0], n[n.length > 1 ? 1 : 0]] : null; };
+
+  // ---------- Séries par niveau d'une compétence (fusionnées, sans doublons ni zéros) ----------
+  const cap = (a) => (Array.isArray(a) ? a.slice(0, MAX_LV) : []);
+  const allZero = (vals) => vals.every((v) => v == null || v === 0 || (Array.isArray(v) && v.every((x) => !x)));
+  // Une série : { key, label, unit, type: value|range|text, values, element?, main?, tech?, sources: [{ table, row, path (« # » = index du niveau), kind }] }
+  function mergeSeries(list) {
+    const out = [];
+    for (const s of list) {
+      if (!s.values.length || allZero(s.values)) continue;
+      const twin = out.find((o) => o.type === s.type && o.unit === s.unit && same(o.values, s.values));
+      if (twin) {
+        for (const src of s.sources) if (!twin.sources.some((x) => same(x, src))) twin.sources.push(src);
+        if (!twin.element && s.element) twin.element = s.element;
+        if (twin.tech && !s.tech) { twin.tech = false; twin.label = s.label; twin.key = s.key; }
+        if (s.main) twin.main = true;
+        if (s.key !== twin.key && !s.tech && !twin.tech && !twin.alsoLabel) twin.alsoLabel = s.label;
+        continue;
+      }
+      out.push({ ...s, sources: [...s.sources] });
+    }
+    return out;
+  }
+  function damageRowsFor(id, name) {
+    const out = [];
+    const ac = rowData('attack-coefficients', id);
+    if (ac) out.push({ table: 'attack-coefficients', id: String(id), data: ac });
+    const dd = rowData('direct-dot-curves', id);
+    if (dd) out.push({ table: 'direct-dot-curves', id: String(id), data: dd });
+    // Dégâts par niveau : la ligne citée par les dégâts d'arme, puis celles du même nom (« partie 2 » comprise).
+    const sdIds = new Set();
+    if (ac && ac.damageId != null) sdIds.add(String(ac.damageId));
+    if (dd && dd.damageId != null) sdIds.add(String(dd.damageId));
+    if (name) for (const [rid, n] of Object.entries((names().tables || {})['skill-damage'] || {})) if (n.en === name) sdIds.add(rid);
+    for (const rid of sdIds) { const d = rowData('skill-damage', rid); if (d) out.push({ table: 'skill-damage', id: rid, data: d }); }
+    return out;
+  }
+  function skillSeries(sk, id, name, lang, damageRows = damageRowsFor(id, name)) {
+    const list = [];
+    const tableKind = (t) => (tableRow(t) || {}).kind || 'measured';
+    for (const r of damageRows) {
+      const d = r.data;
+      const src = (path) => ({ table: r.table, row: r.id, path, kind: tableKind(r.table) });
+      if (r.table === 'skill-damage' && Array.isArray(d.levels)) {
+        const lv = cap(d.levels);
+        const first = lv[0] || {};
+        (first.parts || []).forEach((part, pi) => (part || []).forEach((e, ei) => {
+          const at = (l) => (((l.parts || [])[pi] || [])[ei] || {});
+          const el = (e.attributes || []).find((a) => ELEMENTS.includes(a));
+          const elName = el ? tx('e' + el, lang) : null;
+          if (e.kind === 1) {
+            list.push({ key: 'dmg', label: tx('dmg', lang), unit: '', type: 'range', element: elName, main: true, values: lv.map((l) => [(at(l).values || [])[0] ?? null, (at(l).values || [])[1] ?? null]),
+              sources: [src(['levels', '#', 'parts', pi, ei, 'values'])] });
+          } else if (e.kind === 2) {
+            list.push({ key: 'weapon', label: tx('weapon', lang), unit: '%', type: 'value', main: true, values: lv.map((l) => (at(l).values || [])[0] ?? null), sources: [src(['levels', '#', 'parts', pi, ei, 'values', 0])] });
+          } else {
+            for (const vi of [0, 1]) {
+              list.push({ key: `part${pi}.${ei}.${vi}`, label: `${tx('otherVal', lang)}${elName ? ` (${elName})` : ''}`, unit: '', type: 'value', tech: true, element: elName,
+                values: lv.map((l) => (at(l).values || [])[vi] ?? null), sources: [src(['levels', '#', 'parts', pi, ei, 'values', vi])] });
+            }
+          }
+        }));
+        list.push({ key: 'eff', label: tx('eff', lang), unit: '%', type: 'value', values: lv.map((l) => l.effectiveness ?? null), sources: [src(['levels', '#', 'effectiveness'])] });
+      } else if (r.table === 'attack-coefficients' && Array.isArray(d.weaponDamagePct)) {
+        list.push({ key: 'weapon', label: tx('weapon', lang), unit: '%', type: 'value', main: true, values: cap(d.weaponDamagePct), sources: [src(['weaponDamagePct', '#'])] });
+      } else if (r.table === 'direct-dot-curves' && Array.isArray(d.ranges)) {
+        list.push({ key: 'dot', label: tx('dot', lang), unit: '', type: 'range', main: true, values: cap(d.ranges).map((x) => [x[0], x[1]]), sources: [src(['ranges', '#'])] });
+      }
+    }
+    // Valeurs du TOB (texte du jeu) : seulement celles qu'on sait nommer ; les autres servent à la description par niveau.
+    const lvv = ((sk && sk.tob) || {}).levelValues || {};
+    const tob = { ref: 'tob', kind: 'game-file' };
+    if (Array.isArray(lvv.spellDmgMin) && Array.isArray(lvv.spellDmgMax)) list.push({ key: 'dmg', label: tx('dmg', lang), unit: '', type: 'range', main: true, values: cap(lvv.spellDmgMin).map((x, i) => [x, cap(lvv.spellDmgMax)[i] ?? null]), sources: [tob] });
+    if (Array.isArray(lvv.weaponAtkDmgPct)) list.push({ key: 'weapon', label: tx('weapon', lang), unit: '%', type: 'value', main: true, values: cap(lvv.weaponAtkDmgPct), sources: [tob] });
+    if (Array.isArray(lvv.addedDmgEffPct)) list.push({ key: 'eff', label: tx('eff', lang), unit: '%', type: 'value', values: cap(lvv.addedDmgEffPct), sources: [tob] });
+    if (Array.isArray(lvv.castTime)) list.push({ key: 'cast', label: tx('cast', lang), unit: 's', type: 'value', values: cap(lvv.castTime), sources: [tob] });
+    for (const k of Object.keys(lvv)) {
+      if (!T[k] || ['castTime'].includes(k) || !Array.isArray(lvv[k])) continue;
+      list.push({ key: k, label: tx(k, lang), unit: /Pct$/.test(k) ? '%' : '', type: 'value', values: cap(lvv[k]), sources: [tob] });
+    }
+    // Modèles des soutiens (« {value}% additional … ») : une série par ligne, son texte comme libellé.
+    for (const [i, t] of ((((sk && sk.tob) || {}).templates) || []).entries()) {
+      if (!Array.isArray(t.levelValues) || !t.template) continue;
+      list.push({ key: 'tpl' + i, label: t.template, template: true, unit: '', type: 'value', values: cap(t.levelValues), sources: [tob] });
+    }
+    if (sk && Array.isArray(sk.charLevel)) list.push({ key: 'charLevel', label: tx('charLevel', lang), unit: '', type: 'value', values: cap(sk.charLevel), sources: [{ ref: 'game-names', kind: 'game-file' }] });
+    // Efficacité = dégâts d'arme (attaques) : une seule ligne « Dégâts d'arme ».
+    const merged = mergeSeries(list.filter((s) => s.key !== 'charLevel'));
+    const weapon = merged.find((s) => s.key === 'weapon');
+    for (const s of merged) if (s !== weapon && s.key === 'eff' && weapon && same(s.values, weapon.values)) { weapon.alsoLabel = s.label; weapon.sources.push(...s.sources.filter((x) => !weapon.sources.some((y) => same(x, y)))); s.drop = true; }
+    const cl = list.find((s) => s.key === 'charLevel');
+    return [...merged.filter((s) => !s.drop), ...(cl && !allZero(cl.values) ? [cl] : [])];
+  }
+  // Valeur la plus parlante au niveau 20 (cartes de la liste).
+  function headline(series, lang) {
+    const pick = series.find((s) => s.main && s.type === 'range' && !s.tech) || series.find((s) => s.main && !s.tech) || series.find((s) => s.key === 'eff');
+    if (!pick) return null;
+    const i = pick.values.length - 1;
+    const v = pick.values[i];
+    const txt = pick.type === 'range' ? `${nf(v[0])}–${nf(v[1])}${pick.element ? ` ${pick.element}` : ''}` : `${nf(v)}${pick.unit === '%' ? '%' : pick.unit ? ' ' + pick.unit : ''}`;
+    return { label: pick.label, value: txt, level: i + 1 };
+  }
+
+  // ---------- Catalogue (cartes de la liste, refait quand une table ou les noms changent) ----------
+  let CAT = { key: null };
+  function catalog() {
+    const key = versionKey();
+    if (CAT.key === key) return CAT;
+    const N = names();
+    const tabIds = (t) => new Set(db.prepare('SELECT id FROM hub_rows WHERE tbl = ?').all(t).map((r) => r.id));
+    const cards = {};
+    // Compétences : une carte par nom et par type (doublons retirés), ses soutiens dédiés reliés.
+    {
+      const stones = tabIds('skill-stones');
+      const sups = tabIds('supports');
+      const byKey = new Map();
+      for (const [id, sk] of Object.entries(N.skills || {})) {
+        const table = stones.has(id) ? 'skill-stones' : sups.has(id) ? 'supports' : null;
+        if (!table) continue;
+        const n = nameOf(table, id) || nameOf('skill-stones', id) || nameOf('supports', id);
+        if (!n) continue;
+        const k = `${n.en}\u0000${sk.kind}`;
+        const cur = byKey.get(k);
+        const better = !cur || (!!sk.tob && !cur.sk.tob) || (!!sk.tob === !!cur.sk.tob && +id < +cur.id);
+        if (better) byKey.set(k, { id, table, n, sk, dup: cur ? [...cur.dup, cur.id] : [] }); else cur.dup.push(id);
+      }
+      cards.skill = [...byKey.values()].map((x) => ({ id: x.id, table: x.table, n: x.n, facet: x.sk.kind, tags: (x.sk.tags || []).map(String), dup: x.dup, sk: x.sk }));
+      const dupTo = {};
+      for (const c of cards.skill) for (const d of c.dup) dupTo[d] = c.id;
+      CAT.dupTo = dupTo;
+    }
+    const simple = (kind, table, facetOf) => Object.entries((N.tables || {})[table] || {}).map(([id, n]) => ({ id, table, n, facet: facetOf ? facetOf(n, id) : null }));
+    cards.legendary = simple('legendary', 'legendaries', (n) => (n.sub || '').split(' · ')[1] || null);
+    cards.item = simple('item', 'item-bases', (n) => n.sub || null);
+    // Talents : le dieu ou la classe (« God of Might »…) ; les nœuds sans classe prennent le nom de leur dieu.
+    {
+      const godName = {};
+      const godOf = {};
+      for (const r of db.prepare("SELECT id, data FROM hub_rows WHERE tbl = 'talents'").all()) {
+        const d = JSON.parse(r.data);
+        godOf[r.id] = d.god;
+        const n = nameOf('talents', r.id);
+        if (n && n.sub && /^(God|Goddess|New God)\b/.test(n.sub)) godName[d.god] = n.sub;
+      }
+      cards.talent = simple('talent', 'talents', (n, id) => n.sub || godName[godOf[id]] || null);
+    }
+    cards['hero-trait'] = simple('hero-trait', 'hero-traits', (n) => (n.sub || '').split(' · ')[0] || null);
+    cards.pactspirit = simple('pactspirit', 'pactspirits', null);
+    cards.affix = [...simple('affix', 'affixes', null), ...simple('affix', 'affixes-2', null).filter((x) => !(((N.tables || {}).affixes || {})[x.id]))];
+    // Légendaires par base (fiche d'une base : « Légendaires sur cette base »).
+    const byBase = {};
+    for (const r of db.prepare("SELECT id, data FROM hub_rows WHERE tbl = 'legendaries'").all()) {
+      const b = JSON.parse(r.data).baseId;
+      if (b != null && nameOf('legendaries', r.id)) (byBase[String(b)] = byBase[String(b)] || []).push(r.id);
+    }
+    for (const list of Object.values(cards)) for (const c of list) c.low = `${NAME_LANGS.map((l) => c.n[l] || '').join(' ')} ${c.n.sub || ''}`.toLowerCase();
+    CAT = { ...CAT, key, cards, byBase, heads: {} };
+    return CAT;
+  }
+  function cardOut(kind, c, lang) {
+    const o = { kind, id: c.id, name: nm(c.n, lang), ...(c.n.icon ? { icon: c.n.icon } : {}), ...(c.n.sub ? { sub: c.n.sub } : {}), url: `/api/data/v1/entities/${kind}/${encodeURIComponent(c.id)}` };
+    if (kind === 'skill') {
+      o.type = tx(c.facet, lang);
+      o.typeKey = c.facet;
+      o.tags = c.tags.map((t) => tagName(t, lang)).filter(Boolean).slice(0, 6);
+      const hk = `${c.id}\u0000${lang}`;
+      if (!(hk in CAT.heads)) CAT.heads[hk] = headline(skillSeries(c.sk, c.id, c.n.en, lang), lang);
+      if (CAT.heads[hk]) o.stat = CAT.heads[hk];
+    } else if (c.facet) o.type = c.facet;
+    return o;
+  }
+  function score(c, low) {
+    return NAME_LANGS.some((l) => c.n[l] && c.n[l].toLowerCase() === low) ? 0 : NAME_LANGS.some((l) => c.n[l] && c.n[l].toLowerCase().startsWith(low)) ? 1 : 2;
+  }
+
+  // GET /api/data/v1/entities : les genres de fiches avec leur nombre.
+  function kinds(lang) {
+    const C = catalog();
+    return {
+      lang,
+      kinds: KINDS.filter((k) => (C.cards[k.id] || []).length).map((k) => ({ id: k.id, title: tx(k.id, lang), one: tx(k.id + 'One', lang), description: tx(k.id + 'Desc', lang), icon: k.icon,
+        count: C.cards[k.id].length, tables: k.tables, url: `/api/data/v1/entities/${k.id}` })),
+    };
+  }
+  function needKind(kind) {
+    if (!KIND[kind]) throw new HttpError(404, `unknown kind "${String(kind).slice(0, 30)}": one of ${KINDS.map((k) => k.id).join(', ')}`);
+    return KIND[kind];
+  }
+  // GET /api/data/v1/entities/<kind>?q=&type=&tag=&offset=&limit= : cartes, filtres (type, tags) avec leur nombre.
+  function list(kind, q, lang) {
+    needKind(kind);
+    const C = catalog();
+    const all = C.cards[kind] || [];
+    const s = String(q.get('q') || '').trim().slice(0, 80).toLowerCase();
+    const type = q.get('type');
+    const tag = q.get('tag');
+    const limit = Math.min(200, Math.max(1, +q.get('limit') || 48));
+    const offset = Math.max(0, +q.get('offset') || 0);
+    let hits = s ? all.filter((c) => c.low.includes(s)) : all;
+    const facetCount = new Map();
+    for (const c of hits) if (c.facet != null) facetCount.set(c.facet, (facetCount.get(c.facet) || 0) + 1);
+    if (type) hits = hits.filter((c) => String(c.facet) === type);
+    const tagCount = new Map();
+    if (kind === 'skill') for (const c of hits) for (const t of c.tags) tagCount.set(t, (tagCount.get(t) || 0) + 1);
+    if (tag && kind === 'skill') hits = hits.filter((c) => c.tags.includes(String(tag)));
+    const rank = (c) => (kind === 'skill' ? (SKILL_ORDER.indexOf(c.facet) + 1 || 99) : 0);
+    hits = [...hits].sort((a, b) => (s ? score(a, s) - score(b, s) : 0) || rank(a) - rank(b) || a.n.en.localeCompare(b.n.en));
+    const facetLabel = (f) => (kind === 'skill' ? tx(f, lang) : String(f));
+    return {
+      kind, title: tx(kind, lang), one: tx(kind + 'One', lang), description: tx(kind + 'Desc', lang), lang, q: s, total: hits.length, offset, limit,
+      types: [...facetCount].sort((a, b) => b[1] - a[1]).map(([id, n]) => ({ id: String(id), label: facetLabel(id), count: n })),
+      ...(kind === 'skill' ? { tags: [...tagCount].map(([id, n]) => ({ id, name: tagName(id, lang), count: n })).filter((t) => t.name).sort((a, b) => b.count - a.count) } : {}),
+      items: hits.slice(offset, offset + limit).map((c) => cardOut(kind, c, lang)),
+    };
+  }
+  // GET /api/data/v1/entities/search?q= : toutes les fiches, les plus proches d'abord (une seule par chose du jeu).
+  function search(q, lang) {
+    const s = String(q.get('q') || '').trim().slice(0, 80).toLowerCase();
+    if (s.length < 2) throw new HttpError(400, 'q: at least 2 characters');
+    const limit = Math.min(100, Math.max(1, +q.get('limit') || 30));
+    const C = catalog();
+    const hits = [];
+    KINDS.forEach((k, ki) => { for (const c of C.cards[k.id] || []) if (c.low.includes(s)) hits.push({ k: k.id, ki, c, sc: score(c, s) }); });
+    hits.sort((a, b) => a.sc - b.sc || a.ki - b.ki || a.c.n.en.length - b.c.n.en.length);
+    return { q: s, lang, total: hits.length, results: hits.slice(0, limit).map((h) => cardOut(h.k, h.c, lang)) };
+  }
+  // Une ligne de table -> sa fiche (pour relier les anciennes adresses /data?t=&r= et la recherche par table).
+  function entityOf(tbl, id) {
+    const C = catalog();
+    id = String(id);
+    if (['skill-stones', 'supports'].includes(tbl)) { const r = C.dupTo[id] || id; return C.cards.skill.some((c) => c.id === r) ? { kind: 'skill', id: r } : null; }
+    if (['attack-coefficients', 'direct-dot-curves'].includes(tbl)) return C.cards.skill.some((c) => c.id === id) ? { kind: 'skill', id } : null;
+    if (tbl === 'skill-damage') { const n = nameOf(tbl, id); const c = n && C.cards.skill.find((x) => x.n.en === n.en && ['active', 'passive', 'triggered', 'activation', 'module'].includes(x.facet)) || (n && C.cards.skill.find((x) => x.n.en === n.en)); return c ? { kind: 'skill', id: c.id } : null; }
+    for (const k of KINDS) if (k.id !== 'skill' && k.tables.includes(tbl) && (C.cards[k.id] || []).some((c) => c.id === id)) return { kind: k.id, id };
+    return null;
+  }
+
+  // ---------- Une fiche ----------
+  const srcInfo = (lang) => (t) => { const tr = t.table ? tableRow(t.table) : null; return { ...t, kindLabel: kindLabel(tr ? tr.kind : t.kind, lang) }; };
+  const linkCard = (kind, id, lang) => { const C = catalog(); const c = (C.cards[kind] || []).find((x) => x.id === String(id)); return c ? cardOut(kind, c, lang) : null; };
+  function rowsBlock(rows, lang) {
+    // Lignes de tables d'où vient la fiche : id stable, version, genre, lien API, corrections acceptées / en attente.
+    return rows.filter((r) => r && getRow.get(r.table, r.id)).map((r) => {
+      const t = tableRow(r.table);
+      const live = getRow.get(r.table, r.id);
+      const h = rowHistory(r.table, r.id);
+      return { table: r.table, row: r.id, version: live.version, kind: t.kind, kindLabel: kindLabel(t.kind, lang), corrected: !!live.meta, pending: h.pending, history: h.history,
+        api: `/api/data/v1/tables/${r.table}/rows/${encodeURIComponent(r.id)}` };
+    });
+  }
+  function base(kind, id, table, lang) {
+    const n = nameOf(table, id);
+    return { kind, kindTitle: tx(kind + 'One', lang), id: String(id), table, name: nm(n, lang) || `${tx(kind + 'One', lang)} ${id}`, ...(n ? { names: namesOut(n) } : {}), ...(n && n.icon ? { icon: n.icon } : {}), ...(n && n.sub ? { sub: n.sub } : {}) };
+  }
+  function skillEntity(id, lang) {
+    const C = catalog();
+    id = C.dupTo[id] || id;
+    const card = C.cards.skill.find((c) => c.id === id);
+    if (!card) return null;
+    const sheet = skillSheet(tableRow(card.table), id, lang);
+    if (!sheet) return null;
+    const sk = (names().skills || {})[id];
+    const dmgRows = damageRowsFor(id, card.n.en);
+    const series = skillSeries(sk, id, card.n.en, lang, dmgRows);
+    const tob = sheet.tob || {};
+    const facts = [];
+    const add = (key, value, extra) => { if (value != null && value !== '' && !(Array.isArray(value) && !value.length)) facts.push({ key, label: tx(key, lang), value, ...(extra || {}) }); };
+    if (tob.mainStats) add('mainStat', tob.mainStats.map((x) => tx(x, lang)).join(', '));
+    if (sheet.weapons) add('weapons', sheet.weapons.map((w) => w.name).filter(Boolean).join(', ') || null);
+    if (tob.manaCostMultiplierPct != null) add('mana', `${nf(tob.manaCostMultiplierPct)}%`);
+    if (tob.sealedManaPct != null) add('sealed', `${nf(tob.sealedManaPct)}%`);
+    const groups = (gs) => (gs || []).map((g) => g.map((t) => t.name).filter(Boolean)).filter((g) => g.length);
+    if (sheet.needs) { const g = groups(sheet.needs); if (g.length) add('supports', null, { chips: g.map((x) => x.join(' + ')) }); }
+    if (sheet.excludes) { const g = groups(sheet.excludes); if (g.length) add('excludes', null, { chips: g.map((x) => x.join(' + ')) }); }
+    if (tob.minionSkills) add('minions', tob.minionSkills.join(', '));
+    const factsOut = facts.map((f) => (f.chips ? { ...f, value: f.chips.join(' · ') } : f));
+    const named = (sheet.tags || []).filter((t) => t.name);
+    const curve = (v) => (Array.isArray(v) ? (v.length && Array.isArray(v[0]) ? [v[0][1], v[v.length - 1][1]] : v) : [v, v]);
+    const fixed = effectList([...(sk.lines || []), ...(sk.lines2 || [])].map(([st, v]) => ({ stat: st, range: v == null ? null : curve(v) })), lang);
+    for (const f of tob.fixedAffixes || []) if (!fixed.items.some((x) => x.text === f)) fixed.items.push({ text: f });
+    const sections = [];
+    if (fixed.items.length) sections.push({ id: 'fixed', title: tx('fixed', lang), ...fixed });
+    // Famille (« alts », dans les deux sens) : pour une compétence, ses soutiens magnifiques / nobles ; pour l'un
+    // d'eux, la compétence qu'il soutient ; le reste de la famille en « Liées ».
+    const SPECIAL = ['magnificent', 'noble'];
+    const fam = [...new Set((sheet.alts || []).map((a) => C.dupTo[a.id] || a.id))].filter((x) => x !== id).map((x) => linkCard('skill', x, lang)).filter(Boolean);
+    const links = [];
+    const mine = SPECIAL.includes(sheet.kind);
+    const specials = mine ? [] : fam.filter((c) => SPECIAL.includes(c.typeKey));
+    const parents = fam.filter((c) => !SPECIAL.includes(c.typeKey) && mine);
+    const others = fam.filter((c) => !specials.includes(c) && !parents.includes(c));
+    if (parents.length) links.push({ id: 'parent', title: tx('parentSkill', lang), items: parents });
+    if (specials.length) links.push({ id: 'specials', title: tx('specials', lang), items: specials });
+    if (others.length) links.push({ id: 'family', title: tx('family', lang), items: others });
+    // Valeurs par niveau qui ne sont pas nommées (TOB) : elles remplissent la description niveau par niveau.
+    const fill = Object.fromEntries(Object.entries(tob.levelValues || {}).filter(([, a]) => Array.isArray(a) && a.every((x) => typeof x === 'number')).map(([k, a]) => [k, cap(a)]));
+    const sourceRows = [{ table: card.table, id }, ...dmgRows.map((r) => ({ table: r.table, id: r.id }))];
+    return {
+      ...base('skill', id, card.table, lang), type: tx(sheet.kind, lang), typeKey: sheet.kind,
+      tags: named.map((t) => ({ id: t.id, name: t.name })), hiddenTags: (sheet.tags || []).filter((t) => !t.name).length + (sheet.ruleTags || []).length,
+      hiddenTagIds: [...(sheet.tags || []).filter((t) => !t.name), ...(sheet.ruleTags || [])].map((t) => t.id),
+      facts: factsOut,
+      description: { blocks: (tob.description || []), source: sheet.descSource || null, editable: { row: `desc:${id}` } },
+      levels: { max: Math.max(0, ...series.map((s) => s.values.length)), series: series.map((s) => ({ ...s, sources: s.sources.map(srcInfo(lang)) })), fill },
+      sections, links,
+      rows: rowsBlock(sourceRows.map((r) => ({ table: r.table, id: String(r.id) })), lang),
+    };
+  }
+  function legendaryEntity(id, lang) {
+    const d = rowData('legendaries', id);
+    if (!d || !nameOf('legendaries', id)) return null;
+    const o = base('legendary', id, 'legendaries', lang);
+    const b = d.baseId != null ? linkCard('item', d.baseId, lang) : null;
+    const facts = [];
+    if (b) facts.push({ key: 'base', label: tx('base', lang), value: b.name, link: { kind: 'item', id: b.id } });
+    const slot = (o.sub || '').split(' · ')[1];
+    if (slot) facts.push({ key: 'slot', label: tx('slot', lang), value: slot });
+    const lines = [];
+    let hidden = 0;
+    (d.lines || []).forEach((ln, i) => {
+      for (const g of ln || []) {
+        const texts = (g.tiers || []).map(textOf).filter(Boolean);
+        if (!texts.length) { hidden++; continue; }
+        lines.push({ text: texts[0], note: tx('lineN', lang, { n: i + 1 }), ...(texts.length > 1 ? { alt: texts.slice(1) } : {}) });
+      }
+    });
+    return { ...o, type: slot || null, facts, sections: [{ id: 'lines', title: tx('lines', lang), items: lines, ...(hidden ? { hidden, hiddenText: tx('hidden', lang, { n: hidden }) } : {}), altLabel: tx('rollsN', lang) }],
+      links: [], rows: rowsBlock([{ table: 'legendaries', id: String(id) }], lang) };
+  }
+  function itemEntity(id, lang) {
+    const d = rowData('item-bases', id);
+    if (!d || !nameOf('item-bases', id)) return null;
+    const o = base('item', id, 'item-bases', lang);
+    const facts = [];
+    if (o.sub) facts.push({ key: 'slot', label: tx('slot', lang), value: o.sub });
+    if (d.requiredLevel != null) facts.push({ key: 'reqLevel', label: tx('reqLevel', lang), value: String(d.requiredLevel) });
+    if (d.weapon) {
+      if (Array.isArray(d.weapon.physical) && d.weapon.physical.some(Boolean)) facts.push({ key: 'physDmg', label: tx('physDmg', lang), value: rangeText(d.weapon.physical) });
+      if (d.weapon.critRating) facts.push({ key: 'crit', label: tx('crit', lang), value: nf(d.weapon.critRating) });
+      if (d.weapon.attackSpeed) facts.push({ key: 'aspd', label: tx('aspd', lang), value: nf(d.weapon.attackSpeed) });
+    }
+    const sections = [];
+    const bs = effectList((d.baseAttributes || []).map((x) => ({ text: textOf(x) })), lang);
+    if (bs.items.length) sections.push({ id: 'base', title: tx('baseStats', lang), ...bs });
+    const im = effectList((d.implicitRefs || []).map((x) => ({ text: textOf(typeof x === 'object' && x ? x.id : x) })), lang);
+    if (im.items.length) sections.push({ id: 'implicit', title: tx('implicit', lang), ...im });
+    const used = (catalog().byBase[String(id)] || []).map((x) => linkCard('legendary', x, lang)).filter(Boolean);
+    return { ...o, type: o.sub || null, facts, sections, links: used.length ? [{ id: 'usedBy', title: tx('usedBy', lang), items: used }] : [], rows: rowsBlock([{ table: 'item-bases', id: String(id) }], lang) };
+  }
+  function talentEntity(id, lang) {
+    const d = rowData('talents', id);
+    if (!d || !nameOf('talents', id)) return null;
+    const o = base('talent', id, 'talents', lang);
+    const card = catalog().cards.talent.find((c) => c.id === String(id));
+    const facts = [];
+    if (card && card.facet) facts.push({ key: 'god', label: tx('god', lang), value: card.facet });
+    if (d.maxPoints) facts.push({ key: 'maxPoints', label: tx('maxPoints', lang), value: String(d.maxPoints) });
+    if (d.gate) facts.push({ key: 'gate', label: tx('gate', lang), value: String(d.gate) });
+    const req = (d.requires || []).map((x) => linkCard('talent', x, lang)).filter(Boolean);
+    const fx = effectList((d.affixes || []).map((a) => ({ stat: a.statId, range: paramRange(a.parameters) })), lang);
+    return { ...o, type: card ? card.facet : null, facts, sections: fx.items.length ? [{ id: 'effects', title: tx('effects', lang), ...fx }] : [], links: req.length ? [{ id: 'requires', title: tx('requires', lang), items: req }] : [],
+      rows: rowsBlock([{ table: 'talents', id: String(id) }], lang) };
+  }
+  function heroTraitEntity(id, lang) {
+    const d = rowData('hero-traits', id);
+    if (!d || !nameOf('hero-traits', id)) return null;
+    const o = base('hero-trait', id, 'hero-traits', lang);
+    const facts = [];
+    const trait = (o.sub || '').split(' · ')[0];
+    if (trait) facts.push({ key: 'trait', label: tx('trait', lang), value: trait });
+    if (d.unlockLevel != null) facts.push({ key: 'unlock', label: tx('unlock', lang), value: String(d.unlockLevel) });
+    const sections = [];
+    const fx = effectList((d.base || []).map((a) => ({ stat: a.statId, range: paramRange(a.parameters) })), lang);
+    if (fx.items.length) sections.push({ id: 'effects', title: tx('effects', lang), ...fx });
+    // Par niveau : seulement les niveaux dont les effets changent.
+    let prev = null;
+    const lv = [];
+    for (const l of d.levels || []) {
+      const e = effectList((l.affixes || []).map((a) => ({ stat: a.statId, range: paramRange(a.parameters) })), lang);
+      const k = JSON.stringify(e.items);
+      if (e.items.length && k !== prev && k !== JSON.stringify(fx.items)) lv.push(...e.items.map((x) => ({ ...x, note: tx('levelN', lang, { n: l.level }) })));
+      prev = k;
+    }
+    if (lv.length) sections.push({ id: 'levels', title: tx('byLevel', lang), items: lv });
+    const req = (d.requires || []).map((x) => linkCard('hero-trait', x, lang)).filter(Boolean);
+    return { ...o, type: trait || null, facts, sections, links: req.length ? [{ id: 'requires', title: tx('requires', lang), items: req }] : [], rows: rowsBlock([{ table: 'hero-traits', id: String(id) }], lang) };
+  }
+  function pactEntity(id, lang) {
+    const d = rowData('pactspirits', id);
+    if (!d || !nameOf('pactspirits', id)) return null;
+    const o = base('pactspirit', id, 'pactspirits', lang);
+    const sections = (d.tiers || []).map((t) => {
+      const fx = effectList((t.points || []).flatMap((p) => (p.affixes || []).map((a) => ({ stat: a.statId, range: paramRange(a.parameters), note: tx('pointN', lang, { n: p.point }) }))), lang);
+      return { id: `tier${t.tier}`, title: (d.tiers || []).length > 1 ? tx('tierN', lang, { n: t.tier + 1 }) : tx('effects', lang), ...fx };
+    }).filter((s) => s.items.length);
+    return { ...o, type: null, facts: [], sections, links: [], rows: rowsBlock([{ table: 'pactspirits', id: String(id) }], lang) };
+  }
+  function affixEntity(id, lang) {
+    const tables = ['affixes', 'affixes-2'].filter((t) => rowData(t, id) && nameOf(t, id));
+    if (!tables.length) return null;
+    const o = base('affix', id, tables[0], lang);
+    const d = rowData(tables[0], id);
+    const fx = effectList((d.effects || []).map((e, i) => ({ stat: Array.isArray(e) ? e[0] : e && (e.statId ?? e.stat), range: (d.ranges || [])[i] })), lang);
+    const facts = d.source ? [{ key: 'source', label: tx('source', lang), value: String(d.source) }] : [];
+    return { ...o, type: null, facts, sections: fx.items.length > 1 ? [{ id: 'effects', title: tx('effects', lang), ...fx }] : [], links: [], rows: rowsBlock(tables.map((t) => ({ table: t, id: String(id) })), lang) };
+  }
+  const BUILD = { skill: skillEntity, legendary: legendaryEntity, item: itemEntity, talent: talentEntity, 'hero-trait': heroTraitEntity, pactspirit: pactEntity, affix: affixEntity };
+  // GET /api/data/v1/entities/<kind>/<id> : la fiche complète.
+  function entity(kind, id, lang) {
+    needKind(kind);
+    const e = BUILD[kind](String(id), lang);
+    if (!e) throw new HttpError(404, `unknown ${kind} "${String(id).slice(0, 40)}"`);
+    const pending = e.rows.reduce((a, r) => a + r.pending, 0);
+    return { ...e, lang, pendingChanges: pending, api: { self: `/api/data/v1/entities/${kind}/${encodeURIComponent(e.id)}`, rows: e.rows.map((r) => r.api) },
+      namesNotice: (names().notice) || null };
+  }
+  return { kinds, list, search, entity, entityOf, KINDS: KINDS.map((k) => k.id) };
+};
+module.exports.MAX_LV = MAX_LV;
