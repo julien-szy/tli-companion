@@ -424,7 +424,7 @@ window.SITE_STR = {
 
 const SUPPORT_URL = 'https://buymeacoffee.com/snoopiisz';
 const DISCORD_URL = 'https://discord.gg/QCX2XN6BCp';
-// Interrupteur (comme PAGES_OFF dans server.js) : TOB, guides de build et guide de l'app retirés du menu (sauf admins).
+// Interrupteur (comme PAGES_OFF dans server.js) : TOB, guides de build et guide de l'app retirés du menu, pour tout le monde.
 const PAGES_OFF = true;
 
 // Thème clair (bouton ☀/🌙 de l'en-tête, gardé dans ce navigateur) : feuilles de style claires générées
@@ -463,9 +463,9 @@ function renderLayout() {
       if (me && me.name && b) { b.textContent = me.name; window.ME = me; document.dispatchEvent(new Event('me')); }
       // TOB et guides : seulement pour les comptes qui y ont accès (fermés au public pour l'instant).
       const tn = document.getElementById('tobNav');
-      if (tn && me && (PAGES_OFF ? me.admin : me.tob)) tn.hidden = false;
+      if (tn && me && me.tob && !PAGES_OFF) tn.hidden = false;
       const gn = document.getElementById('guideNav');
-      if (gn && me && me.admin) gn.hidden = false;
+      if (gn && !PAGES_OFF) gn.hidden = false;
       // Menu Dév (données du jeu, API) : public ; « Revue » seulement pour les validateurs des données et les admins.
       const dn = document.getElementById('devNav');
       const rv = document.getElementById('devNavReview');

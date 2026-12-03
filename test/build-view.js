@@ -160,9 +160,9 @@ const BUILD = {
     assert.strictEqual((await req('/api/tob/share', { method: 'POST', body: { code: 'abc', build: tobBuild, tob1: 'TOB1:bad' }, ip: '10.0.0.4' })).status, 400, 'code TOB1 joint invalide refusé');
     r = await req('/api/tob/share', { method: 'POST', body: { code: 'abcDEF123', build: tobBuild }, ip: '10.0.0.4' });
     const noCode = await r.json();
-    // Avec accès au TOB (localhost) : le TOB, comme avant.
+    // TOB désactivé (PAGES_OFF dans server.js) : même avec accès (localhost), la visionneuse.
     r = await req(`/b/${withCode.id}`, { origin: null });
-    assert.deepStrictEqual([r.status, r.headers.get('location')], [302, `/builds/?share=${withCode.id}`], 'accès au TOB : ouvre le TOB');
+    assert.deepStrictEqual([r.status, r.headers.get('location')], [200, null], 'TOB désactivé : visionneuse');
     // Sans accès : la visionneuse.
     r = await remote(`/b/${withCode.id}`);
     assert.ok(r.status === 200 && r.html.includes('og:title" content="From TOB"'), 'sans accès : visionneuse publique ' + r.status);

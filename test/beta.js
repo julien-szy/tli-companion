@@ -91,7 +91,7 @@ assert.strictEqual(cleanData('nope', {}), null);
 
     // Avant la bêta : pas de TOB, pas de capture, pas de protocoles.
     assert.strictEqual(await tob(users.alice), 302);
-    assert.strictEqual(await tob(users.admin), 200);
+    assert.strictEqual(await tob(users.admin), 302); // PAGES_OFF : TOB désactivé, admins compris
     assert.strictEqual((await call('POST', '/api/beta/captures', appH(users.alice), { kind: 'sheet', data: sheet })).status, 403);
     assert.strictEqual((await call('GET', '/api/beta/protocols', appH(users.bob))).status, 403);
     // /beta/apply n'existe plus : redirection vers /beta.
@@ -106,7 +106,7 @@ assert.strictEqual(cleanData('nope', {}), null);
     assert.deepStrictEqual(r.json, { beta: true, appLinked: true });
     let m = await me(users.alice);
     assert.ok(m.beta && m.betaConsent && !m.betaPending && m.tob && !m.admin);
-    // TOB désactivé pour l'instant (PAGES_OFF dans server.js) : fermé aussi aux bêta-testeurs, ouvert aux admins.
+    // TOB désactivé pour l'instant (PAGES_OFF dans server.js) : fermé à tout le monde, bêta-testeurs et admins compris.
     assert.strictEqual(await tob(users.alice), 302, 'bêta-testeur : TOB désactivé (PAGES_OFF)');
     assert.ok((await call('GET', '/api/beta/protocols', appH(users.alice))).json.protocols.length >= 3);
     assert.strictEqual((await call('POST', '/api/me/beta/consent', site(users.alice), {})).status, 400);

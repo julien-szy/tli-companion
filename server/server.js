@@ -1234,15 +1234,10 @@ const PAGES = {
 // propres routes renvoient vers son index.html ; les fichiers de assets/ ont un nom unique, donc gardés en
 // cache longtemps. L'ancienne adresse de test /pob-test redirige vers /builds/.
 const POB_DIRS = ['builds'];
-// Interrupteur : true = TOB (/builds/), guides (/guides) et guide de l'app (/guide) désactivés et retirés du menu,
-// sauf pour les admins (et le site local). Mettre false (ici et dans public/layout.js) pour les rallumer.
+// Interrupteur : true = TOB (/builds/), guides (/guides) et guide de l'app (/guide) désactivés pour tout le monde,
+// admins compris, et retirés du menu. Mettre false (ici et dans public/layout.js) pour les rallumer.
 const PAGES_OFF = true;
-function pagesOffFor(req) {
-  if (!PAGES_OFF) return false;
-  if (/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(String(req.headers.host || ''))) return false;
-  const u = Accounts.authOptional(req);
-  return !(u && Accounts.isAdminId(u.id));
-}
+const pagesOffFor = () => PAGES_OFF;
 function servePob(res, dir, pathname) {
   const root = path.join(PUBLIC_DIR, dir);
   let rel;
@@ -1270,7 +1265,7 @@ function serveStatic(req, res, pathname) {
   const short = /^\/b\/([A-Za-z0-9]{8})$/.exec(pathname);
   if (short) return BuildView.serveShort(req, res, short[1], !pagesOffFor(req) && Accounts.tobAllowed(req));
   if (pathname === '/v' || pathname === '/v/') return BuildView.servePaste(req, res);
-  // TOB, guides de build et guide de l'app désactivés sauf pour les admins (PAGES_OFF) : retour à l'accueil.
+  // TOB, guides de build et guide de l'app désactivés pour tout le monde (PAGES_OFF) : retour à l'accueil.
   if (/^\/(builds|guides|guide|guide\.html|pob-test)(\/|$)/.test(pathname) && pagesOffFor(req)) { res.writeHead(302, { Location: '/', 'Cache-Control': 'no-store' }); return res.end(); }
   // TOB et guides fermés au public pour l'instant (voir tobAllowed dans accounts.js) : retour à l'accueil.
   if (/^\/(builds|guides|pob-test)(\/|$)/.test(pathname)) {

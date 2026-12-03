@@ -166,7 +166,7 @@ async function tester(state, msg) {
   const capLabel = (x) => `${bt('kind_' + x.kind)}${x.char ? ' · ' + x.char : ''}${x.protocolId ? ' · ' + x.protocolId : ''}`;
   $('content').innerHTML = `${head(msg)}${state.appLinked ? '' : appCard(state)}
     <div class="card"><p>${esc(bt('status', { d: new Date(state.since).toLocaleDateString(LOCALE) }))}</p><p class="muted">${esc(bt('appHow'))}</p>
-      ${typeof PAGES_OFF !== 'undefined' && PAGES_OFF && !(window.ME && window.ME.admin) ? '' : `<div class="acc-row"><a class="btn primary" href="/builds/">${esc(bt('tob'))}</a><a class="btn" href="/guides">${esc(bt('guides'))}</a></div>`}</div>
+      ${typeof PAGES_OFF !== 'undefined' && PAGES_OFF ? '' : `<div class="acc-row"><a class="btn primary" href="/builds/">${esc(bt('tob'))}</a><a class="btn" href="/guides">${esc(bt('guides'))}</a></div>`}</div>
     ${state.appLinked ? appCard(state) : ''}${discordCard()}
     <div class="card bt-form"><h2>${esc(bt('feedback'))}</h2>
       <label>${esc(bt('fbKind'))}<select id="fKind">${['gap', 'bug', 'idea'].map((k) => `<option value="${k}">${esc(bt('fb_' + k))}</option>`).join('')}</select></label>
