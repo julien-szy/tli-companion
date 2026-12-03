@@ -34,7 +34,8 @@ const idUrl = (n) => `https://steamcommunity.com/openid/id/${sid(n)}`;
   const OP = `http://127.0.0.1:${fake.address().port}/openid/login`;
 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tli-steam-'));
-  const port = 20000 + Math.floor(Math.random() * 20000);
+  // Port libre donné par le système (un port au hasard peut tomber dans une plage réservée par Windows : EACCES).
+  const port = await new Promise((r) => { const t = require('http').createServer(); t.listen(0, '127.0.0.1', () => { const p = t.address().port; t.close(() => r(p)); }); });
   const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'server.js')], {
     env: { ...process.env, PORT: String(port), DATA_DIR: dir, HOST: '127.0.0.1', STEAM_OPENID: OP }, stdio: ['ignore', 'pipe', 'pipe'],
   });
