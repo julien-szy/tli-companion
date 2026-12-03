@@ -487,11 +487,10 @@ function headerHtml(v) {
       ${L.length > 1 ? `<div class="bv-lo" role="tablist"><span class="muted small">${esc(vs('loadout'))}</span>${L.map((l, i) => `<button class="chip${i === st.lo ? ' on' : ''}" data-lo="${i}" role="tab" aria-selected="${i === st.lo}">${esc(l.name)}</button>`).join('')}</div>` : ''}
     </div></div>
     <div class="bv-code">
-      <div class="k">${esc(vs('code'))}</div>
-      <div class="codebox"><code>${esc(st.code.slice(0, 64))}…</code><button class="btn primary" id="bvCopy">${esc(vs('copy'))}</button></div>
-      <div class="muted small">${esc(vs('importHint'))} · ${esc(String(st.code.length))} ch.${st.share && st.share.id ? ` · <a href="/b/${esc(st.share.id)}.tob1" target="_blank" rel="noopener" title="${esc(vs('rawTip'))}">${esc(vs('raw'))}</a>` : ''}</div>
+      <pre class="codefull" tabindex="0">${esc(st.code)}</pre>
       ${st.strict ? '' : `<div class="warn small">${esc(vs('warnLen'))}</div>`}
-      ${TOB_OPEN && st.share && st.share.id ? `<div class="row"><a class="btn primary" href="torchofbuilding://import/${esc(st.share.id)}" title="${esc(vs('openTobTip'))}">${esc(vs('openTob'))}</a>${TOB_OPEN_MIN ? `<span class="muted small">${esc(vs('openTobMin', { v: TOB_OPEN_MIN }))}</span>` : ''}</div>` : ''}
+      <div class="actions"><button class="btn" id="bvCopy">${esc(vs('copy'))}</button>${TOB_OPEN && st.share && st.share.id ? `<a class="btn primary" href="torchofbuilding://import/${esc(st.share.id)}" title="${esc(vs('openTobTip'))}">${esc(vs('openTob'))}</a>` : ''}</div>
+      ${TOB_OPEN && TOB_OPEN_MIN && st.share && st.share.id ? `<div class="muted small right">${esc(vs('openTobMin', { v: TOB_OPEN_MIN }))}</div>` : ''}
       ${st.share && st.share.id ? '' : `<div class="row"><button class="btn" id="bvShare">🔗 ${esc(vs('share'))}</button>${shareId ? '' : `<button class="btn" id="bvNew">${esc(vs('newBuild'))}</button>`}</div>
       <div id="bvShareBox"></div>`}
     </div></div>`;

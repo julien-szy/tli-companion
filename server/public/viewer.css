@@ -42,6 +42,9 @@
 .bv-lo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .bv-lo .chip { margin: 0; }
 .bv-code { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; align-self: start; }
+.bv-code .codefull { margin: 0; max-height: 10em; overflow: auto; white-space: pre-wrap; word-break: break-all; font: 12px/1.45 ui-monospace, Consolas, monospace; color: var(--muted); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; user-select: all; }
+.bv-code .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.bv-code .right { text-align: right; margin-top: 6px; }
 .bv-code .codebox { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
 .bv-code code, .bv-code .codebox a { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 12px ui-monospace, Consolas, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
 .bv-code .codebox a { color: var(--accent); text-decoration: none; }
