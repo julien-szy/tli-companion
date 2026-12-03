@@ -29,10 +29,13 @@
   .ak-scope { border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px 8px; display: flex; flex-wrap: wrap; gap: 6px 18px; }
   .ak-scope legend { color: var(--muted); font-size: 13px; padding: 0 4px; }
   .ak-scope label { flex-direction: row; align-items: center; gap: 6px; color: var(--text); font-size: 14px; }
-  .legal .toc { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 6px 0 4px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
-  .legal .toc b { color: var(--muted); font-weight: 600; }
+  .legal .toc { position: sticky; top: var(--hdr, 60px); z-index: 40; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 4px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); box-shadow: 0 6px 16px rgba(0,0,0,.25); }
+  .legal .toc b { color: var(--muted); font-weight: 600; margin-right: 4px; }
+  .legal .toc a { padding: 3px 10px; border-radius: 999px; border: 1px solid transparent; text-decoration: none; white-space: nowrap; }
+  .legal .toc a:hover { border-color: var(--line); }
+  .legal .toc a.on { border-color: var(--accent); color: var(--accent); }
   .ak-form textarea { background: var(--bg); border: 1px solid var(--line); color: var(--text); border-radius: 6px; padding: 7px 10px; font: inherit; }
-  .legal [id] { scroll-margin-top: 90px; }
+  .legal [id], #keyform { scroll-margin-top: calc(var(--hdr, 60px) + 64px); }
   [data-l] { display: none; }
 </style>
 </head>
@@ -43,7 +46,7 @@
 <div data-l="en">
   <h1>TLI Companion APIs</h1>
   <p class="upd">Free · open to every website (CORS) · reading needs no key</p>
-  <nav class="toc"><b>On this page:</b> <a href="#prices">Prices</a> · <a href="#data">Game data</a> · <a href="#keys">Keys</a></nav>
+  <nav class="toc"><b>APIs:</b> <a href="#prices">Price API</a><a href="#send">Send prices</a><a href="#data">Game data API</a><a href="#keys">Keys</a><a href="#keyform">Request a key</a></nav>
 
   <h2 id="prices" style="font-size:21px">Price API</h2>
   <p>Auction House prices seen in game by TLI Companion players and by approved tools, for your site, bot or tool. Reading is open to every website (CORS), updated every 10 minutes. Tools can also <a href="#send">send prices</a> with a key.</p>
@@ -260,7 +263,7 @@ const table = await (await fetch('https://tlicompanion.com/api/data/v1/download/
 <div data-l="fr">
   <h1>Les API de TLI Companion</h1>
   <p class="upd">Gratuites · ouvertes à tous les sites (CORS) · lecture sans clé</p>
-  <nav class="toc"><b>Sur cette page :</b> <a href="#prices-fr">Prix</a> · <a href="#data-fr">Données du jeu</a> · <a href="#keys-fr">Clés</a></nav>
+  <nav class="toc"><b>API :</b> <a href="#prices-fr">API des prix</a><a href="#send-fr">Envoyer des prix</a><a href="#data-fr">API des données</a><a href="#keys-fr">Clés</a><a href="#keyform">Demander une clé</a></nav>
 
   <h2 id="prices-fr" style="font-size:21px">API des prix</h2>
   <p>Les prix de l'hôtel des ventes vus en jeu par les joueurs de TLI Companion et par des outils acceptés, pour ton site, ton bot ou ton outil. La lecture est ouverte à tous les sites (CORS), mise à jour toutes les 10 minutes. Les outils peuvent aussi <a href="#send-fr">envoyer des prix</a> avec une clé.</p>

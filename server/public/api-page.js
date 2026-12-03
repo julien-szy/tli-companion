@@ -98,3 +98,31 @@ window.addEventListener('hashchange', akJump);
   }
   akJump();
 })();
+
+// Menu des API (en haut de page, reste visible) : collé sous l'en-tête du site, et la section lue est surlignée.
+(() => {
+  const root = document.documentElement;
+  const setHdr = () => {
+    const h = document.querySelector('header.site');
+    if (h) root.style.setProperty('--hdr', h.offsetHeight + 'px');
+  };
+  setHdr();
+  addEventListener('resize', setHdr);
+  addEventListener('load', setHdr);
+  const mark = () => {
+    for (const nav of document.querySelectorAll('.legal .toc')) {
+      if (!nav.offsetParent) continue; // menu de l'autre langue, caché
+      const links = [...nav.querySelectorAll('a[href^="#"]')];
+      const line = nav.getBoundingClientRect().bottom + 24;
+      let cur = null;
+      for (const a of links) {
+        const el = document.getElementById(a.getAttribute('href').slice(1));
+        if (el && el.getBoundingClientRect().top <= line) cur = a;
+      }
+      for (const a of links) a.classList.toggle('on', a === cur);
+    }
+  };
+  addEventListener('scroll', mark, { passive: true });
+  addEventListener('load', mark);
+  mark();
+})();

@@ -4,7 +4,7 @@
 // /api servie. Écriture par les outils : demande de clé, admin (accepter, révoquer, mettre de côté), clé requise,
 // validation de chaque observation, limite par clé, valeur aberrante, une clé = un joueur, poids limité des outils.
 // Une clé pour les deux API : portée (prices, data, both), données du jeu sans clé ou avec (401, 403, limite plus haute,
-// usage compté) ; page /api (sommaire, doc des données), liens du menu Dev vers /api#data.
+// usage compté) ; page /api (menu fixe des API, doc des données), lien API du menu Dev vers /api.
 // Serveur lancé sur une base vide. Lancé par npm test.
 const assert = require('assert');
 const fs = require('fs');
@@ -343,12 +343,12 @@ assert.ok(toolCap(0) < MIN_PLAYERS, 'des outils seuls n atteignent jamais minPla
     assert.match(r.text, /Prices: tlicompanion\.com/);
     assert.match(r.text, /href="\/data"/);
     assert.match(r.text, /data-l="fr"/);
-    assert.match(r.text, /href="#prices">Prices<\/a> · <a href="#data">Game data<\/a> · <a href="#keys">Keys<\/a>/, 'sommaire');
+    assert.match(r.text, /<nav class="toc">.*href="#prices">Price API<\/a>.*href="#data">Game data API<\/a>.*href="#keys">Keys<\/a>.*href="#keyform">/, 'menu des API');
     for (const id of ['prices', 'data', 'keys', 'prices-fr', 'data-fr', 'keys-fr']) assert.match(r.text, new RegExp(`id="${id}"`), `ancre ${id}`);
     for (const p of ['/api/data/v1/search', '/api/data/v1/tables/', '/api/data/v1/changes', '/api/data/v1/download/', 'CC0', 'XD Inc.']) assert.ok(r.text.includes(p), `doc des données : ${p}`);
     const layout = fs.readFileSync(path.join(__dirname, '..', 'server', 'public', 'layout.js'), 'utf8');
     assert.match(layout, /href="\/api"/, 'lien /api dans le pied de page');
-    assert.match(layout, /href="\/api#data"/, 'menu Dev : API des données vers la doc');
+    assert.match(layout, /class="devmenu">.*<a href="\/api">/, 'menu Dev : un seul lien API vers /api');
     assert.ok(!/href="\/api\/data\/v1"/.test(layout), 'plus de lien vers le JSON brut');
     assert.match(fs.readFileSync(path.join(__dirname, '..', 'server', 'public', 'data-reviewers.js'), 'utf8'), /href="\/api#data"/, 'bouton des validateurs vers la doc');
 
