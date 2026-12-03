@@ -4,7 +4,7 @@ window.SITE_STR = {
   en: {
     themeDark: 'Dark theme', themeLight: 'Light theme',
     leagueTip: 'League (season + mode): every price, strategy and ranking shown comes from this league only',
-    navHome: 'Home', navPacts: 'Pactspirits', navGuide: 'Guide', navDownload: 'Download', navApi: 'API', navDev: 'Dev', navDevData: 'Game data', navDevReview: 'Review corrections', navDevKeys: 'API keys (admin)', navAccount: 'Account',
+    navHome: 'Home', navPacts: 'Pactspirits', navGuide: 'Guide', navDownload: 'Download', navApi: 'API', navDev: 'Dev', navDevData: 'Game data', navDevReview: 'Review corrections', navAdmin: 'Admin', navAdminKeys: 'API keys', navAdminData: 'Game data: validators & history', navAdminBeta: 'Beta', navAccount: 'Account',
     supButton: 'Support', supTitle: 'Support TLI Companion', supCta: 'Buy me a coffee', supFooter: 'Like the tool? Support it on Buy Me a Coffee',
     supText: 'TLI Companion is free, without ads, and made by one player in their spare time. If it helps you farm, a coffee helps pay for the server and keeps new features coming (build planner, AI advisor…).',
     freePledge: "TLI Companion is free and will stay free forever: I commit to never making it paid.",
@@ -80,7 +80,7 @@ window.SITE_STR = {
   fr: {
     themeDark: 'Thème sombre', themeLight: 'Thème clair',
     leagueTip: 'Ligue (saison + mode) : prix, stratégies et classements affichés viennent de cette ligue seulement',
-    navHome: 'Accueil', navPacts: 'Pactes', navGuide: 'Débuter', navDownload: 'Télécharger', navApi: 'API', navDev: 'Dév', navDevData: 'Données du jeu', navDevReview: 'Revue des corrections', navDevKeys: 'Clés d\'API (admin)', navAccount: 'Compte',
+    navHome: 'Accueil', navPacts: 'Pactes', navGuide: 'Débuter', navDownload: 'Télécharger', navApi: 'API', navDev: 'Dév', navDevData: 'Données du jeu', navDevReview: 'Revue des corrections', navAdmin: 'Admin', navAdminKeys: 'Clés d\'API', navAdminData: 'Données : validateurs et historique', navAdminBeta: 'Bêta', navAccount: 'Compte',
     supButton: 'Soutenir', supTitle: 'Soutenir TLI Companion', supCta: 'Offrir un café', supFooter: "L'outil te plaît ? Soutiens-le sur Buy Me a Coffee",
     supText: "TLI Companion est gratuit, sans pub, et fait par un joueur sur son temps libre. S'il t'aide à farmer, un café aide à payer le serveur et à sortir les prochaines fonctionnalités (planificateur de build, conseiller IA…).",
     freePledge: "TLI Companion est gratuit et le restera pour toujours : je m'engage à ne jamais le rendre payant.",
@@ -159,7 +159,7 @@ window.SITE_STR = {
     navPacts: "Pactspirits",
     navGuide: "Гайд",
     navDownload: "Скачать",
-    navApi: "API", navDev: "Dev", navDevData: "Игровые данные", navDevReview: "Проверка правок", navDevKeys: "Ключи API (админ)",
+    navApi: "API", navDev: "Dev", navDevData: "Игровые данные", navDevReview: "Проверка правок", navAdmin: "Админ", navAdminKeys: "Ключи API", navAdminData: "Данные: проверяющие и история", navAdminBeta: "Бета",
     navAccount: "Аккаунт",
     supButton: "Поддержать",
     supTitle: "Поддержи TLI Companion",
@@ -294,7 +294,7 @@ window.SITE_STR = {
     navPacts: "契灵",
     navGuide: "指南",
     navDownload: "下载",
-    navApi: "API", navDev: "开发", navDevData: "游戏数据", navDevReview: "审核修改", navDevKeys: "API 密钥（管理）",
+    navApi: "API", navDev: "开发", navDevData: "游戏数据", navDevReview: "审核修改", navAdmin: "管理", navAdminKeys: "API 密钥", navAdminData: "数据：审核者与历史", navAdminBeta: "测试版",
     navAccount: "账号",
     supButton: "支持",
     supTitle: "支持 TLI Companion",
@@ -451,7 +451,7 @@ function renderLayout() {
     const link = (href, key, id) => `<a href="${href}" class="${page === id ? 'on' : ''}">${esc(t(key))}</a>`;
     header.innerHTML = `
       <a class="brand" href="/"><img class="logo" src="/logo.svg" alt="">TLI Companion</a>
-      <nav>${link('/', 'navHome', 'home')}${link('/meta', 'navMeta', 'meta')}<span id="tobNav" hidden>${link('/builds/', 'navBuilds', 'builds')}${link('/guides', 'navGuides', 'guides')}</span>${link('/strategies', 'navStrategies', 'strategies')}${link('/league', 'navLeague', 'league')}${link('/prices', 'navPrices', 'prices')}${link('/pacts', 'navPacts', 'pacts')}${link('/guide', 'navGuide', 'guide')}${link('/download', 'navDownload', 'download')}<details id="devNav" class="devnav" hidden><summary class="${/^\/(api|data|admin\/api-keys)(\/|$)/.test(location.pathname) ? 'on' : ''}">${esc(t('navDev'))} ▾</summary><div class="devmenu"><a href="/data">${esc(t('navDevData'))}</a><a href="/data/review">${esc(t('navDevReview'))}</a><a href="/api">${esc(t('navApi'))}</a><a href="/admin/api-keys" id="devNavAdmin" hidden>${esc(t('navDevKeys'))}</a></div></details></nav>
+      <nav>${link('/', 'navHome', 'home')}${link('/meta', 'navMeta', 'meta')}<span id="tobNav" hidden>${link('/builds/', 'navBuilds', 'builds')}${link('/guides', 'navGuides', 'guides')}</span>${link('/strategies', 'navStrategies', 'strategies')}${link('/league', 'navLeague', 'league')}${link('/prices', 'navPrices', 'prices')}${link('/pacts', 'navPacts', 'pacts')}${link('/guide', 'navGuide', 'guide')}${link('/download', 'navDownload', 'download')}<details id="devNav" class="devnav" hidden><summary class="${/^\/(api|data)(\/|$)/.test(location.pathname) ? 'on' : ''}">${esc(t('navDev'))} ▾</summary><div class="devmenu"><a href="/data">${esc(t('navDevData'))}</a><a href="/data/review">${esc(t('navDevReview'))}</a><a href="/api">${esc(t('navApi'))}</a></div></details><details id="adminNav" class="devnav" hidden><summary class="${/^\/admin(\/|$)/.test(location.pathname) ? 'on' : ''}">${esc(t('navAdmin'))} ▾</summary><div class="devmenu"><a href="/admin/api-keys">${esc(t('navAdminKeys'))}</a><a href="/data/review#rvAdmin">${esc(t('navAdminData'))}</a><a href="/admin/beta">${esc(t('navAdminBeta'))}</a></div></details></nav>
       <div class="right"><a class="btn discord" href="${DISCORD_URL}" target="_blank" rel="noopener" title="Discord"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.4 18.4 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18.1a19.9 19.9 0 0 0 6 3l1.3-2.1a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.8 19.8 0 0 0 6-3c.5-5.2-.8-9.7-3.6-13.7zM8.3 15.4c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm7.4 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg><span>Discord</span></a><a class="btn coffee" href="${SUPPORT_URL}" target="_blank" rel="noopener">☕ ${esc(t('supButton'))}</a><button class="lang" id="themeSwitch"></button><select class="lang" id="leagueSwitch" aria-label="League"></select><select class="lang" id="langSwitch" aria-label="Language"></select><a class="btn" id="accBtn" href="/account">${esc(t('navAccount'))}</a></div>`;
     document.getElementById('themeSwitch').onclick = () => setTheme(!isLight());
     setTheme(isLight());
@@ -464,9 +464,13 @@ function renderLayout() {
       if (tn && me && me.tob) tn.hidden = false;
       // Menu Dév (données du jeu, revue, API) : réservé aux validateurs des données du jeu et aux admins.
       const dn = document.getElementById('devNav');
-      if (dn && me && me.admin) { dn.hidden = false; document.getElementById('devNavAdmin').hidden = false; }
+      if (dn && me && me.admin) dn.hidden = false;
       else if (dn && me && me.name) fetch('/api/datahub/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && d.validator) dn.hidden = false; }).catch(() => {});
       if (dn) document.addEventListener('click', (e) => { if (dn.open && !dn.contains(e.target)) dn.open = false; });
+      // Menu Admin (clés d'API, validateurs des données, bêta) : réservé aux admins.
+      const an = document.getElementById('adminNav');
+      if (an && me && me.admin) an.hidden = false;
+      if (an) document.addEventListener('click', (e) => { if (an.open && !an.contains(e.target)) an.open = false; });
       // Bêta : inscrit sans accord d'envoi des mesures (désormais obligatoire) → bandeau vers /beta pour garder l'accès.
       if (me && me.betaPending && !/^\/beta/.test(location.pathname) && header.parentNode) {
         const msg = { en: 'Beta: accept sending your measurements to keep your access', fr: 'Bêta : accepte l\'envoi de tes mesures pour garder ton accès', ru: 'Бета: согласись на отправку замеров, чтобы сохранить доступ', zh: '测试：同意发送数据以保留访问权限' };
