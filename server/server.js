@@ -11,6 +11,7 @@ const TITrack = require('./titrack');
 const { sanitizeReport, sanitizeBuild, sanitizeMeta, parseMapName, sanitizeFarmStats, sanitizeFeedback, depthOf, DEPTHS } = require('./sanitize');
 // Ligues (saison + mode) : chaque donnée communautaire en a une, les lectures n'en mélangent jamais deux.
 const L = require('./leagues').configure();
+const { toolCap } = require('./priceTools');
 
 const PORT = +(process.env.PORT || 8080);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -943,7 +944,7 @@ function priceTable(league = L.DEFAULT) {
     const pct = (old) => (old ? (price - old) / old : null);
     const firstOld = trend.find((v) => v != null);
     items.push({ id: +id, name: n.name, img: n.img || null, cat: ITEM_CATS[id] || 'other', price,
-      players: users[id] ? users[id].size : 0, ts: cur[id].ts, trend,
+      players: (users[id] ? users[id].size : 0) + (cur[id].tools || 0), sources: { app: users[id] ? users[id].size : 0, tools: cur[id].tools || 0 }, ts: cur[id].ts, trend,
       d1: pct(trend[6] ?? null), d7: pct(trend[0] ?? (firstOld !== trend[7] ? firstOld : null)) });
   }
   items.sort((a, b) => b.price - a.price);
@@ -963,10 +964,43 @@ require('./beta')({ db, route, readJson, rateLimit, HttpError, Accounts, clientI
 require('./guides')({ db, route, readJson, rateLimit, HttpError, auth, clientIp, L });
 // Base de données ouverte du jeu (/data, /api/data/v1, propositions et validateurs) : datahub.js. Jamais de prix ici.
 const Datahub = require('./datahub')({ db, route, readJson, rateLimit, clientIp, send, HttpError, Accounts, DATA_DIR });
-// API publique fermée (prix) ; reste la lecture des builds partagés du TOB pour le planner du site : voir publicApi.js.
+const itemNameOf = (id) => (ITEM_NAMES[id] ? { name: ITEM_NAMES[id][0], img: ITEM_NAMES[id][1] } : db.prepare('SELECT name, img FROM item_names WHERE id = ?').get(id));
+// Nom anglais exact -> identifiant(s) de l'objet (pour les outils qui envoient un nom), table refaite toutes les 10 min.
+let nameIndex = { at: 0, map: new Map() };
+function idByName(name) {
+  if (Date.now() - nameIndex.at > 10 * 60000) {
+    const map = new Map();
+    const add = (id, n) => { if (!n) return; const a = map.get(n) || []; if (!a.includes(+id)) a.push(+id); map.set(n, a); };
+    for (const r of db.prepare('SELECT id, name FROM item_names').all()) add(r.id, r.name);
+    for (const id in ITEM_NAMES) add(id, ITEM_NAMES[id][0]);
+    nameIndex = { at: Date.now(), map };
+  }
+  return nameIndex.map.get(name) || [];
+}
+// Prix envoyés par d'autres outils avec une clé (demandée sur /api, accordée par un admin) : voir priceTools.js.
+const PriceTools = require('./priceTools')({
+  db, L, rateLimit, HttpError, Accounts, readJson, itemName: itemNameOf, idByName, currentPrices,
+  invalidate: (lg) => { pricesCache.delete(lg); priceTableCache.delete(lg); },
+});
+const adminOnly = (req) => { const u = auth(req); if (!Accounts.isAdminId(u.id)) throw new HttpError(403, 'admin only'); return u; };
+route('GET', /^\/api\/apikeys$/, (req) => ({ requests: PriceTools.mine(auth(req).id) }));
+route('POST', /^\/api\/apikeys$/, async (req) => {
+  const u = auth(req);
+  rateLimit('apikey-req:' + u.id, 10, 86400000);
+  return PriceTools.request(u.id, await readJson(req));
+});
+route('POST', /^\/api\/apikeys\/(\d+)\/key$/, (req, url, m) => {
+  const u = auth(req);
+  rateLimit('apikey-new:' + u.id, 10, 3600000);
+  return PriceTools.newKey(u.id, +m[1]);
+});
+route('GET', /^\/api\/admin\/apikeys$/, (req) => { adminOnly(req); return { keys: PriceTools.adminList() }; });
+route('POST', /^\/api\/admin\/apikeys\/(\d+)$/, async (req, url, m) => { adminOnly(req); return PriceTools.adminAct(+m[1], (await readJson(req)).action); });
+// API publique des prix pour les autres sites (lecture sans clé, CORS *, documentée sur /api ; écriture avec une clé
+// d'outil) et lecture des builds partagés du TOB pour le planner du site (même site seulement) : voir publicApi.js.
 const publicApi = require('./publicApi')({
   db, priceTable: () => priceTable(L.DEFAULT), league: L.DEFAULT, ITEM_CATS, rateLimit, clientIp, send, HttpError, TobShare,
-  itemName: (id) => (ITEM_NAMES[id] ? { name: ITEM_NAMES[id][0], img: ITEM_NAMES[id][1] } : db.prepare('SELECT name, img FROM item_names WHERE id = ?').get(id)),
+  itemName: itemNameOf, PriceTools,
 });
 // Page d'un objet (/prices/<id>) : courbe du prix sur 24 h / 7 j / 30 j / tout (120 jours), par tranches de temps :
 // médiane, plus bas et plus haut de chaque tranche, nombre de relevés et de joueurs. Plus les stats de la page.
@@ -1034,8 +1068,9 @@ function currentPrices(league = L.DEFAULT) {
   const hit = pricesCache.get(league);
   if (hit && Date.now() - hit.at < 60000) return hit.body;
   const since = Date.now() - 7 * 86400000;
-  const rows = db.prepare(`SELECT item_id, price, ts FROM (SELECT item_id, price, ts FROM price_obs WHERE league = ? AND ts > ?
-    UNION ALL SELECT item_id, price, ts FROM price_obs_anon WHERE league = ? AND ts > ?) ORDER BY item_id, price`).all(league, since, league, since);
+  // tool = observation d'un outil externe (contributeur « t:<clé> », voir priceTools.js) : poids limité, voir plus bas.
+  const rows = db.prepare(`SELECT item_id, price, ts, tool FROM (SELECT item_id, price, ts, 0 AS tool FROM price_obs WHERE league = ? AND ts > ?
+    UNION ALL SELECT item_id, price, ts, contributor LIKE 't:%' AS tool FROM price_obs_anon WHERE league = ? AND ts > ?) ORDER BY item_id, price`).all(league, since, league, since);
   // Prix = médiane des observations les plus récentes : 24 h s'il y en a assez, sinon 3 jours, sinon 7 jours.
   // Une médiane sur 7 jours restait des jours sur l'ancien prix quand un objet s'effondrait (Siege Hunting
   // Astrolabe de 21 à 7 FE fin octobre : les apps comptaient encore ~20 FE).
@@ -1047,12 +1082,22 @@ function currentPrices(league = L.DEFAULT) {
   while (i < rows.length) {
     let j = i;
     while (j < rows.length && rows[j].item_id === rows[i].item_id) j++;
-    const all = rows.slice(i, j); // triées par prix
+    let all = rows.slice(i, j); // triées par prix
+    // Outils externes : au plus toolCap(joueurs de l'app) voix (les plus récentes), une clé = une voix.
+    const tools = all.filter((r) => r.tool);
+    let toolsKept = 0;
+    if (tools.length) {
+      const cap = toolCap(all.length - tools.length);
+      const keep = new Set(tools.sort((a, b) => b.ts - a.ts).slice(0, cap));
+      toolsKept = keep.size;
+      all = all.filter((r) => !r.tool || keep.has(r));
+    }
     let group = all;
     for (const w of WINDOWS) { const g = all.filter((r) => r.ts > now - w); if (g.length >= MIN_OBS) { group = g; break; } }
     const mid = group.length >> 1;
     const median = group.length % 2 ? group[mid].price : (group[mid - 1].price + group[mid].price) / 2;
     out[rows[i].item_id] = { price: median, n: group.length, ts: Math.max(...group.map((g) => g.ts)) };
+    if (toolsKept) out[rows[i].item_id].tools = toolsKept;
     // Deux groupes de prix bien séparés (prismes violets / dorés : même objet, deux raretés) : on envoie aussi
     // le prix médian de chaque groupe, pour que l'app compte un violet comme un violet.
     const split = priceSplit(all.map((r) => r.price));
@@ -1174,7 +1219,7 @@ function serveDownload(req, res, name) {
 
 const PAGES = {
   '/': '/home.html', '/strategies': '/strategies.html', '/meta': '/meta.html',
-  '/download': '/download.html', '/prices': '/prices.html', '/pacts': '/pacts.html', '/guide': '/guide.html', '/account': '/account.html', '/planner': '/planner.html', '/privacy': '/privacy.html', '/beta': '/beta.html', '/login': '/login.html', '/admin/beta': '/admin-beta.html', '/terms': '/terms.html', '/league': '/league.html', '/why': '/why.html', '/data': '/data.html', '/data/review': '/data.html',
+  '/download': '/download.html', '/prices': '/prices.html', '/pacts': '/pacts.html', '/guide': '/guide.html', '/account': '/account.html', '/planner': '/planner.html', '/privacy': '/privacy.html', '/api': '/api.html', '/beta': '/beta.html', '/login': '/login.html', '/admin/beta': '/admin-beta.html', '/admin/api-keys': '/admin-api-keys.html', '/terms': '/terms.html', '/league': '/league.html', '/why': '/why.html', '/data': '/data.html', '/data/review': '/data.html',
 };
 // TOB, le planificateur façon POB (alpha publique, application d'une seule page) : servi sous /builds/, ses
 // propres routes renvoient vers son index.html ; les fichiers de assets/ ont un nom unique, donc gardés en
@@ -1210,8 +1255,6 @@ function serveStatic(req, res, pathname) {
   if (pathname === '/pob-test' || pathname.startsWith('/pob-test/')) { res.writeHead(301, { Location: '/builds/' }); return res.end(); }
   // Ancienne page de candidature bêta : la bêta est ouverte, tout se fait sur /beta.
   if (pathname === '/beta/apply' || pathname === '/beta/apply/') { res.writeHead(301, { Location: '/beta' }); return res.end(); }
-  // Ancienne page de l'API publique (fermée) : retour à l'accueil.
-  if (pathname === '/api' || pathname === '/api.html') { res.writeHead(302, { Location: '/' }); return res.end(); }
   for (const dir of POB_DIRS) {
     if (pathname === '/' + dir) { res.writeHead(301, { Location: '/' + dir + '/' }); return res.end(); }
     if (pathname.startsWith('/' + dir + '/')) return servePob(res, dir, pathname);

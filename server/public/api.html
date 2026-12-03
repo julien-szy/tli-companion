@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TLI Companion — Price API</title>
+<meta name="description" content="Free public API of Torchlight: Infinite Auction House prices: read without a key (CORS open), and send prices from your own tool with a key.">
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/atelier.css?v=1" data-dark-only>
+<style>
+  .legal { max-width: 860px; line-height: 1.65; }
+  .legal h1 { font-size: 26px; margin-bottom: 4px; }
+  .legal h2 { font-size: 17px; margin: 28px 0 8px; }
+  .legal h3 { font-size: 15px; margin: 18px 0 6px; }
+  .legal p, .legal li, .legal td { color: var(--text); opacity: .92; }
+  .legal ul { margin: 6px 0 0 22px; }
+  .legal .upd { color: var(--muted); margin-bottom: 18px; }
+  .legal pre { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; overflow-x: auto; font-size: 13px; line-height: 1.5; margin: 6px 0 10px; }
+  .legal code { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+  .legal p code, .legal li code, .legal td code { background: var(--panel); border: 1px solid var(--line); padding: 0 5px; border-radius: 4px; }
+  .legal table { border-collapse: collapse; width: 100%; margin-top: 6px; font-size: 14px; }
+  .legal th, .legal td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .legal .tbl { overflow-x: auto; margin-bottom: 14px; }
+  .legal .credit { border-left: 3px solid var(--accent); padding: 8px 12px; background: var(--panel); border-radius: 0 8px 8px 0; }
+  .legal #apiKeys { margin-top: 28px; padding: 4px 16px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+  .ak-form { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; max-width: 560px; }
+  .ak-form label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 13px; }
+  .ak-form textarea { background: var(--bg); border: 1px solid var(--line); color: var(--text); border-radius: 6px; padding: 7px 10px; font: inherit; }
+  [data-l] { display: none; }
+</style>
+</head>
+<body>
+<header class="site" data-page="api"></header>
+<main class="legal">
+
+<div data-l="en">
+  <h1>TLI Companion price API</h1>
+  <p class="upd">Version 1 · free · read without a key, send with a key</p>
+  <p>Auction House prices seen in game by TLI Companion players and by approved tools, for your site, bot or tool. Reading is open to every website (CORS), updated every 10 minutes. Tools can also <a href="#send">send prices</a> with a key.</p>
+  <ul>
+    <li><b>Where prices come from</b>: Auction House searches captured by TLI Companion players, plus prices sent by approved tools (with a limited weight, see <a href="#rules">the rules</a>). Each item says how many of each in <code>sources</code>.</li>
+    <li><b>At least 3 players</b>: an item is listed only if at least 3 players saw its price in the last 7 days (a tool counts as one). A history day is listed only if 3 app players saw it that day.</li>
+    <li><b>Prices in FE</b> (Flame Elementium). Item ids are the game's ids. Current league only for reading.</li>
+    <li><b>Version 1 stays stable</b>: fields can be added, never removed or renamed.</li>
+  </ul>
+
+  <h2>Please credit us</h2>
+  <p class="credit">Show <b>“Prices: tlicompanion.com”</b> with a link to <a href="https://tlicompanion.com">https://tlicompanion.com</a> where you display these prices. Every answer carries this text in its <code>attribution</code> field.</p>
+
+  <h2>All items</h2>
+  <pre><code>GET <a href="/api/public/v1/prices">https://tlicompanion.com/api/public/v1/prices</a></code></pre>
+  <pre><code>{
+  "source": "TLI Companion",
+  "sourceUrl": "https://tlicompanion.com",
+  "attribution": "Prices: tlicompanion.com",
+  "docs": "https://tlicompanion.com/api",
+  "currency": "FE",
+  "minPlayers": 3,
+  "updatedAt": "2026-12-03T18:00:00.000Z",
+  "count": 412,
+  "items": [
+    {
+      "id": 100200,
+      "name": "Flame Sand",
+      "icon": "https://…/….webp",
+      "category": "currency",
+      "price": 0.0125,
+      "players7d": 58,
+      "sources": { "app": 56, "tools": 2 },
+      "updatedAt": "2026-12-03T17:52:10.000Z",
+      "change24h": 0.031,
+      "change7d": -0.084
+    }
+  ]
+}</code></pre>
+
+  <h2>One item, with its history</h2>
+  <pre><code>GET <a href="/api/public/v1/prices/100200?days=30">https://tlicompanion.com/api/public/v1/prices/100200?days=30</a></code></pre>
+  <p>Same fields as above, plus <code>days</code> (1 to 120, 30 by default) and <code>history</code>: one entry per day (UTC), from app players.</p>
+  <pre><code>"history": [
+  { "day": "2026-12-02", "median": 0.0121, "low": 0.0110, "high": 0.0140, "players": 21 },
+  { "day": "2026-12-03", "median": 0.0125, "low": 0.0118, "high": 0.0131, "players": 17 }
+]</code></pre>
+
+  <h2>Fields</h2>
+  <div class="tbl"><table>
+    <tr><th>Field</th><th>Meaning</th></tr>
+    <tr><td><code>price</code></td><td>Current price: median of the latest price each player (or tool) saw in the last 7 days.</td></tr>
+    <tr><td><code>players7d</code></td><td>Number of players who saw a price for this item in the last 7 days (3 or more). Each tool key counts as one.</td></tr>
+    <tr><td><code>sources</code></td><td>Where the price comes from: <code>app</code> = TLI Companion players, <code>tools</code> = tool keys counted in the price. Counts only, never who.</td></tr>
+    <tr><td><code>updatedAt</code></td><td>When the latest price for this item was seen.</td></tr>
+    <tr><td><code>change24h</code>, <code>change7d</code></td><td>Change compared with the daily median 1 day and 7 days ago. <code>0.05</code> = +5 %. <code>null</code> when unknown.</td></tr>
+    <tr><td><code>category</code></td><td>Same categories as the <a href="/prices">Prices</a> page, <code>other</code> when unknown.</td></tr>
+    <tr><td><code>icon</code></td><td>Item icon URL, or <code>null</code>.</td></tr>
+  </table></div>
+
+  <h2>Limits</h2>
+  <ul>
+    <li>60 requests per minute per address. Above that, the answer is <code>429</code>.</li>
+    <li>Data changes at most every 10 minutes (answers are cached that long): no need to ask more often. Fetch the full list once and keep it.</li>
+    <li>Errors come as <code>{ "error": "…" }</code> with a <code>4xx</code> code. An unknown item, or one seen by fewer than 3 players, gives <code>404</code>.</li>
+  </ul>
+
+  <h2>Example</h2>
+  <pre><code>const r = await fetch('https://tlicompanion.com/api/public/v1/prices');
+const { items, attribution } = await r.json();
+const byId = Object.fromEntries(items.map((i) =&gt; [i.id, i]));
+console.log(byId[100200]?.price, attribution);</code></pre>
+
+  <h2 id="send">Send prices from your tool</h2>
+  <p>Your tool sees Auction House prices too? Send them: they join the shared price, with your tool's name kept as their source. You need a key (form <a href="#keys">below</a>, signed in): tell us the tool, a link, a Discord contact and what it will send. An admin reviews each request. Once accepted, generate your key: it is shown <b>only once</b> (we only keep a hash of it). Keep it on your server, never in a public page.</p>
+  <pre><code>POST https://tlicompanion.com/api/public/v1/prices
+Authorization: Bearer tlic_…
+Content-Type: application/json
+
+{ "observations": [
+  { "itemId": 100200, "price": 0.0125, "quantity": 120, "league": "ss14", "observedAt": "2026-12-03T17:50:00Z" },
+  { "name": "Flame Sand", "price": 0.0127, "league": "ss14-hc", "observedAt": 1796318000000 },
+  { "itemId": 3711, "price": 950, "league": "ss14", "observedAt": "2026-12-03T17:40:00Z", "rarity": "legendary", "affixes": ["+229 Max Life"] }
+] }</code></pre>
+  <div class="tbl"><table>
+    <tr><th>Field</th><th>Rule</th></tr>
+    <tr><td><code>itemId</code> or <code>name</code></td><td>The game's item id, or its exact English name. Unknown item: rejected.</td></tr>
+    <tr><td><code>price</code></td><td>Unit price in FE, above 0, at most 10 000 000.</td></tr>
+    <tr><td><code>quantity</code></td><td>Optional, 1 by default (integer up to 1 000 000).</td></tr>
+    <tr><td><code>league</code></td><td>Required: <code>ss14</code>, <code>ss14-hc</code>… (same ids as <code>/api/leagues</code>).</td></tr>
+    <tr><td><code>observedAt</code></td><td>When the price was seen: ISO date or milliseconds. Not in the future, not older than 7 days.</td></tr>
+    <tr><td><code>rarity</code>, <code>affixes</code></td><td>Optional, for items that have them. An item with affixes is kept but not counted in the shared price (one item, one price).</td></tr>
+  </table></div>
+  <p>Any other field is rejected. At most 500 observations per request, 60 requests per hour per key. The answer says what was taken and why the rest was not:</p>
+  <pre><code>{ "accepted": 2, "counted": 1, "stored": 1,
+  "rejected": [ { "index": 1, "reason": "unknown item name (exact English name, or use itemId)" } ] }</code></pre>
+  <p><code>401</code>: missing, wrong or revoked key. <code>413</code>: too many observations. <code>429</code>: too many requests.</p>
+  <pre><code>curl -X POST https://tlicompanion.com/api/public/v1/prices \
+  -H "Authorization: Bearer $TLIC_KEY" -H "Content-Type: application/json" \
+  -d '{"observations":[{"itemId":100200,"price":0.0125,"league":"ss14","observedAt":"2026-12-03T17:50:00Z"}]}'</code></pre>
+  <pre><code>const r = await fetch('https://tlicompanion.com/api/public/v1/prices', {
+  method: 'POST',
+  headers: { Authorization: `Bearer ${process.env.TLIC_KEY}`, 'Content-Type': 'application/json' },
+  body: JSON.stringify({ observations: [{ itemId: 100200, price: 0.0125, league: 'ss14', observedAt: new Date().toISOString() }] }),
+});
+const { accepted, rejected } = await r.json();</code></pre>
+
+  <h3 id="rules">Rules against abuse</h3>
+  <ul>
+    <li><b>One key, one voice</b>: for each item, only the latest price of a key counts, like one player.</li>
+    <li><b>Limited weight</b>: all tools together count for at most half as many voices as app players on that item (at least one). Tools alone never reach the 3 players needed to be listed.</li>
+    <li><b>Far-off prices are rejected</b>: more than 4 times above or below the current median (when it rests on 3 prices or more). They are kept aside, not counted.</li>
+    <li><b>History stays app-only</b>: daily history and the 24 h / 7 d changes come from app players.</li>
+    <li>An admin can revoke a key, and set aside every price a key ever sent, at once.</li>
+  </ul>
+  <p>Prices you send are shown with the same attribution: please keep “Prices: tlicompanion.com” where you display the shared prices.</p>
+
+  <h2>Game data</h2>
+  <p>Looking for game data (skills, items, talents, numbers measured by players) rather than prices? It is on the open <a href="/data">game data hub</a>, with its own API. Prices are only here.</p>
+
+  <h2>Contact</h2>
+  <p>A question, a missing field, or you use this API? Tell us with the “Feedback” link at the bottom of the page, or on Discord.</p>
+</div>
+
+<div data-l="fr">
+  <h1>API des prix de TLI Companion</h1>
+  <p class="upd">Version 1 · gratuite · lecture sans clé, envoi avec une clé</p>
+  <p>Les prix de l'hôtel des ventes vus en jeu par les joueurs de TLI Companion et par des outils acceptés, pour ton site, ton bot ou ton outil. La lecture est ouverte à tous les sites (CORS), mise à jour toutes les 10 minutes. Les outils peuvent aussi <a href="#send-fr">envoyer des prix</a> avec une clé.</p>
+  <ul>
+    <li><b>D'où viennent les prix</b> : les recherches à l'hôtel des ventes captées par les joueurs de TLI Companion, plus les prix envoyés par des outils acceptés (avec un poids limité, voir <a href="#rules-fr">les règles</a>). Chaque objet indique combien de chaque dans <code>sources</code>.</li>
+    <li><b>Au moins 3 joueurs</b> : un objet n'apparaît que si au moins 3 joueurs ont vu son prix ces 7 derniers jours (un outil compte pour un). Un jour de l'historique n'apparaît que si 3 joueurs de l'app l'ont vu ce jour-là.</li>
+    <li><b>Prix en FE</b> (Flame Elementium). Les identifiants des objets sont ceux du jeu. Lecture : ligue en cours seulement.</li>
+    <li><b>La version 1 reste stable</b> : des champs peuvent être ajoutés, jamais retirés ni renommés.</li>
+  </ul>
+
+  <h2>Merci de nous citer</h2>
+  <p class="credit">Affiche <b>« Prices: tlicompanion.com »</b> (ou « Prix : tlicompanion.com ») avec un lien vers <a href="https://tlicompanion.com">https://tlicompanion.com</a> là où tu montres ces prix. Chaque réponse porte ce texte dans son champ <code>attribution</code>.</p>
+
+  <h2>Tous les objets</h2>
+  <pre><code>GET <a href="/api/public/v1/prices">https://tlicompanion.com/api/public/v1/prices</a></code></pre>
+  <p>Renvoie <code>items</code> : pour chaque objet <code>id</code>, <code>name</code> (en anglais), <code>icon</code>, <code>category</code>, <code>price</code>, <code>players7d</code>, <code>sources</code>, <code>updatedAt</code>, <code>change24h</code>, <code>change7d</code>. En tête de réponse : <code>source</code>, <code>attribution</code>, <code>currency</code> (<code>"FE"</code>) et <code>minPlayers</code> (3). Un exemple complet est dans la version anglaise de cette page.</p>
+
+  <h2>Un objet, avec son historique</h2>
+  <pre><code>GET <a href="/api/public/v1/prices/100200?days=30">https://tlicompanion.com/api/public/v1/prices/100200?days=30</a></code></pre>
+  <p>Les mêmes champs, plus <code>days</code> (1 à 120, 30 par défaut) et <code>history</code> : un point par jour (UTC) avec <code>median</code>, <code>low</code>, <code>high</code> et <code>players</code>, d'après les joueurs de l'app.</p>
+
+  <h2>Les champs</h2>
+  <div class="tbl"><table>
+    <tr><th>Champ</th><th>Sens</th></tr>
+    <tr><td><code>price</code></td><td>Prix actuel : médiane du dernier prix vu par chaque joueur (ou outil) ces 7 derniers jours.</td></tr>
+    <tr><td><code>players7d</code></td><td>Nombre de joueurs qui ont vu un prix pour cet objet ces 7 derniers jours (3 ou plus). Chaque clé d'outil compte pour un.</td></tr>
+    <tr><td><code>sources</code></td><td>D'où vient le prix : <code>app</code> = joueurs de TLI Companion, <code>tools</code> = clés d'outils comptées dans le prix. Des nombres seulement, jamais qui.</td></tr>
+    <tr><td><code>updatedAt</code></td><td>Quand le dernier prix de cet objet a été vu.</td></tr>
+    <tr><td><code>change24h</code>, <code>change7d</code></td><td>Variation par rapport à la médiane du jour d'il y a 1 jour et 7 jours. <code>0.05</code> = +5 %. <code>null</code> si inconnue.</td></tr>
+    <tr><td><code>category</code></td><td>Les mêmes catégories que la page <a href="/prices">Prix</a>, <code>other</code> si inconnue.</td></tr>
+    <tr><td><code>icon</code></td><td>Adresse de l'icône de l'objet, ou <code>null</code>.</td></tr>
+  </table></div>
+
+  <h2>Limites</h2>
+  <ul>
+    <li>60 requêtes par minute et par adresse. Au-delà, la réponse est <code>429</code>.</li>
+    <li>Les données changent au plus toutes les 10 minutes (les réponses sont en cache autant de temps) : inutile de demander plus souvent. Récupère la liste complète une fois et garde-la.</li>
+    <li>Les erreurs arrivent sous la forme <code>{ "error": "…" }</code> avec un code <code>4xx</code>. Un objet inconnu, ou vu par moins de 3 joueurs, donne <code>404</code>.</li>
+  </ul>
+
+  <h2>Exemple</h2>
+  <pre><code>const r = await fetch('https://tlicompanion.com/api/public/v1/prices');
+const { items, attribution } = await r.json();
+const byId = Object.fromEntries(items.map((i) =&gt; [i.id, i]));
+console.log(byId[100200]?.price, attribution);</code></pre>
+
+  <h2 id="send-fr">Envoyer des prix depuis ton outil</h2>
+  <p>Ton outil voit aussi les prix de l'hôtel des ventes ? Envoie-les : ils rejoignent le prix commun, avec le nom de ton outil gardé comme source. Il te faut une clé (formulaire <a href="#keys">plus bas</a>, connecté) : dis-nous l'outil, un lien, un contact Discord et ce qu'il enverra. Un admin regarde chaque demande. Une fois acceptée, génère ta clé : elle n'est affichée <b>qu'une seule fois</b> (nous n'en gardons qu'une empreinte). Garde-la sur ton serveur, jamais dans une page publique.</p>
+  <pre><code>POST https://tlicompanion.com/api/public/v1/prices
+Authorization: Bearer tlic_…
+Content-Type: application/json
+
+{ "observations": [
+  { "itemId": 100200, "price": 0.0125, "quantity": 120, "league": "ss14", "observedAt": "2026-12-03T17:50:00Z" },
+  { "name": "Flame Sand", "price": 0.0127, "league": "ss14-hc", "observedAt": 1796318000000 }
+] }</code></pre>
+  <div class="tbl"><table>
+    <tr><th>Champ</th><th>Règle</th></tr>
+    <tr><td><code>itemId</code> ou <code>name</code></td><td>L'identifiant de l'objet dans le jeu, ou son nom anglais exact. Objet inconnu : refusé.</td></tr>
+    <tr><td><code>price</code></td><td>Prix unitaire en FE, au-dessus de 0, au plus 10 000 000.</td></tr>
+    <tr><td><code>quantity</code></td><td>Facultatif, 1 par défaut (entier jusqu'à 1 000 000).</td></tr>
+    <tr><td><code>league</code></td><td>Obligatoire : <code>ss14</code>, <code>ss14-hc</code>… (les mêmes que <code>/api/leagues</code>).</td></tr>
+    <tr><td><code>observedAt</code></td><td>Quand le prix a été vu : date ISO ou millisecondes. Pas dans le futur, pas plus vieux que 7 jours.</td></tr>
+    <tr><td><code>rarity</code>, <code>affixes</code></td><td>Facultatifs, pour les objets qui en ont. Un objet avec affixes est gardé mais ne compte pas dans le prix commun (un objet, un prix).</td></tr>
+  </table></div>
+  <p>Tout autre champ est refusé. Au plus 500 observations par requête, 60 requêtes par heure et par clé. La réponse dit ce qui a été pris et pourquoi le reste ne l'a pas été (<code>accepted</code>, <code>counted</code>, <code>stored</code>, <code>rejected</code> avec <code>index</code> et <code>reason</code>). <code>401</code> : clé absente, fausse ou révoquée. <code>413</code> : trop d'observations. <code>429</code> : trop de requêtes. Des exemples curl et JavaScript sont dans la version anglaise de cette page.</p>
+
+  <h3 id="rules-fr">Règles contre les abus</h3>
+  <ul>
+    <li><b>Une clé, une voix</b> : pour chaque objet, seul le dernier prix d'une clé compte, comme un joueur.</li>
+    <li><b>Poids limité</b> : tous les outils ensemble comptent au plus pour moitié autant de voix que les joueurs de l'app sur cet objet (au moins une). Des outils seuls n'atteignent jamais les 3 joueurs nécessaires pour apparaître.</li>
+    <li><b>Prix aberrants refusés</b> : plus de 4 fois au-dessus ou en dessous de la médiane actuelle (quand elle repose sur au moins 3 prix). Ils sont gardés de côté, pas comptés.</li>
+    <li><b>L'historique reste celui de l'app</b> : l'historique par jour et les variations 24 h / 7 j viennent des joueurs de l'app.</li>
+    <li>Un admin peut révoquer une clé, et mettre de côté d'un coup tous les prix qu'une clé a envoyés.</li>
+  </ul>
+  <p>Les prix envoyés sont montrés avec la même attribution : garde « Prices: tlicompanion.com » là où tu affiches les prix communs.</p>
+
+  <h2>Données du jeu</h2>
+  <p>Tu cherches les données du jeu (compétences, objets, talents, valeurs mesurées par les joueurs) plutôt que les prix ? Elles sont sur la <a href="/data">base ouverte des données du jeu</a>, avec sa propre API. Les prix, eux, sont seulement ici.</p>
+
+  <h2>Contact</h2>
+  <p>Une question, un champ qui manque, ou tu utilises cette API ? Dis-le-nous avec le lien « Donner mon avis » en bas de la page, ou sur Discord.</p>
+</div>
+
+<section id="keys"><div id="apiKeys"></div></section>
+
+</main>
+<footer class="site"></footer>
+<script src="/layout.js"></script>
+<script src="/common.js"></script>
+<script src="/legal.js"></script>
+<script src="/api-page.js"></script>
+</body>
+</html>
