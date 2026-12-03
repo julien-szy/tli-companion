@@ -492,8 +492,8 @@ function headerHtml(v) {
       <div class="muted small">${esc(vs('importHint'))} · ${esc(String(st.code.length))} ch.${st.share && st.share.id ? ` · <a href="/b/${esc(st.share.id)}.tob1" target="_blank" rel="noopener" title="${esc(vs('rawTip'))}">${esc(vs('raw'))}</a>` : ''}</div>
       ${st.strict ? '' : `<div class="warn small">${esc(vs('warnLen'))}</div>`}
       ${TOB_OPEN && st.share && st.share.id ? `<div class="row"><a class="btn primary" href="torchofbuilding://import/${esc(st.share.id)}" title="${esc(vs('openTobTip'))}">${esc(vs('openTob'))}</a>${TOB_OPEN_MIN ? `<span class="muted small">${esc(vs('openTobMin', { v: TOB_OPEN_MIN }))}</span>` : ''}</div>` : ''}
-      <div class="row"><button class="btn" id="bvShare">🔗 ${esc(vs('share'))}</button>${shareId ? '' : `<button class="btn" id="bvNew">${esc(vs('newBuild'))}</button>`}</div>
-      <div id="bvShareBox"></div>
+      ${st.share && st.share.id ? '' : `<div class="row"><button class="btn" id="bvShare">🔗 ${esc(vs('share'))}</button>${shareId ? '' : `<button class="btn" id="bvNew">${esc(vs('newBuild'))}</button>`}</div>
+      <div id="bvShareBox"></div>`}
     </div></div>`;
 }
 
@@ -509,11 +509,12 @@ function render() {
   const v = L[st.lo].view;
   main.innerHTML = headerHtml(v) + navHtml(v) + gearHtml(v, b) + skillsHtml(v) + heroHtml(v, b) + talentsHtml(v) + slatesHtml(v) + pactsHtml(v) + followerHtml(v) + configHtml(v, b);
   document.getElementById('bvCopy').onclick = (e) => copyText(st.code, e.currentTarget);
-  document.getElementById('bvShare').onclick = shareBox;
+  // Page d'un lien court : l'adresse de la page est déjà le lien à partager, donc ni « Partager » ni « Retirer ».
+  const sb = document.getElementById('bvShare');
+  if (sb) sb.onclick = shareBox;
   const nb = document.getElementById('bvNew');
   if (nb) nb.onclick = () => pastePage();
   main.querySelectorAll('[data-lo]').forEach((x) => (x.onclick = () => { st.lo = Number(x.dataset.lo); render(); }));
-  if (st.share && st.share.id) shareBox();
 }
 
 // Partage : lien court (un lien déjà là est montré ; sinon titre et auteur facultatifs puis « Créer le lien »).
