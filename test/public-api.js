@@ -1,15 +1,21 @@
-// API publique des prix (server/publicApi.js), rouverte le 03/12/2026 : forme des réponses (bloc meta, objets,
-// historique), CORS * sur les prix seulement (les builds partagés restent réservés au site), règle des 3 joueurs
-// (liste, objet, jours de l'historique), limite de 60 requêtes par minute et par IP, page /api servie.
+// API publique des prix (server/publicApi.js, server/priceTools.js), rouverte le 03/12/2026 : forme des réponses
+// (bloc meta, objets, historique, sources), CORS * sur les prix seulement (les builds partagés restent réservés au
+// site), règle des 3 joueurs (liste, objet, jours de l'historique), limite de 60 requêtes par minute et par IP, page
+// /api servie. Écriture par les outils : demande de clé, admin (accepter, révoquer, mettre de côté), clé requise,
+// validation de chaque observation, limite par clé, valeur aberrante, une clé = un joueur, poids limité des outils.
 // Serveur lancé sur une base vide. Lancé par npm test.
 const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
+const crypto = require('crypto');
 const { MIN_PLAYERS } = require('../server/publicApi');
+const { toolCap } = require('../server/priceTools');
 
 assert.strictEqual(MIN_PLAYERS, 3, 'au moins 3 joueurs');
+assert.deepStrictEqual([0, 1, 2, 3, 4, 5].map(toolCap), [1, 1, 1, 2, 2, 3], 'outils : au plus la moitié des joueurs de l app, au moins 1');
+assert.ok(toolCap(0) < MIN_PLAYERS, 'des outils seuls n atteignent jamais minPlayers');
 
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tli-public-api-'));
@@ -34,6 +40,21 @@ assert.strictEqual(MIN_PLAYERS, 3, 'au moins 3 joueurs');
     [['p1', 10], ['p2', 12], ['p3', 14]].forEach(([u, p], k) => { obs.run(u, A, p, now - 1000 * (k + 1)); hist.run(A, u, p, now - 1000 * (k + 1)); });
     hist.run(A, 'p1', 8, now - 3 * DAY); // jour avec un seul joueur : absent de l'historique
     [['p1', 50], ['p2', 60]].forEach(([u, p]) => { obs.run(u, B, p, now - 5000); hist.run(B, u, p, now - 5000); });
+    // Objet C : 4 joueurs de l'app autour de 100 FE. Objet D : aucun joueur de l'app.
+    const C = 990003, D = 990004;
+    db.prepare('INSERT INTO item_names (id, name, img) VALUES (?, ?, ?)').run(C, 'Tool Item', null);
+    db.prepare('INSERT INTO item_names (id, name, img) VALUES (?, ?, ?)').run(D, 'Only Tools', null);
+    [['p1', 95], ['p2', 100], ['p3', 105], ['p4', 110]].forEach(([u, p]) => { obs.run(u, C, p, now - 4000); hist.run(C, u, p, now - 4000); });
+    // Comptes : un admin, un développeur d'outil, un autre joueur.
+    const sha = (x) => crypto.createHash('sha256').update(x).digest('hex');
+    const users = {};
+    for (const name of ['admin', 'dev', 'joe']) {
+      const id = crypto.randomUUID(), web = crypto.randomBytes(24).toString('hex');
+      db.prepare('INSERT INTO users (id, name, token_hash, created_at) VALUES (?, ?, ?, ?)').run(id, name, sha(crypto.randomBytes(8).toString('hex')), Date.now());
+      db.prepare('INSERT INTO sessions (token_hash, user_id, kind, created_at, expires_at) VALUES (?, ?, ?, ?, ?)').run(sha(web), id, 'web', Date.now(), Date.now() + 86400000);
+      users[name] = { id, web };
+    }
+    fs.writeFileSync(path.join(dir, 'tob-access.json'), JSON.stringify({ userIds: [users.admin.id], adminIds: [users.admin.id] }));
     db.close();
 
     const base = `http://127.0.0.1:${port}`;
@@ -60,10 +81,10 @@ assert.strictEqual(MIN_PLAYERS, 3, 'au moins 3 joueurs');
     assert.match(r.h.get('cache-control'), /public, max-age=600/);
     checkMeta(r.json);
     assert.ok(!Number.isNaN(Date.parse(r.json.updatedAt)));
-    assert.strictEqual(r.json.count, 1);
-    assert.deepStrictEqual(r.json.items.map((i) => i.id), [A], 'objet vu par moins de 3 joueurs absent');
-    const a = r.json.items[0];
-    assert.deepStrictEqual(Object.keys(a).sort(), ['category', 'change24h', 'change7d', 'icon', 'id', 'name', 'players7d', 'price', 'updatedAt'].sort());
+    assert.deepStrictEqual(r.json.items.map((i) => i.id).sort(), [A, C], 'objet vu par moins de 3 joueurs absent');
+    const a = r.json.items.find((i) => i.id === A);
+    assert.deepStrictEqual(Object.keys(a).sort(), ['category', 'change24h', 'change7d', 'icon', 'id', 'name', 'players7d', 'price', 'sources', 'updatedAt'].sort());
+    assert.deepStrictEqual(a.sources, { app: 3, tools: 0 }, 'provenance agrégée');
     assert.strictEqual(a.name, 'Test Sand');
     assert.strictEqual(a.icon, 'https://tlicompanion.com/img/a.webp', 'icône en adresse complète');
     assert.strictEqual(a.price, 12, 'médiane');
@@ -77,6 +98,7 @@ assert.strictEqual(MIN_PLAYERS, 3, 'au moins 3 joueurs');
     checkMeta(r.json);
     assert.strictEqual(r.json.id, A);
     assert.strictEqual(r.json.days, 10);
+    assert.deepStrictEqual(r.json.sources, { app: 3, tools: 0 });
     assert.strictEqual(r.json.history.length, 1, 'jour à 1 joueur absent');
     assert.deepStrictEqual(Object.keys(r.json.history[0]).sort(), ['day', 'high', 'low', 'median', 'players']);
     assert.strictEqual(r.json.history[0].players, 3);
@@ -99,13 +121,166 @@ assert.strictEqual(MIN_PLAYERS, 3, 'au moins 3 joueurs');
     assert.strictEqual(r.status, 204);
     assert.strictEqual(r.h.get('access-control-allow-origin'), '*');
     assert.match(r.h.get('access-control-allow-methods'), /GET/);
-    assert.strictEqual((await get('/api/public/v1/prices', {}, 'POST')).status, 405);
+    assert.strictEqual((await get('/api/public/v1/prices', {}, 'PUT')).status, 405);
+    assert.strictEqual((await get('/api/public/v1/prices', {}, 'POST')).status, 401, 'écriture : clé requise');
 
     // Builds partagés : toujours réservés au site (pas de CORS, pas de pré-vol).
     r = await get('/api/public/v1/builds/Abcdefgh', { Origin: 'https://other.example' });
     assert.strictEqual(r.status, 404);
     assert.strictEqual(r.h.get('access-control-allow-origin'), null, 'pas de CORS sur les builds');
     assert.strictEqual((await get('/api/public/v1/builds/Abcdefgh', {}, 'OPTIONS')).status, 405);
+
+    // ---------- Écriture par les outils ----------
+    let ipN = 0;
+    const call = async (method, p, { user, key, body, headers = {} } = {}) => {
+      const h = { 'X-Forwarded-For': `10.3.${(ipN >> 8) & 255}.${ipN++ & 255}`, 'User-Agent': 'Mozilla/5.0 test', ...headers };
+      if (user) Object.assign(h, { Cookie: `tlic_s=${users[user].web}`, Origin: 'http://localhost:8099' });
+      if (key) h.Authorization = `Bearer ${key}`;
+      if (body !== undefined) h['Content-Type'] = 'application/json';
+      const res = await fetch(base + p, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
+      const text = await res.text();
+      let json = null;
+      try { json = JSON.parse(text); } catch { /* pas du JSON */ }
+      return { status: res.status, h: res.headers, json, text };
+    };
+    const send = (key, observations) => call('POST', '/api/public/v1/prices', { key, body: { observations } });
+    const iso = (ms = 0) => new Date(Date.now() - ms).toISOString();
+    const item = async (id) => (await get('/api/public/v1/prices', { 'X-Forwarded-For': `10.4.0.${ipN++ & 255}` })).json.items.find((i) => i.id === id);
+
+    // Clé requise.
+    r = await call('POST', '/api/public/v1/prices', { body: { observations: [{ itemId: A, price: 12, league: 'ss14', observedAt: iso() }] } });
+    assert.strictEqual(r.status, 401);
+    assert.match(r.json.error, /api key required/);
+    assert.strictEqual(r.h.get('access-control-allow-origin'), '*');
+    assert.strictEqual((await send('tlic_' + 'x'.repeat(43), [])).status, 401, 'clé inconnue');
+    assert.strictEqual((await send('nope', [])).status, 401, 'clé mal formée');
+    r = await get('/api/public/v1/prices', { Origin: 'https://other.example', 'Access-Control-Request-Method': 'POST' }, 'OPTIONS');
+    assert.match(r.h.get('access-control-allow-headers'), /Authorization/);
+    assert.match(r.h.get('access-control-allow-methods'), /POST/);
+
+    // Demande de clé : compte connecté seulement, validée par un admin.
+    const req = { tool: 'Market Bot', url: 'https://example.org/bot', contact: 'dev#1234', sends: 'Currency prices every hour' };
+    assert.strictEqual((await call('POST', '/api/apikeys', { body: req })).status, 401, 'connexion requise');
+    assert.strictEqual((await call('POST', '/api/apikeys', { user: 'dev', body: { ...req, url: 'javascript:alert(1)' } })).status, 400, 'lien invalide');
+    r = await call('POST', '/api/apikeys', { user: 'dev', body: req });
+    assert.strictEqual(r.status, 200, r.text);
+    const id1 = r.json.requests[0].id;
+    assert.strictEqual(r.json.requests[0].status, 'pending');
+    assert.strictEqual((await call('POST', `/api/apikeys/${id1}/key`, { user: 'dev' })).status, 403, 'pas de clé avant acceptation');
+    assert.strictEqual((await call('GET', '/api/admin/apikeys', { user: 'dev' })).status, 403, 'admin seulement');
+    assert.strictEqual((await call('POST', `/api/admin/apikeys/${id1}`, { user: 'dev', body: { action: 'accept' } })).status, 403);
+    const ids = [id1];
+    for (const t of ['Tool Two', 'Tool Three']) ids.push((await call('POST', '/api/apikeys', { user: 'dev', body: { ...req, tool: t } })).json.requests[0].id);
+    assert.strictEqual((await call('POST', '/api/apikeys', { user: 'dev', body: req })).status, 429, 'au plus 3 demandes ouvertes');
+    r = await call('GET', '/api/admin/apikeys', { user: 'admin' });
+    assert.strictEqual(r.json.keys.filter((k) => k.status === 'pending').length, 3);
+    assert.strictEqual(r.json.keys[0].user, 'dev');
+    for (const id of ids) assert.strictEqual((await call('POST', `/api/admin/apikeys/${id}`, { user: 'admin', body: { action: 'accept' } })).status, 200);
+    assert.strictEqual((await call('POST', `/api/apikeys/${id1}/key`, { user: 'joe' })).status, 404, 'pas la demande d un autre');
+    const keys = [];
+    for (const id of ids) {
+      r = await call('POST', `/api/apikeys/${id}/key`, { user: 'dev' });
+      assert.match(r.json.key, /^tlic_[A-Za-z0-9_-]{43}$/);
+      keys.push(r.json.key);
+    }
+    const [k1, k2, k3] = keys;
+    r = await call('GET', '/api/apikeys', { user: 'dev' });
+    assert.ok(r.json.requests.every((x) => x.status === 'active' && x.hasKey && /^tlic_/.test(x.keyHint)));
+    for (const k of keys) {
+      assert.ok(!r.text.includes(k), 'clé jamais renvoyée une deuxième fois');
+      assert.ok(!(await call('GET', '/api/admin/apikeys', { user: 'admin' })).text.includes(k), 'ni à l admin');
+    }
+
+    // Validation de chaque observation, raison de chaque refus.
+    r = await send(k1, [
+      { itemId: A, price: 12.5, quantity: 50, league: 'ss14', observedAt: iso(60000) }, // 0 compté
+      { itemId: 123456789, price: 1, league: 'ss14', observedAt: iso() }, // 1 inconnu
+      { itemId: A, price: -1, league: 'ss14', observedAt: iso() }, // 2 prix négatif
+      { itemId: A, price: 2e7, league: 'ss14', observedAt: iso() }, // 3 prix trop haut
+      { itemId: A, price: 12, league: 'ss14', observedAt: iso(-3600000) }, // 4 futur
+      { itemId: A, price: 12, league: 'ss14', observedAt: iso(8 * 86400000) }, // 5 trop vieux
+      { itemId: A, price: 12, league: 'ss99', observedAt: iso() }, // 6 ligue inconnue
+      { itemId: A, price: 12, league: 'ss14', observedAt: iso(), seller: 'x' }, // 7 champ inconnu
+      { name: 'Test Sand', price: 12, league: 'ss14-hc', observedAt: Date.now() - 1000 }, // 8 nom exact, compté
+      { name: 'test sand', price: 12, league: 'ss14', observedAt: iso() }, // 9 nom pas exact
+      { itemId: C, price: 1000, league: 'ss14', observedAt: iso() }, // 10 aberrant (médiane ~100)
+      { itemId: A, price: 900, league: 'ss14', observedAt: iso(), rarity: 'legendary', affixes: ['+229 Max Life'] }, // 11 gardé
+      { itemId: A, price: 12, quantity: 0, league: 'ss14', observedAt: iso() }, // 12 quantité
+      'nope', // 13
+      { price: 12, league: 'ss14', observedAt: iso() }, // 14 ni id ni nom
+    ]);
+    assert.strictEqual(r.status, 200, r.text);
+    assert.strictEqual(r.h.get('access-control-allow-origin'), '*');
+    assert.strictEqual(r.json.accepted, 3);
+    assert.strictEqual(r.json.counted, 2);
+    assert.strictEqual(r.json.stored, 1);
+    const why = Object.fromEntries(r.json.rejected.map((x) => [x.index, x.reason]));
+    assert.deepStrictEqual(Object.keys(why).map(Number), [1, 2, 3, 4, 5, 6, 7, 9, 10, 12, 13, 14]);
+    assert.match(why[1], /unknown itemId/);
+    assert.match(why[2], /price/);
+    assert.match(why[3], /at most/);
+    assert.match(why[4], /future/);
+    assert.match(why[5], /older than 7 days/);
+    assert.match(why[6], /league/);
+    assert.match(why[7], /unknown field "seller"/);
+    assert.match(why[9], /unknown item name/);
+    assert.match(why[10], /outlier/);
+    assert.match(why[12], /quantity/);
+    assert.match(why[14], /itemId or name/);
+    assert.strictEqual((await send(k1, [])).status, 400, 'lot vide');
+    assert.strictEqual((await send(k1, Array.from({ length: 501 }, () => ({ itemId: A, price: 12, league: 'ss14', observedAt: iso() })))).status, 413, 'lot trop grand');
+
+    // Lecture : provenance agrégée, une clé = un joueur.
+    let x = await item(A);
+    assert.deepStrictEqual(x.sources, { app: 3, tools: 1 }, 'une clé compte pour un');
+    assert.strictEqual(x.players7d, 4);
+    r = await get(`/api/public/v1/prices/${A}`, { 'X-Forwarded-For': '10.5.0.1' });
+    assert.deepStrictEqual(r.json.sources, { app: 3, tools: 1 });
+    assert.strictEqual(r.json.history[0].players, 3, 'historique : joueurs de l app seulement');
+    await send(k1, [{ itemId: C, price: 120, league: 'ss14', observedAt: iso(5000) }, { itemId: C, price: 115, league: 'ss14', observedAt: iso(1000) }]);
+    assert.deepStrictEqual((await item(C)).sources, { app: 4, tools: 1 }, 'deux prix de la même clé : une voix');
+    await send(k2, [{ itemId: C, price: 118, league: 'ss14', observedAt: iso() }]);
+    await send(k3, [{ itemId: C, price: 119, league: 'ss14', observedAt: iso() }]);
+    x = await item(C);
+    assert.deepStrictEqual(x.sources, { app: 4, tools: 2 }, 'poids limité : au plus la moitié des joueurs de l app');
+    assert.strictEqual(x.players7d, 6);
+    // Outils seuls : jamais assez pour être listés.
+    for (const k of keys) assert.strictEqual((await send(k, [{ itemId: D, price: 7, league: 'ss14', observedAt: iso() }])).json.counted, 1);
+    assert.strictEqual(await item(D), undefined, 'objet vu seulement par des outils : absent');
+    assert.strictEqual((await get(`/api/public/v1/prices/${D}`, { 'X-Forwarded-For': '10.5.0.2' })).status, 404);
+
+    // L'admin met de côté toutes les observations d'une clé, puis les remet.
+    assert.strictEqual((await call('POST', `/api/admin/apikeys/${id1}`, { user: 'admin', body: { action: 'ignore' } })).status, 200);
+    assert.deepStrictEqual((await item(A)).sources, { app: 3, tools: 0 }, 'clé mise de côté');
+    r = await send(k1, [{ itemId: A, price: 12, league: 'ss14', observedAt: iso() }]);
+    assert.strictEqual(r.json.accepted, 1, 'envoi accepté (gardé)');
+    assert.deepStrictEqual((await item(A)).sources, { app: 3, tools: 0 }, 'mais pas compté');
+    await call('POST', `/api/admin/apikeys/${id1}`, { user: 'admin', body: { action: 'unignore' } });
+    assert.deepStrictEqual((await item(A)).sources, { app: 3, tools: 1 }, 'clé remise');
+    r = await call('GET', '/api/admin/apikeys', { user: 'admin' });
+    const a1 = r.json.keys.find((k) => k.id === id1);
+    assert.deepStrictEqual(a1.observations, { counted: 6, stored: 1, outlier: 1 });
+
+    // Limite par clé : 60 envois par heure (chaque requête vient d'une adresse différente).
+    let n = 0;
+    for (; n < 70; n++) if ((await send(k3, [{ itemId: C, price: 119, league: 'ss14', observedAt: iso() }])).status === 429) break;
+    assert.strictEqual(n, 60 - 2, 'k3 avait déjà envoyé 2 fois : 429 à la 61e');
+    assert.strictEqual((await send(k2, [{ itemId: C, price: 118, league: 'ss14', observedAt: iso() }])).status, 200, 'les autres clés passent');
+
+    // Clé révoquée : refusée.
+    await call('POST', `/api/admin/apikeys/${id1}`, { user: 'admin', body: { action: 'revoke' } });
+    r = await send(k1, [{ itemId: A, price: 12, league: 'ss14', observedAt: iso() }]);
+    assert.strictEqual(r.status, 401);
+    assert.match(r.json.error, /revoked/);
+    assert.strictEqual((await call('GET', '/api/apikeys', { user: 'dev' })).json.requests.find((q) => q.id === id1).status, 'revoked');
+    // Nouvelle clé générée : l'ancienne ne marche plus.
+    const k2b = (await call('POST', `/api/apikeys/${ids[1]}/key`, { user: 'dev' })).json.key;
+    assert.strictEqual((await send(k2, [{ itemId: C, price: 118, league: 'ss14', observedAt: iso() }])).status, 401, 'ancienne clé remplacée');
+    assert.strictEqual((await send(k2b, [{ itemId: C, price: 118, league: 'ss14', observedAt: iso() }])).status, 200);
+    for (const k of [...keys, k2b]) assert.ok(!log.includes(k), 'jamais de clé dans les logs');
+
+    // Pages : admin des clés servie.
+    assert.strictEqual((await get('/admin/api-keys')).status, 200);
 
     // Limite : 60 requêtes par minute et par IP, puis 429 (avec CORS) ; une autre IP passe encore.
     const ip = { 'X-Forwarded-For': '10.9.9.9' };

@@ -1,20 +1,23 @@
-// API publique des prix (v1), pour les autres sites et outils : lecture seule, sans clé, ouverte à toutes les
-// origines (CORS *), en cache 10 min, 60 requêtes par minute et par IP. Fermée du 11/11/2026 au 03/12/2026, rouverte
-// depuis. Seulement nos prix (relevés de l'hôtel des ventes par les joueurs TLI Companion), jamais ceux de TITrack.
-// Un objet n'apparaît que s'il a été vu par au moins MIN_PLAYERS joueurs sur 7 jours ; un jour de l'historique,
-// seulement s'il a au moins MIN_PLAYERS joueurs. Format figé : ne rien retirer ni renommer en v1, seulement ajouter
-// des champs. Documentation : /api (public/api.html). Les données du jeu (sans prix) sont sur /data (datahub.js).
+// API publique des prix (v1), pour les autres sites et outils, dans les deux sens. Fermée du 11/11/2026 au
+// 03/12/2026, rouverte depuis.
+// - Lecture : sans clé, ouverte à toutes les origines (CORS *), en cache 10 min, 60 requêtes par minute et par IP.
+//   Nos prix seulement (joueurs de l'app + outils acceptés, jamais TITrack), avec leur provenance en nombres
+//   (sources: { app, tools }). Un objet n'apparaît que s'il a été vu par au moins MIN_PLAYERS joueurs sur 7 jours
+//   (une clé d'outil = un joueur) ; un jour de l'historique (joueurs de l'app seulement), s'il en a au moins autant.
+// - Écriture : POST /api/public/v1/prices avec une clé d'outil (Authorization: Bearer), voir priceTools.js.
+// Format figé : ne rien retirer ni renommer en v1, seulement ajouter des champs. Documentation : /api
+// (public/api.html). Les données du jeu (sans prix) sont sur /data (datahub.js).
 // La lecture d'un build partagé (/api/public/v1/builds/<id>), pour le planner du site (/builds/), reste réservée au
 // même site : pas d'en-têtes CORS sur cette route.
 const SITE = 'https://tlicompanion.com';
 const MIN_PLAYERS = 3;
 const CACHE_S = 600;
 
-module.exports = function ({ db, priceTable, league = 'ss14', itemName, ITEM_CATS, rateLimit, clientIp, send, HttpError, TobShare }) {
+module.exports = function ({ db, priceTable, league = 'ss14', itemName, ITEM_CATS, rateLimit, clientIp, send, HttpError, TobShare, PriceTools }) {
   const CORS = {
     'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Access-Control-Max-Age': '86400',
   };
   const meta = () => ({
@@ -40,6 +43,7 @@ module.exports = function ({ db, priceTable, league = 'ss14', itemName, ITEM_CAT
         category: i.cat,
         price: round(i.price),
         players7d: i.players,
+        sources: i.sources || { app: i.players, tools: 0 },
         updatedAt: new Date(i.ts).toISOString(),
         change24h: round(i.d1),
         change7d: round(i.d7),
@@ -81,6 +85,7 @@ module.exports = function ({ db, priceTable, league = 'ss14', itemName, ITEM_CAT
       category: (ITEM_CATS && ITEM_CATS[id]) || cur.cat || 'other',
       price: round(cur.price),
       players7d: cur.players,
+      sources: cur.sources || { app: cur.players, tools: 0 },
       updatedAt: new Date(cur.ts).toISOString(),
       change24h: round(cur.d1),
       change7d: round(cur.d7),
@@ -119,6 +124,18 @@ module.exports = function ({ db, priceTable, league = 'ss14', itemName, ITEM_CAT
       if (req.method === 'OPTIONS' && isPrices) {
         res.writeHead(204, CORS);
         res.end();
+        return true;
+      }
+      // Envoi de prix par un outil (clé obligatoire) : voir priceTools.js.
+      if (req.method === 'POST' && url.pathname === '/api/public/v1/prices' && PriceTools) {
+        rateLimit('public:' + clientIp(req), 60, 60000);
+        PriceTools.submit(req).then((body) => {
+          if (body.counted) itemCache.clear();
+          send(res, 200, body, { ...CORS, 'Cache-Control': 'no-store' });
+        }, (e) => {
+          if (!e.status) console.error(new Date().toISOString(), 'public api POST', url.pathname, e);
+          send(res, e.status || 500, { error: e.status ? e.message : 'server error' }, { ...CORS, 'Cache-Control': 'no-store' });
+        });
         return true;
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'method not allowed');

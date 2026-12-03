@@ -1,0 +1,230 @@
+// Prix envoyés par d'autres outils (API publique en écriture, POST /api/public/v1/prices, documentée sur /api).
+// - Un outil demande une clé depuis la page /api (compte connecté) : nom, lien, contact Discord, ce qu'il enverra.
+//   Un admin accepte, refuse ou révoque (/admin/api-keys). Le demandeur génère ensuite sa clé : affichée une seule
+//   fois, gardée hachée (sha256), jamais écrite dans les logs ; en générer une autre remplace l'ancienne.
+// - Chaque observation reçue est gardée telle quelle dans price_obs_tool (avec la clé qui l'a envoyée). Celles qui
+//   comptent pour les prix sont recopiées dans price_obs_anon avec le contributeur « t:<id de la clé> » : une clé =
+//   un seul « joueur » (son dernier prix par objet et par ligue), comme une app sans compte. Rien dans price_hist :
+//   l'historique et les tendances restent ceux des joueurs de l'app.
+// - Anti-manipulation : poids limité des outils dans la médiane (toolCap), prix très loin de la médiane actuelle
+//   refusés (gardés de côté, statut « outlier »), objets avec affixes gardés sans compter, et un admin peut ignorer
+//   d'un coup toutes les observations d'une clé (et les remettre).
+const crypto = require('crypto');
+
+const MAX_BATCH = 500;
+const PRICE_MAX = 1e7;
+const MAX_AGE = 7 * 86400000;
+const FUTURE_SLACK = 5 * 60000;
+const OUTLIER_RATIO = 4; // plus de ×4 ou moins de ÷4 de la médiane actuelle : refusé
+const OUTLIER_MIN_N = 3; // seulement quand la médiane actuelle repose sur au moins 3 relevés
+const KEY_RE = /^Bearer (tlic_[A-Za-z0-9_-]{43})$/;
+const FIELDS = new Set(['itemId', 'name', 'price', 'quantity', 'league', 'observedAt', 'rarity', 'affixes']);
+
+// Voix des outils pour un objet : au plus la moitié (arrondie au-dessus) des joueurs de l'app, au moins une.
+// Des outils seuls (sans joueur de l'app) ne comptent donc que pour une voix : jamais assez pour minPlayers (3).
+const toolCap = (nApp) => Math.max(1, Math.ceil(nApp / 2));
+const isTool = (who) => typeof who === 'string' && who.startsWith('t:');
+
+module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, itemName, idByName, currentPrices, invalidate }) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS api_keys (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      tool       TEXT NOT NULL,
+      url        TEXT NOT NULL,
+      contact    TEXT NOT NULL,
+      sends      TEXT NOT NULL,
+      status     TEXT NOT NULL DEFAULT 'pending',  -- pending | active | refused | revoked
+      ignored    INTEGER NOT NULL DEFAULT 0,       -- observations mises de côté par un admin
+      key_hash   TEXT UNIQUE,
+      key_hint   TEXT,
+      created_at INTEGER NOT NULL,
+      decided_at INTEGER,
+      last_used  INTEGER
+    );
+    CREATE TABLE IF NOT EXISTS price_obs_tool (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      key_id      INTEGER NOT NULL,
+      league      TEXT NOT NULL,
+      item_id     INTEGER NOT NULL,
+      price       REAL NOT NULL,
+      qty         INTEGER NOT NULL,
+      ts          INTEGER NOT NULL,
+      rarity      TEXT,
+      affixes     TEXT,
+      status      TEXT NOT NULL,                   -- counted | stored (affixes) | outlier
+      received_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS price_obs_tool_key ON price_obs_tool (key_id, ts);
+  `);
+  const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
+  const who = (keyId) => 't:' + keyId;
+  const project = db.prepare(`INSERT INTO price_obs_anon (league, contributor, item_id, price, ts) VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(league, contributor, item_id) DO UPDATE SET price = excluded.price, ts = excluded.ts WHERE excluded.ts > price_obs_anon.ts`);
+  const leaguesOf = (keyId) => db.prepare('SELECT DISTINCT league FROM price_obs_anon WHERE contributor = ?').all(who(keyId)).map((r) => r.league);
+
+  // Retire (ignorer) ou remet (ne plus ignorer) toutes les observations d'une clé dans les prix.
+  function unproject(keyId) {
+    const lgs = leaguesOf(keyId);
+    db.prepare('DELETE FROM price_obs_anon WHERE contributor = ?').run(who(keyId));
+    for (const lg of lgs) invalidate(lg);
+  }
+  function reproject(keyId) {
+    const rows = db.prepare("SELECT league, item_id, price, ts FROM price_obs_tool WHERE key_id = ? AND status = 'counted' AND ts > ? ORDER BY ts")
+      .all(keyId, Date.now() - MAX_AGE);
+    const lgs = new Set();
+    for (const r of rows) { project.run(r.league, who(keyId), r.item_id, r.price, r.ts); lgs.add(r.league); }
+    for (const lg of lgs) invalidate(lg);
+  }
+
+  // ---------- Demandes de clé (compte connecté, depuis /api) ----------
+  const str = (v, max, field, re) => {
+    const s = String(v ?? '').normalize('NFKC').replace(/[\u0000-\u001f<>]/g, '').trim();
+    if (!s || s.length > max) throw new HttpError(400, `${field}: 1 to ${max} characters`);
+    if (re && !re.test(s)) throw new HttpError(400, `${field}: invalid`);
+    return s;
+  };
+  const mine = (userId) => db.prepare('SELECT id, tool, url, contact, sends, status, key_hint, created_at, decided_at, last_used FROM api_keys WHERE user_id = ? ORDER BY id DESC').all(userId)
+    .map((r) => ({ id: r.id, tool: r.tool, url: r.url, contact: r.contact, sends: r.sends, status: r.status, keyHint: r.key_hint, hasKey: !!r.key_hint, createdAt: r.created_at, decidedAt: r.decided_at, lastUsed: r.last_used }));
+
+  function request(userId, body) {
+    const tool = str(body.tool, 60, 'tool');
+    const url = str(body.url, 200, 'url', /^https?:\/\/[^\s]+$/);
+    const contact = str(body.contact, 60, 'contact');
+    const sends = str(body.sends, 1000, 'sends');
+    const open = db.prepare("SELECT COUNT(*) n FROM api_keys WHERE user_id = ? AND status IN ('pending', 'active')").get(userId).n;
+    if (open >= 3) throw new HttpError(429, 'at most 3 open key requests per account');
+    db.prepare('INSERT INTO api_keys (user_id, tool, url, contact, sends, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(userId, tool, url, contact, sends, Date.now());
+    return { requests: mine(userId) };
+  }
+  // Génère la clé d'une demande acceptée : renvoyée une seule fois, l'ancienne (s'il y en avait une) ne marche plus.
+  function newKey(userId, id) {
+    const r = db.prepare('SELECT status FROM api_keys WHERE id = ? AND user_id = ?').get(id, userId);
+    if (!r) throw new HttpError(404, 'unknown key request');
+    if (r.status !== 'active') throw new HttpError(403, 'key request not accepted');
+    const key = 'tlic_' + crypto.randomBytes(32).toString('base64url');
+    db.prepare('UPDATE api_keys SET key_hash = ?, key_hint = ? WHERE id = ?').run(sha(key), key.slice(0, 9), id);
+    return { key };
+  }
+
+  // ---------- Admin ----------
+  function adminList() {
+    const counts = new Map(db.prepare('SELECT key_id, status, COUNT(*) n, MAX(received_at) last FROM price_obs_tool GROUP BY key_id, status').all()
+      .reduce((m, r) => { const c = m.get(r.key_id) || {}; c[r.status] = r.n; m.set(r.key_id, c); return m; }, new Map()));
+    return db.prepare('SELECT k.*, u.name AS user_name FROM api_keys k LEFT JOIN users u ON u.id = k.user_id ORDER BY k.status = \'pending\' DESC, k.id DESC').all()
+      .map((r) => ({ id: r.id, user: r.user_name, tool: r.tool, url: r.url, contact: r.contact, sends: r.sends, status: r.status, ignored: !!r.ignored,
+        keyHint: r.key_hint, createdAt: r.created_at, decidedAt: r.decided_at, lastUsed: r.last_used, observations: counts.get(r.id) || {} }));
+  }
+  function adminAct(id, action) {
+    const r = db.prepare('SELECT status, ignored FROM api_keys WHERE id = ?').get(id);
+    if (!r) throw new HttpError(404, 'unknown key request');
+    const set = (status) => db.prepare('UPDATE api_keys SET status = ?, decided_at = ? WHERE id = ?').run(status, Date.now(), id);
+    if (action === 'accept') { if (r.status === 'active') throw new HttpError(409, 'already active'); set('active'); }
+    else if (action === 'refuse') { if (r.status !== 'pending') throw new HttpError(409, 'not pending'); set('refused'); }
+    else if (action === 'revoke') { set('revoked'); db.prepare('UPDATE api_keys SET key_hash = NULL WHERE id = ?').run(id); }
+    else if (action === 'ignore') { db.prepare('UPDATE api_keys SET ignored = 1 WHERE id = ?').run(id); unproject(id); }
+    else if (action === 'unignore') { db.prepare('UPDATE api_keys SET ignored = 0 WHERE id = ?').run(id); reproject(id); }
+    else throw new HttpError(400, 'unknown action');
+    return { keys: adminList() };
+  }
+
+  // ---------- Envoi de prix ----------
+  // Clé du header Authorization ; 401 sans clé, clé inconnue ou révoquée (le message ne répète jamais la clé).
+  function keyOf(req) {
+    const h = String(req.headers.authorization || '');
+    if (!h) throw new HttpError(401, 'api key required: Authorization: Bearer <key> (request one on https://tlicompanion.com/api)');
+    const m = KEY_RE.exec(h);
+    if (!m) throw new HttpError(401, 'invalid api key');
+    const r = db.prepare('SELECT id, status, ignored FROM api_keys WHERE key_hash = ?').get(sha(m[1]));
+    if (!r) throw new HttpError(401, 'invalid or revoked api key');
+    if (r.status !== 'active') throw new HttpError(401, 'api key revoked');
+    return r;
+  }
+  function check(o, now) {
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return { reason: 'not an object' };
+    for (const k of Object.keys(o)) if (!FIELDS.has(k)) return { reason: `unknown field "${k}"` };
+    let id;
+    if (o.itemId != null) {
+      id = o.itemId;
+      if (!Number.isInteger(id) || id <= 0 || id > 1e12) return { reason: 'itemId: positive integer' };
+      if (!itemName(id)) return { reason: 'unknown itemId' };
+    } else if (typeof o.name === 'string' && o.name.trim()) {
+      const ids = idByName(o.name.trim());
+      if (!ids.length) return { reason: 'unknown item name (exact English name, or use itemId)' };
+      if (ids.length > 1) return { reason: 'ambiguous item name, use itemId' };
+      id = ids[0];
+    } else return { reason: 'itemId or name required' };
+    const price = o.price;
+    if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0) return { reason: 'price: number above 0 (FE)' };
+    if (price > PRICE_MAX) return { reason: `price: at most ${PRICE_MAX} FE` };
+    const qty = o.quantity == null ? 1 : o.quantity;
+    if (!Number.isInteger(qty) || qty < 1 || qty > 1e6) return { reason: 'quantity: integer from 1 to 1000000' };
+    if (typeof o.league !== 'string' || !L.isId(o.league)) return { reason: `league: one of ${L.list.map((l) => l.id).join(', ')}` };
+    const ts = typeof o.observedAt === 'number' ? o.observedAt : typeof o.observedAt === 'string' ? Date.parse(o.observedAt) : NaN;
+    if (!Number.isFinite(ts)) return { reason: 'observedAt: ISO date or milliseconds' };
+    if (ts > now + FUTURE_SLACK) return { reason: 'observedAt: in the future' };
+    if (ts < now - MAX_AGE) return { reason: 'observedAt: older than 7 days' };
+    let rarity = null, affixes = null;
+    if (o.rarity != null) {
+      if (typeof o.rarity !== 'string' || !/^[A-Za-z][A-Za-z -]{0,19}$/.test(o.rarity)) return { reason: 'rarity: short text' };
+      rarity = o.rarity.toLowerCase();
+    }
+    if (o.affixes != null) {
+      if (!Array.isArray(o.affixes) || o.affixes.length > 16 || o.affixes.some((a) => typeof a !== 'string' || !a.trim() || a.length > 200)) return { reason: 'affixes: up to 16 texts of 200 characters' };
+      if (o.affixes.length) affixes = JSON.stringify(o.affixes.map((a) => a.trim()));
+    }
+    return { id, price, qty, league: o.league, ts: Math.min(ts, now), rarity, affixes };
+  }
+  // Médiane actuelle (et groupes lo / hi) d'un objet : sert à refuser les prix aberrants.
+  function outlier(league, id, price) {
+    const cur = currentPrices(league).prices[id];
+    if (!cur || cur.n < OUTLIER_MIN_N) return null;
+    const refs = [cur.price, cur.lo, cur.hi].filter((v) => v > 0);
+    const near = refs.some((v) => price <= v * OUTLIER_RATIO && price >= v / OUTLIER_RATIO);
+    return near ? null : cur.price;
+  }
+  async function submit(req) {
+    const k = keyOf(req);
+    rateLimit('tool:' + k.id, 60, 3600000);
+    const body = await readJson(req);
+    const list = Array.isArray(body) ? body : body && body.observations;
+    if (!Array.isArray(list) || !list.length) throw new HttpError(400, 'observations: non-empty array');
+    if (list.length > MAX_BATCH) throw new HttpError(413, `at most ${MAX_BATCH} observations per request`);
+    const now = Date.now();
+    const ins = db.prepare('INSERT INTO price_obs_tool (key_id, league, item_id, price, qty, ts, rarity, affixes, status, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    const rejected = [];
+    let accepted = 0, counted = 0, stored = 0;
+    const lgs = new Set();
+    db.exec('BEGIN');
+    try {
+      list.forEach((o, index) => {
+        const c = check(o, now);
+        if (c.reason) { rejected.push({ index, reason: c.reason }); return; }
+        if (c.affixes) {
+          ins.run(k.id, c.league, c.id, c.price, c.qty, c.ts, c.rarity, c.affixes, 'stored', now);
+          accepted++; stored++;
+          return;
+        }
+        const far = outlier(c.league, c.id, c.price);
+        if (far != null) {
+          ins.run(k.id, c.league, c.id, c.price, c.qty, c.ts, c.rarity, null, 'outlier', now);
+          rejected.push({ index, itemId: c.id, reason: `outlier: too far from the current median (${far} FE)` });
+          return;
+        }
+        ins.run(k.id, c.league, c.id, c.price, c.qty, c.ts, c.rarity, null, 'counted', now);
+        if (!k.ignored) { project.run(c.league, who(k.id), c.id, c.price, c.ts); lgs.add(c.league); }
+        accepted++; counted++;
+      });
+      db.prepare('UPDATE api_keys SET last_used = ? WHERE id = ?').run(now, k.id);
+      db.exec('COMMIT');
+    } catch (e) { db.exec('ROLLBACK'); throw e; }
+    for (const lg of lgs) invalidate(lg);
+    return { accepted, counted, stored, rejected };
+  }
+
+  return { request, mine, newKey, adminList, adminAct, submit };
+};
+module.exports.toolCap = toolCap;
+module.exports.isTool = isTool;
+module.exports.OUTLIER_RATIO = OUTLIER_RATIO;
+module.exports.MAX_BATCH = MAX_BATCH;
