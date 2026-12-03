@@ -76,6 +76,28 @@ function gameNames(dir) {
   return G;
 }
 
+// Texte d'une stat avec sa valeur à la place de {v} (« +{v} Strength »), tiré des affixes à un seul effet dont on a le
+// texte : « +(91–117) Strength » pour la plage [91, 117] donne « +{v} Strength ». Le modèle le plus fréquent gagne.
+const numText = (x) => String(Math.round(x * 100) / 100);
+function statTemplate(text, lo, hi) {
+  for (const k of [1, 100]) {
+    for (const [a, b] of [[lo, hi], [Math.abs(lo), Math.abs(hi)]]) {
+      const L = numText(a * k);
+      const H = numText(b * k);
+      const pats = [`(${L}–${H})`, `(${L}-${H})`, `(${L} - ${H})`, ...(L === H ? [L] : [])];
+      for (const p of pats) {
+        const re = new RegExp(`(^|[^0-9.])${p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![0-9.])`, 'g');
+        const hits = [...text.matchAll(re)];
+        if (hits.length !== 1) continue;
+        const h = hits[0];
+        const at = h.index + h[1].length;
+        return { t: text.slice(0, at) + '{v}' + text.slice(at + p.length), k: k === 1 ? undefined : k, abs: a !== lo || b !== hi ? true : undefined };
+      }
+    }
+  }
+  return null;
+}
+
 function buildNames(tablesDir, namesDir) {
   const G = gameNames(namesDir);
   const load = (f) => tryJson(path.join(tablesDir, f));
@@ -109,6 +131,52 @@ function buildNames(tablesDir, namesDir) {
   const itemName = (id) => { const i = items.get(String(id)); return i && i.name_en ? i : null; };
 
   for (const t of ['affixes', 'affixes-2']) for (const r of load(`${t}.json`) || []) put(t, r.id, affText(String(r.id)));
+
+  // Textes des affixes (id d'affixe ou de palier -> texte anglais) et modèles de texte des stats (statId -> « +{v} Strength »),
+  // pour lire les paliers, pools et lignes d'affixes sur /data.
+  const texts = {};
+  for (const [id, x] of Object.entries(gearAff)) if (x && x.t) texts[id] = clean(x.t);
+  for (const [id, x] of Object.entries(gameIds.affixes || {})) if (!texts[id] && x) texts[id] = clean(x);
+  const votes = new Map();
+  const vote = (affId, statId, range) => {
+    const text = texts[String(affId)];
+    if (!text || statId == null || !Array.isArray(range) || typeof range[0] !== 'number') return;
+    const tpl = statTemplate(text, range[0], range.length > 1 && typeof range[1] === 'number' ? range[1] : range[0]);
+    if (!tpl) return;
+    const key = String(statId);
+    if (!votes.has(key)) votes.set(key, new Map());
+    const m = votes.get(key);
+    const k = JSON.stringify(tpl);
+    m.set(k, (m.get(k) || 0) + 1);
+  };
+  const one = (effects, ranges, statOf) => (Array.isArray(effects) && effects.length === 1 && Array.isArray(ranges) && ranges.length === 1 ? [statOf(effects[0]), ranges[0]] : null);
+  for (const t of ['affixes', 'affixes-2']) for (const r of load(`${t}.json`) || []) { const x = one(r.effects, r.ranges, (e) => e[0]); if (x) vote(r.id, ...x); }
+  for (const m of load('memories.json') || []) for (const r of m.tiers || []) { const x = one(r.effects, r.ranges, (e) => e.statId); if (x) vote(r.id, ...x); }
+  for (const f of ['modifier-ranges', 'memory-affixes']) {
+    const a = namesDir ? tryJson(path.join(namesDir, `${f}.json`)) : null;
+    for (const r of Array.isArray(a) ? a : []) { const x = one(r.effects, r.ranges, (e) => e.stat); if (x) vote(r.id, ...x); }
+  }
+  const stats = {};
+  for (const [id, m] of votes) stats[id] = JSON.parse([...m.entries()].sort((a, b) => b[1] - a[1])[0][0]);
+  // Affixes sans texte connu mais dont chaque stat a un modèle : texte recomposé (« +36–44 Strength »).
+  const fill = (st, r) => {
+    let [lo, hi] = [r[0], r.length > 1 ? r[1] : r[0]];
+    if (st.k) { lo *= st.k; hi *= st.k; }
+    if (st.abs) { lo = Math.abs(lo); hi = Math.abs(hi); }
+    return st.t.replace('{v}', lo === hi ? numText(lo) : `${numText(lo)}–${numText(hi)}`);
+  };
+  for (const t of ['affixes', 'affixes-2']) {
+    for (const r of load(`${t}.json`) || []) {
+      const id = String(r.id);
+      if (texts[id] || !Array.isArray(r.effects) || !r.effects.length || !Array.isArray(r.ranges)) continue;
+      const parts = r.effects.map((e, i) => {
+        const st = stats[String(e[0])];
+        const rg = r.ranges.length === r.effects.length ? r.ranges[i] : r.ranges.length === 1 ? r.ranges[0] : null;
+        return st && Array.isArray(rg) && typeof rg[0] === 'number' ? fill(st, rg) : null;
+      });
+      if (parts.every(Boolean)) texts[id] = parts.join(', ');
+    }
+  }
   const refers = (tryJson(path.join(ROOT, 'data', 'xchg-affixes.json')) || {}).refers || {};
   for (const [k, v] of Object.entries(refers)) put('xchg-affix-refers', k, affText(String(v.id)), { sub: v.g });
 
@@ -193,7 +261,9 @@ function buildNames(tablesDir, namesDir) {
   return {
     notice: `Names, texts and icons are in-game text and art of Torchlight: Infinite (© XD Inc.), ${G.count ? 'taken first from the tli-game-names name table (English, Chinese, Russian, Korean; the table is CC0 1.0), then ' : ''}matched to the ids from data tlicompanion.com already publishes (from tlidb.com) and from Torchlight of Building. The in-game text and art themselves belong to XD Inc. and are NOT covered by the CC0 dedication of the values.`,
     tables: out,
+    texts,
+    stats,
   };
 }
 
-module.exports = { buildNames, gameNames };
+module.exports = { buildNames, gameNames, statTemplate };

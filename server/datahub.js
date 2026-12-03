@@ -770,6 +770,19 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       }),
     };
   }
+  // Textes en jeu (anglais) des numéros cités dans une ligne : texts (id d'affixe ou de palier -> « +90 Strength »),
+  // stats (statId -> { t: « +{v} Strength », k: multiplicateur de la valeur, abs: valeur absolue }). Servis avec la notice des noms.
+  function gameTexts(data) {
+    const texts = {};
+    const stats = {};
+    const T = NAMES.texts || {};
+    const S = NAMES.stats || {};
+    const walk = (v) => {
+      if (typeof v === 'number') { const k = String(v); if (T[k]) texts[k] = T[k]; if (S[k]) stats[k] = S[k]; } else if (v && typeof v === 'object') for (const x of Object.values(v)) walk(x);
+    };
+    walk(data);
+    return Object.keys(texts).length || Object.keys(stats).length ? { texts, stats, textsNotice: NAMES.notice } : {};
+  }
   function rowDetail(t, id, lang = 'en') {
     const r = db.prepare('SELECT id, data, meta, version FROM hub_rows WHERE tbl = ? AND id = ?').get(t.id, id);
     if (!r) throw new HttpError(404, 'unknown row');
@@ -782,6 +795,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
     const meta = tableMeta(t, lang);
     return { table: meta, ...rowOut(t, r, lang), kind: t.kind, kindLabel: meta.kindLabel, kindHelp: meta.kindHelp, source: meta.source,
       imported: imp ? { version: imp.version, note: imp.note, at: imp.at } : null, history: hist, pendingChanges: pending, namesNotice: nameOf(t.id, id) ? NAMES.notice : null,
+      ...gameTexts(JSON.parse(r.data)),
       // Même nom dans les autres tables (la compétence et ses dégâts par niveau…).
       related: (() => { const n = nameOf(t.id, id); if (!n) return []; return NAME_INDEX.filter((x) => x.n.en === n.en && !(x.tbl === t.id && x.id === id)).slice(0, 12)
         .map((x) => ({ table: x.tbl, tableTitle: tr(LABELS.tables[x.tbl], lang) || x.tbl, id: x.id, label: labelOf(x.tbl, x.id, lang), ...(x.n.sub ? { sub: x.n.sub } : {}) })); })() };

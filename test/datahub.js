@@ -11,7 +11,13 @@ const zlib = require('zlib');
 const { spawn } = require('child_process');
 const { diffValues, same, setAt, pathText } = require('../server/datahub');
 const { rowsOf } = require('../scripts/datahub-seed');
-const { buildNames } = require('../scripts/datahub-names');
+const { buildNames, statTemplate } = require('../scripts/datahub-names');
+
+// ---------- Texte d'une stat tiré d'un affixe : « +(91–117) Strength » -> « +{v} Strength » ----------
+assert.deepStrictEqual(statTemplate('+(91–117) Strength', 91, 117).t, '+{v} Strength');
+assert.deepStrictEqual(statTemplate('+90 Strength', 90, 90).t, '+{v} Strength');
+assert.deepStrictEqual(statTemplate('+(10–20)% Attack Speed', 0.1, 0.2), { t: '+{v}% Attack Speed', k: 100, abs: undefined });
+assert.strictEqual(statTemplate('+3% x, +3 y', 3, 3), null, 'deux fois la valeur : ambigu');
 
 // ---------- Noms en jeu : la table tli-game-names passe devant nos correspondances ----------
 {
@@ -25,6 +31,8 @@ const { buildNames } = require('../scripts/datahub-names');
   w(tables, 'supports.json', {});
   w(tables, 'talents.json', [{ id: 100011 }]);
   w(tables, 'character-buffs.json', [{ id: 5 }, { id: 6 }]);
+  // 109010300 = « +(91–117) Strength » (data/gear_affixes.json) : la stat 101010001 devient « +{v} Strength ».
+  w(tables, 'affixes.json', [{ id: 109010300, effects: [[101010001, [{ roll: 0 }]]], ranges: [[91, 117]] }, { id: 999999001, effects: [[101010001, []]], ranges: [[5, 8]] }]);
   w(gn, 'skills.json', [{ id: '7047', name: 'Chain Lightning Test', names: { ru: 'Цепная молния', 'zh-CN': '闪电链', ko: '번개 사슬' }, skillId: 1370 },
     { id: '7048', name: 'Other Test', names: { ru: 'Другое' }, skillId: 1371 }]);
   w(gn, 'talent-variants.json', [{ id: '100011', name: 'Elimination Test', names: { ru: 'Устранение', 'zh-CN': '淘汰' } }]);
@@ -36,6 +44,9 @@ const { buildNames } = require('../scripts/datahub-names');
   assert.deepStrictEqual([N.talents['100011'].en, N.talents['100011'].ru, N.talents['100011'].zh], ['Elimination Test', 'Устранение', '淘汰'], 'talent : passe devant le TOB');
   assert.strictEqual(N['character-buffs']['5'].en, 'Buff Test');
   assert.ok(!N['character-buffs']['6'], 'pas de nom : pas de ligne');
+  const B = buildNames(tables, gn);
+  assert.deepStrictEqual(B.stats['101010001'], { t: '+{v} Strength' }, 'modèle de la stat');
+  assert.strictEqual(B.texts['999999001'], '+5–8 Strength', 'affixe sans texte : recomposé depuis la stat');
   assert.match(buildNames(tables, gn).notice, /tli-game-names.*CC0 1.0.*belong to XD Inc..*NOT covered by the CC0/);
   // Sans la table de noms : nos correspondances seules, et la notice ne la cite pas.
   const none = buildNames(tables, null);
@@ -77,7 +88,8 @@ for (const t of manifest.tables) {
   const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
   const tok = () => crypto.randomBytes(32).toString('base64url');
   // Noms en jeu, à part (pas sous CC0) : « Flame Orb » n'est pas dans les données, on le trouve quand même.
-  const NAMES1 = { notice: 'Names: (c) XD Inc., NOT CC0', tables: { skills: { 1: { en: 'Flame Orb', zh: '火球', ru: 'Огненный шар', ko: '화염 구슬', icon: '/i/orb.webp', sub: 'Spell' } } } };
+  const NAMES1 = { notice: 'Names: (c) XD Inc., NOT CC0', tables: { skills: { 1: { en: 'Flame Orb', zh: '火球', ru: 'Огненный шар', ko: '화염 구슬', icon: '/i/orb.webp', sub: 'Spell' } } },
+    texts: { 20: '+20 Test' }, stats: { 5: { t: '+{v} Frost' } } };
   const writeSeed = (skills, names = NAMES1) => {
     fs.mkdirSync(seedDir, { recursive: true });
     fs.writeFileSync(path.join(seedDir, 'names.json.gz'), zlib.gzipSync(JSON.stringify(names)));
@@ -174,6 +186,11 @@ for (const t of manifest.tables) {
     }
     assert.strictEqual(ok(await call('GET', '/api/data/v1/search?q=' + encodeURIComponent('огненный') + '&lang=ru'), 'nom russe').results[0].label, 'Огненный шар');
     assert.deepStrictEqual(ok(await call('GET', '/api/data/v1'), 'langues').names.languages, ['en', 'zh', 'ru', 'ko']);
+    // Textes en jeu des numéros cités dans la fiche (affixes, stats), avec la notice des noms.
+    const tx1 = ok(await call('GET', '/api/data/v1/tables/skills/rows/1'), 'textes');
+    assert.deepStrictEqual([tx1.texts, tx1.stats], [{ 20: '+20 Test' }, {}]);
+    assert.match(tx1.textsNotice, /NOT CC0/);
+    assert.deepStrictEqual(ok(await call('GET', '/api/data/v1/tables/skills/rows/2'), 'stats').stats, { 5: { t: '+{v} Frost' } });
     const idxFr = ok(await call('GET', '/api/data/v1?lang=fr'), 'index fr');
     assert.strictEqual(idxFr.lang, 'fr');
     assert.strictEqual(idxFr.kinds.measured.label, 'Mesuré en jeu');

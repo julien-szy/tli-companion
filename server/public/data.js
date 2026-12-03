@@ -31,6 +31,7 @@ const DH = {
     accept: 'Accept', reject: 'Refuse', acceptSel: 'Accept selected', rejectSel: 'Refuse selected', acceptAll: 'Accept all {n}', rejectAll: 'Refuse all {n}', conflict: 'Changed since: now {v}',
     admin: 'Admin', validators: 'Validators', addVal: 'Add (account name or id)', add: 'Add', remove: 'Remove', patchL: 'Game patch of the files', save: 'Save',
     recent: 'Recent accepted corrections', revert: 'Cancel', revertReason: 'Why cancel it?', audit: 'Audit log', tabPending: 'Waiting', tabDone: 'Checked', source: 'Source',
+    noStatName: 'stat {id} (no name yet)', showAll: 'Show all ({n})', rawToggle: 'Technical details / raw', sameAll: 'Same on every row', usually: 'except where shown', effect: 'Effect', groupN: 'Group {g}',
   },
   fr: {
     title: 'Données du jeu', sub: 'Les vrais chiffres de Torchlight: Infinite : dégâts des compétences par niveau, affixes, légendaires, talents, traits de héros, pactes… Chaque valeur dit d’où elle vient. Libre de réutilisation.',
@@ -61,7 +62,11 @@ const DH = {
     accept: 'Accepter', reject: 'Refuser', acceptSel: 'Accepter la sélection', rejectSel: 'Refuser la sélection', acceptAll: 'Tout accepter ({n})', rejectAll: 'Tout refuser ({n})', conflict: 'Modifiée depuis : maintenant {v}',
     admin: 'Admin', validators: 'Validateurs', addVal: 'Ajouter (nom du compte ou id)', add: 'Ajouter', remove: 'Retirer', patchL: 'Patch du jeu des fichiers', save: 'Enregistrer',
     recent: 'Corrections acceptées récentes', revert: 'Annuler', revertReason: 'Pourquoi l’annuler ?', audit: 'Journal', tabPending: 'En attente', tabDone: 'Vérifiées', source: 'Source',
+    noStatName: 'stat {id} (pas encore de nom)', showAll: 'Tout afficher ({n})', rawToggle: 'Détails techniques / brut', sameAll: 'Pareil sur chaque ligne', usually: 'sauf là où c’est indiqué', effect: 'Effet', groupN: 'Groupe {g}',
   },
+  // Russe et chinois : seulement les textes des tableaux de valeurs ; le reste retombe sur l'anglais.
+  ru: { noStatName: 'стат {id} (пока без названия)', showAll: 'Показать все ({n})', rawToggle: 'Технические детали / сырые данные', sameAll: 'Одинаково во всех строках', usually: 'кроме указанных строк', effect: 'Эффект', groupN: 'Группа {g}' },
+  zh: { noStatName: '属性 {id}（暂无名称）', showAll: '全部显示（{n}）', rawToggle: '技术细节 / 原始数据', sameAll: '每行相同', usually: '标注的行除外', effect: '效果', groupN: '组 {g}' },
 };
 const DL = DH[LANG] || DH.en;
 const dt = (k, v) => String(DL[k] ?? DH.en[k] ?? k).replace(/\{(\w+)\}/g, (m, n) => (v && v[n] != null ? v[n] : m));
@@ -94,29 +99,122 @@ const kindTag = (k, label) => `<span class="dh-kind ${esc(k)}">${esc(label || (I
 let IDX = null; // index de l'API (thèmes, tables, champs, types)
 const field = (k) => (IDX && IDX.fields[k]) || null;
 const fieldLabel = (k) => (field(k) ? field(k).label : String(k).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').replace(/^\w/, (c) => c.toUpperCase()));
+// Champs qui contiennent des numéros (ids, groupes, stats, tags) : affichés tels quels, jamais « 402,150,101 ».
+const ID_KEYS = new Set(['id', 'ids', 'group', 'groups', 'stat', 'tiers', 'tags', 'base', 'items', 'needs', 'excludes', 'mine', 'others', 'notMine', 'notOthers', 'refers', 'lines', 'types', 'skill', 'skillId']);
+const isIdKey = (k) => typeof k === 'string' && (ID_KEYS.has(k) || /(Id|Ids|Refs|Tags|Attributes)$/.test(k));
 function fmt(v, k) {
   if (v === null || v === undefined) return '–';
   if (typeof v === 'boolean') return v ? '✓' : '✗';
+  if (typeof v === 'number' && isIdKey(k) && Number.isInteger(v)) return String(v);
   if (typeof v === 'number') return nf3.format(v) + (field(k) && field(k).unit === 'pct' ? ' %' : '');
   if (typeof v === 'string') return v;
   if (Array.isArray(v) && v.every((x) => typeof x !== 'object' || x === null)) return v.length ? v.map((x) => fmt(x, k)).join(', ') : '–';
   return null; // structure : rendue en tableau
 }
+// ---------- Textes en jeu des numéros (affixes, paliers, stats), servis avec la fiche (texts, stats) ----------
+let TX = { texts: {}, stats: {} };
+const idTag = (id) => `<span class="dh-id" title="id">${esc(String(id))}</span>`;
+const isEmpty = (v) => v == null || (Array.isArray(v) ? v.every(isEmpty) : typeof v === 'object' ? Object.values(v).every(isEmpty) : false);
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// Plage [lo, hi] -> « 90 » ou « 88–90 » (multipliée / en valeur absolue comme le texte de la stat l'attend).
+function rangeText(r, st) {
+  let [lo, hi] = Array.isArray(r) ? [r[0], r.length > 1 ? r[1] : r[0]] : [r, r];
+  if (typeof lo !== 'number' || typeof hi !== 'number') return fmt(r) || short(r, 40);
+  if (st && st.k) { lo *= st.k; hi *= st.k; }
+  if (st && st.abs) { lo = Math.abs(lo); hi = Math.abs(hi); }
+  return lo === hi ? nf3.format(lo) : `${nf3.format(lo)}–${nf3.format(hi)}`;
+}
+// Texte d'une stat : « +88–90 Strength », sinon « stat 101010001 (pas encore de nom) : 88–90 ».
+function statText(id, range) {
+  const st = TX.stats[String(id)];
+  const v = range == null ? '#' : rangeText(range, st);
+  if (st) return st.t.replace('{v}', v);
+  return dt('noStatName', { id }) + (range == null ? '' : ` : ${v}`);
+}
+const effStat = (e) => (Array.isArray(e) ? e[0] : e && (e.statId ?? e.stat));
+const effTags = (e) => (e && !Array.isArray(e) && e.tags && !isEmpty(e.tags) ? ` <span class="small muted">${esc(Object.entries(e.tags).filter(([, t]) => !isEmpty(t)).map(([k, t]) => `${fieldLabel(k)} ${[].concat(t).join(', ')}`).join(' · '))}</span>` : '');
+// Effets d'un palier ou d'un affixe : le texte en jeu exact si on l'a (id), sinon une ligne par stat avec sa valeur.
+function effectsHtml(x) {
+  const effects = Array.isArray(x.effects) ? x.effects : [];
+  const ranges = Array.isArray(x.ranges) ? x.ranges : [];
+  const exact = x.id != null && TX.texts[String(x.id)];
+  if (exact) return `${esc(exact)}${effects.map(effTags).join('')} ${effects.map((e) => idTag(effStat(e))).join(' ')}`;
+  if (!effects.length) return ranges.length ? esc(ranges.map((r) => rangeText(r)).join(', ')) : '–';
+  return effects.map((e, i) => `<div>${esc(statText(effStat(e), ranges.length === effects.length ? ranges[i] : ranges.length === 1 ? ranges[0] : null))}${effTags(e)} ${idTag(effStat(e))}</div>`).join('');
+}
+const MAX_ROWS = 10;
+const moreBtn = (n) => (n > MAX_ROWS ? `<button class="btn small dh-showall" data-showall>${esc(dt('showAll', { n }))}</button>` : '');
+const hideCls = (i) => (i >= MAX_ROWS ? ' class="dh-hide"' : '');
+const rawBox = (v) => `<details class="dh-raw"><summary class="small muted">${esc(dt('rawToggle'))}</summary><div class="dh-json">${esc(JSON.stringify(v, null, 1))}</div></details>`;
+// Tableau d'objets lisible : colonnes vides retirées, colonnes identiques partout dites une fois au-dessus, effets en texte,
+// ids en petit, 10 lignes puis « Tout afficher », le détail brut replié dessous.
+function objectTable(v, depth) {
+  const all = [...new Set(v.flatMap((x) => Object.keys(x)))];
+  const fx = all.includes('effects');
+  const skip = new Set(fx ? ['effects', 'ranges', 'id'] : []);
+  const cols = all.filter((c) => !skip.has(c) && !v.every((x) => isEmpty(x[c])));
+  const constant = v.length > 1 ? cols.filter((c) => v.every((x) => same(x[c], v[0][c]))) : [];
+  // Colonne presque toujours pareille (au moins 80 % des lignes, hors numéros) : sa valeur habituelle dite une fois
+  // au-dessus, et la case seulement là où elle diffère.
+  // Paliers rangés par groupe : une colonne pareille dans chaque groupe (type, note) va dans la ligne du groupe.
+  const grouped = fx && cols.includes('group') && !constant.includes('group');
+  const byGroup = new Map();
+  if (grouped) for (const x of v) { const k = JSON.stringify(x.group); if (!byGroup.has(k)) byGroup.set(k, []); byGroup.get(k).push(x); }
+  const perGroup = grouped ? cols.filter((c) => c !== 'group' && !constant.includes(c) && !isIdKey(c) && c !== 'tier' && [...byGroup.values()].every((g) => g.every((x) => same(x[c], g[0][c])))) : [];
+  const usual = {};
+  if (v.length > 3) {
+    for (const c of cols) {
+      if (constant.includes(c) || perGroup.includes(c) || c === 'group' || isIdKey(c) || c === 'tier') continue;
+      const n = new Map();
+      for (const x of v) { const k = JSON.stringify(x[c] ?? null); n.set(k, (n.get(k) || 0) + 1); }
+      const [k, cnt] = [...n.entries()].sort((a, b) => b[1] - a[1])[0];
+      if (cnt >= v.length * 0.8) usual[c] = JSON.parse(k);
+    }
+  }
+  const shown = cols.filter((c) => !constant.includes(c) && !perGroup.includes(c) && !(fx && c === 'group') && !(c in usual && v.every((x) => same(x[c] ?? null, usual[c]))));
+  const groups = grouped;
+  const sum = [
+    ...constant.map((c) => `${esc(fieldLabel(c))} <b>${renderValue(v[0][c], c, depth + 1)}</b>`),
+    ...Object.keys(usual).map((c) => `${esc(fieldLabel(c))} <b>${renderValue(usual[c], c, depth + 1)}</b>${v.some((x) => !same(x[c] ?? null, usual[c])) ? ` <span class="muted">(${esc(dt('usually'))})</span>` : ''}`),
+  ];
+  const head = sum.length ? `<p class="small muted dh-same">${esc(dt('sameAll'))} : ${sum.join(' · ')}</p>` : '';
+  const cell = (x, c) => (c in usual && same(x[c] ?? null, usual[c]) ? '' : renderValue(x[c], c, depth + 1));
+  let last;
+  const body = v.map((x, i) => {
+    const g = groups && !same(x.group, last) ? `<tr class="dh-grp${i >= MAX_ROWS ? ' dh-hide' : ''}"><td colspan="${shown.length + (fx ? 2 : 1)}">${esc(dt('groupN', { g: x.group }))}${perGroup.filter((c) => !isEmpty(x[c])).map((c) => ` · ${esc(fieldLabel(c))} ${renderValue(x[c], c, depth + 1)}`).join('')}</td></tr>` : '';
+    last = x.group;
+    return `${g}<tr${hideCls(i)}>${fx ? '' : `<td class="muted">${i + 1}</td>`}${shown.map((c) => `<td${isIdKey(c) && typeof x[c] === 'number' ? ' class="nw"' : ''}>${cell(x, c)}</td>`).join('')}${fx ? `<td>${effectsHtml(x)}</td><td class="r">${x.id != null ? idTag(x.id) : ''}</td>` : ''}</tr>`;
+  }).join('');
+  return `<div class="dh-objtable">${head}<div class="dh-tablewrap"><table class="dh-vt"><thead><tr>${fx ? '' : '<th>#</th>'}${shown.map((c) => `<th>${esc(fieldLabel(c))}</th>`).join('')}${fx ? `<th>${esc(dt('effect'))}</th><th class="r">Id</th>` : ''}</tr></thead><tbody>${body}</tbody></table></div>${moreBtn(v.length)}${depth <= 1 ? rawBox(v) : ''}</div>`;
+}
 // Rendu d'une valeur structurée : objets en liste « champ : valeur », tableaux d'objets en vrai tableau.
 function renderValue(v, k, depth = 0) {
+  if ((k === 'statId' || k === 'stat') && typeof v === 'number') return `${esc(statText(v))} ${idTag(v)}`;
+  if (k === 'ranges' && Array.isArray(v) && v.length && v.every((r) => Array.isArray(r) && r.every((x) => typeof x === 'number'))) return esc(v.map((r) => rangeText(r)).join(', '));
+  // Liste de numéros d'affixes ou de paliers dont on a le texte : une ligne par texte, le numéro en petit.
+  if (Array.isArray(v) && v.length && v.every((x) => typeof x === 'number') && v.some((x) => TX.texts[String(x)])) {
+    return `<ul class="dh-txl">${v.map((x, i) => `<li${hideCls(i)}>${esc(TX.texts[String(x)] || '–')} ${idTag(x)}</li>`).join('')}</ul>${moreBtn(v.length)}`;
+  }
   const f = fmt(v, k);
   if (f !== null) return esc(f);
   if (depth > 3) return `<span class="dh-mono small">${esc(short(v, 200))}</span>`;
   if (Array.isArray(v)) {
-    if (v.every((x) => x && typeof x === 'object' && !Array.isArray(x))) {
-      const cols = [...new Set(v.flatMap((x) => Object.keys(x)))];
-      return `<div class="dh-tablewrap"><table class="dh-vt"><thead><tr><th>#</th>${cols.map((c) => `<th>${esc(fieldLabel(c))}</th>`).join('')}</tr></thead><tbody>
-        ${v.map((x, i) => `<tr><td class="muted">${i + 1}</td>${cols.map((c) => `<td>${renderValue(x[c], c, depth + 1)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-    }
-    return `<ol class="dh-ol">${v.map((x) => `<li>${renderValue(x, k, depth + 1)}</li>`).join('')}</ol>`;
+    if (v.every((x) => x && typeof x === 'object' && !Array.isArray(x))) return objectTable(v, depth);
+    return `<ol class="dh-ol">${v.map((x, i) => `<li${hideCls(i)}>${renderValue(x, k, depth + 1)}</li>`).join('')}</ol>${moreBtn(v.length)}`;
   }
-  return `<dl class="dh-dl">${Object.entries(v).map(([kk, x]) => `<dt>${esc(fieldLabel(kk))}</dt><dd>${renderValue(x, kk, depth + 1)}</dd>`).join('')}</dl>`;
+  // Un affixe (effects + ranges) : ses effets en texte, sur une seule ligne « Effet ».
+  const entries = Object.entries(v).filter(([kk, x]) => !(Array.isArray(v.effects) && (kk === 'effects' || kk === 'ranges')) && !(depth > 0 && isEmpty(x)));
+  const fxLine = Array.isArray(v.effects) ? `<dt>${esc(dt('effect'))}</dt><dd>${effectsHtml(v)}</dd>` : '';
+  return `<dl class="dh-dl">${fxLine}${entries.map(([kk, x]) => `<dt>${esc(fieldLabel(kk))}</dt><dd>${renderValue(x, kk, depth + 1)}</dd>`).join('')}</dl>`;
 }
+// « Tout afficher » (pas de onclick dans le HTML : la CSP du site l'interdit).
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-showall]');
+  if (!b) return;
+  const box = b.previousElementSibling;
+  if (box) box.querySelectorAll('.dh-hide').forEach((x) => x.classList.remove('dh-hide'));
+  b.remove();
+});
 // Vues faites pour les tables « par niveau » : une ligne par niveau, des colonnes lisibles.
 function levelView(tbl, d) {
   if (tbl === 'skill-damage' && Array.isArray(d.levels)) {
@@ -263,6 +361,7 @@ function summary(tbl, d) {
 // ---------------- /data?t=&r= : fiche d'une entrée ----------------
 async function pageRow(tbl, id) {
   const r = await call('GET', withLang(`/api/data/v1/tables/${encodeURIComponent(tbl)}/rows/${encodeURIComponent(id)}`));
+  TX = { texts: r.texts || {}, stats: r.stats || {} };
   const t = r.table;
   const ov = r.values || {};
   const view = levelView(tbl, r.data);
