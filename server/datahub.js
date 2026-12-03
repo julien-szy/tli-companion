@@ -174,6 +174,11 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
     }
     return valCache.ids;
   }
+  function saveValidators(ids) {
+    fs.writeFileSync(VALIDATORS_FILE, JSON.stringify({ validatorIds: [...ids] }, null, 1));
+    valCache.at = -1;
+  }
+  const addValidator = (id) => saveValidators(new Set([...validatorIds(), String(id)]));
   const isAdmin = (id) => !!(id && Accounts.isAdminId(id));
   const isValidator = (id) => !!(id && (validatorIds().has(id) || isAdmin(id)));
   function needValidator(req) {
@@ -612,10 +617,11 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       audit(u.id, 'validator-add', null, { id: who.id, name: who.name });
     }
     if (b.remove) { ids.delete(String(b.remove)); audit(u.id, 'validator-remove', null, { id: String(b.remove) }); }
-    fs.writeFileSync(VALIDATORS_FILE, JSON.stringify({ validatorIds: [...ids] }, null, 1));
-    valCache.at = -1;
+    saveValidators(ids);
     return { validators: [...ids] };
   });
+  // Demandes « Devenir validateur » et liste publique des validateurs : datahub-reviewers.js.
+  require('./datahub-reviewers')({ db, route, readJson, rateLimit, clientIp, HttpError, Accounts, audit, isAdmin, isValidator, needAdmin, validatorIds, addValidator, cleanText });
   route('PUT', /^\/api\/datahub\/patch$/, async (req) => {
     const u = needAdmin(req);
     const b = await readJson(req, 4096);

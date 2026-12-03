@@ -1,0 +1,13 @@
+/* « Devenir validateur » (/data) et demandes de validateur (/data/review) : data-reviewers.js */
+.dh-rv { scroll-margin-top: 80px; }
+.dh-rvlist { margin: 6px 0 12px; padding-left: 20px; }
+.dh-rvlist li { margin: 3px 0; }
+.dh-rvme { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 8px 0; display: grid; gap: 4px; }
+.dh-rvrow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 640px) { .dh-rvrow { grid-template-columns: 1fr; } }
+.dh-rvthemes { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.dh-form label.dh-rvcheck { display: flex; gap: 8px; align-items: center; color: var(--text); }
+.dh-rvreq { border-top: 1px solid var(--line); padding: 10px 0; display: grid; gap: 6px; }
+.dh-rvwhy { white-space: pre-wrap; }
+#rvReq { scroll-margin-top: 80px; }
+#rvReq .seg { margin: 6px 0; }

@@ -218,6 +218,7 @@ async function pageHome() {
   const q0 = new URLSearchParams(location.search).get('q');
   if (q0) { $('dhSearch').value = q0; run(); }
   renderContrib(null);
+  if (typeof dhReviewersHome === 'function') dhReviewersHome(); // « Devenir validateur » : data-reviewers.js
 }
 
 // ---------------- /data?t= : une table ----------------
@@ -441,6 +442,7 @@ async function renderAdmin() {
   $('vAddB').onclick = () => run(() => call('PUT', '/api/datahub/validators', { add: $('vAdd').value }), 'vOut');
   box.querySelectorAll('[data-rm]').forEach((b) => (b.onclick = () => run(() => call('PUT', '/api/datahub/validators', { remove: b.dataset.rm }), 'vOut')));
   $('pSave').onclick = () => run(() => call('PUT', '/api/datahub/patch', { patch: $('pVal').value }), 'vOut');
+  if (typeof dhReviewersAdmin === 'function') dhReviewersAdmin(box); // demandes de validateur : data-reviewers.js
   box.querySelectorAll('[data-rv]').forEach((b) => (b.onclick = () => {
     const reason = prompt(dt('revertReason'));
     if (reason) run(() => call('POST', '/api/datahub/revert', { changeIds: [+b.dataset.rv], reason }), 'rvOut');
