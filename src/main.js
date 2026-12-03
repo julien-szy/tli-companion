@@ -58,7 +58,7 @@ const DEFAULTS = {
   logPath: null,
   gameDir: null, // dossier du jeu choisi à la main (le log est cherché dedans à chaque lancement)
   lang: 'en',            // langue de l'interface : 'en' (défaut), 'fr', 'ru' ou 'zh'
-  theme: 'atelier',      // thème de la fenêtre principale : 'atelier' (défaut depuis 2.0.4), 'reliquaire', 'dark' (classique) ou 'light'
+  theme: 'graphite',     // thème de la fenêtre principale : 'graphite' (défaut depuis 2.4.0), 'atelier', 'reliquaire', 'dark' (classique) ou 'light'
   font: { text: '', title: '' }, // polices choisies par le joueur ('' = celles du thème) : app, widget et page OBS
   mode: 'farm',          // 'farm' = loot en carte - coût des cartes ; 'all' = tout ce qui entre/sort du sac
   timeMode: 'real',      // 'real' = temps réel de session ; 'map' = temps passé en carte
@@ -907,8 +907,8 @@ ipcMain.handle('seasonRecap', () => {
 
 // ---------------- Thèmes 2.0 ----------------
 // Passage en 2.0 : l'ancien thème sombre par défaut devient le Reliquaire (une seule fois ; « Classique » le remet).
-const THEMES = ['atelier', 'reliquaire', 'dark', 'light'];
-const SKINS = ['atelier', 'reliquaire', 'classic', 'hud', 'terminal', 'minimal']; // styles du widget et de la page OBS
+const THEMES = ['graphite', 'atelier', 'reliquaire', 'dark', 'light'];
+const SKINS = ['graphite', 'atelier', 'reliquaire', 'classic', 'hud', 'terminal', 'minimal']; // styles du widget et de la page OBS
 if (!settings.themeV2) {
   if (settings.theme !== 'light') settings.theme = 'reliquaire';
   if (!SKINS.includes(settings.overlay.skin)) settings.overlay.skin = 'reliquaire';
@@ -921,8 +921,15 @@ if (!settings.themeV3) {
   if (settings.overlay.skin === 'reliquaire') settings.overlay.skin = 'atelier';
   settings.themeV3 = true; saveSettings();
 }
-if (!THEMES.includes(settings.theme)) settings.theme = 'atelier';
-if (!SKINS.includes(settings.overlay.skin)) settings.overlay.skin = 'atelier';
+// 2.4.0 : Graphite (gris neutres, accent cyan) devient le défaut. Une seule fois, ceux qui étaient sur Atelier
+// (le défaut d'avant) passent sur Graphite ; les autres choix ne bougent pas, et Atelier reste au choix.
+if (!settings.themeV4) {
+  if (settings.theme === 'atelier') settings.theme = 'graphite';
+  if (settings.overlay.skin === 'atelier') settings.overlay.skin = 'graphite';
+  settings.themeV4 = true; saveSettings();
+}
+if (!THEMES.includes(settings.theme)) settings.theme = 'graphite';
+if (!SKINS.includes(settings.overlay.skin)) settings.overlay.skin = 'graphite';
 const lookOf = () => ({ skin: settings.overlay.skin, outline: !!settings.overlay.outline, hc: !!settings.overlay.hc, font: settings.font });
 // Nom de police tapé ou choisi : lettres, chiffres, espaces, points, tirets, apostrophes (pas de CSS injecté).
 const cleanFont = (v) => (typeof v === 'string' && /^[\p{L}\p{N} .'-]{0,48}$/u.test(v.trim()) ? v.trim() : '');
@@ -2689,8 +2696,8 @@ ipcMain.handle('action', async (_e, name, arg) => {
     case 'opacity': settings.overlay.opacity = arg; saveSettings(); applyOpacity(); break;
     // Opacité du fond seulement : le texte reste net (0 = fond invisible).
     case 'bgOpacity': settings.overlay.bgOpacity = Math.min(1, Math.max(0, +arg || 0)); saveSettings(); broadcast(); break;
-    case 'theme': settings.theme = THEMES.includes(arg) ? arg : 'atelier'; saveSettings(); broadcast(); break;
-    case 'skin': settings.overlay.skin = SKINS.includes(arg) ? arg : 'atelier'; saveSettings(); broadcast(); break;
+    case 'theme': settings.theme = THEMES.includes(arg) ? arg : 'graphite'; saveSettings(); broadcast(); break;
+    case 'skin': settings.overlay.skin = SKINS.includes(arg) ? arg : 'graphite'; saveSettings(); broadcast(); break;
     case 'font': if (arg && typeof arg === 'object') { for (const k of ['text', 'title']) if (k in arg) settings.font[k] = cleanFont(arg[k]); saveSettings(); broadcast(); } break;
     case 'lang':
       settings.lang = I18N.LANGS[arg] ? arg : 'en'; saveSettings(); buildTrayMenu();

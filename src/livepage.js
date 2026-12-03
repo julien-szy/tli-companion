@@ -43,7 +43,7 @@ const LG=document.documentElement.lang;const LS={fr:{p:'Profit de la session',m:
 for(const[id,k]of[['lProfitK','p'],['lMapsK','m'],['lTimeK','t'],['lCurK','c'],['lAlertsK','a'],['lDropsK','d']])document.getElementById(id).textContent=L[k];
 const f=(v,s)=>(v==null?'–':(s&&v>0?'+':'')+(Math.abs(v)<100?(+v).toLocaleString(LOC,{minimumFractionDigits:1,maximumFractionDigits:1}):Math.round(v).toLocaleString(LOC)));const d=(ms)=>{const m=Math.floor(ms/60000);return Math.floor(m/60)+'h'+String(m%60).padStart(2,'0')};
 const e=(s)=>String(s??'').replace(/[&<>"]/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const SKINS=['reliquaire','atelier','hud','terminal','minimal'];
+const SKINS=['graphite','reliquaire','atelier','hud','terminal','minimal'];
 function look(l){if(!l)return;const sk=SKINS.includes(l.skin)?'skins/'+l.skin+'.css':null;const ln=document.getElementById('skinCss');
 if(ln.getAttribute('href')!==sk){if(sk)ln.setAttribute('href',sk);else ln.removeAttribute('href');}
 const b=document.body.classList;b.toggle('outline',!!l.outline);b.toggle('hc',!!l.hc);b.toggle('plain',!!(l.outline||l.hc));

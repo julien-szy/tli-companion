@@ -889,6 +889,8 @@ tli.onState((s) => {
   if ($('reliqCss').disabled === reliq) $('reliqCss').disabled = !reliq;
   const atelier = s.settings.theme === 'atelier';
   if ($('atelierCss').disabled === atelier) $('atelierCss').disabled = !atelier;
+  const graphite = s.settings.theme === 'graphite';
+  if ($('graphiteCss').disabled === graphite) $('graphiteCss').disabled = !graphite;
   // Après ce passage (la langue choisie est appliquée plus bas) : sinon les fenêtres s'affichent en anglais.
   if (!whatsNewChecked && s.settings.onboarded) { whatsNewChecked = true; setTimeout(whatsNewModal, 0); }
   // Session de farm qui démarre sans réponse : on demande (la question disparaît si le widget a répondu).
@@ -939,7 +941,7 @@ tli.onState((s) => {
     $('sModeTime').checked = s.settings.countModeTime !== false;
     renderShortcuts(s);
     $('sLang').value = LANG;
-    $('sTheme').value = s.settings.theme || 'atelier';
+    $('sTheme').value = s.settings.theme || 'graphite';
     if (!fontOtherFor) renderFontPick(s.settings.font);
     $('sShareMeta').checked = s.settings.shareMeta !== false;
     $('sStock').checked = s.settings.stockAlerts !== false;
@@ -968,7 +970,7 @@ tli.onState((s) => {
     $('sCompact').checked = !!s.settings.overlay.compact;
     $('sOutline').checked = !!s.settings.overlay.outline;
     $('sHc').checked = !!s.settings.overlay.hc;
-    document.querySelectorAll('#skinPick [data-skin]').forEach((b) => b.classList.toggle('on', b.dataset.skin === (s.settings.overlay.skin || 'atelier')));
+    document.querySelectorAll('#skinPick [data-skin]').forEach((b) => b.classList.toggle('on', b.dataset.skin === (s.settings.overlay.skin || 'graphite')));
     $('sRate').value = ['min', 'day'].includes(s.settings.overlay.rateUnit) ? s.settings.overlay.rateUnit : 'hour';
     $('sPopup').checked = !!(s.settings.popup && s.settings.popup.enabled);
     $('popPlace').textContent = t(s.popupPlacing ? 'pop.placeDone' : 'pop.place');

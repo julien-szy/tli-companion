@@ -1,0 +1,106 @@
+/* TLI Companion — thème « Graphite » (défaut depuis 2.4.0) : gris neutres, un seul accent cyan.
+   Le cyan sert à l'onglet actif, aux liens, au bouton principal et aux barres ; le vert et le rouge aux gains et
+   aux pertes ; la couleur des objets vient du jeu. Pas de serif, de filigrane, de dégradé ni de lueur.
+   Chargé après app.css, seulement quand le thème Graphite est choisi (dashboard.js). */
+:root {
+  --bg: #0d0f12; --side: #111418; --panel: #15181d; --panel2: #1b1f25; --tile: #1b1f25; --tile2: #222730; --line: #2a2f37; --line2: #1f2329;
+  --text: #e6e8eb; --soft: #b3b9c2; --muted: #8b929c; --accent: #5ccfe6; --accent2: #7fdcef; --accent-bg: rgba(92,207,230,.12);
+  --pos: #4ade80; --neg: #f87171; --radius: 8px;
+}
+
+/* ---------- Fond et texte ---------- */
+body { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 13.5px; background: var(--bg); color: var(--text); }
+::selection { background: rgba(92,207,230,.28); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: #2c323b; border: 2px solid var(--bg); border-radius: 5px; }
+a { color: var(--accent); }
+.muted, .zero { color: var(--muted); }
+.pos { color: var(--pos); } .neg { color: var(--neg); }
+
+/* ---------- Menu : l'onglet actif en blanc sur fond à peine plus clair, trait cyan ---------- */
+aside.side { background: var(--side); border: 1px solid var(--line2); border-radius: 12px; }
+aside.side .brand .logo { filter: none; }
+aside.side .brand .ver { color: var(--muted); }
+aside.side nav.rail button { border-radius: 8px; color: var(--muted); }
+aside.side nav.rail button:hover { background: rgba(255,255,255,.04); color: var(--text); }
+aside.side nav.rail button.on { background: rgba(255,255,255,.07); color: var(--text); box-shadow: inset 2px 0 0 var(--accent); }
+aside.side nav.rail button .lbl { background: var(--panel2); border-color: var(--line); color: var(--text); border-radius: 6px; }
+aside.side nav.rail .recdot { background: var(--pos); box-shadow: 0 0 0 2px var(--side); }
+.rail button .beta-dot { background: var(--accent); color: #06222b; }
+aside.side .me #meAvatar { border-color: var(--line); }
+
+/* ---------- Sous-onglets ---------- */
+nav.subtabs { border-bottom: 1px solid var(--line2); }
+nav.subtabs button { color: var(--muted); font-weight: 500; border-radius: 0; }
+nav.subtabs button:hover { background: none; color: var(--text); }
+nav.subtabs button.on { color: var(--text); border-bottom-color: var(--accent); }
+
+/* ---------- Titres et chiffres : contraste par la taille et la graisse ---------- */
+.hello h1, .modal h1, .pagehead h1, .detail-head h1 { font-weight: 600; color: var(--text); letter-spacing: -.01em; }
+.sess-profit, .bignum, #kProfit { font-weight: 650; color: var(--pos); letter-spacing: -.01em; }
+.sess-profit.neg, .bignum.neg, #kProfit.neg { color: var(--neg); }
+.sess-profit small { color: var(--muted); font-weight: 400; }
+.kpi .k, .bigstats .k, .kv .k, .sess-kpis span { color: var(--muted); letter-spacing: 0; }
+.kpi .v, .bigstats .v, .kv .v, .sess-kpis b, .lm-profit { font-weight: 600; font-size: 18px; }
+header { background: var(--side); border-bottom: 1px solid var(--line2); }
+
+/* ---------- Panneaux ---------- */
+.card { background: var(--panel); border: 1px solid var(--line2); border-radius: 12px; box-shadow: none; }
+.card h2 { font-size: 15px; font-weight: 600; color: var(--text); }
+.card h2 a, .hcard h2 a { color: var(--accent); }
+.sess-kpis div, .kpis .kpi { background: var(--tile); border: 0; border-radius: 8px; }
+.chip { border-radius: 6px; background: var(--tile); border-color: var(--line); color: var(--soft); }
+.chip.ok { color: var(--pos); border-color: rgba(74,222,128,.35); background: rgba(74,222,128,.07); }
+.sess-hero, .sess-hero.rec, .sess-hero.rec.paused, .card.setup, .support-strip, .modal, .cfm {
+  border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: none; }
+.sess-label { color: var(--muted); }
+.sess-hero.rec .sess-label { color: var(--pos); }
+.sess-curve .ln { stroke: var(--accent); }
+.sess-curve .area { fill: rgba(92,207,230,.10); }
+
+/* ---------- Listes : des lignes, pas des cartes ---------- */
+.drop { background: transparent; border-bottom: 1px solid var(--line2); border-radius: 0; padding: 6px 4px; margin-bottom: 0; }
+.drop b { color: var(--pos); }
+th { color: var(--muted); font-weight: 500; background: transparent; border-bottom: 1px solid var(--line); }
+td { border-bottom: 1px solid var(--line2); }
+tr.click:hover td { background: rgba(255,255,255,.03); }
+.bar-cell .bar { background: rgba(92,207,230,.16); border-radius: 3px; }
+.tag { border-radius: 4px; background: var(--tile2); color: var(--soft); }
+
+/* ---------- Boutons : un seul plein ---------- */
+.btn { border-radius: 6px; background: transparent; border: 1px solid var(--line); color: var(--text); font-weight: 500; }
+.btn:hover { border-color: #3a414b; background: rgba(255,255,255,.04); }
+.btn.primary, #newSession { background: var(--accent); border-color: var(--accent); color: #06222b; }
+.btn.primary:hover, #newSession:hover { background: var(--accent2); border-color: var(--accent2); }
+.btn.stop { background: rgba(248,113,113,.1); border: 1px solid rgba(248,113,113,.45); color: var(--neg); box-shadow: none; }
+.btn.stop:hover { background: rgba(248,113,113,.18); }
+.btn.ghost { background: transparent; border-color: var(--line); }
+.btn.danger { color: var(--neg); border-color: rgba(248,113,113,.45); background: rgba(248,113,113,.08); }
+
+/* ---------- Champs ---------- */
+input, select, textarea { background: var(--panel); border: 1px solid var(--line); color: var(--text); border-radius: 6px; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(--accent); }
+.results { background: var(--panel2); border-color: var(--line); }
+.fchip, .wc-item, .vce-tab { border-radius: 6px; background: transparent; border-color: var(--line); color: var(--soft); }
+.fchip.on, .wc-item.on, .vce-tab.on { background: var(--accent-bg); border-color: rgba(92,207,230,.45); color: var(--accent); }
+
+/* ---------- Rangs : S en cyan, le reste neutre ---------- */
+.tier, .fa-tbadge { border-radius: 6px; font-weight: 600; background: var(--tile); border: 1px solid var(--line); color: var(--soft); }
+.tier.tS, .fa-tbadge.tS { color: var(--accent); border-color: rgba(92,207,230,.5); background: var(--accent-bg); }
+.tier.tA, .fa-tbadge.tA { color: var(--text); }
+.tier.tB, .fa-tbadge.tB, .tier.tC, .fa-tbadge.tC, .tier.tD { color: var(--muted); }
+.tier.tA, .tier.tB, .tier.tC, .tier.tD, .fa-tbadge.tA, .fa-tbadge.tB, .fa-tbadge.tC { background: var(--tile); }
+
+/* ---------- Barres de progression ---------- */
+.progress { background: var(--tile2); border-radius: 3px; }
+.progress > div { background: var(--accent); }
+
+/* ---------- Choix du style du widget ---------- */
+.skinpick button { border-radius: 10px; background: var(--panel); border-color: var(--line2); }
+.skinpick button.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+.carousel .cslide.card { border: 0; background: var(--tile) !important; }
+.modal-bg { background: rgba(5,6,8,.8); }
+#meta .bar-cell .bar { background: var(--accent); }
