@@ -35,6 +35,8 @@ $repo = "julien-szy/tli-companion"
 $tag = "v$version"
 if (Get-Command gh -ErrorAction SilentlyContinue) {
   $assets = @($exe); if (Test-Path $blockmap) { $assets += $blockmap }
+  # gh écrit sur stderr (« release not found », progression) : avec Stop, PowerShell 5.1 en ferait une erreur.
+  $ErrorActionPreference = "Continue"
   gh release view $tag --repo $repo 2>&1 | Out-Null
   if ($LASTEXITCODE -ne 0) { gh release create $tag @assets --repo $repo --title "TLI Companion $version" --notes "Download: https://tlicompanion.com/download" }
   else { gh release upload $tag @assets --repo $repo --clobber }
@@ -47,6 +49,7 @@ if (Get-Command gh -ErrorAction SilentlyContinue) {
     scp @ssh $tmpGh "${Host_}:$dir/github.json"
     Write-Output "GitHub Releases : $tag"
   } else { Write-Warning "GitHub Releases : envoi échoué, l'installateur reste servi par le serveur." }
+  $ErrorActionPreference = "Stop"
 } else { Write-Warning "gh introuvable : l'installateur reste servi par le serveur." }
 scp @ssh $tmpJson "${Host_}:$dir/latest.json"
 scp @ssh $yml "${Host_}:$dir/latest.yml"
