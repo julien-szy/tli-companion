@@ -120,6 +120,14 @@ const nf = (x) => (typeof x === 'number' ? (Number.isInteger(x) ? String(x) : St
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 module.exports = function entities(ctx) {
+  // Portrait de chaque trait de héros (une tête par trait, comme en jeu) : public/heroes.json, image via /tlidb/.
+  const PORTRAIT = (() => {
+    try {
+      const j = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'public', 'heroes.json'), 'utf8'));
+      return new Map((j.heroes || []).filter((h) => h.trait && h.portrait).map((h) => [h.trait.toLowerCase(), String(h.portrait).replace('https://cdn.tlidb.com/', '/tlidb/')]));
+    } catch { return new Map(); }
+  })();
+  const iconFor = (kind, n) => (kind === 'hero-trait' && n && n.en && PORTRAIT.get(String(n.en).toLowerCase())) || (n && n.icon) || null;
   const { db, HttpError, names, LABELS, nameIn, namesOut, idName, statOf, commIn, skillSheet, tableRow, rowHistory, versionKey, kindLabel, NAME_LANGS } = ctx;
   const KINDS = [
     { id: 'skill', tables: ['skill-stones', 'supports'], icon: '✨' },
@@ -328,7 +336,7 @@ module.exports = function entities(ctx) {
     return CAT;
   }
   function cardOut(kind, c, lang) {
-    const o = { kind, id: c.id, name: nm(c.n, lang), ...(c.n.icon ? { icon: c.n.icon } : {}), ...(c.n.sub ? { sub: c.n.sub } : {}), url: `/api/data/v1/entities/${kind}/${encodeURIComponent(c.id)}` };
+    const o = { kind, id: c.id, name: nm(c.n, lang), ...(iconFor(kind, c.n) ? { icon: iconFor(kind, c.n) } : {}), ...(c.n.sub ? { sub: c.n.sub } : {}), url: `/api/data/v1/entities/${kind}/${encodeURIComponent(c.id)}` };
     if (kind === 'skill') {
       o.type = tx(c.facet, lang);
       o.typeKey = c.facet;
@@ -420,7 +428,7 @@ module.exports = function entities(ctx) {
   }
   function base(kind, id, table, lang) {
     const n = nameOf(table, id);
-    return { kind, kindTitle: tx(kind + 'One', lang), id: String(id), table, name: nm(n, lang) || `${tx(kind + 'One', lang)} ${id}`, ...(n ? { names: namesOut(n) } : {}), ...(n && n.icon ? { icon: n.icon } : {}), ...(n && n.sub ? { sub: n.sub } : {}) };
+    return { kind, kindTitle: tx(kind + 'One', lang), id: String(id), table, name: nm(n, lang) || `${tx(kind + 'One', lang)} ${id}`, ...(n ? { names: namesOut(n) } : {}), ...(iconFor(kind, n) ? { icon: iconFor(kind, n) } : {}), ...(n && n.sub ? { sub: n.sub } : {}) };
   }
   function skillEntity(id, lang) {
     const C = catalog();

@@ -51,13 +51,16 @@ const ps = (k, vars) => {
 // ---------------- Données du site (héros, icônes), comme viewer.js ----------------
 let ICONS = { gear: {}, skill: {}, trait: {} };
 let BD = { heroes: [] };
+const PORTRAITS = new Map();
 const loadData = Promise.all([
   fetch('/tob-icons.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) ICONS = j; }).catch(() => {}),
   fetch('/builddata.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) BD = j; }).catch(() => {}),
+  // Portrait de chaque trait (une tête par trait, comme en jeu).
+  fetch('/heroes.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) for (const h of j.heroes || []) if (h.trait && h.portrait) PORTRAITS.set(h.trait.toLowerCase(), h.portrait); }).catch(() => {}),
 ]);
 const tlidb = (u) => String(u || '').replace('https://cdn.tlidb.com/', '/tlidb/');
 const heroBySlug = (slug) => BD.heroes.find((h) => h.slug === slug) || null;
-const heroPortrait = (h) => (h && h.traits && h.traits[0] && h.traits[0].icon ? tlidb(h.traits[0].icon) : '');
+const heroPortrait = (h) => (h && PORTRAITS.get(String(h.name || h.slug || '').toLowerCase()) ? tlidb(PORTRAITS.get(String(h.name || h.slug).toLowerCase())) : h && h.traits && h.traits[0] && h.traits[0].icon ? tlidb(h.traits[0].icon) : '');
 const traitIcon = (n) => {
   if (ICONS.trait && ICONS.trait[n]) return ICONS.trait[n];
   for (const h of BD.heroes) { const x = (h.traits || []).find((t) => t.name === n); if (x && x.icon) return tlidb(x.icon); }

@@ -203,7 +203,10 @@ let BD = { heroes: [], trees: [] };
 const loadData = Promise.all([
   fetch('/tob-icons.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) ICONS = j; }).catch(() => {}),
   fetch('/builddata.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) BD = j; }).catch(() => {}),
+  // Portrait de chaque trait (une tête par trait, comme en jeu).
+  fetch('/heroes.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) for (const h of j.heroes || []) if (h.trait && h.portrait) PORTRAITS.set(h.trait.toLowerCase(), h.portrait); }).catch(() => {}),
 ]);
+const PORTRAITS = new Map();
 const iconImg = (src, cls = 'ic') => (src ? `<img class="${cls}" src="${esc(src)}" alt="" loading="lazy">` : `<span class="${cls} ph"></span>`);
 const skillIcon = (n) => ICONS.skill && ICONS.skill[n];
 const heroOf = (b) => BD.heroes.find((h) => b.traits && h.slug === b.traits.tree) || null;
@@ -486,7 +489,8 @@ function headerHtml(v) {
   const [htitle, hname] = String(v.hero || '').split('|');
   const heroName = hname ? hname.trim() : (h ? h.hero : (htitle || '').trim());
   const heroSub = [hname ? htitle : '', h ? h.name : slugName(v.traits && v.traits.tree)].filter(Boolean).join(' · ');
-  const portrait = h && h.traits[0] && h.traits[0].icon ? h.traits[0].icon.replace('https://cdn.tlidb.com/', '/tlidb/') : '';
+  const face = h && PORTRAITS.get(String(h.name || h.slug || '').toLowerCase());
+  const portrait = (face || (h && h.traits[0] && h.traits[0].icon) || '').replace('https://cdn.tlidb.com/', '/tlidb/');
   const sk = v.skills || {};
   const mainSkill = sk.main || ((sk.active || []).find((s) => s && s.name) || {}).name || '';
   const dps = buildDps(v.tlicompanion ? v : b);
