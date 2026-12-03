@@ -84,25 +84,30 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
   fs.mkdirSync(OUT_DIR, { recursive: true });
   // Textes lisibles (thèmes, titres, phrases, champs) et noms en jeu des lignes (pas sous CC0 : names.notice).
   const LABELS = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'datahub-labels.json'), 'utf8')); } catch { return { groups: [], tables: {}, fields: {}, kinds: {}, sources: {} }; } })();
+  // Langues de l'API : fr n'existe pas dans le jeu (noms en anglais) ; ko seulement dans l'API (le site n'a pas de coréen).
+  const LANGS = ['en', 'fr', 'ru', 'zh', 'ko'];
+  const NAME_LANGS = ['en', 'zh', 'ru', 'ko'];
+  // Nom en jeu dans la langue demandée, sinon en anglais ; names : toutes les langues connues.
+  const nameIn = (n, lang) => (n ? (lang !== 'en' && NAME_LANGS.includes(lang) && n[lang]) || n.en : null);
+  const namesOut = (n) => Object.fromEntries(NAME_LANGS.filter((l) => n[l]).map((l) => [l, n[l]]));
   let NAMES = { notice: null, tables: {} };
   let NAME_INDEX = [];
   function loadNames(dir) {
     try { NAMES = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir, 'names.json.gz'))).toString('utf8')); } catch { return null; }
     NAME_INDEX = [];
     for (const [tbl, rows] of Object.entries(NAMES.tables || {})) {
-      for (const [id, n] of Object.entries(rows)) NAME_INDEX.push({ tbl, id, n, low: `${n.en} ${n.zh || ''} ${n.sub || ''}`.toLowerCase() });
+      for (const [id, n] of Object.entries(rows)) NAME_INDEX.push({ tbl, id, n, low: `${NAME_LANGS.map((l) => n[l] || '').join(' ')} ${n.sub || ''}`.toLowerCase() });
     }
     return require('crypto').createHash('sha256').update(JSON.stringify(NAMES)).digest('hex');
   }
-  const LANGS = ['en', 'fr', 'ru', 'zh'];
   const langOf = (q) => (LANGS.includes(q && q.get('lang')) ? q.get('lang') : 'en');
   const tr = (o, lang) => (o ? o[lang] || o.en || null : null);
   const humanize = (k) => String(k).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').trim().replace(/\b\w/g, (c) => c.toUpperCase());
-  // Nom lisible d'une ligne : son nom en jeu (chinois si demandé et connu), sinon « Compétence #1370 », jamais un hachage.
+  // Nom lisible d'une ligne : son nom en jeu (dans la langue demandée si connue : zh, ru, ko), sinon « Compétence #1370 », jamais un hachage.
   function nameOf(tbl, id) { const n = (NAMES.tables[tbl] || {})[id]; return n || null; }
   function labelOf(tbl, id, lang) {
     const n = nameOf(tbl, id);
-    if (n) return (lang === 'zh' && n.zh) || n.en;
+    if (n) return nameIn(n, lang);
     if (/[a-z]/i.test(id) && !/\|/.test(id)) return humanize(id);
     const one = tr((LABELS.tables[tbl] || {}).one, lang) || humanize(tbl);
     return tbl === 'npc-reference' ? `${one} ${id}` : `${one} #${id}`;
@@ -198,7 +203,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
     const src = sourceInfo(t);
     const rows = db.prepare('SELECT id, data, meta FROM hub_rows WHERE tbl = ? ORDER BY rowid').all(t.id).map((r) => {
       const n = nameOf(t.id, r.id);
-      const o = { id: r.id, label: labelOf(t.id, r.id, 'en'), ...(n ? { names: { en: n.en, ...(n.zh ? { zh: n.zh } : {}) } } : {}), data: JSON.parse(r.data) };
+      const o = { id: r.id, label: labelOf(t.id, r.id, 'en'), ...(n ? { names: namesOut(n) } : {}), data: JSON.parse(r.data) };
       if (r.meta) o.values = metaOut(JSON.parse(r.meta));
       return o;
     });
@@ -672,7 +677,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       name: 'TLI Companion — Torchlight: Infinite game data', homepage: `${SITE}/data`, license: MANIFEST.license || 'CC0-1.0', patch: patch(), lang,
       about: 'Game data only (no prices, no player data). Every value has a stable id (table + row id + path), a kind (measured, estimate, game-file), a source and a history. Corrections are proposed on the site and accepted by validators; files are regenerated on each accepted change.',
       credits: credits(),
-      names: { notice: NAMES.notice, languages: ['en', 'zh'] },
+      names: { notice: NAMES.notice, languages: NAME_LANGS },
       kinds: Object.fromEntries(Object.entries(LABELS.kinds).map(([k, v]) => [k, { label: tr(v, lang), help: tr(v.help, lang) }])),
       fields: Object.fromEntries(Object.entries(LABELS.fields).map(([k, v]) => [k, { label: tr(v, lang), ...(v.unit ? { unit: v.unit } : {}) }])),
       // Une table sans libellé (ajoutée plus tard) va dans « Technique » plutôt que de disparaître de la page.
@@ -690,9 +695,9 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
   // Ligne : id stable, name (nom en jeu dans la langue, ou null), names (toutes les langues connues), label (toujours lisible).
   function rowOut(t, r, lang = 'en') {
     const n = nameOf(t.id, r.id);
-    const o = { id: r.id, label: labelOf(t.id, r.id, lang), name: n ? (lang === 'zh' && n.zh) || n.en : null };
+    const o = { id: r.id, label: labelOf(t.id, r.id, lang), name: nameIn(n, lang) };
     if (n) {
-      o.names = { en: n.en, ...(n.zh ? { zh: n.zh } : {}) };
+      o.names = namesOut(n);
       if (n.sub) o.sub = n.sub;
       if (n.icon) o.icon = n.icon;
     }
@@ -709,7 +714,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       if (tbl && x.tbl !== tbl) continue;
       if (!x.low.includes(low)) continue;
       const en = x.n.en.toLowerCase();
-      out.push({ ...x, score: en === low || x.n.zh === s ? 0 : en.startsWith(low) ? 1 : 2 });
+      out.push({ ...x, score: NAME_LANGS.some((l) => x.n[l] && x.n[l].toLowerCase() === low) ? 0 : NAME_LANGS.some((l) => x.n[l] && x.n[l].toLowerCase().startsWith(low)) ? 1 : 2 });
     }
     return out.sort((a, b) => a.score - b.score || a.n.en.length - b.n.en.length);
   }
@@ -760,7 +765,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
         const L = LABELS.tables[x.tbl] || {};
         const g = LABELS.groups.find((y) => y.id === L.group) || { id: 'technical' };
         return { table: x.tbl, tableTitle: tr(L, lang) || t.title, group: g.id, groupTitle: tr(g, lang) || g.id, id: x.id, label: labelOf(x.tbl, x.id, lang),
-          name: x.n ? (lang === 'zh' && x.n.zh) || x.n.en : null, ...(x.n && x.n.sub ? { sub: x.n.sub } : {}), ...(x.n && x.n.icon ? { icon: x.n.icon } : {}),
+          name: nameIn(x.n, lang), ...(x.n && x.n.sub ? { sub: x.n.sub } : {}), ...(x.n && x.n.icon ? { icon: x.n.icon } : {}),
           kind: t.kind, url: `/api/data/v1/tables/${x.tbl}/rows/${encodeURIComponent(x.id)}` };
       }),
     };

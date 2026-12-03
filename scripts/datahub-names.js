@@ -1,12 +1,25 @@
 // Noms lisibles des lignes de la base de données du jeu (/data) : le nom en jeu d'une compétence, d'un objet, d'un affixe,
-// d'un talent, d'un trait ou d'un pacte, en anglais et en chinois quand on l'a, et une icône déjà servie par le site.
+// d'un talent, d'un trait ou d'un pacte, en anglais, chinois, russe et coréen quand on les a, et une icône déjà servie par le site.
 // Appelé par scripts/datahub-seed.js (écrit server/datahub-seed/names.json.gz).
+//
+// Source prioritaire : la table de noms « tli-game-names » (un dossier de .json par famille : id, name, names{ko,ru,zh-CN}),
+// à côté du dépôt (../tli-game-names, ou --names <dossier> / TLI_GAME_NAMES). Quand elle a l'id, son nom passe devant nos
+// correspondances ; sinon on garde nos correspondances (tlidb / TOB) en repli. Son README ne donne ni auteur ni licence :
+// elle n'est PAS sous CC0 et ses noms sont servis à part, comme les autres (names.notice).
 //
 // Ces noms ne sont PAS sous CC0 : le texte du jeu appartient à XD Inc. et la correspondance numéro -> nom vient des
 // données déjà publiées par le site (tirées de tlidb.com) et du TOB (../tli-pob, lu seulement). Le serveur les sert
 // à part, avec cet avertissement (names.notice).
 //
-// Correspondances (vérifiées sur des cas connus : Chain Lightning = dégâts 211, 73-1393 au niveau 20 ; Leap Attack =
+// Jointures avec tli-game-names (vérifiées : sur les lignes que nous nommions déjà, même nom anglais dans 99 % des cas ;
+// les écarts sont des renommages du jeu, ex. pierre 1800 « Blurry Steps » -> « Swiftness Dew ») :
+//   skill-stones, supports, attack-coefficients, direct-dot-curves  objet de la pierre -> skills.json (même id d'objet),
+//                                          sinon skills.json.skillId = numéro de la pierre (Chain Lightning 1370 -> 7047)
+//   item-bases -> base-items (puis gear-base) ; legendaries -> legendary ; talents -> talent-variants ;
+//   hero-traits -> trait-node (values[0] = numéro du trait) ; pactspirits -> pactspirit ; character-buffs -> buffs ;
+//   memories -> memory-kind ; slates -> legendary-slate ; skill-damage -> par la pierre, sinon par le nom anglais.
+//
+// Correspondances de repli (vérifiées sur des cas connus : Chain Lightning = dégâts 211, 73-1393 au niveau 20 ; Leap Attack =
 // pierre 1020 = dégâts 31 dans attack-coefficients) :
 //   affixes, affixes-2, xchg-affix-refers  numéro d'affixe -> texte (data/gear_affixes.json, game-ids.json du TOB)
 //   hero-traits, talents, pactspirits, item-bases, legendaries  -> game-ids.json du TOB, base d'objets de l'app
@@ -42,7 +55,28 @@ function zhCatalog() {
   return out;
 }
 
-function buildNames(tablesDir) {
+// Table de noms tli-game-names : famille -> Map(id -> { name, names }). Absente : Map vides (on garde le repli).
+function gameNames(dir) {
+  const fam = (f) => {
+    const a = dir ? tryJson(path.join(dir, `${f}.json`)) : null;
+    return new Map((Array.isArray(a) ? a : []).map((x) => [String(x.id), x]));
+  };
+  const G = {};
+  for (const f of ['skills', 'base-items', 'gear-base', 'legendary', 'talent-variants', 'pactspirit', 'buffs', 'memory-kind', 'legendary-slate']) G[f] = fam(f);
+  G.traitNode = new Map([...fam('trait-node').values()].filter((x) => Array.isArray(x.values)).map((x) => [String(x.values[0]), x]));
+  G.bySkill = new Map();
+  G.byEn = new Map();
+  for (const x of G.skills.values()) {
+    if (!x.name) continue;
+    if (!G.bySkill.has(String(x.skillId))) G.bySkill.set(String(x.skillId), x);
+    G.byEn.set(x.name, G.byEn.has(x.name) && G.byEn.get(x.name) !== x ? null : x);
+  }
+  G.count = Object.values(G).reduce((n, m) => n + (m instanceof Map ? m.size : 0), 0);
+  return G;
+}
+
+function buildNames(tablesDir, namesDir) {
+  const G = gameNames(namesDir);
   const load = (f) => tryJson(path.join(tablesDir, f));
   const gameIds = tryJson(path.join(POB, 'companion', 'data', 'game-ids.json')) || {};
   const gearAff = (tryJson(path.join(ROOT, 'data', 'gear_affixes.json')) || {}).affixes || {};
@@ -51,15 +85,22 @@ function buildNames(tablesDir) {
   const extra = (tryJson(path.join(ROOT, 'data', 'extra_icons.json')) || {}).icons || {};
   const zh = zhCatalog();
   const out = {};
+  const clean = (x) => String(x || '').replace(/\s+/g, ' ').trim();
+  const iconOf = (en) => en && ((icons.skill || {})[en] || (icons.gear || {})[en] || (icons.pact || {})[en] || (icons.trait || {})[en] || extra[en]);
+  // en : notre correspondance (repli) ; o.g : la ligne de tli-game-names pour cet id (prioritaire).
   const put = (tbl, id, en, o = {}) => {
-    if (!en) return;
-    en = String(en).replace(/\s+/g, ' ').trim();
-    if (!en) return;
-    const n = { en };
-    const z = o.zh || zh.get(en);
-    if (z) n.zh = z;
+    const own = clean(en);
+    const g = o.g && (o.g.name || Object.keys(o.g.names || {}).length) ? o.g : null;
+    const gn = (g && g.names) || {};
+    const name = clean(g && g.name) || own;
+    if (!name) return;
+    const n = { en: name };
+    const z = gn['zh-CN'] || (name === own ? o.zh || zh.get(own) : zh.get(name));
+    if (z) n.zh = clean(z);
+    if (gn.ru) n.ru = clean(gn.ru);
+    if (gn.ko) n.ko = clean(gn.ko);
     if (o.sub) n.sub = o.sub;
-    const ic = o.icon || (icons.skill || {})[en] || (icons.gear || {})[en] || (icons.pact || {})[en] || (icons.trait || {})[en] || extra[en];
+    const ic = o.icon || iconOf(name) || iconOf(own);
     if (ic) n.icon = ic;
     (out[tbl] = out[tbl] || {})[String(id)] = n;
   };
@@ -72,37 +113,45 @@ function buildNames(tablesDir) {
 
   const traits = {};
   for (const [hero, list] of Object.entries(gameIds.traits || {})) for (const [id, x] of Object.entries(list)) traits[id] = { ...x, hero };
-  for (const r of load('hero-traits.json') || []) { const x = traits[r.id]; if (x) put('hero-traits', r.id, x.name, { sub: `${x.hero} · Lv ${x.level}` }); }
-  for (const r of load('talents.json') || []) { const x = (gameIds.talents || {})[r.id]; if (x) put('talents', r.id, x.name, { sub: x.tree }); }
-  for (const r of load('pactspirits.json') || []) put('pactspirits', r.id, (gameIds.servants || {})[r.id]);
+  for (const r of load('hero-traits.json') || []) { const x = traits[r.id]; put('hero-traits', r.id, x && x.name, { g: G.traitNode.get(String(r.id)), sub: x ? `${x.hero} · Lv ${x.level}` : undefined }); }
+  for (const r of load('talents.json') || []) { const x = (gameIds.talents || {})[r.id]; put('talents', r.id, x && x.name, { g: G['talent-variants'].get(String(r.id)), sub: x && x.tree }); }
+  for (const r of load('pactspirits.json') || []) put('pactspirits', r.id, (gameIds.servants || {})[r.id], { g: G.pactspirit.get(String(r.id)) });
+  for (const r of load('character-buffs.json') || []) put('character-buffs', r.id, null, { g: G.buffs.get(String(r.id)) });
   const bases = gameIds.bases || {};
   const typeName = (s) => String(s || '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-  for (const r of load('item-bases.json') || []) { const b = bases[r.id]; if (b) put('item-bases', r.id, b.name, { sub: typeName(b.type) }); }
+  for (const r of load('item-bases.json') || []) {
+    const b = bases[r.id];
+    const g = [G['base-items'].get(String(r.id)), G['gear-base'].get(String(r.id))].find((x) => x && x.name);
+    put('item-bases', r.id, b && b.name, { g, sub: b ? typeName(b.type) : undefined });
+  }
   for (const r of load('legendaries.json') || []) {
     const n = (gameIds.items || {})[r.id] || (itemName(r.id) || {}).name_en;
     const i = itemName(r.id);
     const b = bases[r.baseId];
-    put('legendaries', r.id, n, { zh: i && i.name_cn, sub: b ? `${b.name} · ${typeName(b.type)}` : undefined, icon: i && i.img });
+    put('legendaries', r.id, n, { g: G.legendary.get(String(r.id)), zh: i && i.name_cn, sub: b ? `${b.name} · ${typeName(b.type)}` : undefined, icon: i && i.img });
   }
-  for (const t of ['memories', 'slates']) for (const r of load(`${t}.json`) || []) { const i = itemName(r.id); if (i) put(t, r.id, i.name_en, { zh: i.name_cn, icon: i.img }); }
+  for (const [t, f] of [['memories', 'memory-kind'], ['slates', 'legendary-slate']]) for (const r of load(`${t}.json`) || []) { const i = itemName(r.id); put(t, r.id, i && i.name_en, { g: G[f].get(String(r.id)), zh: i && i.name_cn, icon: i && i.img }); }
 
   // Pierres de compétence (et supports, mêmes numéros) : l'objet de la pierre.
   const stones = load('skill-stones.json') || [];
+  // stoneName : numéro de la pierre -> { en, zh, g } (g = ligne de skills.json de tli-game-names).
   const stoneName = new Map();
   for (const s of stones) {
     const i = (s.items || []).map((x) => itemName(x.id)).find(Boolean);
-    if (!i) continue;
-    stoneName.set(s.id, i);
-    put('skill-stones', s.id, i.name_en, { zh: i.name_cn });
+    const g = (s.items || []).map((x) => G.skills.get(String(x.id))).find((x) => x && x.name) || G.bySkill.get(String(s.id));
+    if (!i && !g) continue;
+    const v = { en: i && i.name_en, zh: i && i.name_cn, g };
+    stoneName.set(s.id, v);
+    put('skill-stones', s.id, v.en, v);
   }
   const sup = load('supports.json') || {};
-  for (const id of Object.keys(sup)) { const i = stoneName.get(+id); if (i) put('supports', id, i.name_en, { zh: i.name_cn }); }
-  for (const t of ['attack-coefficients', 'direct-dot-curves']) for (const r of load(`${t}.json`) || []) { const i = stoneName.get(r.stoneId); if (i) put(t, r.stoneId, i.name_en, { zh: i.name_cn }); }
+  for (const id of Object.keys(sup)) { const v = stoneName.get(+id) || { g: G.bySkill.get(String(id)) }; put('supports', id, v.en, v); }
+  for (const t of ['attack-coefficients', 'direct-dot-curves']) for (const r of load(`${t}.json`) || []) { const v = stoneName.get(r.stoneId); if (v) put(t, r.stoneId, v.en, v); }
 
   // Dégâts par niveau : mêmes valeurs que les compétences du TOB (au moins 4 valeurs différentes sur 20 niveaux).
   const dmg = load('skill-damage.json') || [];
   const damageName = new Map();
-  for (const t of ['attack-coefficients', 'direct-dot-curves']) for (const r of load(`${t}.json`) || []) { const i = stoneName.get(r.stoneId); if (i) damageName.set(r.damageId, i.name_en); }
+  for (const t of ['attack-coefficients', 'direct-dot-curves']) for (const r of load(`${t}.json`) || []) { const v = stoneName.get(r.stoneId); if (v) damageName.set(r.damageId, v); }
   if (fs.existsSync(path.join(POB, 'node_modules', 'typescript'))) {
     const sigs = new Map();
     for (const f of fs.readdirSync(path.join(POB, 'src', 'data', 'skill')).filter((x) => !/index|types/.test(x))) {
@@ -129,7 +178,7 @@ function buildNames(tablesDir) {
         series.push(lv.map((l) => (((l.parts || [])[pi] || [])[ei] || { values: [] }).values[vi])))));
       const names = new Set();
       for (const s of series) for (const n of sigs.get(s.join(',')) || []) names.add(n);
-      if (names.size === 1) damageName.set(r.id, [...names][0]);
+      if (names.size === 1) { const en = [...names][0]; damageName.set(r.id, { en, g: G.byEn.get(en) || undefined }); }
     }
   }
   // Autres parties d'une même compétence : 211 -> 212 (même dizaine).
@@ -138,12 +187,12 @@ function buildNames(tablesDir) {
     const base = [...damageName.entries()].find(([id]) => Math.floor(id / 10) === Math.floor(r.id / 10) && id < 100000);
     if (base) damageName.set(r.id, base[1]);
   }
-  for (const r of dmg) if (damageName.has(r.id)) put('skill-damage', r.id, damageName.get(r.id), { sub: r.id % 10 > 1 ? `part ${r.id % 10}` : undefined });
+  for (const r of dmg) if (damageName.has(r.id)) { const v = damageName.get(r.id); put('skill-damage', r.id, v.en, { ...v, sub: r.id % 10 > 1 ? `part ${r.id % 10}` : undefined }); }
 
   return {
-    notice: 'Names, texts and icons are in-game text and art of Torchlight: Infinite (© XD Inc.), matched to the ids from data tlicompanion.com already publishes (from tlidb.com) and from Torchlight of Building. They are NOT covered by the CC0 dedication of the values.',
+    notice: `Names, texts and icons are in-game text and art of Torchlight: Infinite (© XD Inc.), ${G.count ? 'taken first from the tli-game-names name table (English, Chinese, Russian, Korean; no author or licence stated), then ' : ''}matched to the ids from data tlicompanion.com already publishes (from tlidb.com) and from Torchlight of Building. They are NOT covered by the CC0 dedication of the values.`,
     tables: out,
   };
 }
 
-module.exports = { buildNames };
+module.exports = { buildNames, gameNames };

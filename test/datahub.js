@@ -11,6 +11,38 @@ const zlib = require('zlib');
 const { spawn } = require('child_process');
 const { diffValues, same, setAt, pathText } = require('../server/datahub');
 const { rowsOf } = require('../scripts/datahub-seed');
+const { buildNames } = require('../scripts/datahub-names');
+
+// ---------- Noms en jeu : la table tli-game-names passe devant nos correspondances ----------
+{
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dh-names-'));
+  const tables = path.join(tmp, 'derived');
+  const gn = path.join(tmp, 'tli-game-names');
+  fs.mkdirSync(tables);
+  fs.mkdirSync(gn);
+  const w = (dir, f, v) => fs.writeFileSync(path.join(dir, f), JSON.stringify(v));
+  w(tables, 'skill-stones.json', [{ id: 1370, items: [{ id: 7047 }] }, { id: 1371, items: [] }]);
+  w(tables, 'supports.json', {});
+  w(tables, 'talents.json', [{ id: 100011 }]);
+  w(tables, 'character-buffs.json', [{ id: 5 }, { id: 6 }]);
+  w(gn, 'skills.json', [{ id: '7047', name: 'Chain Lightning Test', names: { ru: 'Цепная молния', 'zh-CN': '闪电链', ko: '번개 사슬' }, skillId: 1370 },
+    { id: '7048', name: 'Other Test', names: { ru: 'Другое' }, skillId: 1371 }]);
+  w(gn, 'talent-variants.json', [{ id: '100011', name: 'Elimination Test', names: { ru: 'Устранение', 'zh-CN': '淘汰' } }]);
+  w(gn, 'buffs.json', [{ id: '5', name: 'Buff Test', names: {} }, { id: '6', name: null, names: {} }]);
+  const N = buildNames(tables, gn).tables;
+  assert.deepStrictEqual([N['skill-stones']['1370'].en, N['skill-stones']['1370'].ru, N['skill-stones']['1370'].zh, N['skill-stones']['1370'].ko],
+    ['Chain Lightning Test', 'Цепная молния', '闪电链', '번개 사슬'], 'un id -> noms en/ru/zh/ko (objet de la pierre)');
+  assert.strictEqual(N['skill-stones']['1371'].en, 'Other Test', 'sinon skillId = numéro de la pierre');
+  assert.deepStrictEqual([N.talents['100011'].en, N.talents['100011'].ru, N.talents['100011'].zh], ['Elimination Test', 'Устранение', '淘汰'], 'talent : passe devant le TOB');
+  assert.strictEqual(N['character-buffs']['5'].en, 'Buff Test');
+  assert.ok(!N['character-buffs']['6'], 'pas de nom : pas de ligne');
+  assert.match(buildNames(tables, gn).notice, /tli-game-names.*no author or licence.*NOT covered by the CC0/);
+  // Sans la table de noms : nos correspondances seules, et la notice ne la cite pas.
+  const none = buildNames(tables, null);
+  assert.ok(!(none.tables['character-buffs'] || {})['5'], 'sans tli-game-names');
+  assert.doesNotMatch(none.notice, /tli-game-names/);
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
 
 // ---------- Comparaison ----------
 assert.ok(same({ a: [1, { b: 2 }] }, { a: [1, { b: 2 }] }));
@@ -45,7 +77,7 @@ for (const t of manifest.tables) {
   const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
   const tok = () => crypto.randomBytes(32).toString('base64url');
   // Noms en jeu, à part (pas sous CC0) : « Flame Orb » n'est pas dans les données, on le trouve quand même.
-  const NAMES1 = { notice: 'Names: (c) XD Inc., NOT CC0', tables: { skills: { 1: { en: 'Flame Orb', zh: '火球', icon: '/i/orb.webp', sub: 'Spell' } } } };
+  const NAMES1 = { notice: 'Names: (c) XD Inc., NOT CC0', tables: { skills: { 1: { en: 'Flame Orb', zh: '火球', ru: 'Огненный шар', ko: '화염 구슬', icon: '/i/orb.webp', sub: 'Spell' } } } };
   const writeSeed = (skills, names = NAMES1) => {
     fs.mkdirSync(seedDir, { recursive: true });
     fs.writeFileSync(path.join(seedDir, 'names.json.gz'), zlib.gzipSync(JSON.stringify(names)));
@@ -127,12 +159,21 @@ for (const t of manifest.tables) {
     const r1 = t.rows.find((x) => x.id === '1');
     assert.strictEqual(r1.label, 'Flame Orb');
     assert.strictEqual(r1.name, 'Flame Orb');
-    assert.deepStrictEqual(r1.names, { en: 'Flame Orb', zh: '火球' });
+    assert.deepStrictEqual(r1.names, { en: 'Flame Orb', zh: '火球', ru: 'Огненный шар', ko: '화염 구슬' });
     assert.strictEqual(r1.icon, '/i/orb.webp');
     assert.strictEqual(t.rows[0].id, '1', "lignes nommées d'abord");
     assert.match(t.rows.find((x) => x.id === '2').label, /#2$/, 'sans nom : « Table #id », jamais un hachage');
     assert.strictEqual(ok(await call('GET', '/api/data/v1/tables/skills?q=orb'), 'recherche par nom').rows[0].id, '1');
     assert.strictEqual(ok(await call('GET', '/api/data/v1/tables/skills?lang=zh'), 'zh').rows.find((x) => x.id === '1').label, '火球');
+    // Un id -> nom en/ru/zh/ko selon ?lang= ; fr reste en anglais (le jeu n'existe pas en français).
+    for (const [lang, want] of [['en', 'Flame Orb'], ['fr', 'Flame Orb'], ['ru', 'Огненный шар'], ['zh', '火球'], ['ko', '화염 구슬']]) {
+      const row = ok(await call('GET', `/api/data/v1/tables/skills/rows/1?lang=${lang}`), lang);
+      assert.strictEqual(row.label, want, `label ${lang}`);
+      const lst = ok(await call('GET', `/api/data/v1/tables/skills?lang=${lang}`), lang).rows.find((x) => x.id === '1');
+      assert.deepStrictEqual([lst.name, lst.label], [want, want], `name ${lang}`);
+    }
+    assert.strictEqual(ok(await call('GET', '/api/data/v1/search?q=' + encodeURIComponent('огненный') + '&lang=ru'), 'nom russe').results[0].label, 'Огненный шар');
+    assert.deepStrictEqual(ok(await call('GET', '/api/data/v1'), 'langues').names.languages, ['en', 'zh', 'ru', 'ko']);
     const idxFr = ok(await call('GET', '/api/data/v1?lang=fr'), 'index fr');
     assert.strictEqual(idxFr.lang, 'fr');
     assert.strictEqual(idxFr.kinds.measured.label, 'Mesuré en jeu');

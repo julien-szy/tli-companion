@@ -4,7 +4,10 @@
 // à sa source devient une proposition de modification à valider (rien n'est écrasé).
 //
 //   git clone https://github.com/SheF1k/tli-dps-calc ../tli-dps-calc   (une fois ; git pull ensuite)
-//   node scripts/datahub-seed.js [--shef1k <dossier de tli-dps-calc>] [--out <dossier>]
+//   node scripts/datahub-seed.js [--shef1k <dossier de tli-dps-calc>] [--names <dossier de tli-game-names>] [--out <dossier>]
+//
+// Noms en jeu : la table tli-game-names (../tli-game-names par défaut, ou --names / TLI_GAME_NAMES) passe devant nos
+// correspondances ; absente, on garde nos correspondances seules (voir datahub-names.js).
 //
 // Seules les tables de « tables » sont écrites : celles de « held » (licence pas claire) et « excluded » jamais.
 const fs = require('fs');
@@ -16,6 +19,7 @@ const { execFileSync } = require('child_process');
 const ROOT = path.join(__dirname, '..');
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i > 0 ? process.argv[i + 1] : def; };
 const SHEF1K = path.resolve(arg('shef1k', process.env.SHEF1K_DIR || path.join(ROOT, '..', 'tli-dps-calc')));
+const GAME_NAMES = path.resolve(arg('names', process.env.TLI_GAME_NAMES || path.join(ROOT, '..', 'tli-game-names')));
 const OUT = path.resolve(arg('out', path.join(ROOT, 'server', 'datahub-seed')));
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'server', 'datahub-sources.json'), 'utf8'));
 
@@ -80,7 +84,8 @@ function build() {
     console.log(`${spec.id.padEnd(22)} ${String(rows.length).padStart(6)} lignes  ${kind}`);
   }
   // Noms lisibles (pas sous CC0 : voir datahub-names.js), servis à part par le serveur.
-  const names = require('./datahub-names').buildNames(path.join(SHEF1K, 'data', 'derived'));
+  if (!fs.existsSync(GAME_NAMES)) console.warn(`tli-game-names introuvable dans ${GAME_NAMES} : noms de repli seulement (--names <dossier>)`);
+  const names = require('./datahub-names').buildNames(path.join(SHEF1K, 'data', 'derived'), fs.existsSync(GAME_NAMES) ? GAME_NAMES : null);
   fs.writeFileSync(path.join(OUT, 'names.json.gz'), zlib.gzipSync(JSON.stringify(names), { level: 9 }));
   for (const t of index.tables) t.named = Object.keys(names.tables[t.id] || {}).length;
   console.log('\nnoms :', index.tables.map((t) => `${t.id} ${t.named}/${t.rows}`).join(', '));
