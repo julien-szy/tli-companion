@@ -79,6 +79,11 @@ function build() {
     index.tables.push({ id: spec.id, title: spec.title, kind, ref, rows: rows.length, hash });
     console.log(`${spec.id.padEnd(22)} ${String(rows.length).padStart(6)} lignes  ${kind}`);
   }
+  // Noms lisibles (pas sous CC0 : voir datahub-names.js), servis à part par le serveur.
+  const names = require('./datahub-names').buildNames(path.join(SHEF1K, 'data', 'derived'));
+  fs.writeFileSync(path.join(OUT, 'names.json.gz'), zlib.gzipSync(JSON.stringify(names), { level: 9 }));
+  for (const t of index.tables) t.named = Object.keys(names.tables[t.id] || {}).length;
+  console.log('\nnoms :', index.tables.map((t) => `${t.id} ${t.named}/${t.rows}`).join(', '));
   fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify(index, null, 1));
   console.log(`\n${index.tables.length} tables -> ${OUT}`);
 }

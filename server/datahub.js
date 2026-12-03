@@ -82,6 +82,31 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
   const VALIDATORS_FILE = path.join(DATA_DIR, 'datahub-validators.json');
   const MANIFEST = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'datahub-sources.json'), 'utf8')); } catch { return { sources: {}, tables: [], held: [], excluded: [] }; } })();
   fs.mkdirSync(OUT_DIR, { recursive: true });
+  // Textes lisibles (thèmes, titres, phrases, champs) et noms en jeu des lignes (pas sous CC0 : names.notice).
+  const LABELS = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'datahub-labels.json'), 'utf8')); } catch { return { groups: [], tables: {}, fields: {}, kinds: {}, sources: {} }; } })();
+  let NAMES = { notice: null, tables: {} };
+  let NAME_INDEX = [];
+  function loadNames(dir) {
+    try { NAMES = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir, 'names.json.gz'))).toString('utf8')); } catch { return null; }
+    NAME_INDEX = [];
+    for (const [tbl, rows] of Object.entries(NAMES.tables || {})) {
+      for (const [id, n] of Object.entries(rows)) NAME_INDEX.push({ tbl, id, n, low: `${n.en} ${n.zh || ''} ${n.sub || ''}`.toLowerCase() });
+    }
+    return require('crypto').createHash('sha256').update(JSON.stringify(NAMES)).digest('hex');
+  }
+  const LANGS = ['en', 'fr', 'ru', 'zh'];
+  const langOf = (q) => (LANGS.includes(q && q.get('lang')) ? q.get('lang') : 'en');
+  const tr = (o, lang) => (o ? o[lang] || o.en || null : null);
+  const humanize = (k) => String(k).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').trim().replace(/\b\w/g, (c) => c.toUpperCase());
+  // Nom lisible d'une ligne : son nom en jeu (chinois si demandé et connu), sinon « Compétence #1370 », jamais un hachage.
+  function nameOf(tbl, id) { const n = (NAMES.tables[tbl] || {})[id]; return n || null; }
+  function labelOf(tbl, id, lang) {
+    const n = nameOf(tbl, id);
+    if (n) return (lang === 'zh' && n.zh) || n.en;
+    if (/[a-z]/i.test(id) && !/\|/.test(id)) return humanize(id);
+    const one = tr((LABELS.tables[tbl] || {}).one, lang) || humanize(tbl);
+    return tbl === 'npc-reference' ? `${one} ${id}` : `${one} #${id}`;
+  }
 
   db.exec(`
     CREATE TABLE IF NOT EXISTS hub_tables (
@@ -167,12 +192,14 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
   function tableDoc(t) {
     const src = sourceInfo(t);
     const rows = db.prepare('SELECT id, data, meta FROM hub_rows WHERE tbl = ? ORDER BY rowid').all(t.id).map((r) => {
-      const o = { id: r.id, data: JSON.parse(r.data) };
+      const n = nameOf(t.id, r.id);
+      const o = { id: r.id, label: labelOf(t.id, r.id, 'en'), ...(n ? { names: { en: n.en, ...(n.zh ? { zh: n.zh } : {}) } } : {}), data: JSON.parse(r.data) };
       if (r.meta) o.values = metaOut(JSON.parse(r.meta));
       return o;
     });
     return {
-      format: 'tlicompanion-gamedata', formatVersion: 1, table: t.id, title: t.title, patch: patch(), version: t.version,
+      format: 'tlicompanion-gamedata', formatVersion: 1, table: t.id, title: tr(LABELS.tables[t.id], 'en') || t.title, description: tr((LABELS.tables[t.id] || {}).desc, 'en'),
+      patch: patch(), version: t.version, namesNotice: NAMES.notice,
       generatedAt: new Date().toISOString(), license: MANIFEST.license || 'CC0-1.0', homepage: `${SITE}/data`,
       kind: t.kind, source: src,
       _values: 'Each row has the table kind and source unless its "values" map gives another kind/source for a path (dotted, [n] for array items).',
@@ -221,7 +248,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
   // ---------- Import des tables (server/datahub-seed) ----------
   function syncSeed(dir = SEED_DIR) {
     let index;
-    try { index = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8')); } catch { return { imported: [], proposed: [] }; }
+    try { index = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8')); } catch { loadNames(dir); return { imported: [], proposed: [] }; }
     if (!metaGet('patch') && index.patch) metaSet('patch', index.patch);
     const imported = [];
     const proposed = [];
@@ -262,6 +289,13 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
           reason: `The source of this table changed${ref.commit ? ` (commit ${String(ref.commit).slice(0, 12)})` : ''}: ${changes.length} value(s) differ from the live table.` }, changes);
         proposed.push({ table: it.id, proposal: pid, changes: changes.length });
       });
+    }
+    // Noms changés : les fichiers de la version en cours sont refaits (mêmes valeurs, noms à jour).
+    const namesHash = loadNames(dir);
+    if (namesHash && namesHash !== metaGet('names_hash')) {
+      for (const t of db.prepare('SELECT id, version FROM hub_tables').all()) for (const ext of ['', '.gz']) try { fs.unlinkSync(path.join(OUT_DIR, fileName(t.id, t.version) + ext)); } catch { /* pas encore écrit */ }
+      for (const ext of ['', '.gz']) try { fs.unlinkSync(path.join(OUT_DIR, packName() + ext)); } catch { /* pas encore écrit */ }
+      metaSet('names_hash', namesHash);
     }
     for (const t of db.prepare('SELECT id FROM hub_tables').all()) writeTable(t.id);
     // Paquet complet : plus tard (gros fichier), ou à la première demande.
@@ -351,7 +385,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
 
   const userName = (id) => (id === SYSTEM ? 'Source update' : (db.prepare('SELECT name FROM users WHERE id = ?').get(id) || {}).name || 'unknown');
   function changeOut(c) {
-    return { id: c.id, row: c.row_id, path: JSON.parse(c.path), pathText: pathText(JSON.parse(c.path)), old: JSON.parse(c.old), new: JSON.parse(c.new),
+    return { id: c.id, row: c.row_id, rowLabel: labelOf(c.tbl, c.row_id, 'en'), path: JSON.parse(c.path), pathText: pathText(JSON.parse(c.path)), old: JSON.parse(c.old), new: JSON.parse(c.new),
       status: c.status, comment: c.comment || null, reviewer: c.reviewer_id ? userName(c.reviewer_id) : null, decidedAt: c.decided_at || null, version: c.version || null };
   }
   function proposalOut(p, withChanges = 500) {
@@ -613,40 +647,119 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
 
   // ---------- Lecture publique : /api/data/v1/… ----------
   const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' };
-  function tableMeta(t) {
+  function tableMeta(t, lang = 'en') {
     const latest = fileName(t.id, t.version);
-    return { id: t.id, title: t.title, rows: t.row_count, version: t.version, patch: patch(), kind: t.kind, source: sourceInfo(t), updatedAt: new Date(t.updated_at).toISOString(),
+    const L = LABELS.tables[t.id] || {};
+    const g = LABELS.groups.find((x) => x.id === L.group) || { id: 'technical' };
+    const src = sourceInfo(t);
+    const k = LABELS.kinds[t.kind] || {};
+    return { id: t.id, title: tr(L, lang) || t.title, description: tr(L.desc, lang), group: g.id, groupTitle: tr(g, lang) || g.id,
+      rows: t.row_count, named: Object.keys(NAMES.tables[t.id] || {}).length, version: t.version, patch: patch(),
+      kind: t.kind, kindLabel: tr(k, lang) || t.kind, kindHelp: tr(k.help, lang), source: { ...src, text: tr(LABELS.sources[src.id], lang) || src.label },
+      updatedAt: new Date(t.updated_at).toISOString(),
       download: { latest: `/api/data/v1/download/${t.id}.json`, versioned: `/api/data/v1/download/${latest}` } };
   }
-  function index() {
+  function index(lang) {
     const pn = packName();
+    const tables = db.prepare('SELECT * FROM hub_tables ORDER BY id').all().map((t) => tableMeta(t, lang));
     return {
-      name: 'TLI Companion — Torchlight: Infinite game data', homepage: `${SITE}/data`, license: MANIFEST.license || 'CC0-1.0', patch: patch(),
+      name: 'TLI Companion — Torchlight: Infinite game data', homepage: `${SITE}/data`, license: MANIFEST.license || 'CC0-1.0', patch: patch(), lang,
       about: 'Game data only (no prices, no player data). Every value has a stable id (table + row id + path), a kind (measured, estimate, game-file), a source and a history. Corrections are proposed on the site and accepted by validators; files are regenerated on each accepted change.',
       credits: credits(),
-      tables: db.prepare('SELECT * FROM hub_tables ORDER BY id').all().map(tableMeta),
+      names: { notice: NAMES.notice, languages: ['en', 'zh'] },
+      kinds: Object.fromEntries(Object.entries(LABELS.kinds).map(([k, v]) => [k, { label: tr(v, lang), help: tr(v.help, lang) }])),
+      fields: Object.fromEntries(Object.entries(LABELS.fields).map(([k, v]) => [k, { label: tr(v, lang), ...(v.unit ? { unit: v.unit } : {}) }])),
+      // Une table sans libellé (ajoutée plus tard) va dans « Technique » plutôt que de disparaître de la page.
+      groups: (() => {
+        const order = [...Object.keys(LABELS.tables), ...tables.map((t) => t.id).filter((id) => !LABELS.tables[id])];
+        const groupOf = (id) => (LABELS.tables[id] && LABELS.groups.some((g) => g.id === LABELS.tables[id].group) ? LABELS.tables[id].group : 'technical');
+        const gs = LABELS.groups.some((g) => g.id === 'technical') ? LABELS.groups : [...LABELS.groups, { id: 'technical', en: 'Technical', fr: 'Technique' }];
+        return gs.map((g) => ({ id: g.id, title: tr(g, lang), icon: g.icon, tables: order.filter((id) => groupOf(id) === g.id && tables.some((t) => t.id === id)) })).filter((g) => g.tables.length);
+      })(),
+      tables,
       pack: { latest: '/api/data/v1/download/pack.json', versioned: `/api/data/v1/download/${pn}`, revision: +metaGet('pack_rev', '0') },
       notPublished: { held: MANIFEST.held || [], excluded: MANIFEST.excluded || [] },
     };
   }
-  function rowOut(t, r) {
-    const o = { id: r.id, data: JSON.parse(r.data), version: r.version };
+  // Ligne : id stable, name (nom en jeu dans la langue, ou null), names (toutes les langues connues), label (toujours lisible).
+  function rowOut(t, r, lang = 'en') {
+    const n = nameOf(t.id, r.id);
+    const o = { id: r.id, label: labelOf(t.id, r.id, lang), name: n ? (lang === 'zh' && n.zh) || n.en : null };
+    if (n) {
+      o.names = { en: n.en, ...(n.zh ? { zh: n.zh } : {}) };
+      if (n.sub) o.sub = n.sub;
+      if (n.icon) o.icon = n.icon;
+    }
+    o.data = JSON.parse(r.data);
+    o.version = r.version;
     if (r.meta) o.values = metaOut(JSON.parse(r.meta));
     return o;
   }
+  // Lignes dont le nom contient le texte cherché (toutes langues), les plus proches d'abord.
+  function nameMatches(s, tbl) {
+    const low = s.toLowerCase();
+    const out = [];
+    for (const x of NAME_INDEX) {
+      if (tbl && x.tbl !== tbl) continue;
+      if (!x.low.includes(low)) continue;
+      const en = x.n.en.toLowerCase();
+      out.push({ ...x, score: en === low || x.n.zh === s ? 0 : en.startsWith(low) ? 1 : 2 });
+    }
+    return out.sort((a, b) => a.score - b.score || a.n.en.length - b.n.en.length);
+  }
   function rows(t, q) {
+    const lang = langOf(q);
     const limit = Math.min(100, Math.max(1, +q.get('limit') || 50));
     const offset = Math.max(0, +q.get('offset') || 0);
     const s = cleanText(q.get('q'), 80);
-    const where = ['tbl = ?'];
-    const args = [t.id];
-    if (s) { where.push("(id LIKE ? ESCAPE '\\' OR data LIKE ? ESCAPE '\\')"); const like = `%${s.replace(/[\\%_]/g, (c) => '\\' + c)}%`; args.push(like, like); }
-    if (q.get('changed') === '1') where.push('meta IS NOT NULL');
-    const total = db.prepare(`SELECT COUNT(*) n FROM hub_rows WHERE ${where.join(' AND ')}`).get(...args).n;
-    const list = db.prepare(`SELECT id, data, meta, version FROM hub_rows WHERE ${where.join(' AND ')} ORDER BY rowid LIMIT ? OFFSET ?`).all(...args, limit, offset);
-    return { table: tableMeta(t), total, offset, limit, rows: list.map((r) => rowOut(t, r)) };
+    const changed = q.get('changed') === '1' ? ' AND meta IS NOT NULL' : '';
+    const get = db.prepare('SELECT id, data, meta, version FROM hub_rows WHERE tbl = ? AND id = ?');
+    let list;
+    let total;
+    if (s) {
+      // Par nom d'abord, puis par id ou valeur.
+      const like = `%${s.replace(/[\\%_]/g, (c) => '\\' + c)}%`;
+      const ids = [];
+      const seen = new Set();
+      const allowed = changed ? new Set(db.prepare(`SELECT id FROM hub_rows WHERE tbl = ?${changed}`).all(t.id).map((r) => r.id)) : null;
+      for (const x of nameMatches(s, t.id)) if (!seen.has(x.id) && (!allowed || allowed.has(x.id))) { seen.add(x.id); ids.push(x.id); }
+      for (const r of db.prepare(`SELECT id FROM hub_rows WHERE tbl = ?${changed} AND (id LIKE ? ESCAPE '\\' OR data LIKE ? ESCAPE '\\') ORDER BY rowid`).all(t.id, like, like)) if (!seen.has(r.id)) { seen.add(r.id); ids.push(r.id); }
+      total = ids.length;
+      list = ids.slice(offset, offset + limit).map((id) => get.get(t.id, id)).filter(Boolean);
+    } else {
+      total = db.prepare(`SELECT COUNT(*) n FROM hub_rows WHERE tbl = ?${changed}`).get(t.id).n;
+      // Lignes nommées d'abord (les plus utiles à un joueur), dans l'ordre de la table.
+      list = db.prepare(`SELECT id, data, meta, version FROM hub_rows WHERE tbl = ?${changed} ORDER BY rowid`).all(t.id);
+      const named = NAMES.tables[t.id] || {};
+      list = [...list.filter((r) => named[r.id]), ...list.filter((r) => !named[r.id])].slice(offset, offset + limit);
+    }
+    return { table: tableMeta(t, lang), lang, total, offset, limit, rows: list.map((r) => rowOut(t, r, lang)) };
   }
-  function rowDetail(t, id) {
+  // Recherche par nom dans toutes les tables : /api/data/v1/search?q=chain lightning&lang=fr
+  function search(q) {
+    const lang = langOf(q);
+    const s = cleanText(q.get('q'), 80);
+    if (s.length < 2) throw new HttpError(400, 'q: at least 2 characters');
+    const limit = Math.min(100, Math.max(1, +q.get('limit') || 40));
+    const tables = new Map(db.prepare('SELECT * FROM hub_tables').all().map((t) => [t.id, t]));
+    const order = LABELS.groups.map((g) => g.id);
+    const groupOf = (tbl) => order.indexOf((LABELS.tables[tbl] || {}).group || 'technical');
+    const hits = nameMatches(s).filter((x) => tables.has(x.tbl)).sort((a, b) => a.score - b.score || groupOf(a.tbl) - groupOf(b.tbl) || a.n.en.length - b.n.en.length);
+    // Un id exact (pour les développeurs) aussi.
+    for (const r of db.prepare('SELECT tbl, id FROM hub_rows WHERE id = ? LIMIT 20').all(s)) if (!hits.some((h) => h.tbl === r.tbl && h.id === r.id)) hits.push({ tbl: r.tbl, id: r.id, n: nameOf(r.tbl, r.id) });
+    return {
+      q: s, lang, total: hits.length,
+      results: hits.slice(0, limit).map((x) => {
+        const t = tables.get(x.tbl);
+        const L = LABELS.tables[x.tbl] || {};
+        const g = LABELS.groups.find((y) => y.id === L.group) || { id: 'technical' };
+        return { table: x.tbl, tableTitle: tr(L, lang) || t.title, group: g.id, groupTitle: tr(g, lang) || g.id, id: x.id, label: labelOf(x.tbl, x.id, lang),
+          name: x.n ? (lang === 'zh' && x.n.zh) || x.n.en : null, ...(x.n && x.n.sub ? { sub: x.n.sub } : {}), ...(x.n && x.n.icon ? { icon: x.n.icon } : {}),
+          kind: t.kind, url: `/api/data/v1/tables/${x.tbl}/rows/${encodeURIComponent(x.id)}` };
+      }),
+    };
+  }
+  function rowDetail(t, id, lang = 'en') {
     const r = db.prepare('SELECT id, data, meta, version FROM hub_rows WHERE tbl = ? AND id = ?').get(t.id, id);
     if (!r) throw new HttpError(404, 'unknown row');
     const hist = db.prepare(`SELECT c.*, p.kind pkind, p.source psource, p.reason preason, p.user_id proposer FROM hub_changes c LEFT JOIN hub_proposals p ON p.id = c.proposal_id
@@ -655,7 +768,12 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
     }));
     const pending = db.prepare("SELECT COUNT(*) n FROM hub_changes WHERE tbl = ? AND row_id = ? AND status = 'pending'").get(t.id, id).n;
     const imp = db.prepare("SELECT version, note, at FROM hub_versions WHERE tbl = ? AND action = 'import' ORDER BY version LIMIT 1").get(t.id);
-    return { table: tableMeta(t), ...rowOut(t, r), kind: t.kind, source: sourceInfo(t), imported: imp ? { version: imp.version, note: imp.note, at: imp.at } : null, history: hist, pendingChanges: pending };
+    const meta = tableMeta(t, lang);
+    return { table: meta, ...rowOut(t, r, lang), kind: t.kind, kindLabel: meta.kindLabel, kindHelp: meta.kindHelp, source: meta.source,
+      imported: imp ? { version: imp.version, note: imp.note, at: imp.at } : null, history: hist, pendingChanges: pending, namesNotice: nameOf(t.id, id) ? NAMES.notice : null,
+      // Même nom dans les autres tables (la compétence et ses dégâts par niveau…).
+      related: (() => { const n = nameOf(t.id, id); if (!n) return []; return NAME_INDEX.filter((x) => x.n.en === n.en && !(x.tbl === t.id && x.id === id)).slice(0, 12)
+        .map((x) => ({ table: x.tbl, tableTitle: tr(LABELS.tables[x.tbl], lang) || x.tbl, id: x.id, label: labelOf(x.tbl, x.id, lang), ...(x.n.sub ? { sub: x.n.sub } : {}) })); })() };
   }
   function serveFile(req, res, name, immutable) {
     const file = path.join(OUT_DIR, name);
@@ -688,12 +806,13 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       }
       rateLimit('data:' + clientIp(req), 120, 60000);
       let body;
-      if (p === '/api/data/v1') body = index();
+      if (p === '/api/data/v1') body = index(langOf(url.searchParams));
+      else if (p === '/api/data/v1/search') body = search(url.searchParams);
       else if ((m = /^\/api\/data\/v1\/tables\/([a-z0-9-]{1,40})$/.exec(p))) body = rows(needTable(m[1]), url.searchParams);
       else if ((m = /^\/api\/data\/v1\/tables\/([a-z0-9-]{1,40})\/rows\/([^/]{1,200})$/.exec(p))) {
         let id;
         try { id = decodeURIComponent(m[2]); } catch { throw new HttpError(400, 'bad row id'); }
-        body = rowDetail(needTable(m[1]), id);
+        body = rowDetail(needTable(m[1]), id, langOf(url.searchParams));
       } else if (p === '/api/data/v1/changes') {
         const tbl = url.searchParams.get('table');
         if (tbl) needTable(tbl);

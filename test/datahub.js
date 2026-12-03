@@ -44,8 +44,11 @@ for (const t of manifest.tables) {
   const port = 24000 + Math.floor(Math.random() * 2000);
   const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
   const tok = () => crypto.randomBytes(32).toString('base64url');
-  const writeSeed = (skills) => {
+  // Noms en jeu, à part (pas sous CC0) : « Flame Orb » n'est pas dans les données, on le trouve quand même.
+  const NAMES1 = { notice: 'Names: (c) XD Inc., NOT CC0', tables: { skills: { 1: { en: 'Flame Orb', zh: '火球', icon: '/i/orb.webp', sub: 'Spell' } } } };
+  const writeSeed = (skills, names = NAMES1) => {
     fs.mkdirSync(seedDir, { recursive: true });
+    fs.writeFileSync(path.join(seedDir, 'names.json.gz'), zlib.gzipSync(JSON.stringify(names)));
     const tables = [
       { id: 'skills', title: 'Skills', kind: 'measured', ref: { source: 'shef1k-tli-dps-calc', sourceId: 'src:abc', file: 'data/derived/skills.json', commit: 'c1', url: 'https://github.com/SheF1k/tli-dps-calc/blob/c1/data/derived/skills.json' }, rows: skills },
       { id: 'refers', title: 'Refers', kind: 'game-file', ref: { source: 'tlicompanion-game-log', file: 'data/xchg-affixes.json#refers' }, rows: [{ id: '1|a_b', data: { id: '51', g: 'Prefix' } }] },
@@ -120,6 +123,35 @@ for (const t of manifest.tables) {
     assert.strictEqual(t.total, 2);
     assert.strictEqual(t.table.source.sourceId, 'src:abc');
     assert.strictEqual(ok(await call('GET', '/api/data/v1/tables/skills?q=frost'), 'recherche').rows[0].id, '2');
+    // ---------- Noms lisibles ----------
+    const r1 = t.rows.find((x) => x.id === '1');
+    assert.strictEqual(r1.label, 'Flame Orb');
+    assert.strictEqual(r1.name, 'Flame Orb');
+    assert.deepStrictEqual(r1.names, { en: 'Flame Orb', zh: '火球' });
+    assert.strictEqual(r1.icon, '/i/orb.webp');
+    assert.strictEqual(t.rows[0].id, '1', "lignes nommées d'abord");
+    assert.match(t.rows.find((x) => x.id === '2').label, /#2$/, 'sans nom : « Table #id », jamais un hachage');
+    assert.strictEqual(ok(await call('GET', '/api/data/v1/tables/skills?q=orb'), 'recherche par nom').rows[0].id, '1');
+    assert.strictEqual(ok(await call('GET', '/api/data/v1/tables/skills?lang=zh'), 'zh').rows.find((x) => x.id === '1').label, '火球');
+    const idxFr = ok(await call('GET', '/api/data/v1?lang=fr'), 'index fr');
+    assert.strictEqual(idxFr.lang, 'fr');
+    assert.strictEqual(idxFr.kinds.measured.label, 'Mesuré en jeu');
+    assert.ok(idxFr.kinds.measured.help.length > 10, 'explication du type');
+    assert.match(idxFr.names.notice, /NOT CC0/);
+    assert.ok(Array.isArray(idxFr.groups) && idxFr.groups.length, 'thèmes');
+    assert.strictEqual(ok(await call('GET', '/api/data/v1?lang=xx'), 'langue inconnue').lang, 'en');
+    let sr = ok(await call('GET', '/api/data/v1/search?q=flame&lang=zh'), 'recherche globale');
+    assert.deepStrictEqual(sr.results.map((x) => [x.table, x.id, x.label, x.icon, x.kind]), [['skills', '1', '火球', '/i/orb.webp', 'measured']]);
+    assert.strictEqual(sr.results[0].url, '/api/data/v1/tables/skills/rows/1');
+    assert.strictEqual(ok(await call('GET', '/api/data/v1/search?q=' + encodeURIComponent('火球')), 'nom chinois').results[0].id, '1');
+    assert.strictEqual(ok(await call('GET', '/api/data/v1/search?q=a_b'), 'id exact').total, 0);
+    assert.strictEqual(ok(await call('GET', '/api/data/v1/search?q=' + encodeURIComponent('1|a_b')), 'id exact').results[0].table, 'refers');
+    err(await call('GET', '/api/data/v1/search?q=f'), 400, /2 characters/, 'recherche trop courte');
+    assert.strictEqual(ok(await call('GET', '/api/data/v1/search?q=flame'), 'CORS').results.length, 1);
+    const rd = ok(await call('GET', '/api/data/v1/tables/skills/rows/1?lang=fr'), 'fiche fr');
+    assert.strictEqual(rd.label, 'Flame Orb');
+    assert.strictEqual(rd.kindLabel, 'Mesuré en jeu');
+    assert.match(rd.namesNotice, /NOT CC0/);
     let row = ok(await call('GET', '/api/data/v1/tables/skills/rows/1'), 'ligne');
     assert.deepStrictEqual(row.history, []);
     assert.strictEqual(row.kind, 'measured');
@@ -133,6 +165,8 @@ for (const t of manifest.tables) {
     assert.strictEqual(file.version, 1);
     assert.strictEqual(file.license, 'CC0-1.0');
     assert.strictEqual(file.rows.length, 2);
+    assert.strictEqual(file.rows.find((x) => x.id === '1').label, 'Flame Orb', 'nom dans le fichier');
+    assert.match(file.namesNotice, /NOT CC0/);
     r = await call('GET', '/api/data/v1/download/skills.ss14-v1.json');
     ok(r, 'version 1');
     assert.match(r.headers.get('cache-control'), /immutable/);
@@ -237,6 +271,7 @@ for (const t of manifest.tables) {
     const cPA = ok(await call('GET', `/api/datahub/proposals/${pA.id}`, val), 'A').changes[0];
     ok(await call('POST', '/api/datahub/decide', val, { changeIds: [cPA.id], decision: 'accept' }), 'accepte A');
     const cPB = ok(await call('GET', `/api/datahub/proposals/${pB.id}`, val), 'B').changes[0];
+    assert.match(cPB.rowLabel, /#2$/, 'entrée lisible dans la revue');
     assert.strictEqual(cPB.conflict, true);
     assert.strictEqual(cPB.current, 'Nova A');
     err(await call('POST', '/api/datahub/decide', val, { changeIds: [cPB.id], decision: 'accept' }), 409, /live value changed/, 'conflit');
@@ -271,9 +306,12 @@ for (const t of manifest.tables) {
       { id: '1', data: { id: 1, name: 'Fireball', levels: [{ level: 1, dmg: 10 }, { level: 2, dmg: 20 }] } },
       { id: '2', data: { id: 2, name: 'Frost Nova', levels: [{ level: 1, dmg: 5 }], tags: ['cold'] } },
       { id: '3', data: { id: 3, name: 'Blink', levels: [] } },
-    ]);
+    ], { notice: NAMES1.notice, tables: { skills: { ...NAMES1.tables.skills, 2: { en: 'Frost Nova' } } } });
     srv = await start();
     assert.strictEqual(ok(await call('GET', '/api/data/v1/tables/skills'), 'table').total, 2, 'pas de nouvelle ligne avant validation');
+    // Noms changés : servis tout de suite, fichiers refaits (sans nouvelle version des valeurs).
+    assert.strictEqual(ok(await call('GET', '/api/data/v1/tables/skills/rows/2'), 'nom ajouté').label, 'Frost Nova');
+    assert.strictEqual(ok(await call('GET', '/api/data/v1/download/skills.json'), 'fichier refait').rows.find((x) => x.id === '2').label, 'Frost Nova');
     pending = ok(await call('GET', '/api/datahub/proposals', val), 'source').proposals.filter((x) => x.by === 'Source update');
     assert.strictEqual(pending.length, 1);
     const srcChanges = pending[0].changes;
