@@ -56,7 +56,7 @@ header.site { position: sticky; top: 0; z-index: 50; display: flex; align-items:
 header.site .brand { display: flex; align-items: center; gap: 10px; font-weight: 750; font-size: 16px; text-decoration: none; }
 header.site .logo { width: 32px; height: 32px; filter: drop-shadow(0 0 8px rgba(255,138,61,.35)); }
 header.site nav { display: flex; gap: 4px; flex-wrap: wrap; }
-header.site nav #tobNav:not([hidden]) { display: contents; } /* TOB + Guides : mêmes liens flex que les autres */
+header.site nav #tobNav:not([hidden]), header.site nav #apiNav:not([hidden]) { display: contents; } /* TOB + Guides : mêmes liens flex que les autres */
 header.site nav a { color: var(--muted); text-decoration: none; font-weight: 500; padding: 6px 12px; border-radius: 8px; }
 header.site nav a:hover { color: var(--text); background: #161a23; }
 header.site nav a.on { color: var(--text); background: rgba(255,138,61,.12); }

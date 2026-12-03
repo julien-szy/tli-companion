@@ -3,7 +3,7 @@
 const RV = {
   en: {
     title: 'Reviewers', sub: 'Reviewers check the corrections sent by players before they change the data. Developers of Torchlight: Infinite tools and experienced players are welcome.',
-    none: 'No reviewer listed yet.', become: 'Become a reviewer', loginTo: 'Log in to apply', youAre: 'You are a reviewer.', goReview: 'Check corrections',
+    none: 'No reviewer listed yet.', become: 'Become a reviewer', loginTo: 'Log in to apply', youAre: 'You are a reviewer.', goReview: 'Check corrections', api: 'API for developers',
     formTitle: 'Apply to become a reviewer', discord: 'Discord name', discordPh: '', tool: 'Your tool or project (optional)', toolPh: 'TLI DPS calculator',
     toolUrl: 'Link to it (optional)', toolUrlPh: 'https://…', themes: 'What do you want to check?', why: 'Why you? Your experience with the game data',
     whyPh: '“I measured skill damage in game for my calculator”, “I play since season 1 and test every patch”…', dev: 'I develop a Torchlight: Infinite tool',
@@ -17,7 +17,7 @@ const RV = {
   },
   fr: {
     title: 'Validateurs', sub: 'Les validateurs vérifient les corrections envoyées par les joueurs avant qu’elles changent les données. Les développeurs d’outils Torchlight: Infinite et les joueurs expérimentés sont les bienvenus.',
-    none: 'Aucun validateur listé pour l’instant.', become: 'Devenir validateur', loginTo: 'Connecte-toi pour postuler', youAre: 'Tu es validateur.', goReview: 'Vérifier les corrections',
+    none: 'Aucun validateur listé pour l’instant.', become: 'Devenir validateur', loginTo: 'Connecte-toi pour postuler', youAre: 'Tu es validateur.', goReview: 'Vérifier les corrections', api: 'API pour les développeurs',
     formTitle: 'Postuler pour devenir validateur', discord: 'Nom Discord', discordPh: '', tool: 'Ton outil ou projet (facultatif)', toolPh: 'Calculateur DPS TLI',
     toolUrl: 'Son lien (facultatif)', toolUrlPh: 'https://…', themes: 'Que veux-tu vérifier ?', why: 'Pourquoi toi ? Ton expérience des données du jeu',
     whyPh: '« J’ai mesuré les dégâts des compétences en jeu pour mon calculateur », « Je joue depuis la saison 1 et je teste chaque patch »…', dev: 'Je développe un outil pour Torchlight: Infinite',
@@ -40,7 +40,7 @@ const rvTool = (r) => (r.tool || r.toolUrl ? (/^https?:\/\//.test(r.toolUrl || '
 // ---------- /data : bouton, formulaire, statut, liste publique ----------
 async function dhReviewersHome() {
   const head = document.querySelector('.pagehead');
-  if (head && !$('rvJump')) head.insertAdjacentHTML('beforeend', `<p id="rvJump"><a class="btn small" href="#reviewers">🛡️ ${esc(ME.validator ? rt('title') : rt('become'))}</a></p>`);
+  if (head && !$('rvJump')) head.insertAdjacentHTML('beforeend', `<p id="rvJump"><a class="btn small" href="#reviewers">🛡️ ${esc(ME.validator ? rt('title') : rt('become'))}</a>${ME.validator ? ` <a class="btn small" href="/api">🔧 ${esc(rt('api'))}</a>` : ''}</p>`);
   const card = document.createElement('section');
   card.className = 'card dh-rv';
   card.id = 'reviewers';
@@ -61,7 +61,7 @@ async function rvRenderMine(openForm) {
   try { me = await call('GET', '/api/datahub/reviewer-requests/mine'); } catch (e) { msg(box, false, e.message); return; }
   const r = me.request;
   const adm = me.pendingCount ? `<p><a class="btn small" href="/data/review#rvReq">${esc(rt('reqN', { n: me.pendingCount }))}</a></p>` : '';
-  if (me.reviewer) { box.innerHTML = `<p>✅ ${esc(rt('youAre'))} <a href="/data/review">${esc(rt('goReview'))}</a></p>${adm}`; return; }
+  if (me.reviewer) { box.innerHTML = `<p>✅ ${esc(rt('youAre'))} <a href="/data/review">${esc(rt('goReview'))}</a> · <a href="/api">${esc(rt('api'))}</a></p>${adm}`; return; }
   const status = r ? `<div class="dh-rvme"><div><b>${esc(rt('mine'))}</b> <span class="dh-st ${r.status === 'refused' ? 'rejected' : esc(r.status)}">${esc(rvSt(r.status))}</span>
       <span class="muted small">${esc(rt('sentOn', { d: when(r.createdAt) }))}</span></div>
       <div class="small">${r.themes.map((t) => esc(rvTh(t))).join(', ')}${r.tool || r.toolUrl ? ` · ${rvTool(r)}` : ''}</div>

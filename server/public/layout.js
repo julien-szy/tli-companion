@@ -451,7 +451,7 @@ function renderLayout() {
     const link = (href, key, id) => `<a href="${href}" class="${page === id ? 'on' : ''}">${esc(t(key))}</a>`;
     header.innerHTML = `
       <a class="brand" href="/"><img class="logo" src="/logo.svg" alt="">TLI Companion</a>
-      <nav>${link('/', 'navHome', 'home')}${link('/meta', 'navMeta', 'meta')}<span id="tobNav" hidden>${link('/builds/', 'navBuilds', 'builds')}${link('/guides', 'navGuides', 'guides')}</span>${link('/strategies', 'navStrategies', 'strategies')}${link('/league', 'navLeague', 'league')}${link('/prices', 'navPrices', 'prices')}${link('/pacts', 'navPacts', 'pacts')}${link('/guide', 'navGuide', 'guide')}${link('/download', 'navDownload', 'download')}</nav>
+      <nav>${link('/', 'navHome', 'home')}${link('/meta', 'navMeta', 'meta')}<span id="tobNav" hidden>${link('/builds/', 'navBuilds', 'builds')}${link('/guides', 'navGuides', 'guides')}</span>${link('/strategies', 'navStrategies', 'strategies')}${link('/league', 'navLeague', 'league')}${link('/prices', 'navPrices', 'prices')}${link('/pacts', 'navPacts', 'pacts')}${link('/guide', 'navGuide', 'guide')}${link('/download', 'navDownload', 'download')}<span id="apiNav" hidden>${link('/api', 'navApi', 'api')}</span></nav>
       <div class="right"><a class="btn discord" href="${DISCORD_URL}" target="_blank" rel="noopener" title="Discord"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.4 18.4 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18.1a19.9 19.9 0 0 0 6 3l1.3-2.1a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.8 19.8 0 0 0 6-3c.5-5.2-.8-9.7-3.6-13.7zM8.3 15.4c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm7.4 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg><span>Discord</span></a><a class="btn coffee" href="${SUPPORT_URL}" target="_blank" rel="noopener">☕ ${esc(t('supButton'))}</a><button class="lang" id="themeSwitch"></button><select class="lang" id="leagueSwitch" aria-label="League"></select><select class="lang" id="langSwitch" aria-label="Language"></select><a class="btn" id="accBtn" href="/account">${esc(t('navAccount'))}</a></div>`;
     document.getElementById('themeSwitch').onclick = () => setTheme(!isLight());
     setTheme(isLight());
@@ -462,6 +462,10 @@ function renderLayout() {
       // TOB et guides : seulement pour les comptes qui y ont accès (fermés au public pour l'instant).
       const tn = document.getElementById('tobNav');
       if (tn && me && me.tob) tn.hidden = false;
+      // API : réservée aux devs, c'est-à-dire aux validateurs des données du jeu (/data) et aux admins.
+      const an = document.getElementById('apiNav');
+      if (an && me && me.admin) an.hidden = false;
+      else if (an && me && me.name) fetch('/api/datahub/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && d.validator) an.hidden = false; }).catch(() => {});
       // Bêta : inscrit sans accord d'envoi des mesures (désormais obligatoire) → bandeau vers /beta pour garder l'accès.
       if (me && me.betaPending && !/^\/beta/.test(location.pathname) && header.parentNode) {
         const msg = { en: 'Beta: accept sending your measurements to keep your access', fr: 'Bêta : accepte l\'envoi de tes mesures pour garder ton accès', ru: 'Бета: согласись на отправку замеров, чтобы сохранить доступ', zh: '测试：同意发送数据以保留访问权限' };
