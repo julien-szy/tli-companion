@@ -5,6 +5,16 @@
   },
   "releases": [
     {
+      "version": "2.4.0",
+      "date": "2026-12-03",
+      "en": [
+        "New default look, Graphite: neutral grays, one cyan accent, profit in green and losses in red, no more gold. The old themes (Atelier, Reliquary, Classic, Light) are still in Settings › Theme, and the widget gets a matching Graphite style."
+      ],
+      "fr": [
+        "Nouveau look par défaut, Graphite : gris neutres, un seul accent cyan, profit en vert et pertes en rouge, fini le doré. Les anciens thèmes (Atelier, Reliquaire, Classique, Clair) restent dans Réglages › Thème, et le widget a un style Graphite assorti."
+      ]
+    },
+    {
       "version": "2.3.5",
       "date": "2026-12-03",
       "en": [
