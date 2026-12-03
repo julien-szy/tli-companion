@@ -36,7 +36,7 @@ const { buildNames } = require('../scripts/datahub-names');
   assert.deepStrictEqual([N.talents['100011'].en, N.talents['100011'].ru, N.talents['100011'].zh], ['Elimination Test', 'Устранение', '淘汰'], 'talent : passe devant le TOB');
   assert.strictEqual(N['character-buffs']['5'].en, 'Buff Test');
   assert.ok(!N['character-buffs']['6'], 'pas de nom : pas de ligne');
-  assert.match(buildNames(tables, gn).notice, /tli-game-names.*no author or licence.*NOT covered by the CC0/);
+  assert.match(buildNames(tables, gn).notice, /tli-game-names.*CC0 1.0.*belong to XD Inc..*NOT covered by the CC0/);
   // Sans la table de noms : nos correspondances seules, et la notice ne la cite pas.
   const none = buildNames(tables, null);
   assert.ok(!(none.tables['character-buffs'] || {})['5'], 'sans tli-game-names');

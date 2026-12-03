@@ -4,8 +4,9 @@
 //
 // Source prioritaire : la table de noms « tli-game-names » (un dossier de .json par famille : id, name, names{ko,ru,zh-CN}),
 // à côté du dépôt (../tli-game-names, ou --names <dossier> / TLI_GAME_NAMES). Quand elle a l'id, son nom passe devant nos
-// correspondances ; sinon on garde nos correspondances (tlidb / TOB) en repli. Son README ne donne ni auteur ni licence :
-// elle n'est PAS sous CC0 et ses noms sont servis à part, comme les autres (names.notice).
+// correspondances ; sinon on garde nos correspondances (tlidb / TOB) en repli. La table est sous CC0 1.0 (décision du
+// propriétaire du site, 2026-12-03 : son README ne donne ni auteur ni licence) ; le texte du jeu reste à XD Inc., donc
+// les noms sont toujours servis à part des valeurs, avec names.notice.
 //
 // Ces noms ne sont PAS sous CC0 : le texte du jeu appartient à XD Inc. et la correspondance numéro -> nom vient des
 // données déjà publiées par le site (tirées de tlidb.com) et du TOB (../tli-pob, lu seulement). Le serveur les sert
@@ -190,7 +191,7 @@ function buildNames(tablesDir, namesDir) {
   for (const r of dmg) if (damageName.has(r.id)) { const v = damageName.get(r.id); put('skill-damage', r.id, v.en, { ...v, sub: r.id % 10 > 1 ? `part ${r.id % 10}` : undefined }); }
 
   return {
-    notice: `Names, texts and icons are in-game text and art of Torchlight: Infinite (© XD Inc.), ${G.count ? 'taken first from the tli-game-names name table (English, Chinese, Russian, Korean; no author or licence stated), then ' : ''}matched to the ids from data tlicompanion.com already publishes (from tlidb.com) and from Torchlight of Building. They are NOT covered by the CC0 dedication of the values.`,
+    notice: `Names, texts and icons are in-game text and art of Torchlight: Infinite (© XD Inc.), ${G.count ? 'taken first from the tli-game-names name table (English, Chinese, Russian, Korean; the table is CC0 1.0), then ' : ''}matched to the ids from data tlicompanion.com already publishes (from tlidb.com) and from Torchlight of Building. The in-game text and art themselves belong to XD Inc. and are NOT covered by the CC0 dedication of the values.`,
     tables: out,
   };
 }

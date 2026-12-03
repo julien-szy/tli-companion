@@ -15,7 +15,13 @@
       "license": "CC0-1.0",
       "credit": "Values the TLI Companion app reads from the log the game writes (UE_game.log), dedicated to the public domain (CC0 1.0)."
     },
-    "community": {
+    "tli-game-names": {
+   "label": "tli-game-names — in-game name table (en, zh, ru, ko)",
+   "url": "https://tlicompanion.com/data",
+   "license": "CC0-1.0",
+   "credit": "Table of in-game names by id (English, Chinese, Russian, Korean), used for the names shown on /data and in the API (names, ?lang=). The table is dedicated to the public domain (CC0 1.0); the names themselves are in-game text of Torchlight: Infinite (© XD Inc.)."
+  },
+  "community": {
       "label": "Community proposal",
       "url": "https://tlicompanion.com/data",
       "license": "CC0-1.0",
