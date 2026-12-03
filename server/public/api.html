@@ -183,6 +183,25 @@ const { accepted, rejected } = await r.json();</code></pre>
     <tr><td><code>GET /api/data/v1/download/&lt;table&gt;.json</code><br><code>GET /api/data/v1/download/pack.json</code></td><td>One whole table, or every table in one file. The index gives the versioned names too (<code>skill-damage.ss14-v1.json</code>, <code>pack.ss14-r0.json</code>): they never change, cache them forever.</td></tr>
   </table></div>
 
+  <h3 id="data-entities">Merged pages: one per game thing</h3>
+  <p>The tables above are the raw data. The <em>entities</em> merge, for each thing in the game, every row that describes it: a skill gets its tags, description, damage, effectiveness, cast time and level requirement in one answer, level by level. These are the pages of <a href="/data">/data</a>.</p>
+  <div class="tbl"><table>
+    <tr><th>Request</th><th>What it gives</th></tr>
+    <tr><td><code>GET <a href="/api/data/v1/entities">/api/data/v1/entities</a></code><br><code>?lang=</code></td><td>The kinds of things (<code>skill</code>, <code>legendary</code>, <code>item</code>, <code>talent</code>, <code>hero-trait</code>, <code>pactspirit</code>, <code>affix</code>), with their title and count.</td></tr>
+    <tr><td><code>GET /api/data/v1/entities/search</code><br><code>?q=</code> <code>&amp;lang=</code> <code>&amp;limit=</code></td><td>Search every kind at once by name. <code>limit</code>: 1 to 100, 30 by default. Each result is a card: <code>kind</code>, <code>id</code>, name, icon, type, tags and a headline value.</td></tr>
+    <tr><td><code>GET /api/data/v1/entities/&lt;kind&gt;</code><br><code>?q=</code> <code>&amp;type=</code> <code>&amp;tag=</code> <code>&amp;offset=</code> <code>&amp;limit=</code> <code>&amp;lang=</code></td><td>The cards of one kind, with the filters and their counts (<code>types</code>, and <code>tags</code> for skills). <code>limit</code>: 1 to 200, 48 by default.</td></tr>
+    <tr><td><code>GET /api/data/v1/entities/&lt;kind&gt;/&lt;id&gt;</code><br><code>?lang=</code></td><td>One thing, merged: <code>names</code>, <code>tags</code>, <code>facts</code>, <code>description</code> (game text with per-level values), <code>levels</code> (<code>max</code> and <code>series</code>: every number by level, with its unit, element and <code>sources</code>), <code>sections</code> (affix lines, talent effects…), <code>links</code> (supports, base item, legendaries on a base…), <code>rows</code> (every raw row used, with its URL, version, history and pending changes) and <code>api</code>.</td></tr>
+  </table></div>
+  <p>Every number in <code>levels.series</code> says where it comes from: <code>sources[].table</code>, <code>row</code> and <code>path</code> (<code>"#"</code> stands for the level index) point to the raw row, and <code>kind</code> is <code>measured</code>, <code>game-file</code> or <code>estimate</code>. Ids are stable: a skill keeps its game id (<code>/api/data/v1/entities/skill/1370</code> is Chain Lightning). A raw row also names the page it belongs to in <code>entity</code>.</p>
+  <pre><code>GET <a href="/api/data/v1/entities/skill/1370?lang=en">https://tlicompanion.com/api/data/v1/entities/skill/1370?lang=en</a>
+{ "kind": "skill", "id": "1370", "name": "Chain Lightning", "type": "Active",
+  "levels": { "max": 20, "series": [
+    { "key": "dmg", "label": "Base damage", "type": "range", "element": "Lightning",
+      "values": [[1, 19], [1, 21], …, [73, 1393]],
+      "sources": [{ "table": "skill-damage", "row": "211", "path": ["levels", "#", "parts", 0, 0, "values"], "kind": "measured" }] },
+    … ] },
+  "rows": [ … ], "api": { "self": "/api/data/v1/entities/skill/1370", "rows": [ … ] } }</code></pre>
+
   <h3>Example</h3>
   <pre><code>GET <a href="/api/data/v1/search?q=chain%20lightning&amp;lang=en&amp;limit=2">https://tlicompanion.com/api/data/v1/search?q=chain%20lightning&amp;lang=en&amp;limit=2</a></code></pre>
   <pre><code>{
@@ -497,6 +516,17 @@ Content-Type: application/json
     <tr><td><code>GET /api/data/v1/changes</code><br><code>?table=</code> <code>&amp;limit=</code> <code>&amp;before=</code></td><td>Les derniers changements acceptés (ou annulés), du plus récent au plus ancien. <code>limit</code> : jusqu'à 100, 50 par défaut ; <code>before</code> : un id de changement, pour remonter.</td></tr>
     <tr><td><code>GET /api/data/v1/download/&lt;table&gt;.json</code><br><code>GET /api/data/v1/download/pack.json</code></td><td>Une table entière, ou toutes les tables dans un seul fichier. L'index donne aussi les noms versionnés (<code>skill-damage.ss14-v1.json</code>, <code>pack.ss14-r0.json</code>) : ils ne changent jamais, garde-les en cache pour toujours.</td></tr>
   </table></div>
+
+  <h3 id="data-entities-fr">Les fiches : une par chose du jeu</h3>
+  <p>Les tables ci-dessus sont les données brutes. Les <em>fiches</em> (entities) réunissent, pour chaque chose du jeu, toutes les lignes qui la décrivent : une compétence donne en une réponse ses tags, sa description, ses dégâts, son efficacité, son temps d'incantation et son niveau requis, niveau par niveau. Ce sont les pages de <a href="/data">/data</a>.</p>
+  <div class="tbl"><table>
+    <tr><th>Requête</th><th>Ce qu'elle donne</th></tr>
+    <tr><td><code>GET <a href="/api/data/v1/entities">/api/data/v1/entities</a></code><br><code>?lang=</code></td><td>Les sortes de choses (<code>skill</code>, <code>legendary</code>, <code>item</code>, <code>talent</code>, <code>hero-trait</code>, <code>pactspirit</code>, <code>affix</code>), avec leur titre et leur nombre.</td></tr>
+    <tr><td><code>GET /api/data/v1/entities/search</code><br><code>?q=</code> <code>&amp;lang=</code> <code>&amp;limit=</code></td><td>Recherche par nom dans toutes les sortes à la fois. <code>limit</code> : 1 à 100, 30 par défaut. Chaque résultat est une carte : <code>kind</code>, <code>id</code>, nom, icône, type, tags et une valeur phare.</td></tr>
+    <tr><td><code>GET /api/data/v1/entities/&lt;kind&gt;</code><br><code>?q=</code> <code>&amp;type=</code> <code>&amp;tag=</code> <code>&amp;offset=</code> <code>&amp;limit=</code> <code>&amp;lang=</code></td><td>Les cartes d'une sorte, avec les filtres et leur nombre (<code>types</code>, et <code>tags</code> pour les compétences). <code>limit</code> : 1 à 200, 48 par défaut.</td></tr>
+    <tr><td><code>GET /api/data/v1/entities/&lt;kind&gt;/&lt;id&gt;</code><br><code>?lang=</code></td><td>Une chose, fusionnée : <code>names</code>, <code>tags</code>, <code>facts</code>, <code>description</code> (texte du jeu avec les valeurs par niveau), <code>levels</code> (<code>max</code> et <code>series</code> : chaque nombre par niveau, avec son unité, son élément et ses <code>sources</code>), <code>sections</code> (lignes d'affixes, effets de talents…), <code>links</code> (soutiens, objet de base, légendaires sur une base…), <code>rows</code> (chaque ligne brute utilisée, avec son adresse, sa version, son historique et ses changements en attente) et <code>api</code>.</td></tr>
+  </table></div>
+  <p>Chaque nombre de <code>levels.series</code> dit d'où il vient : <code>sources[].table</code>, <code>row</code> et <code>path</code> (<code>"#"</code> tient la place du niveau) pointent vers la ligne brute, et <code>kind</code> vaut <code>measured</code> (mesuré en jeu), <code>game-file</code> (fichier du jeu) ou <code>estimate</code> (estimation). Les ids sont stables : une compétence garde son id du jeu (<code>/api/data/v1/entities/skill/1370</code> est Chain Lightning). Une ligne brute donne aussi la fiche à laquelle elle appartient dans <code>entity</code>. Un exemple complet est dans la version anglaise de cette page.</p>
 
   <h3>Exemple</h3>
   <pre><code>GET <a href="/api/data/v1/search?q=chain%20lightning&amp;lang=fr&amp;limit=2">https://tlicompanion.com/api/data/v1/search?q=chain%20lightning&amp;lang=fr&amp;limit=2</a></code></pre>

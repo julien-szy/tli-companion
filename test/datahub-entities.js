@@ -1,0 +1,127 @@
+// Fiches fusionnées de /data : /api/data/v1/entities (une page par chose du jeu, toutes ses lignes réunies).
+// Lance le serveur sur une petite graine : une compétence, ses dégâts (deux lignes du même nom), un soutien noble
+// et un légendaire.
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const zlib = require('zlib');
+const crypto = require('crypto');
+const { spawn } = require('child_process');
+
+(async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tli-entities-'));
+  const seedDir = path.join(dir, 'seed');
+  const port = 26000 + Math.floor(Math.random() * 2000);
+  const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
+  const lv = (n, f) => Array.from({ length: n }, (_, i) => f(i + 1));
+  const NAMES = {
+    notice: 'Names: (c) XD Inc., NOT CC0',
+    tables: {
+      'skill-stones': { 10: { en: 'Bolt', ru: 'Молния', icon: '/i/bolt.webp' } },
+      supports: { 11: { en: 'Bolt: Fork (Noble)' } },
+      'skill-damage': { 7: { en: 'Bolt' }, 8: { en: 'Bolt' } },
+      legendaries: { 5: { en: 'Ring of Test', sub: 'Ring · Ring' } },
+    },
+    texts: {}, stats: {},
+    tags: { 1: { en: 'Spell' }, 2: { en: 'Lightning' } },
+    skills: {
+      10: { kind: 'active', tags: [1, 2], alts: ['11'] },
+      11: { kind: 'noble', tags: [1], alts: ['10'] },
+    },
+  };
+  const tables = [
+    { id: 'skill-stones', title: 'Skills', kind: 'game-file', ref: { source: 'tlicompanion-game-log', file: 'x' }, rows: [{ id: '10', data: { id: 10 } }] },
+    { id: 'supports', title: 'Supports', kind: 'game-file', ref: { source: 'tlicompanion-game-log', file: 'x' }, rows: [{ id: '11', data: { id: 11 } }] },
+    { id: 'skill-damage', title: 'Skill damage', kind: 'measured', ref: { source: 'shef1k-tli-dps-calc', file: 'x' }, rows: [
+      // Une « partie 1 » avec la fourchette de dégâts par niveau, et une « partie 2 » qui la répète : une seule courbe.
+      { id: '7', data: { levels: lv(25, (l) => ({ level: l, effectiveness: 100 + l, parts: [[{ kind: 1, attributes: [5108], values: [l, l * 10] }]] })) } },
+      { id: '8', data: { levels: lv(25, (l) => ({ level: l, effectiveness: 100 + l, parts: [[{ kind: 1, attributes: [5108], values: [l, l * 10] }]] })) } },
+    ] },
+    { id: 'legendaries', title: 'Legendaries', kind: 'game-file', ref: { source: 'tlicompanion-game-log', file: 'x' }, rows: [{ id: '5', data: { id: 5 } }] },
+  ];
+  fs.mkdirSync(seedDir, { recursive: true });
+  fs.writeFileSync(path.join(seedDir, 'names.json.gz'), zlib.gzipSync(JSON.stringify(NAMES)));
+  const index = { patch: 'SS14', tables: [] };
+  for (const t of tables) {
+    fs.writeFileSync(path.join(seedDir, `${t.id}.json.gz`), zlib.gzipSync(JSON.stringify(t)));
+    index.tables.push({ id: t.id, title: t.title, kind: t.kind, ref: t.ref, rows: t.rows.length, hash: sha(JSON.stringify(t.rows)) });
+  }
+  fs.writeFileSync(path.join(seedDir, 'index.json'), JSON.stringify(index));
+
+  const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'server.js')], {
+    env: { ...process.env, PORT: String(port), DATA_DIR: dir, HOST: '127.0.0.1', DATAHUB_SEED: seedDir }, stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let log = '';
+  srv.stdout.on('data', (d) => (log += d));
+  srv.stderr.on('data', (d) => (log += d));
+  const base = `http://127.0.0.1:${port}`;
+  try {
+    for (let i = 0; i < 100 && !/TLI Companion server sur/.test(log); i++) await new Promise((r) => setTimeout(r, 100));
+    assert.ok(/TLI Companion server sur/.test(log), 'serveur démarré\n' + log);
+    const get = async (p, status = 200) => {
+      const r = await fetch(base + p);
+      const j = await r.json();
+      assert.strictEqual(r.status, status, `${p} : ${r.status} ${JSON.stringify(j).slice(0, 300)}`);
+      return j;
+    };
+
+    // Les genres, avec leur nombre.
+    const k = await get('/api/data/v1/entities?lang=fr');
+    const kinds = Object.fromEntries((k.kinds || k).map((x) => [x.id, x]));
+    assert.strictEqual(kinds.skill.count, 2, 'deux compétences');
+    assert.strictEqual(kinds.legendary.count, 1, 'un légendaire');
+    assert.strictEqual(kinds.skill.title, 'Compétences');
+
+    // La liste des compétences : cartes, types et tags avec leur nombre.
+    const l = await get('/api/data/v1/entities/skill?lang=en');
+    assert.strictEqual(l.total, 2);
+    assert.deepStrictEqual(l.items.map((c) => c.id), ['10', '11'], 'actives avant les soutiens');
+    assert.strictEqual(l.items[0].name, 'Bolt');
+    assert.deepStrictEqual(l.items[0].tags, ['Spell', 'Lightning']);
+    assert.ok(l.items[0].stat, 'valeur phare au niveau 20');
+    assert.ok(l.types.some((t) => t.id === 'noble' && t.count === 1));
+    assert.strictEqual((await get('/api/data/v1/entities/skill?type=noble')).items[0].id, '11');
+    assert.strictEqual((await get('/api/data/v1/entities/skill?tag=2')).total, 1, 'filtre par tag');
+    await get('/api/data/v1/entities/nope', 404);
+
+    // Recherche dans toutes les fiches, dans toutes les langues.
+    const s = await get('/api/data/v1/entities/search?q=' + encodeURIComponent('молния'));
+    assert.strictEqual(s.results[0].id, '10');
+    assert.strictEqual((await get('/api/data/v1/entities/search?q=ring')).results[0].kind, 'legendary');
+
+    // Une compétence : ses deux lignes de dégâts réunies en une courbe, niveaux 1 à 20, avec leurs sources.
+    const e = await get('/api/data/v1/entities/skill/10?lang=en');
+    assert.strictEqual(e.name, 'Bolt');
+    assert.strictEqual(e.levels.max, 20);
+    const dmg = e.levels.series.filter((x) => x.key === 'dmg');
+    assert.strictEqual(dmg.length, 1, 'pas de « partie 2 » en double');
+    assert.strictEqual(dmg[0].values.length, 20, 'plafonné au niveau 20');
+    assert.deepStrictEqual(dmg[0].values[19], [20, 200]);
+    assert.strictEqual(dmg[0].element, 'Lightning');
+    assert.deepStrictEqual(dmg[0].sources.map((x) => x.row).sort(), ['7', '8']);
+    assert.ok(dmg[0].sources.every((x) => x.kind === 'measured' && x.path.includes('#')));
+    assert.ok(e.levels.series.some((x) => x.key === 'eff' && x.values[0] === 101), 'efficacité');
+    assert.ok(e.links.some((g) => g.id === 'specials' && g.items[0].id === '11'), 'ses soutiens dédiés');
+    assert.ok(e.rows.some((r) => r.table === 'skill-damage'), 'lignes brutes');
+    assert.strictEqual(e.api.self, '/api/data/v1/entities/skill/10');
+    assert.match(e.namesNotice, /NOT CC0/);
+    // Le soutien noble renvoie vers sa compétence.
+    const sup = await get('/api/data/v1/entities/skill/11');
+    assert.ok(sup.links.some((g) => g.id === 'parent' && g.items[0].id === '10'), 'compétence soutenue');
+    await get('/api/data/v1/entities/skill/999', 404);
+
+    // Une ligne brute dit à quelle fiche elle appartient.
+    const row = await get('/api/data/v1/tables/skill-damage/rows/8');
+    assert.deepStrictEqual({ kind: row.entity.kind, id: row.entity.id }, { kind: 'skill', id: '10' });
+    assert.strictEqual(row.entity.url, '/api/data/v1/entities/skill/10');
+
+    // La page /data elle-même : pas de script en ligne (CSP script-src 'self').
+    const html = await (await fetch(base + '/data')).text();
+    assert.ok(!/<script>(?!\s*<\/script>)|<script(?![^>]*\bsrc=)[^>]*>\s*\S/.test(html), 'pas de script en ligne');
+    assert.ok(!/\son[a-z]+=/.test(html), 'pas de gestionnaire en ligne');
+    console.log('datahub-entities : OK');
+  } finally {
+    srv.kill();
+  }
+})().catch((e) => { console.error(e); process.exit(1); });

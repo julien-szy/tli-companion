@@ -90,7 +90,7 @@ async function call(method, p, body) {
   return tlidbDeep(j);
 }
 const loginHref = () => `/login?next=${encodeURIComponent(location.pathname + location.search)}`;
-const rowHref = (t, r) => `/data?t=${encodeURIComponent(t)}&r=${encodeURIComponent(r)}`;
+const rowHref = (t, r) => `/data?t=${encodeURIComponent(t)}&r=${encodeURIComponent(r)}&raw=1`;
 const iconImg = (src, size = 32) => (src ? `<img class="dh-ic" src="${esc(src)}" width="${size}" height="${size}" loading="lazy" alt="">` : '');
 // Pas de onerror="…" ici : la CSP du site (script-src 'self') l'interdit ; common.js gère déjà les images en erreur.
 const kindTag = (k, label) => `<span class="dh-kind ${esc(k)}">${esc(label || (IDX && IDX.kinds[k] ? IDX.kinds[k].label : k))}</span>`;
@@ -117,10 +117,12 @@ let TX = { texts: {}, stats: {}, tags: {} };
 let PAGE = { tbl: null, r: null };
 const TAG_KEYS = new Set(['tags', 'needs', 'excludes', 'addsTags', 'removesTags', 'ruleTags', 'linkTags', 'groupTags', 'buffTags', 'mine', 'others', 'notMine', 'notOthers']);
 // ✎ : propose une correction pour la valeur à ce chemin (data-fix), dans une autre table/ligne si data-fix-t/-r.
-const pen = (p, t, row) => (p ? ` <button class="dh-pen" type="button" data-fix="${esc(JSON.stringify(p))}"${t ? ` data-fix-t="${esc(t)}" data-fix-r="${esc(row)}"` : ''} title="${esc(dt('propose'))}" aria-label="${esc(dt('propose'))}">✎</button>` : '');
+const pen = () => ''; // plus de ✎ sur chaque case : une entrée « Proposer une correction » par page
+const penOld = (p, t, row) => (p ? ` <button class="dh-pen" type="button" data-fix="${esc(JSON.stringify(p))}"${t ? ` data-fix-t="${esc(t)}" data-fix-r="${esc(row)}"` : ''} title="${esc(dt('propose'))}" aria-label="${esc(dt('propose'))}">✎</button>` : '');
 // Tags : leur nom quand on le connaît, sinon le numéro brut.
 // ✎ « proposer un nom » pour un id (tag, stat, type d'arme), connu ou pas : la proposition va sur l'id lui-même.
-const namePen = (kind, id, cur) => ` <button class="dh-pen dh-pen-nm" type="button" data-nm="${esc(`${kind}:${id}`)}" data-nm-cur="${esc(cur || '')}" title="${esc(dt('nmPen'))}" aria-label="${esc(dt('nmPen'))}">✎</button>`;
+const namePen = () => '';
+const namePenOld = (kind, id, cur) => ` <button class="dh-pen dh-pen-nm" type="button" data-nm="${esc(`${kind}:${id}`)}" data-nm-cur="${esc(cur || '')}" title="${esc(dt('nmPen'))}" aria-label="${esc(dt('nmPen'))}">✎</button>`;
 const tagName = (x) => { const t = TX.tags[String(x)]; return t ? t[API_LANG] || t.en : null; };
 const tagHtml = (ids) => [].concat(ids).flat(Infinity).map((x) => (tagName(x) ? `<span class="dh-chip">${esc(tagName(x))}</span>` : idTag(x) + namePen('tag', x))).join(' ');
 const idTag = (id) => `<span class="dh-id" title="id">${esc(String(id))}</span>`;
@@ -297,52 +299,527 @@ function leaves(v, p = [], out = []) {
 
 let ME = { user: null, validator: false, admin: false };
 
-// ---------------- /data : accueil (recherche + thèmes) ----------------
+// Textes de la nouvelle présentation (accueil, listes, fiches, tiroir de correction, zone développeurs).
+const DX = {
+  en: {
+    heroTitle: 'Torchlight: Infinite game data', heroSub: 'Every skill, legendary, item base, talent and pactspirit with its real numbers, level by level. Checked by players, free to reuse, open to developers.',
+    searchPh: 'Search a skill, a legendary, a talent… e.g. Chain Lightning', tryL: 'Try', entries: '{n} entries', patch: 'Patch {p}', cc0: 'Values free to reuse (CC0)',
+    results: '{n} results', noResults: 'Nothing found for “{q}”.', loadMore: 'Show more', all: 'All', tags: 'Tags', moreTags: 'More tags', lessTags: 'Fewer tags',
+    shown: '{a} of {n}', filterIn: 'Search in {t}…', home: 'Game data', level: 'Level', atLevel: 'Level {n}', details: 'Details', description: 'Description',
+    byLevel: 'Level by level', showTable: 'Show every level', hideTable: 'Hide the table', lv: 'Lv',
+    sources: 'Where the numbers come from', sourcesSub: 'Each block of data, the table it comes from and how it was obtained.', corrected: 'corrected by players', waiting: '{n} correction(s) waiting for a check',
+    history: 'Accepted corrections', suggest: 'Suggest a correction', suggestSub: 'Something wrong or missing on this page? Tell us: a validator checks it before anything changes.',
+    devTitle: 'For developers', devSub: 'Stable ids, the API endpoints and the raw JSON of this page. Free, read-only, CORS open.', ids: 'Stable ids', api: 'API', rawJson: 'Raw JSON of this page', techView: 'Technical view',
+    copy: 'Copy', copied: 'Copied', otherNames: 'Other languages', gameText: 'Game text (via Torchlight of Building)', community: 'Text proposed by a player and checked by a validator',
+    levelNote: 'Numbers in orange change with the level: move the slider to see them at any level.',
+    kindHelp: 'Measured in game: checked on a character or the training dummy. Game file: read in the game data. Estimate: worked out, approximate.',
+    gameNames: 'Names and required levels (tli-game-names)', hiddenTags: '+{n} hidden tags', openPage: 'Open', rawTables: 'Raw tables', rawTablesSub: 'The source tables as they are, for tools and calculators.',
+    devBand: 'Build on this data', devBandSub: 'A free, read-only API (CORS), JSON downloads of every table and of everything at once. Every value has a stable id and a history.',
+    apiDoc: 'API documentation', dlAll: 'Download everything (JSON)', about: 'Sources, licence and credits', notPub: 'Not published here (and why)',
+    // Tiroir de correction
+    dwTitle: 'Suggest a correction', dwWhat: 'What is wrong?', dwLevel: 'A number by level', dwLevelSub: 'Damage, effectiveness, cast time… at one level',
+    dwDesc: 'The description', dwDescSub: 'Missing or wrong text', dwTag: 'A tag name', dwTagSub: 'A tag with a wrong or missing name', dwOther: 'Another value', dwOtherSub: 'Any value of the source tables (technical)',
+    dwSeries: 'Which number?', dwMinMax: 'Which end?', min: 'Minimum', max: 'Maximum', dwPickVal: 'Pick the value', dwSearch: 'Search a value (name or number)', dwBack: '← Back', close: 'Close',
+    dwTagPick: 'Which tag?', noOption: 'Nothing to correct here yet: use “Another value”.',
+  },
+  fr: {
+    heroTitle: 'Données du jeu Torchlight: Infinite', heroSub: 'Chaque compétence, légendaire, base d’objet, talent et pacte avec ses vrais chiffres, niveau par niveau. Vérifié par des joueurs, libre de réutilisation, ouvert aux développeurs.',
+    searchPh: 'Cherche une compétence, un légendaire, un talent… ex. Chain Lightning', tryL: 'Essaie', entries: '{n} entrées', patch: 'Patch {p}', cc0: 'Valeurs libres de réutilisation (CC0)',
+    results: '{n} résultats', noResults: 'Rien trouvé pour « {q} ».', loadMore: 'Afficher plus', all: 'Tout', tags: 'Tags', moreTags: 'Plus de tags', lessTags: 'Moins de tags',
+    shown: '{a} sur {n}', filterIn: 'Chercher dans {t}…', home: 'Données du jeu', level: 'Niveau', atLevel: 'Niveau {n}', details: 'Détails', description: 'Description',
+    byLevel: 'Niveau par niveau', showTable: 'Voir chaque niveau', hideTable: 'Masquer le tableau', lv: 'Niv.',
+    sources: 'D’où viennent les chiffres', sourcesSub: 'Chaque bloc de données, la table d’où il vient et comment il a été obtenu.', corrected: 'corrigé par des joueurs', waiting: '{n} correction(s) en attente de vérification',
+    history: 'Corrections acceptées', suggest: 'Proposer une correction', suggestSub: 'Quelque chose de faux ou qui manque sur cette page ? Dis-le-nous : un validateur vérifie avant que rien ne change.',
+    devTitle: 'Pour les développeurs', devSub: 'Ids stables, adresses de l’API et JSON brut de cette page. Gratuit, en lecture seule, CORS ouvert.', ids: 'Ids stables', api: 'API', rawJson: 'JSON brut de cette page', techView: 'Vue technique',
+    copy: 'Copier', copied: 'Copié', otherNames: 'Autres langues', gameText: 'Texte du jeu (via Torchlight of Building)', community: 'Texte proposé par un joueur et vérifié par un validateur',
+    levelNote: 'Les nombres en orange changent avec le niveau : bouge le curseur pour les voir à n’importe quel niveau.',
+    kindHelp: 'Mesuré en jeu : vérifié sur un personnage ou le mannequin. Fichier du jeu : lu dans les données du jeu. Estimation : calculé, approximatif.',
+    gameNames: 'Noms et niveaux requis (tli-game-names)', hiddenTags: '+{n} tags cachés', openPage: 'Ouvrir', rawTables: 'Tables brutes', rawTablesSub: 'Les tables sources telles quelles, pour les outils et les calculateurs.',
+    devBand: 'Construis sur ces données', devBandSub: 'Une API gratuite en lecture seule (CORS), chaque table et le tout en JSON. Chaque valeur a un id stable et un historique.',
+    apiDoc: 'Documentation de l’API', dlAll: 'Tout télécharger (JSON)', about: 'Sources, licence et crédits', notPub: 'Non publié ici (et pourquoi)',
+    dwTitle: 'Proposer une correction', dwWhat: 'Qu’est-ce qui est faux ?', dwLevel: 'Un nombre par niveau', dwLevelSub: 'Dégâts, efficacité, temps d’incantation… à un niveau',
+    dwDesc: 'La description', dwDescSub: 'Texte manquant ou faux', dwTag: 'Le nom d’un tag', dwTagSub: 'Un tag au nom faux ou manquant', dwOther: 'Une autre valeur', dwOtherSub: 'N’importe quelle valeur des tables sources (technique)',
+    dwSeries: 'Quel nombre ?', dwMinMax: 'Quelle borne ?', min: 'Minimum', max: 'Maximum', dwPickVal: 'Choisis la valeur', dwSearch: 'Chercher une valeur (nom ou nombre)', dwBack: '← Retour', close: 'Fermer',
+    dwTagPick: 'Quel tag ?', noOption: 'Rien à corriger ici pour l’instant : utilise « Une autre valeur ».',
+  },
+  ru: {
+    heroTitle: 'Игровые данные Torchlight: Infinite', heroSub: 'Каждое умение, легендарный предмет, базовый предмет, талант и дух договора с реальными цифрами по уровням. Проверено игроками, свободно для использования, открыто для разработчиков.',
+    searchPh: 'Найти умение, легендарку, талант… например Chain Lightning', tryL: 'Попробуйте', entries: '{n} записей', patch: 'Патч {p}', cc0: 'Значения свободны (CC0)',
+    results: '{n} результатов', noResults: 'Ничего не найдено по «{q}».', loadMore: 'Показать ещё', all: 'Все', tags: 'Теги', moreTags: 'Больше тегов', lessTags: 'Меньше тегов',
+    shown: '{a} из {n}', filterIn: 'Поиск: {t}…', home: 'Игровые данные', level: 'Уровень', atLevel: 'Уровень {n}', details: 'Подробности', description: 'Описание',
+    byLevel: 'По уровням', showTable: 'Показать все уровни', hideTable: 'Скрыть таблицу', lv: 'Ур.',
+    sources: 'Откуда цифры', sourcesSub: 'Каждый блок данных, его таблица и способ получения.', corrected: 'исправлено игроками', waiting: 'Ожидают проверки: {n}',
+    history: 'Принятые исправления', suggest: 'Предложить исправление', suggestSub: 'Что-то неверно или отсутствует? Сообщите нам: валидатор проверит, прежде чем что-то изменится.',
+    devTitle: 'Для разработчиков', devSub: 'Стабильные id, адреса API и сырой JSON этой страницы. Бесплатно, только чтение, CORS открыт.', ids: 'Стабильные id', api: 'API', rawJson: 'Сырой JSON страницы', techView: 'Техническое представление',
+    copy: 'Копировать', copied: 'Скопировано', otherNames: 'Другие языки', gameText: 'Текст игры (через Torchlight of Building)', community: 'Текст предложен игроком и проверен валидатором',
+    levelNote: 'Оранжевые числа меняются с уровнем: двигайте ползунок.', kindHelp: 'Измерено в игре: проверено на персонаже или манекене. Файл игры: прочитано в данных игры. Оценка: расчёт, приблизительно.',
+    gameNames: 'Названия и требуемые уровни (tli-game-names)', hiddenTags: '+{n} скрытых тегов', openPage: 'Открыть', rawTables: 'Сырые таблицы', rawTablesSub: 'Исходные таблицы как есть, для инструментов и калькуляторов.',
+    devBand: 'Стройте на этих данных', devBandSub: 'Бесплатный API только для чтения (CORS), JSON каждой таблицы и всего сразу. У каждого значения стабильный id и история.',
+    apiDoc: 'Документация API', dlAll: 'Скачать всё (JSON)', about: 'Источники, лицензия и благодарности', notPub: 'Не опубликовано здесь (и почему)',
+    dwTitle: 'Предложить исправление', dwWhat: 'Что неверно?', dwLevel: 'Число по уровню', dwLevelSub: 'Урон, эффективность, время применения… на уровне',
+    dwDesc: 'Описание', dwDescSub: 'Текст отсутствует или неверен', dwTag: 'Название тега', dwTagSub: 'Тег с неверным или отсутствующим названием', dwOther: 'Другое значение', dwOtherSub: 'Любое значение исходных таблиц (технически)',
+    dwSeries: 'Какое число?', dwMinMax: 'Какая граница?', min: 'Минимум', max: 'Максимум', dwPickVal: 'Выберите значение', dwSearch: 'Поиск значения', dwBack: '← Назад', close: 'Закрыть',
+    dwTagPick: 'Какой тег?', noOption: 'Здесь пока нечего исправлять: используйте «Другое значение».',
+  },
+  zh: {
+    heroTitle: '火炬之光：无限 游戏数据', heroSub: '每个技能、传奇、装备基底、天赋和契灵的真实数值，逐级展示。由玩家核对，可自由使用，向开发者开放。',
+    searchPh: '搜索技能、传奇、天赋…… 例如 Chain Lightning', tryL: '试试', entries: '{n} 条', patch: '版本 {p}', cc0: '数值可自由使用（CC0）',
+    results: '{n} 个结果', noResults: '没有找到“{q}”。', loadMore: '显示更多', all: '全部', tags: '标签', moreTags: '更多标签', lessTags: '收起标签',
+    shown: '{a} / {n}', filterIn: '在{t}中搜索…', home: '游戏数据', level: '等级', atLevel: '{n} 级', details: '详情', description: '描述',
+    byLevel: '逐级数值', showTable: '显示每一级', hideTable: '隐藏表格', lv: '级',
+    sources: '数值来源', sourcesSub: '每块数据、其来源表以及获取方式。', corrected: '已由玩家修正', waiting: '{n} 个修正等待审核',
+    history: '已接受的修正', suggest: '提出修正', suggestSub: '页面上有错误或缺失？告诉我们：验证者审核后才会修改。',
+    devTitle: '开发者', devSub: '稳定 id、API 地址和本页原始 JSON。免费、只读、开放 CORS。', ids: '稳定 id', api: 'API', rawJson: '本页原始 JSON', techView: '技术视图',
+    copy: '复制', copied: '已复制', otherNames: '其他语言', gameText: '游戏文本（来自 Torchlight of Building）', community: '由玩家提出并经验证者审核的文本',
+    levelNote: '橙色数字随等级变化：拖动滑块查看任意等级。', kindHelp: '游戏内实测：在角色或木桩上验证。游戏文件：读取自游戏数据。估算：推算，近似值。',
+    gameNames: '名称与需求等级（tli-game-names）', hiddenTags: '+{n} 个隐藏标签', openPage: '打开', rawTables: '原始表', rawTablesSub: '原样的来源表，供工具和计算器使用。',
+    devBand: '基于这些数据开发', devBandSub: '免费只读 API（CORS），每张表及全部数据的 JSON 下载。每个数值都有稳定 id 和历史记录。',
+    apiDoc: 'API 文档', dlAll: '下载全部（JSON）', about: '来源、许可与致谢', notPub: '此处未发布的内容（及原因）',
+    dwTitle: '提出修正', dwWhat: '哪里有误？', dwLevel: '某一级的数值', dwLevelSub: '伤害、效用、施法时间……某一级',
+    dwDesc: '描述', dwDescSub: '文本缺失或错误', dwTag: '标签名称', dwTagSub: '名称错误或缺失的标签', dwOther: '其他数值', dwOtherSub: '来源表中的任意数值（技术）',
+    dwSeries: '哪个数值？', dwMinMax: '哪一端？', min: '最小值', max: '最大值', dwPickVal: '选择数值', dwSearch: '搜索数值', dwBack: '← 返回', close: '关闭',
+    dwTagPick: '哪个标签？', noOption: '这里暂时没有可修正的内容：请使用“其他数值”。',
+  },
+};
+const DXL = DX[LANG] || DX.en;
+const xt = (k, v) => String(DXL[k] ?? DX.en[k] ?? k).replace(/\{(\w+)\}/g, (m, n) => (v && v[n] != null ? v[n] : m));
+
+// ================= Présentation joueurs : accueil, listes en cartes, fiches fusionnées =================
+// Adresses : /data (accueil), /data?k=skill (liste d'un genre, &q=&type=&tag=), /data?k=skill&id=1110 (fiche, &lv=).
+// Les tables brutes restent sous /data?t=<table> et /data?t=<table>&r=<ligne> (vue technique pour les développeurs).
+const entHref = (kind, id) => `/data?k=${encodeURIComponent(kind)}&id=${encodeURIComponent(id)}`;
+const ELEM = { fire: 'Fire', cold: 'Cold', lightning: 'Lightning', erosion: 'Erosion', physical: 'Physical' };
+const elemCls = (name) => { const k = Object.keys(ELEM).find((e) => ELEM[e] === name); return k ? ` el-${k}` : ''; };
+const tagChip = (name) => `<span class="dx-tag${elemCls(name)}">${esc(name)}</span>`;
+const typeBadge = (label, key) => (label ? `<span class="dx-type t-${esc(key || 'x')}">${esc(label)}</span>` : '');
+const kindBadge = (kind, label) => `<span class="dh-kind ${esc(kind)}">${esc(label || kind)}</span>`;
+const pic = (src, cls = 'dx-pic', fallback = '◆') => (src ? `<img class="${cls}" src="${esc(src)}" loading="lazy" alt="">` : `<span class="${cls} dx-nopic">${esc(fallback)}</span>`);
+const fmtNum = (v) => (typeof v === 'number' ? nf3.format(v) : v == null ? '–' : String(v));
+let KINDS = null; // /api/data/v1/entities
+const kindInfo = (k) => (KINDS || []).find((x) => x.id === k) || { id: k, title: k, one: k, icon: '◆' };
+const copyBtn = (text) => `<button class="btn small" type="button" data-copy="${esc(text)}">${esc(xt('copy'))}</button>`;
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-copy]');
+  if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = xt('copied'); setTimeout(() => (b.textContent = xt('copy')), 1500); } catch { /* presse-papiers refusé */ }
+});
+function card(c) {
+  const stat = c.stat ? `<span class="dx-cardstat"><span>${esc(c.stat.label)}</span> <b>${esc(c.stat.value)}</b></span>` : '';
+  const tags = (c.tags || []).slice(0, 4).map(tagChip).join('');
+  return `<a class="dx-card" href="${entHref(c.kind, c.id)}">${pic(c.icon, 'dx-pic', kindInfo(c.kind).icon)}<span class="dx-cardbody"><b class="dx-cardname">${esc(c.name)}</b>
+    <span class="dx-cardmeta">${c.kind === 'skill' ? typeBadge(c.type, c.typeKey) : c.type ? `<span class="dx-sub">${esc(c.type)}</span>` : ''}${tags}</span>${stat}</span></a>`;
+}
+const crumbs = (parts) => `<nav class="dx-crumbs"><a href="/data">${esc(xt('home'))}</a>${parts.map((p) => ` <span>›</span> ${p.href ? `<a href="${esc(p.href)}">${esc(p.label)}</a>` : `<span class="dx-here">${esc(p.label)}</span>`}`).join('')}</nav>`;
+
+// ---------------- /data : accueil ----------------
 async function pageHome() {
   const I = IDX;
+  const total = KINDS.reduce((a, k) => a + k.count, 0);
+  const tries = ['Chain Lightning', 'Hammer of Ash', 'Frost Nova', 'Ring'];
   const byId = new Map(I.tables.map((t) => [t.id, t]));
-  const origin = location.origin;
-  const ex = [
-    [dt('apiEx1'), `curl "${origin}/api/data/v1/search?q=chain%20lightning&lang=${API_LANG}"`],
-    [dt('apiEx2'), `curl "${origin}/api/data/v1/tables/skill-damage/rows/211?lang=${API_LANG}"`],
-    [dt('apiEx3'), `curl -O "${origin}/api/data/v1/download/skill-damage.json"`],
-  ];
   root.innerHTML = `
-    <section class="pagehead"><h1>${esc(dt('title'))}</h1><p>${esc(dt('sub'))}</p>
-      ${ME.validator ? `<p><a class="btn small" href="/data/review">${esc(dt('reviewLink', { n: ME.pending || 0 }))}</a></p>` : ''}</section>
-    <div class="card dh-searchcard"><input type="search" id="dhSearch" class="dh-bigsearch" placeholder="${esc(dt('searchPh'))}" autocomplete="off"><div id="dhResults"></div></div>
-    <h2 class="section-title">${esc(dt('browse'))}</h2>
-    <div class="dh-groups">${I.groups.map((g) => `<div class="card dh-group"><h3>${esc(g.icon || '')} ${esc(g.title)}</h3>
-      ${g.tables.map((id) => byId.get(id)).map((t) => `<a class="dh-tcard" href="/data?t=${esc(t.id)}"><b>${esc(t.title)}</b><span class="muted small">${esc(t.description || '')}</span>
-        <span class="small">${esc(dt('rowsN', { n: nf0.format(t.rows) }))}${t.named ? ` · ${esc(dt('namedN', { n: nf0.format(t.named) }))}` : ''} · ${kindTag(t.kind, t.kindLabel)}</span></a>`).join('')}</div>`).join('')}</div>
-    <details class="card dh-howto" id="api"><summary><b>${esc(dt('apiTitle'))}</b></summary><p class="muted">${esc(dt('apiSub'))}</p>
-      ${ex.map(([h, c], i) => `<p><b>${i + 1}. ${esc(h)}</b></p><div class="dh-code"><code>${esc(c)}</code><button class="btn small" data-copy="${esc(c)}">${esc(dt('copy'))}</button></div>`).join('')}
-      <p class="small muted">GET /api/data/v1 · /api/data/v1/search?q= · /api/data/v1/tables/&lt;table&gt;?q=&amp;offset=&amp;limit= · /api/data/v1/tables/&lt;table&gt;/rows/&lt;id&gt; · /api/data/v1/changes · /api/data/v1/download/&lt;table&gt;.json · <a href="${esc(I.pack.latest)}" download>${esc(dt('pack'))}</a></p></details>
-    <details class="card dh-howto"><summary><b>${esc(dt('aboutTitle'))}</b></summary>
+    <section class="dx-hero pagehead"><div class="dx-hero-in">
+      <h1>${esc(xt('heroTitle'))}</h1><p class="dx-lead">${esc(xt('heroSub'))}</p>
+      <label class="dx-search"><span class="dx-search-ic" aria-hidden="true">⌕</span><input id="dxQ" type="search" placeholder="${esc(xt('searchPh'))}" autocomplete="off" aria-label="${esc(xt('searchPh'))}"></label>
+      <p class="dx-try">${esc(xt('tryL'))} : ${tries.map((x) => `<a href="/data?q=${encodeURIComponent(x)}" data-try="${esc(x)}">${esc(x)}</a>`).join('')}</p>
+      <p class="dx-facts"><span>${esc(xt('entries', { n: nf0.format(total) }))}</span><span>${esc(xt('patch', { p: I.patch }))}</span><span>${esc(xt('cc0'))}</span></p>
+      ${ME.validator ? `<p><a class="btn small" href="/data/review">${esc(dt('reviewLink', { n: ME.pending || 0 }))}</a></p>` : ''}</div></section>
+    <div id="dxResults"></div>
+    <div class="dx-cats" id="dxCats">${KINDS.map((k) => `<a class="dx-cat" href="/data?k=${esc(k.id)}"><span class="dx-cat-ic">${esc(k.icon)}</span><span><b>${esc(k.title)}</b><span class="dx-cat-n">${esc(nf0.format(k.count))}</span><span class="dx-cat-d">${esc(k.description || '')}</span></span></a>`).join('')}</div>
+    <section class="dx-devband"><div><h2>🔧 ${esc(xt('devBand'))}</h2><p class="muted">${esc(xt('devBandSub'))}</p></div>
+      <div class="dx-devbtns"><a class="btn" href="/api#data">${esc(xt('apiDoc'))}</a><a class="btn" href="${esc(I.pack.latest)}" download>⬇ ${esc(xt('dlAll'))}</a></div>
+      <details class="dx-raw"><summary>${esc(xt('rawTables'))} <span class="muted small">— ${esc(xt('rawTablesSub'))}</span></summary>
+        <div class="dx-rawgrid">${I.groups.map((g) => `<div><h3>${esc(g.icon || '')} ${esc(g.title)}</h3>${g.tables.map((id) => byId.get(id)).map((t) => `<a class="dx-rawt" href="/data?t=${esc(t.id)}"><b>${esc(t.title)}</b> <span class="muted small">${esc(nf0.format(t.rows))}</span> ${kindBadge(t.kind, t.kindLabel)}</a>`).join('')}</div>`).join('')}</div></details></section>
+    <details class="card dh-howto"><summary><b>${esc(xt('about'))}</b></summary>
       <p>${esc(dt('licence'))}</p><p class="small muted">${esc(dt('namesNote'))}</p>
       <ul>${I.credits.map((c) => `<li><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.label)}</a> — ${esc(c.license)}. <span class="muted">${esc(c.credit || '')}</span></li>`).join('')}</ul>
-      <h3>${esc(dt('notPub'))}</h3>
+      <h3>${esc(xt('notPub'))}</h3>
       <ul>${[...I.notPublished.held, ...I.notPublished.excluded].map((x) => `<li><b>${esc(x.what)}</b> — <span class="muted">${esc(x.reason)}</span></li>`).join('')}</ul></details>
     <div id="contrib"></div>`;
-  root.querySelectorAll('[data-copy]').forEach((b) => (b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = dt('copied'); } catch { /* presse-papiers refusé */ } }));
   let timer;
   const run = async () => {
-    const q = $('dhSearch').value.trim();
-    const box = $('dhResults');
-    if (q.length < 2) { box.innerHTML = ''; return; }
-    box.innerHTML = `<p class="muted small">${esc(dt('searching'))}</p>`;
+    const q = $('dxQ').value.trim();
+    const box = $('dxResults');
+    history.replaceState(null, '', q ? `/data?q=${encodeURIComponent(q)}` : '/data');
+    if (q.length < 2) { box.innerHTML = ''; $('dxCats').hidden = false; return; }
     try {
-      const r = await call('GET', withLang(`/api/data/v1/search?q=${encodeURIComponent(q)}&limit=30`));
-      if ($('dhSearch').value.trim() !== q) return;
-      box.innerHTML = r.results.length ? `<ul class="dh-results">${r.results.map((x) => `<li><a href="${rowHref(x.table, x.id)}">${iconImg(x.icon)}<span><b>${esc(x.label)}</b>${x.sub ? ` <span class="muted small">${esc(x.sub)}</span>` : ''}<br><span class="small muted">${esc(x.groupTitle)} › ${esc(x.tableTitle)}</span></span></a></li>`).join('')}</ul>`
-        : `<p class="muted">${esc(dt('searchNone', { q }))}</p>`;
+      const r = await call('GET', withLang(`/api/data/v1/entities/search?q=${encodeURIComponent(q)}&limit=60`));
+      if ($('dxQ').value.trim() !== q) return;
+      $('dxCats').hidden = r.results.length > 0;
+      if (!r.results.length) { box.innerHTML = `<p class="dx-empty">${esc(xt('noResults', { q }))}</p>`; return; }
+      const groups = new Map();
+      for (const c of r.results) { if (!groups.has(c.kind)) groups.set(c.kind, []); groups.get(c.kind).push(c); }
+      box.innerHTML = `<p class="muted small">${esc(xt('results', { n: nf0.format(r.total) }))}</p>${[...groups].map(([k, list]) => `<section class="dx-rgroup"><h2>${esc(kindInfo(k).icon)} ${esc(kindInfo(k).title)} <a class="small" href="/data?k=${esc(k)}&q=${encodeURIComponent(q)}">${esc(xt('openPage'))} →</a></h2><div class="dx-grid">${list.map(card).join('')}</div></section>`).join('')}`;
     } catch (e) { msg(box, false, e.message); }
   };
-  $('dhSearch').oninput = () => { clearTimeout(timer); timer = setTimeout(run, 250); };
+  $('dxQ').oninput = () => { clearTimeout(timer); timer = setTimeout(run, 220); };
+  root.querySelectorAll('[data-try]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); $('dxQ').value = a.dataset.try; run(); $('dxQ').focus(); }));
   const q0 = new URLSearchParams(location.search).get('q');
-  if (q0) { $('dhSearch').value = q0; run(); }
+  if (q0) { $('dxQ').value = q0; run(); }
   renderContrib(null);
   if (typeof dhReviewersHome === 'function') dhReviewersHome(); // « Devenir validateur » : data-reviewers.js
+}
+document.addEventListener('keydown', (e) => { if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && $('dxQ')) { e.preventDefault(); $('dxQ').focus(); } });
+
+// ---------------- /data?k=<genre> : liste en cartes, recherche et filtres ----------------
+const bst = { q: '', type: '', tag: '', offset: 0, moreTags: false };
+async function pageBrowse(kind, append = false) {
+  const p = new URLSearchParams({ offset: bst.offset, limit: 48 });
+  for (const k of ['q', 'type', 'tag']) if (bst[k]) p.set(k, bst[k]);
+  const r = await call('GET', withLang(`/api/data/v1/entities/${encodeURIComponent(kind)}?${p}`));
+  const url = new URLSearchParams({ k: kind });
+  for (const k of ['q', 'type', 'tag']) if (bst[k]) url.set(k, bst[k]);
+  history.replaceState(null, '', `/data?${url}`);
+  if (!$('dxGrid')) {
+    root.innerHTML = `${crumbs([{ label: r.title }])}
+      <section class="pagehead dx-listhead"><h1>${esc(kindInfo(kind).icon)} ${esc(r.title)}</h1><p>${esc(r.description || '')}</p></section>
+      <div class="dx-toolbar"><label class="dx-search small"><span class="dx-search-ic" aria-hidden="true">⌕</span><input id="dxQ" type="search" value="${esc(bst.q)}" placeholder="${esc(xt('filterIn', { t: r.title.toLowerCase() }))}" autocomplete="off"></label><div id="dxTypes" class="dx-pills"></div></div>
+      <div id="dxTags" class="dx-tagbar"></div><p class="muted small" id="dxCount"></p><div class="dx-grid" id="dxGrid"></div><div class="dx-more" id="dxMore"></div>`;
+    let timer;
+    $('dxQ').oninput = (e) => { clearTimeout(timer); timer = setTimeout(() => { bst.q = e.target.value.trim(); bst.offset = 0; pageBrowse(kind); }, 250); };
+  }
+  const pill = (attr, id, label, n, on) => `<button type="button" class="dx-pill${on ? ' on' : ''}" ${attr}="${esc(id)}">${esc(label)}${n != null ? ` <span>${esc(nf0.format(n))}</span>` : ''}</button>`;
+  $('dxTypes').innerHTML = r.types.length > 1 || bst.type ? pill('data-type', '', xt('all'), null, !bst.type) + r.types.map((t) => pill('data-type', t.id, t.label, t.count, bst.type === t.id)).join('') : '';
+  const tags = r.tags || [];
+  const shownTags = bst.moreTags ? tags : tags.slice(0, 14);
+  $('dxTags').innerHTML = tags.length ? `<span class="muted small">${esc(xt('tags'))}</span> ${shownTags.map((t) => `<button type="button" class="dx-tag${elemCls(t.name)}${bst.tag === t.id ? ' on' : ''}" data-tag="${esc(t.id)}">${esc(t.name)} <span>${esc(nf0.format(t.count))}</span></button>`).join('')}${tags.length > 14 ? ` <button type="button" class="dx-linkbtn" data-moretags>${esc(xt(bst.moreTags ? 'lessTags' : 'moreTags'))}</button>` : ''}` : '';
+  $('dxTypes').querySelectorAll('[data-type]').forEach((b) => (b.onclick = () => { bst.type = b.dataset.type; bst.offset = 0; pageBrowse(kind); }));
+  $('dxTags').querySelectorAll('[data-tag]').forEach((b) => (b.onclick = () => { bst.tag = bst.tag === b.dataset.tag ? '' : b.dataset.tag; bst.offset = 0; pageBrowse(kind); }));
+  const mt = $('dxTags').querySelector('[data-moretags]');
+  if (mt) mt.onclick = () => { bst.moreTags = !bst.moreTags; pageBrowse(kind); };
+  const html = r.items.map(card).join('');
+  if (append) $('dxGrid').insertAdjacentHTML('beforeend', html); else $('dxGrid').innerHTML = html || `<p class="dx-empty">${esc(xt('noResults', { q: bst.q || bst.tag || bst.type }))}</p>`;
+  const shown = Math.min(r.total, bst.offset + r.items.length);
+  $('dxCount').textContent = xt('shown', { a: nf0.format(shown), n: nf0.format(r.total) });
+  $('dxMore').innerHTML = shown < r.total ? `<button class="btn" type="button" id="dxMoreB">${esc(xt('loadMore'))}</button>` : '';
+  if ($('dxMoreB')) $('dxMoreB').onclick = () => { bst.offset = shown; pageBrowse(kind, true); };
+}
+
+// La barre de niveau et la colonne de droite collent sous l'en-tête du site (collant lui aussi, hauteur variable).
+const setTop = () => { const h = document.querySelector('header.site'); document.documentElement.style.setProperty('--dx-top', `${h && getComputedStyle(h).position === 'sticky' ? h.offsetHeight : 0}px`); };
+window.addEventListener('resize', setTop);
+// ---------------- /data?k=<genre>&id=<id> : la fiche ----------------
+let ENT = null; // fiche affichée
+let LV = 0; // index du niveau choisi (0 = niveau 1)
+const lvSeries = () => ((ENT && ENT.levels && ENT.levels.series) || []);
+const playerSeries = () => lvSeries().filter((s) => !s.tech);
+const varies = (s) => s.values.some((v) => JSON.stringify(v) !== JSON.stringify(s.values[0]));
+const unitTxt = (s, v) => (v == null ? '–' : `${fmtNum(v)}${s.unit === '%' ? '%' : s.unit ? ` ${s.unit}` : ''}`);
+function seriesVal(s, i) {
+  const v = s.values[Math.min(i, s.values.length - 1)];
+  if (s.type === 'range') return Array.isArray(v) ? (v[0] === v[1] ? fmtNum(v[0]) : `${fmtNum(v[0])}–${fmtNum(v[1])}`) : '–';
+  return unitTxt(s, v);
+}
+const seriesLabel = (s) => (s.template ? s.label.replace('{value}', '#') : `${s.label}${s.element ? ` · ${s.element}` : ''}`);
+// Description (au niveau 20) remplie au niveau choisi : un nombre égal à la valeur de niveau 20 d'une série qui varie
+// prend la valeur de ce niveau et ressort en orange.
+function fillDesc(text, i) {
+  const map = new Map();
+  const series = [...Object.values(ENT.levels.fill || {}), ...lvSeries().flatMap((s) => (s.type === 'range' ? [s.values.map((v) => (v || [])[0]), s.values.map((v) => (v || [])[1])] : [s.values]))];
+  for (const a of series) {
+    if (!Array.isArray(a) || !a.length || !a.some((x) => x !== a[0]) || !a.every((x) => typeof x === 'number')) continue;
+    const k = String(a[Math.min(19, a.length - 1)]);
+    const v = a[Math.min(i, a.length - 1)];
+    if (map.has(k) && map.get(k) !== v) map.set(k, null); else if (!map.has(k)) map.set(k, v);
+  }
+  let out = '';
+  let at = 0;
+  for (const m of text.matchAll(/\d+(?:\.\d+)?/g)) {
+    out += esc(text.slice(at, m.index));
+    const v = map.get(m[0]);
+    out += v != null ? `<mark class="dx-var">${esc(fmtNum(v))}</mark>` : esc(m[0]);
+    at = m.index + m[0].length;
+  }
+  return out + esc(text.slice(at));
+}
+function descHtml(i) {
+  const blocks = (ENT.description && ENT.description.blocks) || [];
+  return blocks.map((b, bi) => {
+    const lines = b.split('\n');
+    const head = lines.length > 1 && /:\s*$/.test(lines[0]) ? lines.shift().replace(/:\s*$/, '') : null;
+    return `<div class="dx-dblock${bi === 0 ? ' lead' : ''}">${head ? `<h3>${esc(head)}</h3>` : ''}${lines.filter((l) => l.trim()).map((l) => `<p>${fillDesc(l, i)}</p>`).join('')}</div>`;
+  }).join('');
+}
+// Courbe d'une série par niveau (SVG, sans script dans le HTML) : bande min–max pour une plage, ligne sinon ;
+// le niveau choisi est marqué. Un clic sur la courbe choisit le niveau.
+function chartSvg(s, i, wide) {
+  const n = s.values.length;
+  const W = wide ? 660 : 320, H = wide ? 190 : 150, L = 38, R = 10, Tp = 12, B = 22;
+  const lo = s.values.map((v) => (s.type === 'range' ? (v || [])[0] : v)).map((x) => (typeof x === 'number' ? x : null));
+  const hi = s.values.map((v) => (s.type === 'range' ? (v || [])[1] : v)).map((x) => (typeof x === 'number' ? x : null));
+  const all = [...lo, ...hi].filter((x) => x != null);
+  let max = Math.max(...all, 0);
+  let min = Math.min(...all, 0);
+  if (max === min) max = min + 1;
+  const pow = 10 ** Math.floor(Math.log10(max - min));
+  max = Math.ceil(max / pow) * pow;
+  min = Math.floor(min / pow) * pow;
+  const x = (k) => L + (n === 1 ? (W - L - R) / 2 : (k * (W - L - R)) / (n - 1));
+  const y = (v) => Tp + (H - Tp - B) * (1 - (v - min) / (max - min));
+  const path = (arr) => arr.map((v, k) => (v == null ? '' : `${k && arr[k - 1] != null ? 'L' : 'M'}${x(k).toFixed(1)},${y(v).toFixed(1)}`)).join('');
+  const band = s.type === 'range' ? `<path class="dx-band" d="${path(hi)}${lo.map((v, k) => `L${x(n - 1 - k).toFixed(1)},${y(lo[n - 1 - k] ?? 0).toFixed(1)}`).join('')}Z"/>` : '';
+  const ticks = [0, 0.5, 1].map((f) => min + (max - min) * f);
+  const grid = ticks.map((v) => `<line class="dx-grid" x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="dx-ax" x="${L - 5}" y="${(y(v) + 3).toFixed(1)}" text-anchor="end">${esc(nf0.format(v))}</text>`).join('');
+  const xt5 = [...new Set([0, Math.round((n - 1) / 2), n - 1])].map((k) => `<text class="dx-ax" x="${x(k).toFixed(1)}" y="${H - 6}" text-anchor="middle">${k + 1}</text>`).join('');
+  const cx = x(Math.min(i, n - 1));
+  const dot = (v) => (v == null ? '' : `<circle class="dx-dot" cx="${cx.toFixed(1)}" cy="${y(v).toFixed(1)}" r="4"/>`);
+  return `<svg class="dx-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(seriesLabel(s))}" data-n="${n}" data-l="${L}" data-r="${R}" data-w="${W}">
+    ${grid}${band}<path class="dx-line" d="${path(hi)}"/>${s.type === 'range' ? `<path class="dx-line lo" d="${path(lo)}"/>` : ''}
+    <line class="dx-cur" x1="${cx.toFixed(1)}" x2="${cx.toFixed(1)}" y1="${Tp}" y2="${H - B}"/>${dot(hi[Math.min(i, n - 1)])}${s.type === 'range' ? dot(lo[Math.min(i, n - 1)]) : ''}${xt5}</svg>`;
+}
+function srcBadges(s) {
+  const seen = new Set();
+  return (s.sources || []).filter((x) => { const k = x.kind; if (seen.has(k)) return false; seen.add(k); return true; }).map((x) => kindBadge(x.kind, x.kindLabel)).join(' ');
+}
+function renderLevel() {
+  const i = LV;
+  const n = ENT.levels.max;
+  if ($('dxLvN')) $('dxLvN').textContent = String(i + 1);
+  if ($('dxLv')) $('dxLv').value = String(i + 1);
+  const ps = playerSeries();
+  if ($('dxTiles')) {
+    $('dxTiles').innerHTML = ps.map((s) => `<div class="dx-tile${varies(s) ? ' var' : ''}"><span class="dx-tile-l">${s.template ? '' : esc(s.label)}${!s.template && s.alsoLabel ? ` <span class="muted">= ${esc(s.alsoLabel)}</span>` : ''}</span>
+      <b class="dx-tile-v${s.template ? ' tpl' : ''}">${s.template ? esc(s.label).replace('{value}', `<mark class="dx-var">${esc(fmtNum(s.values[Math.min(i, s.values.length - 1)]))}</mark>`) : `${esc(seriesVal(s, i))}${s.element ? ` <span class="dx-tag${elemCls(ELEM[(s.element || '').toLowerCase()] ? s.element : '')}">${esc(s.element)}</span>` : ''}`}</b>
+      <span class="dx-tile-s">${srcBadges(s)}</span></div>`).join('');
+  }
+  if ($('dxDesc')) $('dxDesc').innerHTML = descHtml(i);
+  const cs = ps.filter((s) => varies(s) && s.key !== 'charLevel').slice(0, 4);
+  if ($('dxCharts')) $('dxCharts').innerHTML = cs.map((s) => `<figure class="dx-fig"><figcaption>${esc(seriesLabel(s))} <b>${esc(seriesVal(s, i))}</b></figcaption>${chartSvg(s, i, cs.length === 1)}</figure>`).join('');
+  document.querySelectorAll('#dxTable tr[data-lv]').forEach((tr) => tr.classList.toggle('on', +tr.dataset.lv === i));
+  const u = new URL(location.href);
+  if (i + 1 === n) u.searchParams.delete('lv'); else u.searchParams.set('lv', i + 1);
+  history.replaceState(null, '', u.pathname + u.search);
+}
+function levelTableHtml() {
+  const ps = playerSeries();
+  const vary = ps.filter(varies);
+  const flat = ps.filter((s) => !varies(s));
+  const n = ENT.levels.max;
+  const rows = [];
+  for (let i = 0; i < n; i++) rows.push(`<tr data-lv="${i}"><td><b>${i + 1}</b></td>${vary.map((s) => `<td class="r">${esc(seriesVal(s, i))}</td>`).join('')}</tr>`);
+  return `${flat.length ? `<p class="small muted">${esc(dt('levelSame'))} : ${flat.map((s) => `${esc(seriesLabel(s))} <b>${esc(seriesVal(s, 0))}</b>`).join(' · ')}</p>` : ''}
+    <div class="dh-tablewrap"><table class="dh-vt dx-lvtable" id="dxTable"><thead><tr><th>${esc(xt('lv'))}</th>${vary.map((s) => `<th class="r">${esc(seriesLabel(s))}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+}
+function sectionHtml(sec) {
+  return `<section class="card dx-sec"><h2>${esc(sec.title)}</h2><ul class="dx-lines">${sec.items.map((it) => `<li>${it.note ? `<span class="dx-note">${esc(it.note)}</span>` : ''}<span class="dx-ltext">${esc(it.text)}${it.alt ? `<span class="dx-alt">${it.alt.map((a) => `<span><em>${esc(sec.altLabel || '/')}</em> ${esc(a)}</span>`).join('')}</span>` : ''}</span></li>`).join('')}</ul>
+    ${sec.hiddenText ? `<p class="small muted">${esc(sec.hiddenText)}</p>` : ''}</section>`;
+}
+async function pageEntity(kind, id) {
+  ENT = await call('GET', withLang(`/api/data/v1/entities/${encodeURIComponent(kind)}/${encodeURIComponent(id)}`));
+  const e = ENT;
+  document.title = `${e.name} — ${e.kindTitle} · TLI Companion`;
+  const n = (e.levels && e.levels.max) || 0;
+  const qlv = +new URLSearchParams(location.search).get('lv');
+  LV = n ? Math.max(0, Math.min(n - 1, (qlv || n) - 1)) : 0;
+  const others = e.names ? Object.entries(e.names).filter(([l, v]) => v && v !== e.name) : [];
+  const ps = n ? playerSeries() : [];
+  const tblTitle = (t) => ((IDX.tables.find((x) => x.id === t) || {}).title || t);
+  // Sources non tirées d'une table (texte du jeu via le TOB, noms) : dites une fois.
+  const extSrc = new Map();
+  for (const s of lvSeries()) for (const x of s.sources) if (!x.table) extSrc.set(x.ref, x);
+  const lvHasHub = lvSeries().some((s) => s.sources.some((x) => x.table));
+  root.innerHTML = `${crumbs([{ label: kindInfo(kind).title, href: `/data?k=${kind}` }, { label: e.name }])}
+    <section class="dx-ehead">
+      <div class="dx-eicon">${pic(e.icon, 'dx-bigpic', kindInfo(kind).icon)}</div>
+      <div class="dx-etitle"><p class="dx-kicker">${esc(e.kindTitle)}${e.type && kind !== 'skill' ? ` · ${esc(e.type)}` : ''}</p><h1>${esc(e.name)}</h1>
+        ${others.length ? `<p class="dx-other" title="${esc(xt('otherNames'))}">${others.map(([l, v]) => `<span lang="${esc(l)}">${esc(v)}</span>`).join('')}</p>` : ''}
+        <div class="dx-badges">${kind === 'skill' ? typeBadge(e.type, e.typeKey) : ''}${(e.tags || []).map((t) => tagChip(t.name)).join('')}${e.hiddenTags ? `<span class="dx-sub">${esc(xt('hiddenTags', { n: e.hiddenTags }))}</span>` : ''}</div></div>
+      <div class="dx-eactions"><button class="btn" type="button" data-suggest>✎ ${esc(xt('suggest'))}</button><a class="btn small dx-devlink" href="#dev">&lt;/&gt; ${esc(xt('devTitle'))}</a>
+        ${e.pendingChanges ? `<p class="small dx-wait">⏳ ${esc(xt('waiting', { n: e.pendingChanges }))}</p>` : ''}</div>
+    </section>
+    ${n > 1 ? `<div class="dx-lvbar"><label for="dxLv">${esc(xt('level'))} <b id="dxLvN">${LV + 1}</b></label><input type="range" id="dxLv" min="1" max="${n}" value="${LV + 1}" step="1"><span class="muted small">1 – ${n}</span></div>` : ''}
+    ${ps.length ? `<div class="dx-tiles" id="dxTiles"></div>` : ''}
+    <div class="dx-cols">
+      <div class="dx-main">
+        ${e.description && e.description.blocks.length ? `<section class="card dx-descard"><div class="dx-sechead"><h2>${esc(xt('description'))}</h2><button class="dx-linkbtn" type="button" data-suggest="desc">✎</button></div><div id="dxDesc"></div>
+          <p class="small muted">${esc(e.description.source === 'community' ? xt('community') : xt('gameText'))}${n > 1 ? ` · ${esc(xt('levelNote'))}` : ''}</p></section>` : ''}
+        ${n > 1 && ps.some(varies) ? `<section class="card"><div class="dx-sechead"><h2>${esc(xt('byLevel'))}</h2>${lvHasHub ? `<button class="dx-linkbtn" type="button" data-suggest="level">✎ ${esc(xt('suggest'))}</button>` : ''}</div>
+          <div class="dx-charts" id="dxCharts"></div><details class="dx-tbl"><summary class="btn small">${esc(xt('showTable'))}</summary>${levelTableHtml()}</details></section>` : ''}
+        ${(e.sections || []).map(sectionHtml).join('')}
+        ${(e.links || []).map((l) => `<section class="dx-linkgroup"><h2>${esc(l.title)}</h2><div class="dx-grid">${l.items.map(card).join('')}</div></section>`).join('')}
+      </div>
+      <aside class="dx-side">
+        ${e.facts && e.facts.length ? `<section class="card"><h2>${esc(xt('details'))}</h2><dl class="dx-facts-dl">${e.facts.map((f) => `<dt>${esc(f.label)}</dt><dd>${f.link ? `<a href="${entHref(f.link.kind, f.link.id)}">${esc(f.value)}</a>` : f.chips ? f.chips.map((c) => `<span class="dx-chipg">${esc(c)}</span>`).join('') : esc(f.value)}</dd>`).join('')}</dl></section>` : ''}
+        <section class="card dx-sources"><h2>${esc(xt('sources'))}</h2>
+          <ul>${[...new Set(e.rows.map((r) => r.table))].map((tb) => { const rs = e.rows.filter((r) => r.table === tb); const pend = rs.reduce((a, r) => a + r.pending, 0); return `<li><span>${kindBadge(rs[0].kind, rs[0].kindLabel)}</span><span><b>${esc(tblTitle(tb))}</b>${rs.length > 1 ? ` <span class="muted small">×${rs.length}</span>` : ''}${rs.some((r) => r.corrected) ? ` <span class="dx-ok">✓ ${esc(xt('corrected'))}</span>` : ''}${pend ? `<br><span class="small dx-wait">⏳ ${esc(xt('waiting', { n: pend }))}</span>` : ''}</span></li>`; }).join('')}
+            ${[...extSrc.values()].map((x) => `<li><span>${kindBadge(x.kind, x.kindLabel)}</span><span><b>${esc(x.ref === 'tob' ? xt('gameText') : xt('gameNames'))}</b></span></li>`).join('')}</ul>
+          <p class="small muted">${esc(xt('kindHelp'))}</p>
+          ${e.rows.some((r) => r.history.length) ? `<details><summary class="small">${esc(xt('history'))} (${e.rows.reduce((a, r) => a + r.history.length, 0)})</summary><ul class="dh-hist">${e.rows.flatMap((r) => r.history.map((h) => `<li>${h.status === 'reverted' || h.revertOf ? `<b>${esc(dt('reverted'))}</b> · ` : ''}<b>${esc(pathLabel(r.table, null, h.path))}</b> : ${esc(short(fmt(h.old) ?? h.old, 60))} → <b>${esc(short(fmt(h.new) ?? h.new, 60))}</b><div class="small muted">${esc(dt('correctedBy', { v: h.version, by: h.by || '?', rev: h.reviewer || '?' }))} · ${esc(when(h.decidedAt))}</div></li>`)).join('')}</ul></details>` : ''}
+        </section>
+        <section class="card dx-suggestcard"><h2>${esc(xt('suggest'))}</h2><p class="small muted">${esc(xt('suggestSub'))}</p><button class="btn small" type="button" data-suggest>✎ ${esc(xt('suggest'))}</button></section>
+      </aside>
+    </div>
+    <details class="card dx-dev" id="dev"><summary><b>&lt;/&gt; ${esc(xt('devTitle'))}</b> <span class="muted small">— ${esc(xt('devSub'))}</span></summary>
+      <h3>${esc(xt('ids'))}</h3>
+      <table class="dh-vt dx-idt"><tbody><tr><td>${esc(e.kindTitle)}</td><td><code>${esc(kind)}/${esc(e.id)}</code></td><td></td></tr>
+        ${e.rows.map((r) => `<tr><td>${esc(tblTitle(r.table))}</td><td><code>${esc(r.table)}</code> · <code>${esc(r.row)}</code> · v${esc(r.version)}</td><td><a class="small" href="/data?t=${encodeURIComponent(r.table)}&r=${encodeURIComponent(r.row)}&raw=1">${esc(xt('techView'))} →</a></td></tr>`).join('')}</tbody></table>
+      <h3>${esc(xt('api'))}</h3>
+      ${[e.api.self + (API_LANG !== 'en' ? `?lang=${API_LANG}` : ''), ...e.api.rows, ...[...new Set(e.rows.map((r) => `/api/data/v1/download/${r.table}.json`))]].map((u) => `<div class="dh-code"><code><a href="${esc(u)}" target="_blank" rel="noopener">${esc(location.origin + u)}</a></code>${copyBtn(location.origin + u)}</div>`).join('')}
+      <details><summary class="small">${esc(xt('rawJson'))}</summary><div class="dh-json">${esc(JSON.stringify(e, null, 1))}</div></details>
+      ${e.namesNotice ? `<p class="small muted">${esc(dt('namesNote'))}</p>` : ''}
+    </details>
+    <div id="contrib"></div>`;
+  setTop();
+  if (n) renderLevel();
+  if ($('dxLv')) $('dxLv').oninput = (ev) => { LV = +ev.target.value - 1; renderLevel(); };
+  root.querySelectorAll('.dx-tbl').forEach((d) => d.addEventListener('toggle', () => { d.querySelector('summary').textContent = xt(d.open ? 'hideTable' : 'showTable'); }));
+  root.addEventListener('click', (ev) => {
+    const tr = ev.target.closest('#dxTable tr[data-lv]');
+    if (tr) { LV = +tr.dataset.lv; renderLevel(); return; }
+    const svg = ev.target.closest('svg.dx-chart');
+    if (svg) {
+      const b = svg.getBoundingClientRect();
+      const W = +svg.dataset.w; const L = +svg.dataset.l; const R = +svg.dataset.r; const N = +svg.dataset.n;
+      const px = ((ev.clientX - b.left) / b.width) * W;
+      LV = Math.max(0, Math.min(N - 1, Math.round(((px - L) / (W - L - R)) * (N - 1))));
+      renderLevel();
+    }
+  });
+  if (ME.user) renderContrib(root.querySelector('.dx-cols'));
+}
+
+// ---------------- Tiroir « Proposer une correction » (une entrée par page, pas de ✎ sur chaque case) ----------------
+// rows : lignes de tables de la page [{ table, row }] ; la proposition passe par les propositions relues (/api/datahub/proposals).
+function openDrawer(step) {
+  closeDrawer();
+  const wrap = document.createElement('div');
+  wrap.className = 'dx-overlay';
+  wrap.innerHTML = `<aside class="dx-drawer" role="dialog" aria-modal="true" aria-labelledby="dwT"><header><h2 id="dwT">✎ ${esc(xt('dwTitle'))}</h2><button class="dx-x" type="button" data-close aria-label="${esc(xt('close'))}">✕</button></header><div class="dx-dwbody" id="dwBody"></div></aside>`;
+  document.body.appendChild(wrap);
+  document.body.classList.add('dx-noscroll');
+  wrap.addEventListener('click', (e) => { if (e.target === wrap || e.target.closest('[data-close]')) closeDrawer(); });
+  wrap.querySelector('[data-close]').focus();
+  if (!ME.user) { $('dwBody').innerHTML = `<p>${esc(dt('loginToFix'))}</p><a class="btn primary" href="${loginHref()}">${esc(dt('login'))}</a>`; return; }
+  drawerStep(step || 'menu');
+}
+function closeDrawer() { document.querySelectorAll('.dx-overlay').forEach((x) => x.remove()); document.body.classList.remove('dx-noscroll'); }
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-suggest]'); if (b) openDrawer(b.dataset.suggest || 'menu'); });
+const pageRows = () => (ENT ? ENT.rows.map((r) => ({ table: r.table, row: r.row })) : PAGE.r ? [{ table: PAGE.tbl, row: PAGE.r.id }] : []);
+const hubSeries = () => lvSeries().filter((s) => s.sources.some((x) => x.table));
+function drawerStep(step, arg) {
+  const box = $('dwBody');
+  if (!box) return;
+  const back = `<button class="dx-linkbtn" type="button" data-dw="menu">${esc(xt('dwBack'))}</button>`;
+  if (step === 'menu') {
+    const opts = [];
+    if (hubSeries().length) opts.push(['level', xt('dwLevel'), xt('dwLevelSub')]);
+    if (ENT && ENT.description && ENT.description.editable) opts.push(['desc', xt('dwDesc'), xt('dwDescSub')]);
+    if (ENT && ((ENT.tags || []).length || (ENT.hiddenTagIds || []).length)) opts.push(['tag', xt('dwTag'), xt('dwTagSub')]);
+    opts.push(['other', xt('dwOther'), xt('dwOtherSub')]);
+    box.innerHTML = `<p class="dx-dwq">${esc(xt('dwWhat'))}</p><div class="dx-opts">${opts.map(([k, t, s]) => `<button type="button" class="dx-opt" data-dw="${k}"><b>${esc(t)}</b><span>${esc(s)}</span></button>`).join('')}</div>`;
+  } else if (step === 'level') {
+    const ss = hubSeries();
+    const n = ENT.levels.max;
+    box.innerHTML = `${back}<div class="dh-form"><label>${esc(xt('dwSeries'))}<select id="dwS">${ss.map((s, k) => `<option value="${k}">${esc(seriesLabel(s))}</option>`).join('')}</select></label>
+      <label>${esc(xt('level'))}<select id="dwL">${Array.from({ length: n }, (_, k) => `<option value="${k}" ${k === LV ? 'selected' : ''}>${k + 1}</option>`).join('')}</select></label>
+      <label id="dwMMl">${esc(xt('dwMinMax'))}<select id="dwMM"><option value="0">${esc(xt('min'))}</option><option value="1">${esc(xt('max'))}</option></select></label><div id="dwForm"></div></div>`;
+    const draw = () => {
+      const s = ss[+$('dwS').value];
+      const i = +$('dwL').value;
+      $('dwMMl').hidden = s.type !== 'range';
+      const src = s.sources.find((x) => x.table);
+      const path = src.path.map((k) => (k === '#' ? i : k));
+      let cur = s.values[i];
+      if (s.type === 'range') { const mm = +$('dwMM').value; cur = (cur || [])[mm]; if (src.table === 'direct-dot-curves' || path[path.length - 1] === 'values') path.push(mm); }
+      valueForm($('dwForm'), { table: src.table, row: src.row, path, cur, label: `${xt('atLevel', { n: i + 1 })} · ${seriesLabel(s)}${s.type === 'range' ? ` (${xt(+$('dwMM').value ? 'max' : 'min')})` : ''}` });
+    };
+    ['dwS', 'dwL', 'dwMM'].forEach((x) => ($(x).onchange = draw));
+    draw();
+  } else if (step === 'desc') {
+    box.innerHTML = `${back}<div id="dwForm"></div>`;
+    textForm($('dwForm'), ENT.description.editable.row, (ENT.description.blocks || []).join('\n\n'), null);
+  } else if (step === 'tag') {
+    const tags = [...(ENT.tags || []).map((t) => ({ id: t.id, name: t.name })), ...(ENT.hiddenTagIds || []).map((x) => ({ id: x, name: null }))];
+    box.innerHTML = `${back}<div class="dh-form"><label>${esc(xt('dwTagPick'))}<select id="dwT2">${tags.map((t, k) => `<option value="${k}">${esc(t.name || `#${t.id} (${dt('nmNone')})`)}</option>`).join('')}</select></label><div id="dwForm"></div></div>`;
+    const draw = () => { const t = tags[+$('dwT2').value]; textForm($('dwForm'), `tag:${t.id}`, t.name || '', null); };
+    $('dwT2').onchange = draw;
+    draw();
+  } else if (step === 'other') {
+    box.innerHTML = `${back}<p class="small muted">${esc(xt('dwPickVal'))}</p><input id="dwQ" type="search" placeholder="${esc(xt('dwSearch'))}"><ul class="dx-vlist" id="dwList"><li class="muted">…</li></ul><div id="dwForm"></div>
+      <details class="dh-adv"><summary class="small muted">${esc(dt('advanced'))}</summary><div class="dh-form"><p class="small muted">${esc(dt('uploadHelp'))}</p>
+        <label>${esc(dt('file'))}<input type="file" id="upF" accept=".json,application/json"></label><button class="btn small" id="upSend" type="button">${esc(dt('send'))}</button><div id="upOut"></div></div></details>`;
+    otherList();
+    $('upSend').onclick = async () => {
+      const fl = $('upF').files[0];
+      if (!fl) return msg($('upOut'), false, dt('file'));
+      let file;
+      try { file = JSON.parse(await fl.text()); } catch { return msg($('upOut'), false, dt('badJson')); }
+      try { const o = await call('POST', '/api/datahub/proposals', { table: file.table || pageRows()[0].table, kind: 'game-file', source: 'uploaded file', reason: 'table file edited and uploaded', file }); msg($('upOut'), true, dt('sent', { id: o.id })); } catch (e) { msg($('upOut'), false, e.message); }
+    };
+  }
+  box.querySelectorAll('[data-dw]').forEach((b) => (b.onclick = () => drawerStep(b.dataset.dw)));
+}
+// Toutes les valeurs des lignes de la page, cherchables ; un clic ouvre le formulaire sur elle.
+async function otherList() {
+  const items = [];
+  for (const { table, row } of pageRows()) {
+    let d;
+    try { d = table === PAGE.tbl && PAGE.r && row === PAGE.r.id ? PAGE.r.data : (await call('GET', `/api/data/v1/tables/${encodeURIComponent(table)}/rows/${encodeURIComponent(row)}`)).data; } catch { continue; }
+    for (const l of leaves(d)) {
+      if (l.path[0] === 'id' || (l.value !== null && typeof l.value === 'object')) continue;
+      items.push({ table, row, d, path: l.path, value: l.value, label: pathLabel(table, d, l.path) });
+    }
+  }
+  const multi = new Set(items.map((x) => x.table + x.row)).size > 1;
+  const tblTitle = (t) => ((IDX.tables.find((x) => x.id === t) || {}).title || t);
+  const draw = () => {
+    if (!$('dwList')) return;
+    const q = $('dwQ').value.trim().toLowerCase();
+    const hit = items.filter((x) => !q || `${x.label} ${pathKey(x.path)} ${x.value}`.toLowerCase().includes(q));
+    $('dwList').innerHTML = hit.slice(0, 120).map((x, k) => `<li><button type="button" data-v="${items.indexOf(x)}"><span>${multi ? `<span class="muted small">${esc(tblTitle(x.table))} · </span>` : ''}${esc(x.label)}</span><b>${esc(short(fmt(x.value, lastKey(x.path)) ?? String(x.value), 40))}</b></button></li>`).join('') + (hit.length > 120 ? `<li class="muted small">+${hit.length - 120}</li>` : '');
+    $('dwList').querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => { const x = items[+b.dataset.v]; valueForm($('dwForm'), { table: x.table, row: x.row, path: x.path, cur: x.value, label: `${multi ? tblTitle(x.table) + ' · ' : ''}${x.label}` }); $('dwForm').scrollIntoView({ block: 'nearest' }); }));
+  };
+  $('dwQ').oninput = draw;
+  draw();
+}
+const kindsPick = () => `<fieldset class="dh-kinds"><legend>${esc(dt('howKnown'))}</legend>${['measured', 'estimate', 'game-file'].map((k, i) => `<label><input type="radio" name="fxKind" value="${k}" ${i ? '' : 'checked'}> ${esc((DL.kindHelpPick || DH.en.kindHelpPick)[k])}</label>`).join('')}</fieldset>`;
+const proofFields = () => `<label>${esc(dt('srcL'))}<input id="fxSrc" maxlength="300" placeholder="${esc(dt('srcPh'))}"></label><label>${esc(dt('reasonL'))}<textarea id="fxWhy" maxlength="1000" placeholder="${esc(dt('reasonPh'))}"></textarea></label>`;
+const pickedKind = () => (document.querySelector('input[name=fxKind]:checked') || {}).value;
+// Une valeur : actuelle, bonne valeur, comment on le sait, preuve, raison.
+function valueForm(box, { table, row, path, cur, label }) {
+  const isObj = cur !== null && typeof cur === 'object';
+  box.innerHTML = `<div class="dh-form dx-vform"><p class="dx-vtitle"><b>${esc(label)}</b></p>
+    <div class="dx-cur"><span class="muted small">${esc(dt('current'))}</span><b>${esc(isObj ? json(cur) : fmt(cur, lastKey(path)) ?? String(cur))}</b></div>
+    <label>${esc(dt(isObj ? 'jsonValue' : 'newValue'))}${isObj ? `<textarea id="fxVal" class="dh-mono">${esc(json(cur))}</textarea>` : `<input id="fxVal" ${typeof cur === 'number' ? 'type="number" step="any"' : ''}>`}</label>
+    ${kindsPick()}${proofFields()}<div><button class="btn primary" id="fxSend" type="button">${esc(dt('send'))}</button></div><div id="fxOut"></div></div>`;
+  $('fxVal').focus({ preventScroll: true });
+  $('fxSend').onclick = async () => {
+    const raw = $('fxVal').value.trim();
+    if (!raw) return msg($('fxOut'), false, dt('badValue'));
+    let value;
+    if (isObj) { try { value = JSON.parse(raw); } catch { return msg($('fxOut'), false, dt('badJson')); } } else value = typeof cur === 'number' ? Number(raw.replace(',', '.')) : typeof cur === 'boolean' ? /^(1|true|oui|yes|✓)$/i.test(raw) : raw;
+    if (typeof cur === 'number' && !Number.isFinite(value)) return msg($('fxOut'), false, dt('badValue'));
+    try {
+      const o = await call('POST', '/api/datahub/proposals', { table, kind: pickedKind(), source: $('fxSrc').value, reason: $('fxWhy').value, row, path, value });
+      msg($('fxOut'), true, dt('sent', { id: o.id }));
+      renderMine();
+    } catch (e) { msg($('fxOut'), false, e.message); }
+  };
+}
+// Nom d'un id (tag:…) ou description d'une compétence (desc:…) : anglais obligatoire, autres langues en option.
+const OTHER_LANGS = [['fr', 'Français'], ['ru', 'Русский'], ['zh', '中文'], ['ko', '한국어']];
+function textForm(box, row, text, prev) {
+  const [kind, id] = row.split(':');
+  const isDesc = kind === 'desc';
+  const known = prev || (ENT && isDesc ? null : null) || {};
+  const input = (lid, v) => (isDesc ? `<textarea id="${lid}" class="dh-desc-in" maxlength="6000">${esc(v || '')}</textarea>` : `<input id="${lid}" maxlength="120" value="${esc(v || '')}">`);
+  box.innerHTML = `<div class="dh-form dx-vform"><p class="dx-vtitle"><b>${esc(dt(isDesc ? 'descPen' : 'nmTitle', { what: dt('nm_' + kind), id: text || id }))}</b></p>
+    ${isDesc ? '' : `<div class="dx-cur"><span class="muted small">${esc(dt('nmCur'))}</span><b>${esc(text || dt('nmNone'))}</b></div>`}
+    <label>${esc(dt(isDesc ? 'descEn' : 'nmEn'))}${input('nmEn', known.en || text)}</label>
+    <p class="small muted">${esc(dt(isDesc ? 'descHelp' : 'nmHelp'))}</p>
+    <details class="dh-adv"><summary class="small">${esc(dt('nmOther'))}</summary>${OTHER_LANGS.map(([l, name]) => `<label>${esc(name)}${input('nm_' + l, known[l])}</label>`).join('')}</details>
+    ${kindsPick()}${proofFields()}<div><button class="btn primary" id="fxSend" type="button">${esc(dt('send'))}</button></div><div id="fxOut"></div></div>`;
+  $('fxSend').onclick = async () => {
+    const value = { en: $('nmEn').value.trim() };
+    for (const [l] of OTHER_LANGS) if ($('nm_' + l).value.trim()) value[l] = $('nm_' + l).value.trim();
+    if (!value.en) return msg($('fxOut'), false, dt('badValue'));
+    try {
+      const o = await call('POST', '/api/datahub/proposals', { table: 'community-names', kind: pickedKind(), source: $('fxSrc').value, reason: $('fxWhy').value, row, value });
+      msg($('fxOut'), true, dt('sent', { id: o.id }));
+      renderMine();
+    } catch (e) { msg($('fxOut'), false, e.message); }
+  };
 }
 
 // ---------------- /data?t= : une table ----------------
@@ -355,7 +832,7 @@ async function pageTable(tbl) {
   const t = r.table;
   const first = !$('dhRows');
   if (first) {
-    root.innerHTML = `<p><a href="/data">${esc(dt('back'))}</a> <span class="muted">› ${esc(t.groupTitle)}</span></p>
+    root.innerHTML = `${crumbs([{ label: xt('rawTables') }, { label: t.title }])}
       <section class="pagehead"><h1>${esc(t.title)}</h1><p>${esc(t.description || '')}</p>
         <p class="small">${kindTag(t.kind, t.kindLabel)} ${esc(t.kindHelp || '')} ${esc(dt('srcIs', { src: t.source.text }))} <a class="btn small" href="${esc(t.download.latest)}" download>⬇ ${esc(dt('dlJson'))}</a></p></section>
       <div class="card"><div class="filters"><input type="search" id="dhQ" placeholder="${esc(dt('inTable'))}" value="${esc(tst.q)}" style="flex:1">
@@ -364,7 +841,7 @@ async function pageTable(tbl) {
     $('dhQ').oninput = (e) => { clearTimeout(timer); timer = setTimeout(() => { tst.q = e.target.value.trim(); tst.offset = 0; pageTable(tbl); }, 300); };
     $('dhCh').onchange = (e) => { tst.changed = e.target.checked; tst.offset = 0; pageTable(tbl); };
   }
-  $('dhRows').innerHTML = `${r.rows.length ? `<ul class="dh-rows">${r.rows.map((x) => `<li><a href="${rowHref(tbl, x.id)}">${iconImg(x.icon, 28)}<span class="rname">${esc(x.label)}${x.sub ? ` <span class="muted small">${esc(x.sub)}</span>` : ''}</span><span class="rsum">${esc(summary(tbl, x.data))}</span>${x.values ? '<span class="tag">✎</span>' : ''}<span class="rid muted" title="id">${esc(x.id)}</span></a></li>`).join('')}</ul>` : `<p class="muted">${esc(dt('none'))}</p>`}
+  $('dhRows').innerHTML = `${r.rows.length ? `<ul class="dh-rows">${r.rows.map((x) => `<li><a href="${rowHref(tbl, x.id)}">${iconImg(x.icon, 28)}<span class="rname">${esc(x.label)}${x.sub ? ` <span class="muted small">${esc(x.sub)}</span>` : ''}</span><span class="rsum">${esc(summary(tbl, x.data))}</span>${x.values ? `<span class="dx-ok" title="${esc(xt('corrected'))}">✓</span>` : ''}<span class="rid muted" title="id">${esc(x.id)}</span></a></li>`).join('')}</ul>` : `<p class="muted">${esc(dt('none'))}</p>`}
     <div class="dh-pager"><button class="btn small" id="dhPrev" ${tst.offset ? '' : 'disabled'}>${esc(dt('prev'))}</button>
       <span class="muted small">${r.total ? esc(dt('of', { a: tst.offset + 1, b: Math.min(tst.offset + r.limit, r.total), n: nf0.format(r.total) })) : ''}</span>
       <button class="btn small" id="dhNext" ${tst.offset + r.limit < r.total ? '' : 'disabled'}>${esc(dt('next'))}</button></div>`;
@@ -384,277 +861,53 @@ function summary(tbl, d) {
   return '';
 }
 
-// ---------------- Fiche d'une compétence (pierre ou support) ----------------
-const tagChips = (arr) => (arr || []).map((t) => (t.name ? `<span class="dh-chip">${esc(t.name)}${namePen('tag', t.id, t.name)}</span>` : idTag(t.id) + namePen('tag', t.id))).join(' ');
+// Tableaux par niveau des vues techniques : niveau 20 au plus (les chemins restent les mêmes).
 const MAX_LV = 20;
-// Fiches de compétences : les tableaux par niveau s'arrêtent au niveau 20 (les chemins des ✎ restent les mêmes).
 const capLv = (d) => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, ['levels', 'weaponDamagePct'].includes(k) && Array.isArray(v) ? v.slice(0, MAX_LV) : v]));
-// Description du TOB (au niveau 20) avec les valeurs d'un niveau : un nombre égal à la valeur de niveau 20 d'une série
-// qui varie prend la valeur de ce niveau ; il ressort s'il change par rapport au niveau d'avant.
-function fillLevel(text, lv, i) {
-  const series = Object.values(lv).filter((a) => Array.isArray(a) && a.length > i && a.every((x) => typeof x === 'number') && a.some((x) => x !== a[0]));
-  const map = new Map();
-  const ref = (a) => a[Math.min(19, a.length - 1)];
-  for (const a of series) {
-    const k = String(ref(a));
-    const v = [a[i], i > 0 ? a[i - 1] : a[i]];
-    if (map.has(k) && (map.get(k)[0] !== v[0])) map.set(k, null); else if (!map.has(k)) map.set(k, v);
-  }
-  let out = '';
-  let at = 0;
-  for (const m of text.matchAll(/\d+(?:\.\d+)?/g)) {
-    out += esc(text.slice(at, m.index));
-    const v = map.get(m[0]);
-    out += v ? (v[0] !== v[1] ? `<mark class="dh-chg">${esc(String(v[0]))}</mark>` : esc(String(v[0]))) : esc(m[0]);
-    at = m.index + m[0].length;
-  }
-  return (out + esc(text.slice(at))).replace(/\n/g, '<br>');
-}
-function skillView(r) {
-  const s = r.skill;
-  if (!s) return '';
-  const tob = s.tob || {};
-  // Séries par niveau : celles du TOB et celles des modèles des supports (« +{value}% chance… »).
-  const lv = { ...(tob.levelValues || {}), ...Object.fromEntries((tob.templates || []).map((t, i) => ['tpl' + i, t.levelValues || []])) };
-  const named = s.tags.filter((t) => t.name);
-  const hidden = s.tags.filter((t) => !t.name).concat(s.ruleTags || []);
-  const span = (a) => (Array.isArray(a) && a.length ? (a[0] === a[Math.min(19, a.length - 1)] ? nf3.format(a[0]) : `${nf3.format(a[0])} → ${nf3.format(a[Math.min(19, a.length - 1)])}`) : null);
-  const curveText = (v) => (Array.isArray(v) ? (v.length && Array.isArray(v[0]) ? [v[0][1], v[v.length - 1][1]] : v) : [v, v]);
-  const lines = [...(s.lines || []), ...(s.lines2 || [])].map(([st, v]) => `<li>${esc(statText(st, curveText(v)))} ${idTag(st)}${namePen('stat', st, (TX.stats[String(st)] || {}).t)}</li>`).join('');
-  const dl = [
-    [dt('skType'), `${esc(tob.type || s.kind || '–')} ${s.kind && tob.type ? `<span class="muted small">(${esc(s.kind)})</span>` : ''}`],
-    [dt('skTags'), tagChips(named) || '–'],
-    hidden.length && [dt('skOtherTags'), tagChips(hidden)],
-    tob.mainStats && [dt('skMain'), esc(tob.mainStats.map((x) => dt(x)).join(', '))],
-    s.weapons && [dt('skWeapons'), s.weapons.map((w) => `${w.name ? esc(w.name) : idTag(w.id)}${namePen('weapon', w.id, w.name)}`).join(', ')],
-    s.needs && [dt('skNeeds'), s.needs.map(tagChips).join(' <span class="muted">/</span> ')],
-    s.excludes && [dt('skExcludes'), s.excludes.map(tagChips).join(' <span class="muted">/</span> ')],
-    (tob.manaCostMultiplierPct != null || s.mana) && [dt('skMana'), esc(tob.manaCostMultiplierPct != null ? `${nf3.format(tob.manaCostMultiplierPct)} %` : `${span(s.mana.map((x) => x[1]))} %`)],
-    tob.sealedManaPct != null && [dt('skSealed'), esc(`${nf3.format(tob.sealedManaPct)} %`)],
-    span(lv.castTime) && [dt('skCast'), esc(`${span(lv.castTime)} s`)],
-    span(lv.addedDmgEffPct) && [dt('skEff'), esc(`${span(lv.addedDmgEffPct)} %`)],
-    s.slots && [dt('skSlots'), esc(s.slots.join(', '))],
-    tob.minionSkills && [dt('skMinion'), esc(tob.minionSkills.join(', '))],
-    lines && [dt('skLines'), `<ul class="dh-txl">${lines}</ul>`],
-    tob.fixedAffixes && [dt('skFixed'), tob.fixedAffixes.map((x) => esc(x)).join('<br>')],
-    s.alts && s.alts.length && [dt('skAlts'), s.alts.map((a) => `<a href="${rowHref(a.table, a.id)}">${esc(a.label)}</a>`).join(' · ')],
-  ].filter(Boolean);
-  const desc = Array.isArray(tob.description) ? tob.description : [];
-  // Par niveau : niveau du personnage requis, efficacité, la description détaillée (ou les modèles des supports) remplie.
-  // La page s'arrête au niveau 20 (les données brutes peuvent aller plus loin).
-  const n = Math.min(MAX_LV, Math.max((s.charLevel || []).length, ...Object.values(lv).map((a) => (Array.isArray(a) ? a.length : 0)), ...(tob.templates || []).map((t) => (t.levelValues || []).length), 0));
-  const detail = desc.length > 1 ? desc.slice(1) : desc;
-  // Lignes de la description, chacune avec le nom de sa partie (« Pummel: ») ; ne restent dans le tableau court que celles
-  // dont une valeur change avec le niveau, une seule fois même si plusieurs parties la disent.
-  const strip = (h) => h.replace(/<[^>]+>/g, '');
-  const varies = (text) => n > 1 && strip(fillLevel(text, lv, 0)) !== strip(fillLevel(text, lv, n - 1));
-  const vary = new Map();
-  for (const d of detail) {
-    const ls = d.split('\n');
-    const part = ls.length > 1 && /:\s*$/.test(ls[0]) ? ls.shift().replace(/:\s*$/, '') : null;
-    for (const l of ls) if (l.trim() && varies(l)) { if (!vary.has(l)) vary.set(l, []); if (part && !vary.get(l).includes(part)) vary.get(l).push(part); }
-  }
-  const tplLine = (t, i) => { const chg = i > 0 && t.levelValues[i] !== t.levelValues[i - 1]; return esc(t.template).replace('{value}', chg ? `<mark class="dh-chg">${esc(String(t.levelValues[i]))}</mark>` : esc(String(t.levelValues[i]))); };
-  const tpls = detail.length ? [] : (tob.templates || []).filter((t) => Array.isArray(t.levelValues) && t.levelValues.length);
-  const tplVary = tpls.filter((t) => t.levelValues.slice(0, n).some((v, _, a) => v !== a[0]));
-  const tplSame = tpls.filter((t) => !tplVary.includes(t));
-  const eff = lv.addedDmgEffPct;
-  const effVaries = Array.isArray(eff) && eff.slice(0, n).some((v, _, a) => v !== a[0]);
-  const rows = [];
-  for (let i = 0; i < n; i++) {
-    const brief = [...[...vary].map(([l, parts]) => `${parts.length ? `<span class="muted">${esc(parts.join(', '))}:</span> ` : ''}${fillLevel(l, lv, i)}`),
-      ...tplVary.filter((t) => t.levelValues[i] != null).map((t) => tplLine(t, i))];
-    const full = [...detail.map((d) => fillLevel(d, lv, i)), ...tpls.filter((t) => t.levelValues[i] != null).map((t) => tplLine(t, i))];
-    const cl = (s.charLevel || [])[i];
-    rows.push(`<tr id="lv-${i + 1}"><td><b>${i + 1}</b></td><td class="r${i > 0 && cl !== s.charLevel[i - 1] ? ' dh-chg' : ''}">${cl == null ? '–' : esc(String(cl))}</td>
-      ${effVaries ? `<td class="r nw">${eff[i] == null ? '–' : `${fillLevel(String(eff[Math.min(19, eff.length - 1)]), { e: eff }, i)} %`}</td>` : ''}
-      <td class="dh-desc"><div class="dh-lshort">${brief.map((x) => `<div>${x}</div>`).join('') || '–'}</div><div class="dh-lfull">${full.map((x) => `<div>${x}</div>`).join('') || '–'}</div></td></tr>`);
-  }
-  const damage = (s.damage || []).map((x) => { const v = levelView(x.table, capLv(x.data), { t: x.table, r: x.id }); return v ? `<h3>${esc(x.tableTitle)}${x.sub ? ` · ${esc(x.sub)}` : ''}</h3><p class="small muted">${esc(dt('skDamageNote', { t: x.tableTitle, id: x.id }))} <a href="${rowHref(x.table, x.id)}">${esc(x.id)}</a></p>${v}` : ''; }).join('');
-  const descPen = ` <button class="dh-pen" type="button" data-desc="${esc(String(r.id))}" title="${esc(dt('descPen'))}" aria-label="${esc(dt('descPen'))}">✎</button>`;
-  const hasShort = vary.size || tplVary.length;
-  return `<div class="card dh-skill"><h2>${esc(dt('skTitle'))}</h2><dl class="dh-dl">${dl.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl></div>
-    <div class="card"><h2>${esc(dt('skDesc'))}${descPen}</h2>${desc.length ? desc.map((d) => `<p>${esc(d).replace(/\n/g, '<br>')}</p>`).join('') : `<p class="muted">${esc(dt('descNone'))}</p>`}
-      ${desc.length ? `<p class="small muted">${esc(dt(s.descSource === 'community' ? 'descCommunity' : 'skDescNote'))}</p>` : ''}</div>
-    ${n ? `<div class="card"><h2>${esc(dt('skLevels'))}</h2>${tplSame.length ? `<p class="small muted dh-same">${esc(dt('levelSame'))} : ${tplSame.map((t) => tplLine(t, 0)).join(' · ')}</p>` : ''}
-      <p class="small muted">${esc(dt(hasShort ? 'lvShortNote' : 'lvNoChange'))}</p>
-      <div class="dh-tablewrap"><table class="dh-vt dh-levels"><thead><tr><th>${esc(dt('levelL'))}</th><th class="r">${esc(dt('skCharLv'))}</th>${effVaries ? `<th class="r">${esc(dt('skEff'))}</th>` : ''}<th>${esc(dt('lvChanges'))}</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
-      ${detail.length || tpls.length ? `<button class="btn small" type="button" data-fulltext>${esc(dt('fullText'))}</button>` : ''}</div>` : ''}
-    ${damage ? `<div class="card"><h2>${esc(dt('skDamage'))}</h2>${damage}</div>` : ''}`;
-}
 
-// ---------------- /data?t=&r= : fiche d'une entrée ----------------
+// ---------------- /data?t=&r= : vue technique d'une ligne (développeurs) ----------------
+// Une ligne qui fait partie d'une fiche (compétence, légendaire…) renvoie vers la fiche, sauf avec &raw=1.
 async function pageRow(tbl, id) {
   const r = await call('GET', withLang(`/api/data/v1/tables/${encodeURIComponent(tbl)}/rows/${encodeURIComponent(id)}`));
+  if (r.entity && !new URLSearchParams(location.search).get('raw')) { location.replace(entHref(r.entity.kind, r.entity.id)); return; }
   TX = { texts: r.texts || {}, stats: r.stats || {}, tags: r.tags || {} };
   PAGE = { tbl, r };
+  ENT = null;
   const t = r.table;
   const ov = r.values || {};
   const view = levelView(tbl, r.skill ? capLv(r.data) : r.data, { t: tbl, r: r.id });
   const shown = view ? Object.fromEntries(Object.entries(r.data).filter(([k]) => !['levels', 'weaponDamagePct', 'ranges', 'id', 'stoneId', 'damageId'].includes(k))) : Object.fromEntries(Object.entries(r.data).filter(([k]) => k !== 'id'));
-  const otherNames = r.names ? Object.entries(r.names).filter(([l, n]) => n !== r.label).map(([l, n]) => `${n} (${l})`) : [];
-  root.innerHTML = `<p><a href="/data">${esc(dt('back'))}</a> <span class="muted">› ${esc(t.groupTitle)} › <a href="/data?t=${esc(t.id)}">${esc(t.title)}</a></span></p>
-    <section class="pagehead dh-rowhead">${iconImg(r.icon, 64)}<div><h1>${esc(r.label)}</h1>
-      <p>${r.sub ? `${esc(r.sub)} · ` : ''}${esc(t.title)}${otherNames.length ? ` · <span class="muted">${esc(otherNames.join(' · '))}</span>` : ''}</p></div></section>
-    ${skillView(r)}
-    <div class="card dh-where"><b>${esc(dt('whereFrom'))}</b>
-      <p>${kindTag(r.kind, r.kindLabel)} ${esc(dt('kindIs', { kind: r.kindLabel, help: r.kindHelp || '' }))}</p>
-      <p>${esc(dt('srcIs', { src: r.source.text }))} ${r.source.url ? `<a href="${esc(r.source.url)}" target="_blank" rel="noopener" class="small">${esc(dt('srcOpen'))}</a>` : ''}</p>
-      ${Object.keys(ov).length ? `<p class="small">${esc(dt('ownSource'))} : ${Object.entries(ov).map(([k, o]) => `${esc(pathLabel(tbl, r.data, parsePath(k)))} — ${esc((IDX.kinds[o.kind] || {}).label || o.kind)}, ${srcLink(o.source)}`).join(' ; ')}</p>` : ''}
-      ${r.pendingChanges ? `<p class="small muted">⏳ ${esc(dt('pendingN', { n: r.pendingChanges }))}</p>` : ''}</div>
-    ${r.related && r.related.length ? `<div class="card"><b>${esc(dt('related'))}</b> : ${r.related.map((x) => `<a href="${rowHref(x.table, x.id)}">${esc(x.tableTitle)}${x.sub ? ` (${esc(x.sub)})` : ''}</a>`).join(' · ')}</div>` : ''}
+  document.title = `${r.label} — ${t.title} · TLI Companion`;
+  root.innerHTML = `${crumbs([{ label: xt('rawTables') }, { label: t.title, href: `/data?t=${encodeURIComponent(t.id)}` }, { label: r.label }])}
+    <section class="dx-ehead">
+      <div class="dx-eicon">${pic(r.icon, 'dx-bigpic', '⚙️')}</div>
+      <div class="dx-etitle"><p class="dx-kicker">${esc(t.title)}${r.sub ? ` · ${esc(r.sub)}` : ''}</p><h1>${esc(r.label)}</h1>
+        <div class="dx-badges">${kindBadge(r.kind, r.kindLabel)} <span class="dx-sub">${esc(dt('srcIs', { src: r.source.text }))}</span></div></div>
+      <div class="dx-eactions"><button class="btn" type="button" data-suggest="other">✎ ${esc(xt('suggest'))}</button>
+        ${r.pendingChanges ? `<p class="small dx-wait">⏳ ${esc(xt('waiting', { n: r.pendingChanges }))}</p>` : ''}</div>
+    </section>
+    ${r.entity ? `<p class="dx-banner">↪ <a href="${entHref(r.entity.kind, r.entity.id)}"><b>${esc(r.label)}</b> — ${esc(kindInfo(r.entity.kind).one)}</a></p>` : ''}
+    ${Object.keys(ov).length ? `<div class="card small">${esc(dt('ownSource'))} : ${Object.entries(ov).map(([k, o]) => `${esc(pathLabel(tbl, r.data, parsePath(k)))} — ${esc((IDX.kinds[o.kind] || {}).label || o.kind)}, ${srcLink(o.source)}`).join(' ; ')}</div>` : ''}
     ${view ? `<div class="card"><h2>${esc(dt('byLevel'))}</h2>${view}</div>` : ''}
     ${Object.keys(shown).length ? `<div class="card"><h2>${esc(dt('values'))}</h2>${renderValue(shown, undefined, 0, [])}</div>` : ''}
-    <div class="card" id="dhFix"></div>
     <div class="card"><h2>${esc(dt('history'))}</h2>
       ${r.history.length ? `<ul class="dh-hist">${r.history.map((h) => `<li>${h.status === 'reverted' || h.revertOf ? `<b>${esc(dt('reverted'))}</b> · ` : ''}<b>${esc(pathLabel(tbl, r.data, h.path))}</b> : ${esc(short(fmt(h.old) ?? h.old, 80))} → <b>${esc(short(fmt(h.new) ?? h.new, 80))}</b>
         <div class="small muted">${esc(dt('correctedBy', { v: h.version, by: h.by || '?', rev: h.reviewer || '?' }))} · ${esc(when(h.decidedAt))}</div>
         ${h.source ? `<div class="small">${esc(dt('source'))} : ${srcLink(h.source)}</div>` : ''}${h.reason ? `<div class="small muted">${esc(h.reason)}</div>` : ''}</li>`).join('')}</ul>` : `<p class="muted small">${esc(dt('noHistory'))}</p>`}</div>
-    <details class="card dh-howto"><summary class="muted">${esc(dt('forDevs'))}</summary>
+    <details class="card dx-dev" id="dev" open><summary><b>&lt;/&gt; ${esc(xt('devTitle'))}</b></summary>
       <p class="small">${esc(dt('tableId'))} : <code>${esc(t.id)}</code> · ${esc(dt('rowId'))} : <code>${esc(r.id)}</code> · v${esc(r.version)} · ${esc(t.source.sourceId || t.source.id)}</p>
-      <p class="small">${esc(dt('apiUrl'))} : <code>/api/data/v1/tables/${esc(t.id)}/rows/${esc(encodeURIComponent(r.id))}</code></p>
-      <div id="fxTech"></div>
+      ${[`/api/data/v1/tables/${t.id}/rows/${encodeURIComponent(r.id)}`, ...(r.entity ? [r.entity.url] : [])].map((u) => `<div class="dh-code"><code><a href="${esc(u)}" target="_blank" rel="noopener">${esc(location.origin + u)}</a></code>${copyBtn(location.origin + u)}</div>`).join('')}
       <div class="dh-json">${esc(JSON.stringify(r.data, null, 1))}</div>
-      ${r.namesNotice ? `<p class="small muted">${esc(dt('namesNote'))}</p>` : ''}</details>`;
-  renderFix(tbl, r);
-  renderTechList(tbl, r);
+      ${r.namesNotice ? `<p class="small muted">${esc(dt('namesNote'))}</p>` : ''}</details>
+    <div id="contrib"></div>`;
+  renderContrib(null);
   const lv = location.hash.match(/^#lv-(\d+)$/);
   if (lv && $(`lv-${lv[1]}`)) $(`lv-${lv[1]}`).scrollIntoView({ block: 'center' });
 }
 const parsePath = (s) => (s.match(/[^.[\]]+/g) || []).map((k) => (/^\d+$/.test(k) ? +k : k));
-
-// ---------- Proposer une correction : ✎ à côté de chaque valeur, le formulaire s'ouvre sur elle ----------
 const getAt = (d, p) => p.reduce((o, k) => (o == null ? undefined : o[k]), d);
 const lastKey = (p) => p.filter((k) => typeof k === 'string').pop();
-// Données d'une ligne affichée : la fiche elle-même, ou une ligne de dégâts montrée sur la fiche d'une compétence.
-function rowData(t, row) {
-  if (t === PAGE.tbl && row === PAGE.r.id) return PAGE.r.data;
-  const x = ((PAGE.r.skill || {}).damage || []).find((y) => y.table === t && y.id === row);
-  return x ? x.data : null;
-}
-function renderFix(tbl, r) {
-  const box = $('dhFix');
-  box.innerHTML = `<h2>${esc(dt('wrong'))}</h2><p class="muted">${esc(dt('pickHelp'))}</p>${ME.user ? '' : `<p>${esc(dt('loginToFix'))}</p><a class="btn primary" href="${loginHref()}">${esc(dt('login'))}</a>`}<div id="fxForm"></div>`;
-  renderContrib(box);
-}
-function openFix(t, row, path) {
-  const box = $('fxForm');
-  const d = rowData(t, row);
-  if (!box || !d) return;
-  box.closest('.card').scrollIntoView({ block: 'start', behavior: 'smooth' });
-  if (!ME.user) return;
-  // Champ « par niveau » : le niveau d'abord, puis le champ de ce niveau.
-  const arrKey = typeof path[1] === 'number' && Array.isArray(d[path[0]]) && ['levels', 'weaponDamagePct', 'ranges'].includes(path[0]) ? path[0] : null;
-  let lvHtml = '';
-  if (arrKey) {
-    const arr = d[arrKey];
-    const rel = path.slice(2);
-    const fields = arrKey === 'levels' ? leaves(arr[path[1]]).filter((l) => l.value != null && typeof l.value !== 'object').map((l) => l.path) : [];
-    lvHtml = `<label>${esc(dt('levelL'))}<select id="fxLv">${arr.map((x, i) => `<option value="${i}" ${i === path[1] ? 'selected' : ''}>${esc(String(x && x.level != null ? x.level : i + 1))}</option>`).join('')}</select></label>`
-      + (fields.length ? `<label>${esc(dt('fieldL'))}<select id="fxField">${fields.map((fp) => `<option value="${esc(JSON.stringify(fp))}" ${same(fp, rel) ? 'selected' : ''}>${esc(pathLabel(t, d, [arrKey, path[1], ...fp]).split(' · ').filter((x) => x !== fieldLabel(arrKey) && x !== dt('lvShort', { n: (arr[path[1]] || {}).level ?? path[1] + 1 })).join(' · ') || pathKey(fp))}</option>`).join('')}</select></label>` : '');
-  }
-  const cur = getAt(d, path);
-  const isObj = cur !== null && typeof cur === 'object';
-  const kinds = ['measured', 'estimate', 'game-file'];
-  box.innerHTML = `<div class="dh-form dh-fixform"><p><b>${esc(pathLabel(t, d, path))}</b>${t !== PAGE.tbl || row !== PAGE.r.id ? ` <span class="muted small">(${esc(t)} #${esc(row)})</span>` : ''}</p>${lvHtml}
-      <label>${esc(dt('current'))}<input id="fxCur" disabled value="${esc(typeof cur === 'string' ? cur : isObj ? json(cur) : fmt(cur, lastKey(path)))}"></label>
-      <label>${esc(dt(isObj ? 'jsonValue' : 'newValue'))}${isObj ? `<textarea id="fxVal" class="dh-mono">${esc(json(cur))}</textarea>` : `<input id="fxVal" ${typeof cur === 'number' ? 'type="number" step="any"' : ''}>`}</label>
-      <fieldset class="dh-kinds"><legend>${esc(dt('howKnown'))}</legend>${kinds.map((k, i) => `<label><input type="radio" name="fxKind" value="${k}" ${i ? '' : 'checked'}> ${esc((DL.kindHelpPick || DH.en.kindHelpPick)[k])}</label>`).join('')}</fieldset>
-      <label>${esc(dt('srcL'))}<input id="fxSrc" maxlength="300" placeholder="${esc(dt('srcPh'))}"></label>
-      <label>${esc(dt('reasonL'))}<textarea id="fxWhy" maxlength="1000" placeholder="${esc(dt('reasonPh'))}"></textarea></label>
-      <div><button class="btn primary" id="fxSend">${esc(dt('send'))}</button></div><div id="fxOut"></div></div>`;
-  const repath = () => [arrKey, +$('fxLv').value, ...($('fxField') ? JSON.parse($('fxField').value) : path.slice(2))];
-  if ($('fxLv')) $('fxLv').onchange = () => openFix(t, row, repath());
-  if ($('fxField')) $('fxField').onchange = () => openFix(t, row, repath());
-  $('fxVal').focus({ preventScroll: true });
-  $('fxSend').onclick = async () => {
-    const raw = $('fxVal').value.trim();
-    if (!raw) return msg($('fxOut'), false, dt('badValue'));
-    let value;
-    if (isObj) { try { value = JSON.parse(raw); } catch { return msg($('fxOut'), false, dt('badJson')); } } else value = typeof cur === 'number' ? Number(raw.replace(',', '.')) : typeof cur === 'boolean' ? /^(1|true|oui|yes|✓)$/i.test(raw) : raw;
-    if (typeof cur === 'number' && !Number.isFinite(value)) return msg($('fxOut'), false, dt('badValue'));
-    try {
-      const o = await call('POST', '/api/datahub/proposals', { table: t, kind: (document.querySelector('input[name=fxKind]:checked') || {}).value, source: $('fxSrc').value, reason: $('fxWhy').value, row, path, value });
-      msg($('fxOut'), true, dt('sent', { id: o.id }));
-      renderMine();
-    } catch (e) { msg($('fxOut'), false, e.message); }
-  };
-}
-// Nom d'un id (tag:…, stat:…, weapon:…) ou description d'une compétence (desc:…) : en anglais, autres langues en option.
-// Va dans la table community-names, validé comme une valeur, puis montré partout où l'id apparaît.
-const kindsHtml = () => `<fieldset class="dh-kinds"><legend>${esc(dt('howKnown'))}</legend>${['measured', 'estimate', 'game-file'].map((k, i) => `<label><input type="radio" name="fxKind" value="${k}" ${i ? '' : 'checked'}> ${esc((DL.kindHelpPick || DH.en.kindHelpPick)[k])}</label>`).join('')}</fieldset>`;
-const OTHER_LANGS = [['fr', 'Français'], ['ru', 'Русский'], ['zh', '中文'], ['ko', '한국어']];
-function openText(row, cur, prev) {
-  const box = $('fxForm');
-  if (!box) return;
-  box.closest('.card').scrollIntoView({ block: 'start', behavior: 'smooth' });
-  if (!ME.user) return;
-  const [kind, id] = row.split(':');
-  const isDesc = kind === 'desc';
-  const text = Array.isArray(cur) ? cur.join('\n\n') : cur || '';
-  const known = prev || (kind === 'tag' ? TX.tags[id] : null) || {};
-  const input = (lid, v, ph) => (isDesc ? `<textarea id="${lid}" class="dh-desc-in" maxlength="6000" placeholder="${esc(ph || '')}">${esc(v || '')}</textarea>` : `<input id="${lid}" maxlength="120" value="${esc(v || '')}" placeholder="${esc(ph || '')}">`);
-  box.innerHTML = `<div class="dh-form dh-fixform"><p><b>${esc(dt(isDesc ? 'descPen' : 'nmTitle', { what: dt('nm_' + kind), id }))}</b></p>
-      ${isDesc ? '' : `<label>${esc(dt('nmCur'))}<input disabled value="${esc(text || dt('nmNone'))}"></label>`}
-      <label>${esc(dt(isDesc ? 'descEn' : 'nmEn'))}${input('nmEn', known.en || text)}</label>
-      <p class="small muted">${esc(dt(isDesc ? 'descHelp' : kind === 'stat' ? 'nmStatHelp' : 'nmHelp'))}</p>
-      <details class="dh-adv" ${OTHER_LANGS.some(([l]) => known[l]) ? 'open' : ''}><summary class="small">${esc(dt('nmOther'))}</summary>
-        ${OTHER_LANGS.map(([l, name]) => `<label>${esc(name)}${input('nm_' + l, known[l])}</label>`).join('')}</details>
-      ${kindsHtml()}
-      <label>${esc(dt('srcL'))}<input id="fxSrc" maxlength="300" placeholder="${esc(dt('srcPh'))}"></label>
-      <label>${esc(dt('reasonL'))}<textarea id="fxWhy" maxlength="1000" placeholder="${esc(dt('reasonPh'))}"></textarea></label>
-      <div><button class="btn primary" id="fxSend">${esc(dt('send'))}</button></div><div id="fxOut"></div></div>`;
-  $('nmEn').focus({ preventScroll: true });
-  $('fxSend').onclick = async () => {
-    const value = { en: $('nmEn').value.trim() };
-    for (const [l] of OTHER_LANGS) if ($('nm_' + l).value.trim()) value[l] = $('nm_' + l).value.trim();
-    if (!value.en) return msg($('fxOut'), false, dt('badValue'));
-    try {
-      const o = await call('POST', '/api/datahub/proposals', { table: 'community-names', kind: (document.querySelector('input[name=fxKind]:checked') || {}).value, source: $('fxSrc').value, reason: $('fxWhy').value, row, value });
-      msg($('fxOut'), true, dt('sent', { id: o.id }));
-      renderMine();
-    } catch (e) { msg($('fxOut'), false, e.message); }
-  };
-}
-// Texte complet par niveau ⇄ seulement ce qui change.
-document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-fulltext]');
-  if (!b) return;
-  const t = b.closest('.card').querySelector('.dh-levels');
-  const on = t.classList.toggle('dh-full');
-  b.textContent = dt(on ? 'shortText' : 'fullText');
-});
-document.addEventListener('click', (e) => {
-  const b = e.target.closest('.dh-pen');
-  if (!b || !PAGE.r) return;
-  if (b.dataset.nm) return openText(b.dataset.nm, b.dataset.nmCur);
-  if (b.dataset.desc) return openText(`desc:${b.dataset.desc}`, ((PAGE.r.skill || {}).tob || {}).description, (PAGE.r.skill || {}).descText);
-  openFix(b.dataset.fixT || PAGE.tbl, b.dataset.fixR || PAGE.r.id, JSON.parse(b.dataset.fix));
-});
-// Détails techniques : toutes les valeurs de la ligne, cherchables, chacune avec son ✎ ; envoi d'un fichier entier.
-function renderTechList(tbl, r) {
-  const box = $('fxTech');
-  if (!box) return;
-  const all = leaves(r.data).filter((l) => l.path[0] !== 'id' && (l.value === null || typeof l.value !== 'object'));
-  box.innerHTML = `<label class="small">${esc(dt('allVals', { n: all.length }))}<input id="fxSearch" type="search" placeholder="${esc(dt('searchVals'))}"></label><ul class="dh-techlist small" id="fxList"></ul>
-    ${ME.user ? `<details class="dh-adv"><summary class="small muted">${esc(dt('advanced'))}</summary><div class="dh-form"><p class="small muted">${esc(dt('uploadHelp'))}</p>
-      <label>${esc(dt('file'))}<input type="file" id="upF" accept=".json,application/json"></label><button class="btn small" id="upSend">${esc(dt('send'))}</button><div id="upOut"></div></div></details>` : ''}`;
-  const items = all.map((l) => ({ l, label: pathLabel(tbl, r.data, l.path), val: (fmt(l.value, lastKey(l.path)) ?? String(l.value)) + (TX.tags[String(l.value)] ? ` (${TX.tags[String(l.value)].en})` : '') }));
-  const draw = () => {
-    const q = $('fxSearch').value.trim().toLowerCase();
-    const hit = items.filter((x) => !q || `${x.label} ${pathKey(x.l.path)} ${x.val}`.toLowerCase().includes(q));
-    $('fxList').innerHTML = hit.slice(0, 100).map((x) => `<li>${esc(x.label)} = <b>${esc(short(x.val, 60))}</b> <span class="dh-id">${esc(pathKey(x.l.path))}</span>${pen(x.l.path)}</li>`).join('') + (hit.length > 100 ? `<li class="muted">+${hit.length - 100}</li>` : '');
-  };
-  $('fxSearch').addEventListener('input', draw);
-  draw();
-  if ($('upSend')) $('upSend').onclick = async () => {
-    const fl = $('upF').files[0];
-    if (!fl) return msg($('upOut'), false, dt('file'));
-    let file;
-    try { file = JSON.parse(await fl.text()); } catch { return msg($('upOut'), false, dt('badJson')); }
-    try { const o = await call('POST', '/api/datahub/proposals', { table: file.table || tbl, kind: 'game-file', source: '', reason: '', file }); msg($('upOut'), true, dt('sent', { id: o.id })); } catch (e) { msg($('upOut'), false, e.message); }
-  };
-}
+
 // « Mes corrections » sous l'accueil ou la fiche.
 function renderContrib(after) {
   if (!ME.user) return;
@@ -668,7 +921,7 @@ function renderContrib(after) {
 function diffTable(p, review) {
   return `<table class="dh-diff"><thead><tr>${review ? '<th><input type="checkbox" data-all></th>' : ''}<th>${esc(dt('row'))}</th><th>${esc(dt('path'))}</th><th>${esc(dt('old'))}</th><th>${esc(dt('newV'))}</th><th></th></tr></thead><tbody>
     ${p.changes.map((c) => `<tr class="${c.conflict ? 'conflict' : ''}">${review ? `<td>${c.status === 'pending' ? `<input type="checkbox" data-c="${c.id}">` : ''}</td>` : ''}
-      <td class="dh-mono"><a href="/data?t=${encodeURIComponent(p.table)}&r=${encodeURIComponent(c.row)}" target="_blank">${esc(c.rowLabel || c.row)}</a> <span class="muted small">${esc(c.row)}</span></td><td title="${esc(c.pathText)}">${esc(Array.isArray(c.path) && c.path.length ? pathLabel(p.table, null, c.path) : c.pathText)}</td>
+      <td class="dh-mono"><a href="${rowHref(p.table, c.row)}" target="_blank">${esc(c.rowLabel || c.row)}</a> <span class="muted small">${esc(c.row)}</span></td><td title="${esc(c.pathText)}">${esc(Array.isArray(c.path) && c.path.length ? pathLabel(p.table, null, c.path) : c.pathText)}</td>
       <td class="old v">${esc(short(c.old, 300))}</td><td class="new v">${esc(short(c.new, 300))}${c.conflict ? `<div class="small" style="color:var(--neg)">${esc(dt('conflict', { v: short(c.current, 80) }))}</div>` : ''}</td>
       <td>${stTag(c.status)}${c.comment ? `<div class="small">💬 ${esc(c.comment)}</div>` : ''}${c.reviewer ? `<div class="small muted">${esc(c.reviewer)}</div>` : ''}
         ${review && c.status === 'pending' ? `<div class="dh-actions"><button class="btn small" data-one="accept" data-id="${c.id}">✔</button><button class="btn small danger" data-one="reject" data-id="${c.id}">✖</button></div>` : ''}</td></tr>`).join('')}
@@ -741,15 +994,19 @@ async function renderAdmin() {
     if (reason) run(() => call('POST', '/api/datahub/revert', { changeIds: [+b.dataset.rv], reason }), 'rvOut');
   }));
 }
-
 (async () => {
   try { ME = await call('GET', '/api/datahub/me'); } catch { /* hors ligne : lecture seule */ }
   try {
     IDX = await call('GET', withLang('/api/data/v1'));
     if (REVIEW) return await pageReview();
+    KINDS = (await call('GET', withLang('/api/data/v1/entities'))).kinds;
     const q = new URLSearchParams(location.search);
+    const k = q.get('k');
     const t = q.get('t');
-    if (t && IDX.tables.some((x) => x.id === t)) await (q.get('r') ? pageRow(t, q.get('r')) : pageTable(t));
+    if (k && KINDS.some((x) => x.id === k)) {
+      if (q.get('id')) await pageEntity(k, q.get('id'));
+      else { bst.q = q.get('q') || ''; bst.type = q.get('type') || ''; bst.tag = q.get('tag') || ''; await pageBrowse(k); }
+    } else if (t && IDX.tables.some((x) => x.id === t)) await (q.get('r') ? pageRow(t, q.get('r')) : pageTable(t));
     else await pageHome();
   } catch (e) { root.innerHTML = `<div class="card"><p class="muted">${esc(e.message)}</p><p><a href="/data">${esc(dt('back'))}</a></p></div>`; }
 })();
