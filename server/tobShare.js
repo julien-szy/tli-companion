@@ -2,7 +2,8 @@
 // TOB, et lecture publique du build complet au format ouvert « tlicompanion-build » (API /api/public/v1/builds/<id>,
 // utilisée par d'autres outils comme TLI Builder). Sans compte : le navigateur qui partage garde une clé secrète
 // (on n'en garde que l'empreinte) pour mettre à jour ou retirer son partage. Seul le build est stocké : pas de
-// compte, pas d'identifiant du jeu, pas d'adresse IP.
+// compte, pas d'identifiant du jeu, pas d'adresse IP. Le TOB peut joindre le code TOB1 du build (champ tob1) :
+// la visionneuse /b/<id> (buildView.js) l'affiche alors à ceux qui n'ont pas accès au TOB.
 const crypto = require('crypto');
 
 const ID_RE = /^[A-Za-z0-9]{8}$/;
@@ -34,13 +35,18 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     created_at  INTEGER NOT NULL,
     updated_at  INTEGER NOT NULL
   )`);
+  // Code TOB1 joint au partage (facultatif) : la visionneuse /b/<id> l'affiche à qui n'a pas accès au TOB.
+  try { db.exec('ALTER TABLE tob_shares ADD COLUMN tob1 TEXT'); } catch { /* déjà là */ }
+  const { decodeTob1 } = require('./buildView');
 
+  // Les liens /b/<id> de la visionneuse (buildView.js, table créée plus tard) partagent ces identifiants.
+  const viewIdTaken = (id) => { try { return !!db.prepare('SELECT 1 FROM build_views WHERE id = ?').get(id); } catch { return false; } };
   const newId = () => {
     const A = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
     for (;;) {
       const b = crypto.randomBytes(8);
       const id = [...b].map((x) => A[x % A.length]).join('');
-      if (!db.prepare('SELECT 1 FROM tob_shares WHERE id = ?').get(id)) return id;
+      if (!db.prepare('SELECT 1 FROM tob_shares WHERE id = ?').get(id) && !viewIdTaken(id)) return id;
     }
   };
   const originOk = (req) => {
@@ -57,28 +63,34 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     if (json.length > MAX_JSON) throw new HttpError(413, 'build too large');
     const name = String(b.name || build.name || 'Build').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Build';
     build.name = name;
-    return { code, json: JSON.stringify(build), name };
+    let tob1 = null;
+    if (b.tob1) {
+      const d = decodeTob1(b.tob1);
+      if (!d.ok) throw new HttpError(400, 'invalid TOB1 code (' + d.error + ')');
+      tob1 = d.code;
+    }
+    return { code, json: JSON.stringify(build), name, tob1 };
   }
 
   // Partager (ou mettre à jour son partage avec { id, key }).
   route('POST', /^\/api\/tob\/share$/, async (req) => {
     if (!originOk(req)) throw new HttpError(403, 'bad origin');
     rateLimit('tobshare:' + clientIp(req), 30, 3600000);
-    const b = await readJson(req, MAX_JSON + MAX_CODE + 4096);
-    const { code, json, name } = checkBody(b);
+    const b = await readJson(req, MAX_JSON + MAX_CODE + 256 * 1024 + 4096);
+    const { code, json, name, tob1 } = checkBody(b);
     const now = Date.now();
     if (b.id || b.key) {
       const row = ID_RE.test(String(b.id)) && db.prepare('SELECT key_hash FROM tob_shares WHERE id = ?').get(b.id);
       if (row && row.key_hash === sha256('tobshare:' + String(b.key || ''))) {
-        db.prepare('UPDATE tob_shares SET name = ?, code = ?, json = ?, updated_at = ? WHERE id = ?').run(name, code, json, now, b.id);
+        db.prepare('UPDATE tob_shares SET name = ?, code = ?, json = ?, tob1 = ?, updated_at = ? WHERE id = ?').run(name, code, json, tob1, now, b.id);
         return { id: b.id, key: b.key, url: `/b/${b.id}`, updated: true };
       }
       // Partage introuvable ou clé fausse : on en crée un nouveau.
     }
     const id = newId();
     const key = crypto.randomBytes(18).toString('base64url');
-    db.prepare('INSERT INTO tob_shares (id, key_hash, name, code, json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-      .run(id, sha256('tobshare:' + key), name, code, json, now, now);
+    db.prepare('INSERT INTO tob_shares (id, key_hash, name, code, json, tob1, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(id, sha256('tobshare:' + key), name, code, json, tob1, now, now);
     return { id, key, url: `/b/${id}`, updated: false };
   });
 
@@ -95,7 +107,7 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     isShareId: (id) => ID_RE.test(id),
     get(id) {
       if (!ID_RE.test(id)) return null;
-      return db.prepare('SELECT id, name, code, json, created_at, updated_at FROM tob_shares WHERE id = ?').get(id) || null;
+      return db.prepare('SELECT id, name, code, json, tob1, created_at, updated_at FROM tob_shares WHERE id = ?').get(id) || null;
     },
   };
 };

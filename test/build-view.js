@@ -1,0 +1,156 @@
+// Visionneuse de builds (server/buildView.js) : lecture des codes TOB1 (permissive, refus de ce qui n'est pas un
+// build), résumé (héros, niveau, compétence, DPS porté par le build), partage sans compte (lien court /b/<id>, même
+// code = même lien, origine vérifiée, limite par IP, clé pour retirer), page publique avec balises Open Graph,
+// liens /b/<id> du TOB : TOB pour qui y a accès, visionneuse sinon (avec le code TOB1 joint, ou un message).
+// Serveur lancé sur une base vide. Lancé par npm test.
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const zlib = require('zlib');
+const { spawn } = require('child_process');
+const { decodeTob1, summaryOf, buildDps } = require('../server/buildView');
+
+const encode = (obj, { length, junk } = {}) => {
+  const json = Buffer.from(JSON.stringify(obj), 'utf8');
+  const head = Buffer.alloc(4);
+  head.writeUInt32BE(length ?? json.length);
+  return 'TOB1:' + Buffer.concat([head, zlib.deflateSync(json, { level: 9 }), junk || Buffer.alloc(0)]).toString('base64url');
+};
+const BUILD = {
+  schema: 1, hero: 'Cateye|Erika', character_level: 95, traits: { tree: 'Wind_Stalker', nodes: [{ name: 'Wind Stalker', level: 1 }] },
+  skills: { main: 'Corrosive Throw', active: [{ name: 'Corrosive Throw', level: 20, supports: [null, null, null, null, null] }, null, null, null, null], passive: [null, null, null, null] },
+  items: [{ id: 1, slot: 'Helmet', name: 'Blind Vision', lines: ['+1920 gear Evasion'] }],
+  dummy_tests: [{ label: 'run 1', average_dps: 1.5e12 }, { label: 'run 2', average_dps: 3.86e12 }],
+  config: { flags: [], vars: {} },
+};
+
+// ---- Lecture des codes ----
+{
+  const code = encode(BUILD);
+  const d = decodeTob1(code);
+  assert.ok(d.ok && d.strict, 'code valide');
+  assert.deepStrictEqual(d.build, BUILD, 'build relu tel quel');
+  const wrapped = code.slice(0, 40) + '\n  ' + code.slice(40);
+  assert.ok(decodeTob1(wrapped).ok && decodeTob1(wrapped).code === code, 'espaces et retours à la ligne ignorés');
+  const loose = decodeTob1(encode(BUILD, { length: 7, junk: Buffer.from('xx') }));
+  assert.ok(loose.ok && !loose.strict, 'longueur fausse et octets en trop : lu, signalé non strict');
+  assert.strictEqual(decodeTob1('hello').error, 'not-tob1');
+  assert.strictEqual(decodeTob1('TOB1:abc+def').error, 'bad-base64');
+  assert.strictEqual(decodeTob1('TOB1:AAAA').error, 'too-short');
+  assert.strictEqual(decodeTob1('TOB1:' + 'A'.repeat(300 * 1024)).error, 'too-long');
+  assert.strictEqual(decodeTob1(code.slice(0, code.length - 20)).error, 'bad-zlib');
+  assert.strictEqual(decodeTob1(encode({ hello: 1 })).error, 'not-a-build', 'objet sans champ de build refusé');
+  assert.strictEqual(decodeTob1(encode([1, 2])).error, 'not-object');
+  const s = summaryOf(BUILD);
+  assert.deepStrictEqual([s.hero, s.heroTitle, s.level, s.skill, s.dps, s.tree], ['Erika', 'Cateye', 95, 'Corrosive Throw', 3.86e12, 'Wind_Stalker'], 'résumé');
+  assert.strictEqual(buildDps({ tlicompanion: { dps: 42 }, dummy_tests: BUILD.dummy_tests }).value, 42, 'DPS de tlicompanion avant les essais');
+  assert.strictEqual(buildDps({}), null, 'pas de DPS');
+  assert.strictEqual(summaryOf({ skills: { active: [null, { name: 'Aim' }] } }).skill, 'Aim', 'sans main : première compétence active');
+}
+
+(async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tli-build-view-'));
+  const port = 20000 + Math.floor(Math.random() * 20000);
+  // TOB réservé à un compte (tob-access.json) : un visiteur d'un autre hôte que localhost n'y a pas accès.
+  fs.writeFileSync(path.join(dir, 'tob-access.json'), JSON.stringify({ userIds: ['someone'] }));
+  const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'server.js')], {
+    env: { ...process.env, PORT: String(port), DATA_DIR: dir, HOST: '127.0.0.1' }, stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let log = '';
+  srv.stdout.on('data', (d) => (log += d));
+  srv.stderr.on('data', (d) => (log += d));
+  for (let i = 0; i < 100 && !/TLI Companion server sur/.test(log); i++) await new Promise((r) => setTimeout(r, 100));
+  assert.ok(/TLI Companion server sur/.test(log), 'serveur démarré\n' + log);
+  const base = `http://127.0.0.1:${port}`;
+  const ORIGIN = `http://localhost:${port}`;
+  const req = (p, { method = 'GET', body, ip = '10.0.0.1', origin = ORIGIN, redirect = 'manual' } = {}) => fetch(base + p, {
+    method, redirect,
+    headers: { 'User-Agent': 'Mozilla/5.0 test', 'X-Forwarded-For': ip, ...(origin ? { Origin: origin } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  // fetch ne change pas l'en-tête Host : visiteur d'un autre hôte (sans accès au TOB) par http.get.
+  const remote = (p) => new Promise((resolve, reject) => {
+    require('http').get({ host: '127.0.0.1', port, path: p, headers: { Host: 'tlicompanion.com', 'User-Agent': 'Mozilla/5.0 test' } }, (res) => {
+      let body = '';
+      res.on('data', (d) => (body += d));
+      res.on('end', () => resolve({ status: res.statusCode, location: res.headers.location, html: body, csp: res.headers['content-security-policy'] }));
+    }).on('error', reject);
+  });
+  try {
+    const code = encode(BUILD);
+    // Partage
+    assert.strictEqual((await req('/api/v/share', { method: 'POST', body: { code }, origin: 'https://evil.example' })).status, 403, 'autre site refusé');
+    assert.strictEqual((await req('/api/v/share', { method: 'POST', body: { code: 'TOB1:nope' } })).status, 400, 'code invalide refusé');
+    let r = await req('/api/v/share', { method: 'POST', body: { code, title: '  My <b>Erika</b>\n build ', author: 'Snoop' } });
+    const sh = await r.json();
+    assert.ok(r.ok && /^[A-Za-z0-9]{8}$/.test(sh.id) && sh.key && sh.url === `/b/${sh.id}`, 'lien court créé ' + JSON.stringify(sh));
+    r = await req('/api/v/share', { method: 'POST', body: { code, title: 'My <b>Erika</b> build', author: 'Snoop' } });
+    const again = await r.json();
+    assert.ok(again.id === sh.id && !again.key, 'même code, même titre : même lien, sans clé');
+    r = await req(`/api/v/${sh.id}`, { origin: null });
+    let got = await r.json();
+    assert.deepStrictEqual([got.code, got.title, got.author, got.source], [code, 'My bErika/b build', 'Snoop', 'view'], 'lecture publique, titre nettoyé');
+    // Page publique avec Open Graph, même sans accès au TOB
+    r = await remote(`/b/${sh.id}`);
+    let html = r.html;
+    assert.strictEqual(r.status, 200, 'page publique');
+    assert.ok(html.includes('<meta property="og:title" content="My bErika/b build">'), 'og:title');
+    assert.ok(/og:description" content="Erika \(Cateye\) · Lv 95 · Corrosive Throw · 3\.86T DPS · by Snoop/.test(html), 'og:description');
+    assert.ok(html.includes(`og:url" content="https://tlicompanion.com/b/${sh.id}"`), 'og:url');
+    assert.ok(/<script src="\/viewer\.js/.test(html) && !/<script>/.test(html), 'script externe seulement (CSP)');
+    assert.ok(/script-src 'self'/.test(r.csp || ''), 'CSP');
+    r = await req('/b/zzzzzzzz', { origin: null });
+    assert.strictEqual(r.status, 404, 'lien inconnu : 404');
+    assert.ok(!(await r.text()).includes('og:title'), 'sans Open Graph');
+    r = await req('/v', { origin: null });
+    assert.ok(r.status === 200 && (await r.text()).includes('viewer.js'), '/v servie');
+    // Retirer
+    assert.strictEqual((await req(`/api/v/${sh.id}/delete`, { method: 'POST', body: { key: 'wrong' } })).status, 404, 'mauvaise clé');
+    assert.ok((await req(`/api/v/${sh.id}/delete`, { method: 'POST', body: { key: sh.key } })).ok, 'retiré avec sa clé');
+    assert.strictEqual((await req(`/api/v/${sh.id}`, { origin: null })).status, 404, 'plus là');
+    // Limite : 20 partages par heure et par IP
+    let last = 0;
+    for (let i = 0; i < 21; i++) last = (await req('/api/v/share', { method: 'POST', body: { code, title: 'n' + i }, ip: '10.0.0.9' })).status;
+    assert.strictEqual(last, 429, '21e partage dans l heure refusé');
+    // Code au-delà de 256K caractères refusé ; corps encore plus gros coupé avant d'être lu.
+    assert.strictEqual((await req('/api/v/share', { method: 'POST', body: { code: 'TOB1:' + 'A'.repeat(257 * 1024) }, ip: '10.0.0.3' })).status, 400, 'code trop long');
+    const big = await req('/api/v/share', { method: 'POST', body: { code: 'TOB1:' + 'A'.repeat(400 * 1024) }, ip: '10.0.0.3' }).then((x) => x.status, () => 'cut');
+    assert.ok(big === 413 || big === 'cut', 'corps trop gros : ' + big);
+
+    // Liens /b/<id> du TOB
+    const tobBuild = { format: 'tlicompanion-build', version: 1, name: 'From TOB' };
+    r = await req('/api/tob/share', { method: 'POST', body: { code: 'abcDEF123', build: tobBuild, tob1: code }, ip: '10.0.0.4' });
+    const withCode = await r.json();
+    assert.ok(r.ok && withCode.id, 'partage du TOB avec son code TOB1');
+    assert.strictEqual((await req('/api/tob/share', { method: 'POST', body: { code: 'abc', build: tobBuild, tob1: 'TOB1:bad' }, ip: '10.0.0.4' })).status, 400, 'code TOB1 joint invalide refusé');
+    r = await req('/api/tob/share', { method: 'POST', body: { code: 'abcDEF123', build: tobBuild }, ip: '10.0.0.4' });
+    const noCode = await r.json();
+    // Avec accès au TOB (localhost) : le TOB, comme avant.
+    r = await req(`/b/${withCode.id}`, { origin: null });
+    assert.deepStrictEqual([r.status, r.headers.get('location')], [302, `/builds/?share=${withCode.id}`], 'accès au TOB : ouvre le TOB');
+    // Sans accès : la visionneuse.
+    r = await remote(`/b/${withCode.id}`);
+    assert.ok(r.status === 200 && r.html.includes('og:title" content="From TOB"'), 'sans accès : visionneuse publique ' + r.status);
+    got = await (await req(`/api/v/${withCode.id}`, { origin: null })).json();
+    assert.deepStrictEqual([got.source, got.code], ['tob', code], 'code TOB1 du partage du TOB servi');
+    r = await remote(`/b/${noCode.id}`);
+    assert.strictEqual(r.status, 200, 'partage du TOB sans code : page (message)');
+    got = await (await req(`/api/v/${noCode.id}`, { origin: null })).json();
+    assert.strictEqual(got.code, null, 'pas de code : la page dit que le TOB n est pas ouvert');
+    const pub = await (await req(`/api/public/v1/builds/${withCode.id}`, { origin: null })).json();
+    assert.strictEqual(pub.build && pub.build.name, 'From TOB', 'API publique des builds du TOB inchangée');
+
+    // Identifiants : jamais les mêmes pour les deux sortes de partage.
+    const { DatabaseSync } = require('node:sqlite');
+    const db = new DatabaseSync(path.join(dir, 'tli.db'));
+    const ids = db.prepare('SELECT id FROM build_views UNION ALL SELECT id FROM tob_shares').all().map((x) => x.id);
+    assert.strictEqual(new Set(ids).size, ids.length, 'identifiants uniques');
+    const cols = db.prepare('PRAGMA table_info(build_views)').all().map((c) => c.name);
+    assert.ok(!cols.some((c) => /ip|user/i.test(c)), 'ni IP ni compte stockés');
+    db.close();
+    console.log('build-view : OK');
+  } finally {
+    srv.kill();
+  }
+})().catch((e) => { console.error(e); process.exit(1); });

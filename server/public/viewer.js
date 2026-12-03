@@ -1,0 +1,574 @@
+// Visionneuse de builds (façon pobb.in) : un code TOB1 (TorchOfBuilding, TOB, tli-dps-calc) collé sur /v, ou un lien
+// court /b/<id>, affiché en entier : en-tête (héros, niveau, compétence, DPS), équipement, compétences, traits et
+// mémoires, talents, tablettes de Divinité sur leur plateau, pactes, suivant, configuration, variantes (loadouts).
+// En haut à droite : le code TOB1 à copier pour l'importer ailleurs, et « Partager » (lien court, côté serveur :
+// buildView.js). Le code est décodé ici (DecompressionStream), rien n'est calculé : le DPS est celui que le build porte.
+// Format : build-format.md de TorchOfBuilding ; tablettes : leurs règles de placement (slate-placement.md), comme
+// dans notre bibliothèque tob1 (MIT).
+'use strict';
+
+const VS = {
+  en: {
+    pasteTitle: 'Build viewer', pasteSub: 'Paste a TOB1 build code (TOB, TorchOfBuilding, tli-dps-calc) to see the whole build, then share it with a short link.',
+    pastePh: 'TOB1:eJy…', view: 'View the build', bad: 'This is not a TOB1 build code', badWhy: { 'not-tob1': 'it must start with “TOB1:”', 'too-long': 'it is longer than 256K characters', 'bad-base64': 'it has characters a TOB1 code never has', 'too-short': 'it is too short', 'too-large': 'the build is too large', 'bad-zlib': 'it is cut or damaged', 'bad-json': 'it is damaged', 'not-object': 'it holds no build', 'not-a-build': 'it holds no build' },
+    loading: 'Loading the build…', notFound: 'This build link does not exist (or was removed).', tobOnly: 'This build was shared from the TOB planner, which is not open to everyone yet: it can only be opened there.', loadErr: 'Could not load the build',
+    code: 'TOB1 code', copy: 'Copy', copied: 'Copied!', importHint: 'Import it in TOB, TorchOfBuilding or tli-dps-calc.',
+    share: 'Share', shareTitle: 'Share this build', titleF: 'Title (optional)', authorF: 'Author (optional)', makeLink: 'Create the link', link: 'Link', copyLink: 'Copy the link', remove: 'Remove this link', removeConfirm: 'Remove this link? It will stop working for everyone.', removed: 'Link removed.', shareErr: 'Could not share', sharePrivacy: 'The code, the title and the author are stored on tlicompanion.com and readable by anyone with the link.',
+    newBuild: 'Another code', lv: 'Lv {n}', by: 'by {a}', dps: 'DPS', dpsFrom: 'recorded in the build', noDps: 'no DPS in this build', mainSkill: 'Main skill',
+    loadout: 'Loadout', warnLen: 'This code declares a wrong length: TorchOfBuilding’s next version may refuse it.',
+    gear: 'Gear', spare: 'Spare gear ({n})', empty: 'empty', skills: 'Skills', active: 'Active skills', passive: 'Passive skills', off: 'off', grantedBy: 'granted by {x}', supports: 'Supports',
+    hero: 'Hero', traits: 'Hero traits', memories: 'Hero memories', spareMem: 'Spare memories ({n})', rarity: ['Normal', 'Magic', 'Rare', 'Epic', 'Ultimate'],
+    talents: 'Talents', page: ['God', 'Profession', 'Profession', 'Profession'], points: '{n} points', cores: 'Core talents', prism: 'Prism', inverse: 'Inverse Image', emptyPage: 'empty page',
+    slates: 'Divinity slates', spareSlates: 'In the inventory ({n})', pacts: 'Pactspirits', follower: 'Follower', innate: 'Innate', playerLines: 'Gives the player', config: 'Configuration',
+    enemy: 'Enemy', res: 'Resistance', armorP: 'Physical armor', armorNP: 'Non-physical armor', flagsOn: 'On', flagsOff: 'Forced off', vars: 'Values', extra: 'Extra modifiers', notes: 'Notes', dummy: 'Dummy runs',
+    none: 'nothing', lines: '{n} lines', level: 'level {n}', active10: '{n}/10 active',
+  },
+  fr: {
+    pasteTitle: 'Visionneuse de builds', pasteSub: 'Colle un code de build TOB1 (TOB, TorchOfBuilding, tli-dps-calc) pour voir tout le build, puis partage-le avec un lien court.',
+    pastePh: 'TOB1:eJy…', view: 'Voir le build', bad: "Ce n'est pas un code de build TOB1", badWhy: { 'not-tob1': 'il doit commencer par « TOB1: »', 'too-long': 'il dépasse 256K caractères', 'bad-base64': "il contient des caractères qu'un code TOB1 n'a jamais", 'too-short': 'il est trop court', 'too-large': 'le build est trop gros', 'bad-zlib': 'il est coupé ou abîmé', 'bad-json': 'il est abîmé', 'not-object': 'il ne contient pas de build', 'not-a-build': 'il ne contient pas de build' },
+    loading: 'Chargement du build…', notFound: "Ce lien de build n'existe pas (ou a été retiré).", tobOnly: "Ce build a été partagé depuis le planificateur TOB, qui n'est pas encore ouvert à tous : il ne s'ouvre que là-bas.", loadErr: 'Impossible de charger le build',
+    code: 'Code TOB1', copy: 'Copier', copied: 'Copié !', importHint: "À importer dans le TOB, TorchOfBuilding ou tli-dps-calc.",
+    share: 'Partager', shareTitle: 'Partager ce build', titleF: 'Titre (facultatif)', authorF: 'Auteur (facultatif)', makeLink: 'Créer le lien', link: 'Lien', copyLink: 'Copier le lien', remove: 'Retirer ce lien', removeConfirm: 'Retirer ce lien ? Il ne marchera plus pour personne.', removed: 'Lien retiré.', shareErr: 'Partage impossible', sharePrivacy: "Le code, le titre et l'auteur sont gardés sur tlicompanion.com et lisibles par toute personne qui a le lien.",
+    newBuild: 'Un autre code', lv: 'Niv. {n}', by: 'par {a}', dps: 'DPS', dpsFrom: 'enregistré dans le build', noDps: 'pas de DPS dans ce build', mainSkill: 'Compétence principale',
+    loadout: 'Variante', warnLen: 'Ce code annonce une mauvaise longueur : la prochaine version de TorchOfBuilding pourrait le refuser.',
+    gear: 'Équipement', spare: 'Équipement de rechange ({n})', empty: 'vide', skills: 'Compétences', active: 'Compétences actives', passive: 'Compétences passives', off: 'désactivée', grantedBy: 'donnée par {x}', supports: 'Soutiens',
+    hero: 'Héros', traits: 'Traits du héros', memories: 'Mémoires du héros', spareMem: 'Mémoires de rechange ({n})', rarity: ['Normale', 'Magique', 'Rare', 'Épique', 'Ultime'],
+    talents: 'Talents', page: ['Dieu', 'Profession', 'Profession', 'Profession'], points: '{n} points', cores: 'Talents de base', prism: 'Prisme', inverse: 'Image inversée', emptyPage: 'page vide',
+    slates: 'Tablettes de Divinité', spareSlates: "Dans l'inventaire ({n})", pacts: 'Pactes', follower: 'Suivant', innate: 'Inné', playerLines: 'Donne au joueur', config: 'Configuration',
+    enemy: 'Ennemi', res: 'Résistance', armorP: 'Armure physique', armorNP: 'Armure non physique', flagsOn: 'Activés', flagsOff: 'Forcés à non', vars: 'Valeurs', extra: 'Modificateurs en plus', notes: 'Notes', dummy: 'Essais sur mannequin',
+    none: 'rien', lines: '{n} lignes', level: 'niveau {n}', active10: '{n}/10 actifs',
+  },
+  ru: {
+    pasteTitle: 'Просмотр билдов', pasteSub: 'Вставьте код билда TOB1 (TOB, TorchOfBuilding, tli-dps-calc), чтобы увидеть весь билд, и поделитесь им короткой ссылкой.',
+    pastePh: 'TOB1:eJy…', view: 'Показать билд', bad: 'Это не код билда TOB1', badWhy: { 'not-tob1': 'он должен начинаться с «TOB1:»', 'too-long': 'он длиннее 256K символов', 'bad-base64': 'в нём есть символы, которых не бывает в коде TOB1', 'too-short': 'он слишком короткий', 'too-large': 'билд слишком большой', 'bad-zlib': 'он обрезан или повреждён', 'bad-json': 'он повреждён', 'not-object': 'в нём нет билда', 'not-a-build': 'в нём нет билда' },
+    loading: 'Загрузка билда…', notFound: 'Такой ссылки на билд нет (или она удалена).', tobOnly: 'Этот билд опубликован из планировщика TOB, который пока открыт не всем: открыть его можно только там.', loadErr: 'Не удалось загрузить билд',
+    code: 'Код TOB1', copy: 'Копировать', copied: 'Скопировано!', importHint: 'Импортируйте его в TOB, TorchOfBuilding или tli-dps-calc.',
+    share: 'Поделиться', shareTitle: 'Поделиться билдом', titleF: 'Название (необязательно)', authorF: 'Автор (необязательно)', makeLink: 'Создать ссылку', link: 'Ссылка', copyLink: 'Копировать ссылку', remove: 'Удалить ссылку', removeConfirm: 'Удалить ссылку? Она перестанет работать для всех.', removed: 'Ссылка удалена.', shareErr: 'Не удалось поделиться', sharePrivacy: 'Код, название и автор хранятся на tlicompanion.com и видны всем, у кого есть ссылка.',
+    newBuild: 'Другой код', lv: 'Ур. {n}', by: 'автор: {a}', dps: 'DPS', dpsFrom: 'записан в билде', noDps: 'в билде нет DPS', mainSkill: 'Основное умение',
+    loadout: 'Вариант', warnLen: 'В коде указана неверная длина: следующая версия TorchOfBuilding может его отклонить.',
+    gear: 'Снаряжение', spare: 'Запасное снаряжение ({n})', empty: 'пусто', skills: 'Умения', active: 'Активные умения', passive: 'Пассивные умения', off: 'выкл.', grantedBy: 'даёт {x}', supports: 'Поддержки',
+    hero: 'Герой', traits: 'Черты героя', memories: 'Воспоминания героя', spareMem: 'Запасные воспоминания ({n})', rarity: ['Обычное', 'Магическое', 'Редкое', 'Эпическое', 'Предельное'],
+    talents: 'Таланты', page: ['Бог', 'Профессия', 'Профессия', 'Профессия'], points: '{n} очков', cores: 'Ключевые таланты', prism: 'Призма', inverse: 'Обратный образ', emptyPage: 'пустая страница',
+    slates: 'Скрижали божества', spareSlates: 'В инвентаре ({n})', pacts: 'Пакты', follower: 'Последователь', innate: 'Врождённое', playerLines: 'Даёт игроку', config: 'Настройки',
+    enemy: 'Враг', res: 'Сопротивление', armorP: 'Физическая броня', armorNP: 'Нефизическая броня', flagsOn: 'Включено', flagsOff: 'Принудительно выкл.', vars: 'Значения', extra: 'Доп. модификаторы', notes: 'Заметки', dummy: 'Тесты на манекене',
+    none: 'ничего', lines: '{n} строк', level: 'уровень {n}', active10: 'активно {n}/10',
+  },
+  zh: {
+    pasteTitle: '构筑查看器', pasteSub: '粘贴 TOB1 构筑代码（TOB、TorchOfBuilding、tli-dps-calc），查看完整构筑，并用短链接分享。',
+    pastePh: 'TOB1:eJy…', view: '查看构筑', bad: '这不是 TOB1 构筑代码', badWhy: { 'not-tob1': '必须以“TOB1:”开头', 'too-long': '超过 256K 个字符', 'bad-base64': '包含 TOB1 代码不会有的字符', 'too-short': '太短', 'too-large': '构筑太大', 'bad-zlib': '代码不完整或已损坏', 'bad-json': '代码已损坏', 'not-object': '其中没有构筑', 'not-a-build': '其中没有构筑' },
+    loading: '正在加载构筑…', notFound: '此构筑链接不存在（或已被删除）。', tobOnly: '此构筑是从 TOB 规划器分享的，TOB 尚未对所有人开放：只能在那里打开。', loadErr: '无法加载构筑',
+    code: 'TOB1 代码', copy: '复制', copied: '已复制！', importHint: '可导入 TOB、TorchOfBuilding 或 tli-dps-calc。',
+    share: '分享', shareTitle: '分享此构筑', titleF: '标题（可选）', authorF: '作者（可选）', makeLink: '生成链接', link: '链接', copyLink: '复制链接', remove: '删除此链接', removeConfirm: '删除此链接？所有人都将无法再打开。', removed: '链接已删除。', shareErr: '分享失败', sharePrivacy: '代码、标题和作者保存在 tlicompanion.com 上，任何拥有链接的人都能看到。',
+    newBuild: '换一个代码', lv: '{n} 级', by: '作者：{a}', dps: 'DPS', dpsFrom: '构筑中记录', noDps: '此构筑没有 DPS', mainSkill: '主技能',
+    loadout: '方案', warnLen: '此代码声明的长度不正确：TorchOfBuilding 的下一版本可能会拒绝它。',
+    gear: '装备', spare: '备用装备（{n}）', empty: '空', skills: '技能', active: '主动技能', passive: '被动技能', off: '未开启', grantedBy: '由 {x} 提供', supports: '辅助',
+    hero: '英雄', traits: '英雄特性', memories: '英雄追忆', spareMem: '备用追忆（{n}）', rarity: ['普通', '魔法', '稀有', '史诗', '至臻'],
+    talents: '天赋', page: ['神', '职业', '职业', '职业'], points: '{n} 点', cores: '核心天赋', prism: '棱镜', inverse: '逆像', emptyPage: '空页',
+    slates: '神格石板', spareSlates: '在背包中（{n}）', pacts: '契灵', follower: '追随者', innate: '天生', playerLines: '提供给玩家', config: '配置',
+    enemy: '敌人', res: '抗性', armorP: '物理护甲', armorNP: '非物理护甲', flagsOn: '开启', flagsOff: '强制关闭', vars: '数值', extra: '额外词缀', notes: '备注', dummy: '木桩测试',
+    none: '无', lines: '{n} 行', level: '{n} 级', active10: '已激活 {n}/10',
+  },
+};
+const vs = (k, vars) => {
+  let s = (VS[LANG] || VS.en)[k] ?? VS.en[k] ?? k;
+  if (typeof s === 'string' && vars) s = s.replace(/\{(\w+)\}/g, (m, n) => (vars[n] != null ? vars[n] : m));
+  return s;
+};
+
+// ---------------- Code TOB1 ----------------
+const TAG = 'TOB1:';
+const MAX_CODE = 256 * 1024;
+const MAX_JSON = 16 * 1024 * 1024;
+const BUILD_FIELDS = ['skills', 'items', 'inventory', 'equipped', 'traits', 'hero', 'talents', 'pactspirits', 'slates', 'hero_memories', 'config', 'character_level', 'follower', 'loadouts'];
+
+// { ok, build, code, strict } ou { ok: false, error } ; lecture permissive comme TorchOfBuilding 0.10.0.
+async function decodeTob1(input) {
+  const code = String(input || '').replace(/\s+/g, '');
+  if (!code.startsWith(TAG)) return { ok: false, error: 'not-tob1' };
+  if (code.length > MAX_CODE) return { ok: false, error: 'too-long' };
+  const b64 = code.slice(TAG.length);
+  if (!/^[A-Za-z0-9_-]+$/.test(b64) || b64.length % 4 === 1) return { ok: false, error: 'bad-base64' };
+  let bytes;
+  try {
+    const bin = atob(b64.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((b64.length + 3) % 4));
+    bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  } catch { return { ok: false, error: 'bad-base64' }; }
+  if (bytes.length < 5) return { ok: false, error: 'too-short' };
+  const declared = ((bytes[0] << 24) >>> 0) + (bytes[1] << 16) + (bytes[2] << 8) + bytes[3];
+  if (declared > MAX_JSON) return { ok: false, error: 'too-large' };
+  // Flux zlib : les octets qui suivent sa fin font échouer le flux après coup ; ce qui a été lu suffit alors.
+  const chunks = [];
+  let size = 0, failed = false;
+  try {
+    const reader = new Blob([bytes.subarray(4)]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > MAX_JSON) return { ok: false, error: 'too-large' };
+      chunks.push(value);
+    }
+  } catch { failed = true; }
+  const raw = new Uint8Array(size);
+  let o = 0;
+  for (const c of chunks) { raw.set(c, o); o += c.length; }
+  let build;
+  try { build = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw)); } catch { return { ok: false, error: failed ? 'bad-zlib' : 'bad-json' }; }
+  if (!build || typeof build !== 'object' || Array.isArray(build)) return { ok: false, error: 'not-object' };
+  if (!BUILD_FIELDS.some((k) => Object.prototype.hasOwnProperty.call(build, k))) return { ok: false, error: 'not-a-build' };
+  return { ok: true, build, code, strict: declared === size && !failed };
+}
+
+// ---------------- Tablettes : cases occupées (règles de placement de TorchOfBuilding) ----------------
+const SHAPES = {
+  L: [[0, 0], [0, 1], [0, 2], [1, 2]], T: [[0, 0], [1, 0], [2, 0], [1, 1]], Box: [[0, 0], [1, 0], [0, 1], [1, 1]], S: [[1, 0], [2, 0], [0, 1], [1, 1]],
+  '1x1': [[0, 0]], 'Fallen Starlight': [[0, 0], [0, 1]], 'A Corner of Divinity': [[0, 0], [0, 1], [1, 1]],
+  'Space Rift': [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4], [0, 5]],
+  'Pedigree of Gods': [[0, 0], [1, 0], [0, 1], [1, 1], [2, 1], [1, 2], [2, 2]],
+  'Residence of Stars': [[2, 0], [0, 1], [1, 1], [2, 1], [1, 2], [2, 2], [3, 2], [1, 3]],
+};
+const NETHER = { Judgment: [[0, -3], [3, -3]], Banishment: [[1, -1], [2, -2]], Contamination: [[0, 1], [0, -1]] };
+const turns = (n) => ((Math.trunc(Number(n) || 0) % 4) + 4) % 4;
+const turn = ([c, r]) => [-r || 0, c];
+function slateCells(s) {
+  if (!Array.isArray(s.cell) || s.cell.length < 2) return null;
+  const at = [Number(s.cell[0]), Number(s.cell[1])];
+  if (s.kind === 'netherking') {
+    const d = NETHER[s.divinity] ? s.divinity : 'Judgment';
+    const t = d === 'Contamination' ? 0 : turns(s.rotation);
+    const brands = Array.isArray(s.branded) ? s.branded.length : 0;
+    return [at, ...NETHER[d].slice(0, Math.max(0, Math.min(2, brands - 1))).map((p) => { for (let k = 0; k < t; k++) p = turn(p); return [at[0] + p[0], at[1] + p[1]]; })];
+  }
+  let shape = String(s.shape || '');
+  let flip = s.flip === true;
+  if (shape === 'Z') { shape = 'S'; flip = !flip; }
+  if (!SHAPES[shape]) return null;
+  let pts = SHAPES[shape].map(([c, r]) => [flip ? -c || 0 : c, r]);
+  for (let k = 0; k < (shape === 'Space Rift' ? 0 : turns(s.rotation)); k++) pts = pts.map(turn);
+  const c0 = Math.min(...pts.map((p) => p[0])), r0 = Math.min(...pts.map((p) => p[1]));
+  return pts.map(([c, r]) => [c - c0 + at[0], r - r0 + at[1]]);
+}
+function onBoard(c, r) {
+  if (r < 0 || r > 5 || c < 0 || c > 5) return false;
+  const inset = r === 0 || r === 5 ? 2 : r === 1 || r === 4 ? 1 : 0;
+  return c >= inset && c <= 5 - inset;
+}
+
+// ---------------- Variantes (loadouts) ----------------
+// Le haut du build est la variante active ; les autres gardent une copie complète de leurs champs dans `parts`,
+// et l'emplacement des tablettes dans `slate_board` (les tablettes elles-mêmes sont communes).
+function loadouts(b) {
+  const L = b.loadouts && Array.isArray(b.loadouts.list) ? b.loadouts.list : [];
+  if (L.length < 2) return [{ name: (L[0] && L[0].name) || '', view: b }];
+  const active = Number.isInteger(b.loadouts.active) ? b.loadouts.active : 0;
+  return L.map((l, i) => {
+    const name = String((l && l.name) || `#${i + 1}`);
+    if (i === active || !l || !l.parts) return { name, view: b };
+    const p = l.parts;
+    const v = { ...b, ...p };
+    if (!p.items && p.equipped && Array.isArray(b.inventory)) {
+      v.items = Object.entries(p.equipped).map(([slot, id]) => { const it = b.inventory.find((x) => x && x.id === id); return it ? { ...it, slot } : null; }).filter(Boolean);
+    }
+    if (Array.isArray(b.slates)) {
+      const board = Array.isArray(p.slate_board) ? p.slate_board : [];
+      v.slates = b.slates.map((s) => {
+        const c = { ...s };
+        for (const k of ['cell', 'effective_lines', 'inactive_lines', 'status', 'core_talent_effect']) delete c[k];
+        const e = board.find((x) => x && x.uid === s.uid);
+        return e ? Object.assign(c, e) : c;
+      });
+    }
+    return { name, view: v };
+  });
+}
+
+// ---------------- Données du site (noms, icônes) ----------------
+let ICONS = { gear: {}, skill: {}, pact: {}, trait: {}, type: {} };
+let BD = { heroes: [], trees: [] };
+const loadData = Promise.all([
+  fetch('/tob-icons.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) ICONS = j; }).catch(() => {}),
+  fetch('/builddata.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) BD = j; }).catch(() => {}),
+]);
+const iconImg = (src, cls = 'ic') => (src ? `<img class="${cls}" src="${esc(src)}" alt="" loading="lazy">` : `<span class="${cls} ph"></span>`);
+const skillIcon = (n) => ICONS.skill && ICONS.skill[n];
+const heroOf = (b) => BD.heroes.find((h) => b.traits && h.slug === b.traits.tree) || null;
+const treeOf = (slug) => BD.trees.find((t) => t.slug === slug) || null;
+const slugName = (s) => String(s || '').replace(/_/g, ' ');
+const lineText = (l) => (typeof l === 'string' ? l : l && typeof l.text === 'string' ? l.text + (l.uptime != null ? ` (${Math.round(l.uptime * 100)}% uptime)` : '') : '');
+const linesHtml = (arr, cls = 'lines') => {
+  const a = (Array.isArray(arr) ? arr : []).map(lineText).filter(Boolean);
+  return a.length ? `<ul class="${cls}">${a.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : '';
+};
+function compact(n) {
+  if (!Number.isFinite(n)) return '';
+  try { return new Intl.NumberFormat(LOCALE, { notation: 'compact', maximumFractionDigits: 2 }).format(n); } catch { return String(Math.round(n)); }
+}
+function buildDps(b) {
+  const tc = b.tlicompanion;
+  if (tc && Number(tc.dps) > 0) return { value: Number(tc.dps), label: '' };
+  let best = null;
+  for (const d of Array.isArray(b.dummy_tests) ? b.dummy_tests : []) {
+    const v = Number(d && d.average_dps);
+    if (v > 0 && (!best || v > best.value)) best = { value: v, label: String(d.label || '') };
+  }
+  return best;
+}
+
+// ---------------- Rendu ----------------
+const SLOTS = ['Helmet', 'Chest', 'Gloves', 'Boots', 'Belt', 'Amulet', 'Ring 1', 'Ring 2', 'Main Hand', 'Off Hand'];
+function rarityOf(it) {
+  const k = it.craft && it.craft.kind;
+  if (k === 'legendary') return 'leg';
+  if (/^Vorax/i.test(it.name || '') || k === 'vorax' || (it.craft && it.craft.organ)) return 'vorax';
+  const ic = ICONS.gear && ICONS.gear[it.name];
+  if (ic && /_Epic_/.test(ic)) return 'leg';
+  return 'rare';
+}
+function itemCard(it, slot) {
+  if (!it) return `<div class="bv-item empty"><div class="slot">${esc(slot)}</div><div class="muted">${esc(vs('empty'))}</div></div>`;
+  const r = rarityOf(it);
+  const base = it.craft && (it.craft.base || it.craft.type) ? it.craft.base || it.craft.type : it.type || '';
+  const ic = (ICONS.gear && ICONS.gear[it.name]) || (ICONS.type && ICONS.type[base]) || '';
+  const tags = [];
+  if (it.craft && it.craft.corrosion && it.craft.corrosion !== 'none') tags.push(String(it.craft.corrosion));
+  return `<div class="bv-item r-${r}">
+    <div class="ihead">${iconImg(ic, 'gic')}<div><div class="slot">${esc(slot || it.slot || '')}</div><div class="iname">${esc(it.name || '?')}</div>${base && base !== it.name ? `<div class="muted small">${esc(base)}</div>` : ''}${tags.map((x) => `<span class="tag">${esc(x)}</span>`).join('')}</div></div>
+    ${linesHtml(it.lines)}</div>`;
+}
+function gearHtml(v, b) {
+  const items = Array.isArray(v.items) ? v.items.filter(Boolean) : [];
+  const bySlot = new Map(items.map((i) => [i.slot, i]));
+  const extra = items.filter((i) => !SLOTS.includes(i.slot));
+  const worn = new Set(items.map((i) => i.id));
+  const equippedIds = new Set(Object.values(v.equipped || {}));
+  const spare = (Array.isArray(b.inventory) ? b.inventory : []).filter((i) => i && !worn.has(i.id) && !equippedIds.has(i.id));
+  return `<section class="bv-sec" id="gear"><h2>${esc(vs('gear'))}</h2>
+    <div class="bv-gear">${SLOTS.map((s) => itemCard(bySlot.get(s), s)).join('')}${extra.map((i) => itemCard(i, i.slot)).join('')}</div>
+    ${spare.length ? `<details class="bv-fold"><summary>${esc(vs('spare', { n: spare.length }))}</summary><div class="bv-gear">${spare.map((i) => itemCard(i, i.slot)).join('')}</div></details>` : ''}</section>`;
+}
+
+function supportHtml(s) {
+  if (!s) return '';
+  const lv = s.level != null ? `<span class="lv">${esc(vs('level', { n: s.level }))}</span>` : '';
+  const extra = [];
+  if (s.stars) extra.push('★'.repeat(Math.max(1, Math.min(5, Number(s.stars) || 1))));
+  if (s.bonus) extra.push(String(s.bonus));
+  return `<li class="sup">${iconImg(skillIcon(s.name), 'sic')}<div><span>${esc(s.name)}</span> ${lv}${extra.length ? ` <span class="muted small">${esc(extra.join(' · '))}</span>` : ''}${linesHtml(s.lines, 'lines small')}</div></li>`;
+}
+function skillCard(s, main, passive) {
+  if (!s || !s.name) return '';
+  const sup = (Array.isArray(s.supports) ? s.supports : []).filter(Boolean).map((x) => (typeof x === 'string' ? { name: x } : x));
+  const notes = [];
+  if (s.granted_by) notes.push(vs('grantedBy', { x: s.granted_by }));
+  if (passive && s.enabled === false) notes.push(vs('off'));
+  if (Array.isArray(s.module_affixes) && s.module_affixes.length) notes.push(s.module_affixes.join(', '));
+  if (Array.isArray(s.ingredients) && s.ingredients.length) notes.push(s.ingredients.join(', '));
+  return `<div class="bv-skill${s.name === main ? ' main' : ''}${passive && s.enabled === false ? ' off' : ''}">
+    <div class="shead">${iconImg(skillIcon(s.name), 'kic')}<div><div class="sname">${s.name === main ? '★ ' : ''}${esc(s.name)}</div><div class="muted small">${[s.level != null ? vs('level', { n: s.level }) : '', ...notes].filter(Boolean).map(esc).join(' · ')}</div></div></div>
+    ${sup.length ? `<ul class="sups">${sup.map(supportHtml).join('')}</ul>` : ''}</div>`;
+}
+function skillsHtml(v) {
+  const sk = v.skills || {};
+  const act = (Array.isArray(sk.active) ? sk.active : []).filter((s) => s && s.name);
+  const pas = (Array.isArray(sk.passive) ? sk.passive : []).filter((s) => s && s.name);
+  if (!act.length && !pas.length) return '';
+  return `<section class="bv-sec" id="skills"><h2>${esc(vs('skills'))}</h2>
+    ${act.length ? `<h3>${esc(vs('active'))}</h3><div class="bv-skills">${act.map((s) => skillCard(s, sk.main)).join('')}</div>` : ''}
+    ${pas.length ? `<h3>${esc(vs('passive'))}</h3><div class="bv-skills">${pas.map((s) => skillCard(s, sk.main, true)).join('')}</div>` : ''}</section>`;
+}
+
+function memoryCard(m) {
+  const mem = m.memory || {};
+  const meta = [];
+  if (Number.isInteger(mem.rarity)) meta.push(vs('rarity')[mem.rarity] || '');
+  if (mem.level) meta.push(vs('lv', { n: mem.level }));
+  if (!m.memory && m.trait_level_bonus) meta.push(`+${m.trait_level_bonus}`);
+  return `<div class="bv-mem r-mem${Number.isInteger(mem.rarity) ? mem.rarity : ''}"><div class="slot">${esc(m.slot || '')}</div><div class="iname">${esc(m.name || '?')}</div>
+    ${meta.length ? `<div class="muted small">${esc(meta.filter(Boolean).join(' · '))}</div>` : ''}${linesHtml(m.lines)}</div>`;
+}
+function heroHtml(v, b) {
+  const tr = v.traits || {};
+  const h = heroOf(v);
+  const traitIcon = (n) => (ICONS.trait && ICONS.trait[n]) || (h && (h.traits.find((x) => x.name === n) || {}).icon) || '';
+  const traitFx = (n) => (h && (h.traits.find((x) => x.name === n) || {}).effects) || [];
+  const nodes = Array.isArray(tr.nodes) && tr.nodes.length ? tr.nodes : [tr.tree ? { name: slugName(tr.tree), level: 1 } : null, ...(tr.picks || []).filter(Boolean).map((n) => ({ name: n }))].filter(Boolean);
+  const mems = (Array.isArray(v.hero_memories) ? v.hero_memories : []).filter(Boolean);
+  const worn = new Set(Object.values(v.memory_equipped || {}));
+  const spare = (Array.isArray(b.memory_inventory) ? b.memory_inventory : []).filter((m) => m && !worn.has(m.id));
+  if (!nodes.length && !mems.length) return '';
+  return `<section class="bv-sec" id="hero"><h2>${esc(vs('hero'))}</h2>
+    ${nodes.length ? `<h3>${esc(vs('traits'))}</h3><div class="bv-traits">${nodes.map((n) => `<div class="bv-trait" title="${esc(traitFx(n.name).join('\n'))}">${iconImg(traitIcon(n.name), 'tic')}<div><div class="sname">${esc(n.name)}</div>${n.level != null ? `<div class="muted small">${esc(vs('level', { n: n.level }))}</div>` : ''}</div></div>`).join('')}</div>` : ''}
+    ${mems.length ? `<h3>${esc(vs('memories'))}</h3><div class="bv-mems">${mems.map(memoryCard).join('')}</div>` : ''}
+    ${spare.length ? `<details class="bv-fold"><summary>${esc(vs('spareMem', { n: spare.length }))}</summary><div class="bv-mems">${spare.map(memoryCard).join('')}</div></details>` : ''}</section>`;
+}
+
+// Une page de talents : nom du plateau, cœurs, grille 7 × 5 (points posés sur chaque nœud), prisme, image inversée.
+function talentPage(p, i) {
+  const role = vs('page')[i] || '';
+  if (!p || !p.board) return `<div class="bv-tpage empty"><div class="slot">${esc(role)}</div><div class="muted">${esc(vs('emptyPage'))}</div></div>`;
+  const tree = treeOf(p.board);
+  const pts = new Map();
+  let total = 0;
+  for (const n of Array.isArray(p.nodes) ? p.nodes : []) if (Array.isArray(n)) { pts.set(`${n[0]},${n[1]}`, Number(n[2]) || 0); total += Number(n[2]) || 0; }
+  const prismAt = p.prism && Array.isArray(p.prism.slot) ? `${p.prism.slot[0]},${p.prism.slot[1]}` : '';
+  const invAt = p.inverse && Array.isArray(p.inverse.slot) ? `${p.inverse.slot[0]},${p.inverse.slot[1]}` : '';
+  const known = new Map(((tree && tree.nodes) || []).map((n) => [`${n.col},${n.row}`, n]));
+  let grid = '';
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 7; c++) {
+    const k = `${c},${r}`, n = known.get(k), got = pts.get(k) || 0;
+    if (k === prismAt) { grid += `<div class="tn prism" title="${esc(p.prism.name || vs('prism'))}">◆</div>`; continue; }
+    if (k === invAt) { grid += `<div class="tn inv" title="${esc(p.inverse.name || vs('inverse'))}">◇</div>`; continue; }
+    if (!n && !got) { grid += '<div class="tn none"></div>'; continue; }
+    const tip = n ? `${n.name}${n.effects ? '\n' + n.effects.join('\n') : ''}` : '';
+    grid += `<div class="tn ${got ? 'on' : ''} ${n ? n.kind || '' : ''}" title="${esc(tip)}">${n && n.icon ? `<img src="${esc(n.icon.replace('https://cdn.tlidb.com/', '/tlidb/'))}" alt="" loading="lazy">` : ''}${got ? `<b>${got}${n && n.max ? `/${n.max}` : ''}</b>` : ''}</div>`;
+  }
+  const cores = (Array.isArray(p.core) ? p.core : []).filter(Boolean);
+  const coreInfo = (name) => (tree && tree.core.find((c) => c.name === name)) || null;
+  const pr = p.prism;
+  return `<div class="bv-tpage">
+    <div class="thead">${iconImg(tree && tree.icon ? tree.icon.replace('https://cdn.tlidb.com/', '/tlidb/') : '', 'bic')}<div><div class="slot">${esc(role)}</div><div class="sname">${esc(tree ? tree.name : slugName(p.board))}</div><div class="muted small">${esc(vs('points', { n: total }))}</div></div></div>
+    ${cores.length ? `<div class="cores">${cores.map((c) => { const ci = coreInfo(c); return `<span class="core" title="${esc(ci ? ci.effects.join('\n') : '')}">${ci && ci.icon ? `<img src="${esc(ci.icon.replace('https://cdn.tlidb.com/', '/tlidb/'))}" alt="">` : ''}${esc(c)}</span>`; }).join('')}</div>` : ''}
+    <div class="tgrid">${grid}</div>
+    ${pr ? `<div class="prismbox"><b>◆ ${esc(pr.name || vs('prism'))}</b>${pr.area ? ` <span class="muted small">${esc(pr.area)}</span>` : ''}${linesHtml([pr.base_text, ...(pr.lines || []), pr.slot2, pr.slot3, pr.core_add, pr.core_replace].filter(Boolean), 'lines small')}</div>` : ''}
+    ${p.inverse ? `<div class="prismbox"><b>◇ ${esc(p.inverse.name || vs('inverse'))}</b> <span class="muted small">${esc(['micro', 'medium', 'legendary'].filter((k) => p.inverse[k] != null).map((k) => `${k} ${p.inverse[k] > 0 ? '+' : ''}${p.inverse[k]}%`).join(' · '))}</span></div>` : ''}
+  </div>`;
+}
+function talentsHtml(v) {
+  const T = Array.isArray(v.talents) ? v.talents : [];
+  if (!T.some((p) => p && p.board)) return '';
+  return `<section class="bv-sec" id="talents"><h2>${esc(vs('talents'))}</h2><div class="bv-tpages">${[0, 1, 2, 3].map((i) => talentPage(T[i], i)).join('')}</div></section>`;
+}
+
+const SLATE_COLORS = ['#e5864a', '#5aa9e6', '#8fd16a', '#c77dff', '#f2c14e', '#4ecdc4', '#ff6b9a', '#a3a86b', '#7f8cff', '#e07a5f', '#68d8a0', '#d4a5ff'];
+function slateName(s) {
+  if (s.kind === 'netherking') return `${s.name || "Nether King's Divinity"}${s.divinity ? ` (${s.divinity})` : ''}`;
+  if (s.kind === 'god') return s.name || `${s.god || ''} (${s.shape || ''})`;
+  return s.name || s.slate || s.shape || '?';
+}
+function slatesHtml(v) {
+  const S = (Array.isArray(v.slates) ? v.slates : []).filter(Boolean);
+  if (!S.length) return '';
+  const placed = [], spare = [];
+  const owner = new Map();
+  S.forEach((s) => {
+    const cells = slateCells(s);
+    if (!cells) { spare.push(s); return; }
+    const idx = placed.length;
+    placed.push({ s, cells, color: SLATE_COLORS[idx % SLATE_COLORS.length] });
+    cells.forEach(([c, r], k) => { if (!owner.has(`${c},${r}`)) owner.set(`${c},${r}`, { idx, first: k === 0 }); });
+  });
+  let board = '';
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) {
+    if (!onBoard(c, r)) { board += '<div class="sc out"></div>'; continue; }
+    const o = owner.get(`${c},${r}`);
+    if (!o) { board += '<div class="sc"></div>'; continue; }
+    const p = placed[o.idx];
+    // Bords entre deux cases d'une même tablette effacés : chaque tablette se lit comme une pièce.
+    const same = (dc, dr) => { const x = owner.get(`${c + dc},${r + dr}`); return x && x.idx === o.idx; };
+    const cls = ['sc', 'on', same(0, -1) ? 'jt' : '', same(0, 1) ? 'jb' : '', same(-1, 0) ? 'jl' : '', same(1, 0) ? 'jr' : ''].join(' ');
+    board += `<div class="${cls}" style="--sc:${p.color}" title="${esc(slateName(p.s))}">${o.first ? `<span>${o.idx + 1}</span>` : ''}</div>`;
+  }
+  const card = (p, i) => {
+    const s = p ? p.s : i;
+    const lines = Array.isArray(s.effective_lines) && s.effective_lines.length ? s.effective_lines : s.lines;
+    return `<div class="bv-slate">${p ? `<span class="sw" style="--sc:${p.color}">${placed.indexOf(p) + 1}</span>` : ''}<div><div class="sname">${esc(slateName(s))}</div>
+      ${s.status ? `<div class="muted small">${esc(s.status)}</div>` : ''}${linesHtml(lines, 'lines small')}
+      ${Array.isArray(s.core_talents) && s.core_talents.length ? `<div class="muted small">${esc(vs('cores'))}: ${esc(s.core_talents.join(', '))}</div>` : ''}</div></div>`;
+  };
+  return `<section class="bv-sec" id="slates"><h2>${esc(vs('slates'))}</h2>
+    <div class="bv-slates"><div class="sboard">${board}</div><div class="slist">${placed.map((p) => card(p)).join('')}</div></div>
+    ${spare.length ? `<details class="bv-fold"><summary>${esc(vs('spareSlates', { n: spare.length }))}</summary><div class="slist">${spare.map((s) => card(null, s)).join('')}</div></details>` : ''}</section>`;
+}
+
+function pactsHtml(v) {
+  const P = (Array.isArray(v.pactspirits) ? v.pactspirits : []).filter((p) => p && p.name);
+  if (!P.length) return '';
+  return `<section class="bv-sec" id="pacts"><h2>${esc(vs('pacts'))}</h2><div class="bv-pacts">${P.map((p) => `<div class="bv-pact">
+    <div class="shead">${iconImg(ICONS.pact && ICONS.pact[p.name], 'kic')}<div><div class="sname">${esc(p.name)}</div><div class="muted small">${esc([p.level != null ? vs('level', { n: p.level }) : '', p.active != null ? vs('active10', { n: p.active }) : ''].filter(Boolean).join(' · '))}</div></div></div>
+    ${linesHtml(p.lines, 'lines small')}</div>`).join('')}</div></section>`;
+}
+
+function followerHtml(v) {
+  const f = v.follower;
+  if (!f || !(f.name || f.innate || (f.skills && f.skills.length))) return '';
+  const sk = (s, tag) => (s && s.name ? `<div class="bv-skill"><div class="shead">${iconImg(skillIcon(s.name), 'kic')}<div><div class="sname">${esc(s.name)}</div>${tag ? `<div class="muted small">${esc(tag)}</div>` : ''}</div></div>
+    ${(s.supports || []).filter(Boolean).length ? `<ul class="sups">${s.supports.filter(Boolean).map((x) => supportHtml(typeof x === 'string' ? { name: x } : x)).join('')}</ul>` : ''}</div>` : '');
+  const letter = f.letter && f.letter.title ? [f.letter.title, f.letter.rarity].filter(Boolean).join(' · ') : '';
+  return `<section class="bv-sec" id="follower"><h2>${esc(vs('follower'))}</h2>
+    <div class="sname big">${esc(f.name || '')}</div>${letter && letter !== f.name ? `<div class="muted small">${esc(letter)}</div>` : ''}
+    <div class="bv-skills">${sk(f.innate, vs('innate'))}${(f.skills || []).map((s) => sk(s)).join('')}</div>
+    ${(f.player_lines || []).length ? `<h3>${esc(vs('playerLines'))}</h3>${linesHtml(f.player_lines)}` : ''}${linesHtml(f.custom_lines)}</section>`;
+}
+
+function configHtml(v, b) {
+  const c = v.config || {};
+  const e = c.enemy || {};
+  const rows = [];
+  rows.push(`<div><h3>${esc(vs('enemy'))}</h3><ul class="kv"><li>${esc(vs('res'))} <b>${esc(e.resistance ?? 30)}%</b></li><li>${esc(vs('armorP'))} <b>${esc(e.armor_physical ?? 50)}%</b></li><li>${esc(vs('armorNP'))} <b>${esc(e.armor_non_physical ?? 30)}%</b></li></ul></div>`);
+  const chips = (a, cls = '') => (a.length ? a.map((x) => `<span class="chip ${cls}">${esc(x)}</span>`).join('') : `<span class="muted">${esc(vs('none'))}</span>`);
+  rows.push(`<div><h3>${esc(vs('flagsOn'))}</h3>${chips(Array.isArray(c.flags) ? c.flags : [])}${Array.isArray(c.flags_off) && c.flags_off.length ? `<h3>${esc(vs('flagsOff'))}</h3>${chips(c.flags_off, 'off')}` : ''}</div>`);
+  const vars = Object.entries(c.vars || {});
+  if (vars.length) rows.push(`<div><h3>${esc(vs('vars'))}</h3><ul class="kv">${vars.map(([k, x]) => `<li>${esc(k)} <b>${esc(x)}</b></li>`).join('')}</ul></div>`);
+  if (Array.isArray(v.extra_lines) && v.extra_lines.length) rows.push(`<div><h3>${esc(vs('extra'))}</h3>${linesHtml(v.extra_lines)}</div>`);
+  const dummy = Array.isArray(b.dummy_tests) ? b.dummy_tests.filter((d) => d && d.average_dps) : [];
+  if (dummy.length) rows.push(`<div><h3>${esc(vs('dummy'))}</h3><ul class="kv">${dummy.map((d) => `<li>${esc(d.label || '')} <b>${esc(compact(Number(d.average_dps)))}</b></li>`).join('')}</ul></div>`);
+  return `<section class="bv-sec" id="config"><h2>${esc(vs('config'))}</h2><div class="bv-config">${rows.join('')}</div>
+    ${typeof b._comment === 'string' && b._comment.trim() ? `<h3>${esc(vs('notes'))}</h3><p class="note">${esc(b._comment)}</p>` : ''}</section>`;
+}
+
+// ---------------- Page ----------------
+const main = document.getElementById('content');
+const st = { build: null, code: '', strict: true, share: null, lo: 0 };
+const shareId = (/^\/b\/([A-Za-z0-9]{8})$/.exec(location.pathname) || [])[1] || null;
+const keys = () => { try { return JSON.parse(localStorage.getItem('bvShares') || '{}'); } catch { return {}; } };
+const saveKey = (id, key) => { try { const k = keys(); if (key) k[id] = key; else delete k[id]; localStorage.setItem('bvShares', JSON.stringify(k)); } catch { /* navigation privée */ } };
+
+async function copyText(text, btn) {
+  try { await navigator.clipboard.writeText(text); } catch {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch { /* rien */ } ta.remove();
+  }
+  if (btn) { const o = btn.textContent; btn.textContent = vs('copied'); setTimeout(() => (btn.textContent = o), 1500); }
+}
+
+function pastePage(err) {
+  document.title = `${vs('pasteTitle')} — TLI Companion`;
+  main.innerHTML = `<div class="bv-paste">
+    <h1>${esc(vs('pasteTitle'))}</h1><p class="muted">${esc(vs('pasteSub'))}</p>
+    <textarea id="bvCode" spellcheck="false" autocomplete="off" placeholder="${esc(vs('pastePh'))}"></textarea>
+    <div class="row"><button class="btn primary" id="bvGo">${esc(vs('view'))}</button><span id="bvErr" class="neg">${err ? esc(err) : ''}</span></div></div>`;
+  const ta = document.getElementById('bvCode');
+  const go = async () => {
+    const d = await decodeTob1(ta.value);
+    if (!d.ok) { document.getElementById('bvErr').textContent = `${vs('bad')} : ${vs('badWhy')[d.error] || d.error}`; return; }
+    st.build = d.build; st.code = d.code; st.strict = d.strict; st.share = null; st.lo = 0;
+    await loadData;
+    render();
+    window.scrollTo(0, 0);
+  };
+  document.getElementById('bvGo').onclick = go;
+  ta.addEventListener('paste', () => setTimeout(() => { if (ta.value.trim().startsWith(TAG)) go(); }, 0));
+  ta.focus();
+}
+
+function headerHtml(v) {
+  const b = st.build;
+  const h = heroOf(v);
+  const [htitle, hname] = String(v.hero || '').split('|');
+  const heroName = hname ? hname.trim() : (h ? h.hero : (htitle || '').trim());
+  const heroSub = [hname ? htitle : '', h ? h.name : slugName(v.traits && v.traits.tree)].filter(Boolean).join(' · ');
+  const portrait = h && h.traits[0] && h.traits[0].icon ? h.traits[0].icon.replace('https://cdn.tlidb.com/', '/tlidb/') : '';
+  const sk = v.skills || {};
+  const mainSkill = sk.main || ((sk.active || []).find((s) => s && s.name) || {}).name || '';
+  const dps = buildDps(v.tlicompanion ? v : b);
+  const title = (st.share && st.share.title) || (b.tlicompanion && b.tlicompanion.name) || '';
+  const author = st.share && st.share.author;
+  const L = loadouts(b);
+  return `<div class="bv-top">
+    <div class="bv-id">${iconImg(portrait, 'hic')}<div>
+      ${title ? `<h1>${esc(title)}</h1>` : ''}
+      <div class="${title ? 'hsub' : 'htitle'}">${esc(heroName || '?')}${b.character_level ? ` <span class="lvl">${esc(vs('lv', { n: b.character_level }))}</span>` : ''}</div>
+      ${heroSub ? `<div class="muted">${esc(heroSub)}</div>` : ''}
+      ${author ? `<div class="muted small">${esc(vs('by', { a: author }))}</div>` : ''}
+      <div class="bv-kpis">
+        ${mainSkill ? `<div class="kpi">${iconImg(skillIcon(mainSkill), 'kic')}<div><div class="k">${esc(vs('mainSkill'))}</div><div class="v">${esc(mainSkill)}</div></div></div>` : ''}
+        <div class="kpi"><div><div class="k">${esc(vs('dps'))}</div>${dps ? `<div class="v big">${esc(compact(dps.value))}</div><div class="muted small">${esc(dps.label || vs('dpsFrom'))}</div>` : `<div class="muted">${esc(vs('noDps'))}</div>`}</div></div>
+      </div>
+      ${L.length > 1 ? `<div class="bv-lo" role="tablist"><span class="muted small">${esc(vs('loadout'))}</span>${L.map((l, i) => `<button class="chip${i === st.lo ? ' on' : ''}" data-lo="${i}" role="tab" aria-selected="${i === st.lo}">${esc(l.name)}</button>`).join('')}</div>` : ''}
+    </div></div>
+    <div class="bv-code">
+      <div class="k">${esc(vs('code'))}</div>
+      <div class="codebox"><code>${esc(st.code.slice(0, 64))}…</code><button class="btn primary" id="bvCopy">${esc(vs('copy'))}</button></div>
+      <div class="muted small">${esc(vs('importHint'))} · ${esc(String(st.code.length))} ch.</div>
+      ${st.strict ? '' : `<div class="warn small">${esc(vs('warnLen'))}</div>`}
+      <div class="row"><button class="btn" id="bvShare">🔗 ${esc(vs('share'))}</button>${shareId ? '' : `<button class="btn" id="bvNew">${esc(vs('newBuild'))}</button>`}</div>
+      <div id="bvShareBox"></div>
+    </div></div>`;
+}
+
+function navHtml(v) {
+  const has = { gear: true, skills: !!skillsHtml(v), hero: true, talents: !!talentsHtml(v), slates: Array.isArray(v.slates) && v.slates.length > 0, pacts: (v.pactspirits || []).some((p) => p && p.name), follower: !!(v.follower && v.follower.name), config: true };
+  return `<nav class="bv-nav">${Object.keys(has).filter((k) => has[k]).map((k) => `<a href="#${k}">${esc(vs(k))}</a>`).join('')}</nav>`;
+}
+
+function render() {
+  const b = st.build;
+  const L = loadouts(b);
+  if (st.lo >= L.length) st.lo = 0;
+  const v = L[st.lo].view;
+  main.innerHTML = headerHtml(v) + navHtml(v) + gearHtml(v, b) + skillsHtml(v) + heroHtml(v, b) + talentsHtml(v) + slatesHtml(v) + pactsHtml(v) + followerHtml(v) + configHtml(v, b);
+  document.getElementById('bvCopy').onclick = (e) => copyText(st.code, e.currentTarget);
+  document.getElementById('bvShare').onclick = shareBox;
+  const nb = document.getElementById('bvNew');
+  if (nb) nb.onclick = () => pastePage();
+  main.querySelectorAll('[data-lo]').forEach((x) => (x.onclick = () => { st.lo = Number(x.dataset.lo); render(); }));
+  if (st.share && st.share.id) shareBox();
+}
+
+// Partage : lien court (un lien déjà là est montré ; sinon titre et auteur facultatifs puis « Créer le lien »).
+function shareBox() {
+  const box = document.getElementById('bvShareBox');
+  if (!box) return;
+  const s = st.share;
+  if (s && s.id) {
+    const url = `${location.origin}/b/${s.id}`;
+    const key = keys()[s.id];
+    box.innerHTML = `<div class="sharebox"><div class="k">${esc(vs('link'))}</div><div class="codebox"><a href="/b/${esc(s.id)}">${esc(url)}</a><button class="btn" id="bvCopyLink">${esc(vs('copyLink'))}</button></div>
+      ${key ? `<button class="linkbtn small" id="bvRemove">${esc(vs('remove'))}</button>` : ''}</div>`;
+    document.getElementById('bvCopyLink').onclick = (e) => copyText(url, e.currentTarget);
+    const rm = document.getElementById('bvRemove');
+    if (rm) rm.onclick = async () => {
+      if (!confirm(vs('removeConfirm'))) return;
+      const r = await fetch(`/api/v/${s.id}/delete`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key }) }).catch(() => null);
+      if (r && (r.ok || r.status === 404)) { saveKey(s.id, null); box.innerHTML = `<div class="muted small">${esc(vs('removed'))}</div>`; st.share = null; }
+    };
+    return;
+  }
+  box.innerHTML = `<div class="sharebox"><div class="k">${esc(vs('shareTitle'))}</div>
+    <input id="bvTitle" maxlength="80" placeholder="${esc(vs('titleF'))}" value="${esc((st.build.tlicompanion && st.build.tlicompanion.name) || '')}">
+    <input id="bvAuthor" maxlength="40" placeholder="${esc(vs('authorF'))}">
+    <button class="btn primary" id="bvMake">${esc(vs('makeLink'))}</button><div class="muted small">${esc(vs('sharePrivacy'))}</div><div id="bvShareErr" class="neg small"></div></div>`;
+  document.getElementById('bvMake').onclick = async (e) => {
+    e.currentTarget.disabled = true;
+    try {
+      const r = await fetch('/api/v/share', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: st.code, title: document.getElementById('bvTitle').value, author: document.getElementById('bvAuthor').value }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || r.status);
+      if (j.key) saveKey(j.id, j.key);
+      st.share = { id: j.id, title: document.getElementById('bvTitle').value.trim(), author: document.getElementById('bvAuthor').value.trim() };
+      history.replaceState(null, '', `/b/${j.id}`);
+      render();
+    } catch (err) {
+      document.getElementById('bvShareErr').textContent = `${vs('shareErr')} (${err.message})`;
+      e.currentTarget.disabled = false;
+    }
+  };
+}
+
+async function start() {
+  if (!shareId) {
+    const h = decodeURIComponent(location.hash.slice(1));
+    if (h.startsWith(TAG)) {
+      const d = await decodeTob1(h);
+      if (d.ok) { st.build = d.build; st.code = d.code; st.strict = d.strict; await loadData; return render(); }
+    }
+    return pastePage();
+  }
+  main.innerHTML = `<p class="muted">${esc(vs('loading'))}</p>`;
+  try {
+    const r = await fetch(`/api/v/${shareId}`);
+    if (r.status === 404) { main.innerHTML = `<div class="bv-paste"><p>${esc(vs('notFound'))}</p><p><a class="btn" href="/v">${esc(vs('pasteTitle'))}</a></p></div>`; return; }
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.status);
+    if (!j.code) { main.innerHTML = `<div class="bv-paste"><p>${esc(vs('tobOnly'))}</p><p><a class="btn" href="/v">${esc(vs('pasteTitle'))}</a></p></div>`; return; }
+    const d = await decodeTob1(j.code);
+    if (!d.ok) throw new Error(vs('badWhy')[d.error] || d.error);
+    st.build = d.build; st.code = d.code; st.strict = d.strict;
+    st.share = { id: j.id, title: j.title, author: j.author };
+    await loadData;
+    render();
+  } catch (e) {
+    main.innerHTML = `<div class="bv-paste"><p class="neg">${esc(vs('loadErr'))} (${esc(e.message)})</p></div>`;
+  }
+}
+start();

@@ -1136,6 +1136,8 @@ const SECURITY_HEADERS = {
   'Content-Security-Policy': "default-src 'self'; img-src 'self' https://cdn.tlidb.com data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'",
   'Referrer-Policy': 'no-referrer',
 };
+// Visionneuse de builds (codes TOB1) : /v et les liens courts /b/<id>, voir buildView.js.
+const BuildView = require('./buildView')({ db, route, readJson, rateLimit, clientIp, sha256, HttpError, TobShare, PUBLIC_DIR, SECURITY_HEADERS });
 
 // ---------------- Téléchargement de l'application ----------------
 // DOWNLOAD_DIR contient l'installateur et latest.json { version, file, size, sha256, date }.
@@ -1255,8 +1257,12 @@ function servePob(res, dir, pathname) {
 function serveStatic(req, res, pathname) {
   const dl = /^\/download\/([^/]+)$/.exec(pathname);
   if (dl) return serveDownload(req, res, decodeURIComponent(dl[1]));
+  // Liens courts /b/<id> : visionneuse publique, ou le TOB pour un partage du TOB quand on y a accès (buildView.js).
+  const short = /^\/b\/([A-Za-z0-9]{8})$/.exec(pathname);
+  if (short) return BuildView.serveShort(req, res, short[1], Accounts.tobAllowed(req));
+  if (pathname === '/v' || pathname === '/v/') return BuildView.servePaste(req, res);
   // TOB et guides fermés au public pour l'instant (voir tobAllowed dans accounts.js) : retour à l'accueil.
-  if (/^\/(builds|guides|pob-test)(\/|$)/.test(pathname) || /^\/b\/[A-Za-z0-9]{8}$/.test(pathname)) {
+  if (/^\/(builds|guides|pob-test)(\/|$)/.test(pathname)) {
     if (!Accounts.tobAllowed(req)) { res.writeHead(302, { Location: '/', 'Cache-Control': 'no-store' }); return res.end(); }
   }
   if (pathname === '/pob-test' || pathname.startsWith('/pob-test/')) { res.writeHead(301, { Location: '/builds/' }); return res.end(); }
@@ -1272,7 +1278,6 @@ function serveStatic(req, res, pathname) {
   else if (/^\/s\/[0-9a-f-]{36}$/.test(pathname)) pathname = '/strategy.html';
   else if (/^\/b\/[0-9a-f-]{36}$/.test(pathname)) pathname = '/build.html';
   else if (/^\/u\/[^/]{2,40}$/.test(pathname)) pathname = '/profile.html';
-  else if (/^\/b\/[A-Za-z0-9]{8}$/.test(pathname)) { res.writeHead(302, { Location: `/builds/?share=${pathname.slice(3)}` }); return res.end(); }
   else if (/^\/prices\/\d+$/.test(pathname)) pathname = '/price.html';
   // Les noms d'icônes contiennent des caractères encodés (%27, %28…).
   try { pathname = decodeURIComponent(pathname); } catch { return send(res, 400, 'bad path'); }

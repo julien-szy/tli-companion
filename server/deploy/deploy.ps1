@@ -12,7 +12,7 @@ $root = Split-Path $PSScriptRoot -Parent
 $ssh = @("-i", $Key, "-o", "IdentitiesOnly=yes")
 
 $tmp = Join-Path $env:TEMP "tli-server.tgz"
-$parts = @("server.js", "db.js", "sanitize.js", "ai.js", "titrack.js", "accounts.js", "social.js", "publicApi.js", "priceTools.js", "tobShare.js", "accountBuilds.js", "accountChars.js", "beta.js", "beta-protocols.json", "guides.js", "datahub.js", "datahub-reviewers.js", "datahub-sources.json", "datahub-labels.json", "advice.js", "league.js", "leagues.js", "item_names_seed.json", "item_cats.json", "loot_pacts.json", "package.json", "public")
+$parts = @("server.js", "db.js", "sanitize.js", "ai.js", "titrack.js", "accounts.js", "social.js", "publicApi.js", "priceTools.js", "tobShare.js", "buildView.js", "accountBuilds.js", "accountChars.js", "beta.js", "beta-protocols.json", "guides.js", "datahub.js", "datahub-reviewers.js", "datahub-sources.json", "datahub-labels.json", "advice.js", "league.js", "leagues.js", "item_names_seed.json", "item_cats.json", "loot_pacts.json", "package.json", "public")
 # Extensions locales (non publiées) : envoyées si elles existent sur ce PC.
 if (Test-Path (Join-Path $root "local")) { $parts += "local" }
 # Tables de la base de données du jeu (node scripts/datahub-seed.js) : importées ou proposées au démarrage.
