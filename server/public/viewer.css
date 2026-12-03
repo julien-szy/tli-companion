@@ -160,3 +160,9 @@
   .bv-kpis .kpi { flex: 1 1 140px; min-width: 0; }
   .bv-nav { position: static; }
 }
+
+/* /v : pas encore de code → TorchOfBuilding à télécharger */
+.bv-tob { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 22px; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.bv-tob > div { flex: 1 1 360px; min-width: 0; }
+.bv-tob p { margin: 4px 0 0; }
+.bv-tob .btn { flex: none; }

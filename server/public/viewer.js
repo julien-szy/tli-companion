@@ -12,7 +12,9 @@
 // (à la demande de l'utilisateur). Forme id seulement : les liens longs sont coupés par Windows.
 const TOB_OPEN = true;
 // Version minimale de TorchOfBuilding qui gère le lien (à remplir avec celle annoncée par Gdefiled), lancée au moins une fois.
-const TOB_OPEN_MIN = '';
+const TOB_OPEN_MIN = '0.11.0';
+// Où télécharger TorchOfBuilding (le planificateur de build de Gdefiled, gratuit, Windows) pour faire son build.
+const TOB_DL = 'https://github.com/tlidpscalc/TorchOfBuilding/releases';
 
 const VS = {
   en: {
@@ -21,7 +23,7 @@ const VS = {
     pasteTitle: 'Build viewer', pasteSub: 'Paste a TOB1 build code (TorchOfBuilding, tli-dps-calc) to see the whole build. You get a short link to share right away.',
     pastePh: 'TOB1:… or https://tlicompanion.com/b/…', view: 'View the build', bad: 'This is not a TOB1 build code', badWhy: { 'not-tob1': 'it must start with “TOB1:”', 'too-long': 'it is longer than 256K characters', 'bad-base64': 'it has characters a TOB1 code never has', 'too-short': 'it is too short', 'too-large': 'the build is too large', 'bad-zlib': 'it is cut or damaged', 'bad-json': 'it is damaged', 'not-object': 'it holds no build', 'not-a-build': 'it holds no build' },
     loading: 'Loading the build…', notFound: 'This build link does not exist (or was removed).', tobOnly: 'This build was shared from the TOB planner, which is not open to everyone yet: it can only be opened there.', loadErr: 'Could not load the build',
-    code: 'TOB1 code', raw: 'Raw TOB1', rawTip: 'Only the TOB1 code, as plain text (for “Import from link” in other tools)', copy: 'Copy', copied: 'Copied!', openTob: 'Open in TorchOfBuilding', openTobMin: 'Needs TorchOfBuilding {v}+, started once', openTobTip: 'Opens the build in the TorchOfBuilding app (installed, recent version)', importHint: 'Import it in TOB, TorchOfBuilding or tli-dps-calc.',
+    code: 'TOB1 code', raw: 'Raw TOB1', rawTip: 'Only the TOB1 code, as plain text (for “Import from link” in other tools)', copy: 'Copy', copied: 'Copied!', tobTitle: 'No build code yet?', tobText: 'Make your build in TorchOfBuilding, the free build planner for Torchlight: Infinite (Windows, no install: unzip and run). Then use Import / Share › Copy share code and paste it here.', tobDl: 'Download TorchOfBuilding', openTob: 'Open in TorchOfBuilding', openTobMin: 'Needs TorchOfBuilding {v}+, started once', openTobTip: 'Opens the build in the TorchOfBuilding app (installed, recent version)', importHint: 'Import it in TOB, TorchOfBuilding or tli-dps-calc.',
     share: 'Share', shareTitle: 'Share this build', titleF: 'Title (optional)', authorF: 'Author (optional)', makeLink: 'Create the link', link: 'Link', copyLink: 'Copy the link', remove: 'Remove this link', removeConfirm: 'Remove this link? It will stop working for everyone.', removed: 'Link removed.', shareErr: 'Could not share', sharePrivacy: 'The code, the title and the author are stored on tlicompanion.com and readable by anyone with the link.',
     newBuild: 'Another code', lv: 'Lv {n}', by: 'by {a}', dps: 'DPS', dpsFrom: 'recorded in the build', noDps: 'no DPS in this build', mainSkill: 'Main skill',
     loadout: 'Loadout', warnLen: 'This code declares a wrong length: TorchOfBuilding’s next version may refuse it.',
@@ -38,7 +40,7 @@ const VS = {
     pasteTitle: 'Visionneuse de builds', pasteSub: 'Colle un code de build TOB1 (TorchOfBuilding, tli-dps-calc) pour voir tout le build. Tu obtiens tout de suite un lien court à partager.',
     pastePh: 'TOB1:… ou https://tlicompanion.com/b/…', view: 'Voir le build', bad: "Ce n'est pas un code de build TOB1", badWhy: { 'not-tob1': 'il doit commencer par « TOB1: »', 'too-long': 'il dépasse 256K caractères', 'bad-base64': "il contient des caractères qu'un code TOB1 n'a jamais", 'too-short': 'il est trop court', 'too-large': 'le build est trop gros', 'bad-zlib': 'il est coupé ou abîmé', 'bad-json': 'il est abîmé', 'not-object': 'il ne contient pas de build', 'not-a-build': 'il ne contient pas de build' },
     loading: 'Chargement du build…', notFound: "Ce lien de build n'existe pas (ou a été retiré).", tobOnly: "Ce build a été partagé depuis le planificateur TOB, qui n'est pas encore ouvert à tous : il ne s'ouvre que là-bas.", loadErr: 'Impossible de charger le build',
-    code: 'Code TOB1', raw: 'TOB1 brut', rawTip: 'Seulement le code TOB1, en texte brut (pour « Importer depuis un lien » dans les autres outils)', copy: 'Copier', copied: 'Copié !', openTob: 'Ouvrir dans TorchOfBuilding', openTobMin: 'Nécessite TorchOfBuilding {v}+, lancé une fois', openTobTip: "Ouvre le build dans l'appli TorchOfBuilding (installée, version récente)", importHint: "À importer dans le TOB, TorchOfBuilding ou tli-dps-calc.",
+    code: 'Code TOB1', raw: 'TOB1 brut', rawTip: 'Seulement le code TOB1, en texte brut (pour « Importer depuis un lien » dans les autres outils)', copy: 'Copier', copied: 'Copié !', tobTitle: 'Pas encore de code de build ?', tobText: "Fais ton build dans TorchOfBuilding, le planificateur de build gratuit pour Torchlight: Infinite (Windows, sans installation : tu décompresses et tu lances). Ensuite Import / Share › Copy share code, et colle le code ici.", tobDl: 'Télécharger TorchOfBuilding', openTob: 'Ouvrir dans TorchOfBuilding', openTobMin: 'Nécessite TorchOfBuilding {v}+, lancé une fois', openTobTip: "Ouvre le build dans l'appli TorchOfBuilding (installée, version récente)", importHint: "À importer dans le TOB, TorchOfBuilding ou tli-dps-calc.",
     share: 'Partager', shareTitle: 'Partager ce build', titleF: 'Titre (facultatif)', authorF: 'Auteur (facultatif)', makeLink: 'Créer le lien', link: 'Lien', copyLink: 'Copier le lien', remove: 'Retirer ce lien', removeConfirm: 'Retirer ce lien ? Il ne marchera plus pour personne.', removed: 'Lien retiré.', shareErr: 'Partage impossible', sharePrivacy: "Le code, le titre et l'auteur sont gardés sur tlicompanion.com et lisibles par toute personne qui a le lien.",
     newBuild: 'Un autre code', lv: 'Niv. {n}', by: 'par {a}', dps: 'DPS', dpsFrom: 'enregistré dans le build', noDps: 'pas de DPS dans ce build', mainSkill: 'Compétence principale',
     loadout: 'Variante', warnLen: 'Ce code annonce une mauvaise longueur : la prochaine version de TorchOfBuilding pourrait le refuser.',
@@ -55,7 +57,7 @@ const VS = {
     pasteTitle: 'Просмотр билдов', pasteSub: 'Вставьте код билда TOB1 (TorchOfBuilding, tli-dps-calc), чтобы увидеть весь билд. Короткая ссылка для обмена создаётся сразу.',
     pastePh: 'TOB1:eJy…', view: 'Показать билд', bad: 'Это не код билда TOB1', badWhy: { 'not-tob1': 'он должен начинаться с «TOB1:»', 'too-long': 'он длиннее 256K символов', 'bad-base64': 'в нём есть символы, которых не бывает в коде TOB1', 'too-short': 'он слишком короткий', 'too-large': 'билд слишком большой', 'bad-zlib': 'он обрезан или повреждён', 'bad-json': 'он повреждён', 'not-object': 'в нём нет билда', 'not-a-build': 'в нём нет билда' },
     loading: 'Загрузка билда…', notFound: 'Такой ссылки на билд нет (или она удалена).', tobOnly: 'Этот билд опубликован из планировщика TOB, который пока открыт не всем: открыть его можно только там.', loadErr: 'Не удалось загрузить билд',
-    code: 'Код TOB1', openTob: 'Открыть в TorchOfBuilding', openTobMin: 'Нужен TorchOfBuilding {v}+, запущенный хотя бы раз', openTobTip: 'Открывает билд в приложении TorchOfBuilding (установленном, свежей версии)', raw: 'TOB1 текстом', rawTip: 'Только код TOB1 обычным текстом (для «Импорта по ссылке» в других инструментах)', copy: 'Копировать', copied: 'Скопировано!', importHint: 'Импортируйте его в TOB, TorchOfBuilding или tli-dps-calc.',
+    code: 'Код TOB1', tobTitle: 'Ещё нет кода билда?', tobText: 'Соберите билд в TorchOfBuilding — бесплатном планировщике билдов для Torchlight: Infinite (Windows, без установки: распакуйте и запустите). Затем Import / Share › Copy share code и вставьте код сюда.', tobDl: 'Скачать TorchOfBuilding', openTob: 'Открыть в TorchOfBuilding', openTobMin: 'Нужен TorchOfBuilding {v}+, запущенный хотя бы раз', openTobTip: 'Открывает билд в приложении TorchOfBuilding (установленном, свежей версии)', raw: 'TOB1 текстом', rawTip: 'Только код TOB1 обычным текстом (для «Импорта по ссылке» в других инструментах)', copy: 'Копировать', copied: 'Скопировано!', importHint: 'Импортируйте его в TOB, TorchOfBuilding или tli-dps-calc.',
     share: 'Поделиться', shareTitle: 'Поделиться билдом', titleF: 'Название (необязательно)', authorF: 'Автор (необязательно)', makeLink: 'Создать ссылку', link: 'Ссылка', copyLink: 'Копировать ссылку', remove: 'Удалить ссылку', removeConfirm: 'Удалить ссылку? Она перестанет работать для всех.', removed: 'Ссылка удалена.', shareErr: 'Не удалось поделиться', sharePrivacy: 'Код, название и автор хранятся на tlicompanion.com и видны всем, у кого есть ссылка.',
     newBuild: 'Другой код', lv: 'Ур. {n}', by: 'автор: {a}', dps: 'DPS', dpsFrom: 'записан в билде', noDps: 'в билде нет DPS', mainSkill: 'Основное умение',
     loadout: 'Вариант', warnLen: 'В коде указана неверная длина: следующая версия TorchOfBuilding может его отклонить.',
@@ -72,7 +74,7 @@ const VS = {
     pasteTitle: '构筑查看器', pasteSub: '粘贴 TOB1 构筑代码（TorchOfBuilding、tli-dps-calc），查看完整构筑，并立即获得可分享的短链接。',
     pastePh: 'TOB1:eJy…', view: '查看构筑', bad: '这不是 TOB1 构筑代码', badWhy: { 'not-tob1': '必须以“TOB1:”开头', 'too-long': '超过 256K 个字符', 'bad-base64': '包含 TOB1 代码不会有的字符', 'too-short': '太短', 'too-large': '构筑太大', 'bad-zlib': '代码不完整或已损坏', 'bad-json': '代码已损坏', 'not-object': '其中没有构筑', 'not-a-build': '其中没有构筑' },
     loading: '正在加载构筑…', notFound: '此构筑链接不存在（或已被删除）。', tobOnly: '此构筑是从 TOB 规划器分享的，TOB 尚未对所有人开放：只能在那里打开。', loadErr: '无法加载构筑',
-    code: 'TOB1 代码', openTob: '在 TorchOfBuilding 中打开', openTobMin: '需要 TorchOfBuilding {v}+，并至少启动过一次', openTobTip: '在 TorchOfBuilding 应用中打开此构筑（需安装较新版本）', raw: 'TOB1 原始文本', rawTip: '仅 TOB1 代码的纯文本（供其他工具“从链接导入”）', copy: '复制', copied: '已复制！', importHint: '可导入 TOB、TorchOfBuilding 或 tli-dps-calc。',
+    code: 'TOB1 代码', tobTitle: '还没有构筑代码？', tobText: '在 TorchOfBuilding（免费的 Torchlight: Infinite 构筑规划器，Windows，免安装：解压即可运行）中制作构筑，然后点 Import / Share › Copy share code，把代码粘贴到这里。', tobDl: '下载 TorchOfBuilding', openTob: '在 TorchOfBuilding 中打开', openTobMin: '需要 TorchOfBuilding {v}+，并至少启动过一次', openTobTip: '在 TorchOfBuilding 应用中打开此构筑（需安装较新版本）', raw: 'TOB1 原始文本', rawTip: '仅 TOB1 代码的纯文本（供其他工具“从链接导入”）', copy: '复制', copied: '已复制！', importHint: '可导入 TOB、TorchOfBuilding 或 tli-dps-calc。',
     share: '分享', shareTitle: '分享此构筑', titleF: '标题（可选）', authorF: '作者（可选）', makeLink: '生成链接', link: '链接', copyLink: '复制链接', remove: '删除此链接', removeConfirm: '删除此链接？所有人都将无法再打开。', removed: '链接已删除。', shareErr: '分享失败', sharePrivacy: '代码、标题和作者保存在 tlicompanion.com 上，任何拥有链接的人都能看到。',
     newBuild: '换一个代码', lv: '{n} 级', by: '作者：{a}', dps: 'DPS', dpsFrom: '构筑中记录', noDps: '此构筑没有 DPS', mainSkill: '主技能',
     loadout: '方案', warnLen: '此代码声明的长度不正确：TorchOfBuilding 的下一版本可能会拒绝它。',
@@ -454,7 +456,9 @@ function pastePage(err) {
   main.innerHTML = `<div class="bv-paste">
     <h1>${esc(vs('pasteTitle'))}</h1><p class="muted">${esc(vs('pasteSub'))}</p>
     <textarea id="bvCode" spellcheck="false" autocomplete="off" placeholder="${esc(vs('pastePh'))}"></textarea>
-    <div class="row"><button class="btn primary" id="bvGo">${esc(vs('view'))}</button><span id="bvErr" class="neg">${err ? esc(err) : ''}</span></div></div>`;
+    <div class="row"><button class="btn primary" id="bvGo">${esc(vs('view'))}</button><span id="bvErr" class="neg">${err ? esc(err) : ''}</span></div>
+    <div class="bv-tob"><div><b>${esc(vs('tobTitle'))}</b><p class="muted">${esc(vs('tobText'))}</p></div>
+      <a class="btn primary" href="${TOB_DL}" target="_blank" rel="noopener">⬇ ${esc(vs('tobDl'))}</a></div></div>`;
   const ta = document.getElementById('bvCode');
   const go = async () => {
     // Un lien court collé (…/b/<id>, avec ou sans .tob1) : on l'ouvre.
@@ -470,7 +474,7 @@ function pastePage(err) {
       const j = await r.json().catch(() => ({}));
       if (r.ok && j.id) {
         if (j.key) saveKey(j.id, j.key);
-        st.share = { id: j.id, title: '', author: '' };
+        st.share = { id: j.id, title: '', author: '', source: 'view', public: false, canUnpublish: false };
         history.replaceState(null, '', `/b/${j.id}`);
       }
     } catch { /* affiché sans lien */ }
