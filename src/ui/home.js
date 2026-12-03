@@ -175,7 +175,7 @@ const Home = (() => {
       pause: '<svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg>',
     };
     // « Aider le TOB » : sans compte ni contribution anonyme en cours, un encart mène à Réglages › Bêta.
-    const helpTob = s.beta && !s.beta.account && !s.beta.anon ? `<div class="card" style="margin:12px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+    const helpTob = false ? `<div class="card" style="margin:12px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
       <div style="flex:1;min-width:240px"><b>${esc(t('h.helpTob'))}</b><div class="muted">${esc(t('h.helpTobText'))}</div></div>
       <button class="btn primary" data-go="sbeta">${esc(t('h.helpTobBtn'))}</button></div>` : '';
     // Testeur ou contributeur : aucune fiche de stats envoyée alors qu'un perso est connecté.
@@ -230,7 +230,7 @@ const Home = (() => {
             || `<p class="muted">${esc(t('h.noDrops'))}</p>`}</div>
         </div>
       </div>
-      ${recapHtml(s.buildRecap)}
+      ${s.buildRecap ? recapHtml(s.buildRecap) : ''}
       <div class="card hcard"><h2>${esc(t('h.myClassMeta'))} <a data-go="meta">${esc(t('h.seeMeta'))} →</a></h2>
         ${s.hero ? (metaCard.html ? metaCard.html + carouselHtml() : `<p class="muted">${esc(t('b.loading'))}</p>`) : `<p class="empty-cta">${esc(t('h.noClassYet'))}</p>`}</div>
       <div class="support-strip"><span>☕ ${esc(t('sup.text'))}</span><button class="btn coffee" id="hSupport">${esc(t('sup.cta'))}</button></div>`;

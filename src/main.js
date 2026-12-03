@@ -395,6 +395,8 @@ async function uploadChars() {
 // (onglet Attributs), séances au mannequin, protocoles de test. Jamais le log brut, jamais pendant la relecture
 // du log au démarrage (rien d'avant l'accord n'est envoyé).
 const { BetaCapture } = require('./betacapture');
+// Bêta coupée (le TOB n'est plus sur le site) : rien n'est envoyé, canal de mise à jour public, onglet masqué.
+const BETA_OFF = true;
 let betaInfo = { beta: false, admin: false, consent: false, apply: null, checkedAt: 0 }; // apply : candidature 'pending' | 'accepted' | 'refused' | null
 let updaterReady = false;   // autoUpdater configuré (setupUpdates)
 let updateChannel = 'latest'; // canal suivi : 'latest' ou 'beta' (applyUpdateChannel)
@@ -404,8 +406,9 @@ if (!settings.beta || typeof settings.beta !== 'object') settings.beta = { updat
 // Bêta = accord d'envoi donné sur le compte (obligatoire) : testeur → l'app envoie ; sinon rien ne part.
 // Sans compte, « Aider le TOB » : accord donné dans l'app, envoi sous un identifiant anonyme d'installation
 // (settings.beta.anon.id : aléatoire, créé ici, jamais lié au matériel ni au nom). À la connexion, rattaché au compte.
-const anonId = () => (settings.beta.anon && typeof settings.beta.anon.id === 'string' ? settings.beta.anon.id : null);
-const accountBeta = () => accountOn() && betaInfo.beta && betaInfo.consent;
+if (BETA_OFF && settings.beta.anon) { delete settings.beta.anon; saveSettings(); }
+const anonId = () => (BETA_OFF ? null : settings.beta.anon && typeof settings.beta.anon.id === 'string' ? settings.beta.anon.id : null);
+const accountBeta = () => !BETA_OFF && accountOn() && betaInfo.beta && betaInfo.consent;
 const anonOn = () => !accountOn() && !!anonId();
 const betaOn = () => (accountBeta() || anonOn()) && !tracker.replay;
 function newBetaCapture() {
@@ -444,7 +447,7 @@ async function refreshBeta() {
   }
   if (!accountOn()) betaInfo = { beta: false, admin: false, consent: false, apply: null, checkedAt: Date.now() };
   else {
-    try { const me = await community.me(); betaInfo = { beta: !!me.beta, admin: !!me.admin, consent: !!me.betaConsent, pending: !!me.betaPending, apply: me.betaApply || null, checkedAt: Date.now() }; } catch { /* hors ligne : on garde l'état connu */ }
+    try { const me = await community.me(); betaInfo = BETA_OFF ? { beta: false, admin: !!me.admin, consent: false, pending: false, apply: null, checkedAt: Date.now() } : { beta: !!me.beta, admin: !!me.admin, consent: !!me.betaConsent, pending: !!me.betaPending, apply: me.betaApply || null, checkedAt: Date.now() }; } catch { /* hors ligne : on garde l'état connu */ }
   }
   if (was !== betaInfo.beta) applyUpdateChannel();
   broadcast();
@@ -475,6 +478,7 @@ async function betaStopRun() {
 }
 ipcMain.handle('beta', async (_e, name, arg) => {
   arg = arg && typeof arg === 'object' ? arg : {};
+  if (BETA_OFF && name !== 'refresh') throw new Error('beta is closed');
   switch (name) {
     case 'refresh': await refreshBeta(); return betaView();
     // Rejoindre = accepter l'envoi des mesures (obligatoire). Aussi pour un inscrit en attente qui accepte.
@@ -727,7 +731,7 @@ function broadcast() {
   snap.logView = logView();
   snap.leagues = leaguesView();
   snap.viewHc = leagueIsHc(snap.leagues.current); // bandeau « prix Hardcore » : ligue affichée, pas seulement le perso
-  snap.buildRecap = buildRecap(snap);
+  snap.buildRecap = BETA_OFF ? null : buildRecap(snap);
   if (overlay && !overlay.isDestroyed()) overlay.webContents.send('state', snap);
   if (dashboard && !dashboard.isDestroyed()) dashboard.webContents.send('state', snap);
   if (popupWin && !popupWin.isDestroyed()) popupWin.webContents.send('state', { settings: { lang: settings.lang, popup: settings.popup }, popupPlacing });

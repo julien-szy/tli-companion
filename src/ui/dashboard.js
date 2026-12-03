@@ -63,7 +63,7 @@ const GROUPS = {
   char: ['meta', 'metaMe'],
   stats: ['stats', 'recap'],
   market: ['prices', 'mkBourse', 'mkDrops', 'mkAlerts'],
-  settings: ['settings', 'scalc', 'salerts', 'sshare', 'sbeta', 'widget', 'wlook', 'spopup', 'skeys'],
+  settings: ['settings', 'scalc', 'salerts', 'sshare', 'widget', 'wlook', 'spopup', 'skeys'],
 };
 const groupOf = (name) => Object.keys(GROUPS).find((g) => GROUPS[g].includes(name)) || 'home';
 const lastSub = {};
@@ -883,7 +883,7 @@ $('scReset').onclick = () => { scErr(''); tli.action('resetShortcuts'); };
 
 tli.onState((s) => {
   last = s;
-  if (typeof Beta !== 'undefined') { Beta.update(s.beta); Beta.banner(s.beta); }
+  // Bêta coupée (main.js BETA_OFF) : plus de bandeau ni d'onglet.
   // Thèmes (Réglages) : Reliquaire (défaut 2.0) ou Atelier, par-dessus app.css ; Classique (app.css seul) ; Clair.
   const light = s.settings.theme === 'light';
   if ($('lightCss').disabled === light) $('lightCss').disabled = !light;
