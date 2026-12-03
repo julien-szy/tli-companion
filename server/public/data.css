@@ -76,24 +76,3 @@
 .dh-kinds legend { color: var(--muted); font-size: 13px; padding: 0 4px; }
 .dh-kinds label { display: flex; gap: 8px; align-items: center; color: var(--text); font-size: 14px; }
 .dh-adv { margin-top: 12px; }
-
-/* Plusieurs sources par valeur, valeurs cliquables, tableau éditable, devenir validateur */
-.dh-agree { font-size: 12px; padding: 2px 8px; border-radius: 999px; white-space: nowrap; border: 1px solid var(--line); }
-.dh-agree.agree, .dh-agree.single { color: #7fd99a; border-color: rgba(127, 217, 154, .45); }
-.dh-agree.single { color: var(--muted); border-color: var(--line); }
-.dh-agree.differ { color: #f2c66d; border-color: rgba(242, 198, 109, .55); background: rgba(242, 198, 109, .08); }
-.dh-srcv { padding: 8px 0; border-bottom: 1px solid var(--line); }
-.dh-srcv:last-of-type { border-bottom: 0; }
-.dh-srcv p { margin: 4px 0 6px; }
-.dh-vt tr.dh-ret td { background: rgba(127, 217, 154, .06); }
-.dh-click { cursor: pointer; border-radius: 4px; }
-.dh-click:hover { outline: 1px dashed var(--accent); outline-offset: 1px; }
-.dh-multi { position: relative; }
-.dh-multi::after { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-left: 5px; vertical-align: middle; background: #7fd99a; }
-.dh-multi.differ::after { background: #f2c66d; }
-.dh-cellin { width: 100%; min-width: 70px; max-width: 140px; text-align: right; padding: 3px 6px; font: inherit; font-size: 13px; background: var(--panel); color: var(--text); border: 1px solid var(--accent); border-radius: 5px; }
-.dh-dis { list-style: none; margin: 0; padding: 0; }
-.dh-dis li { padding: 7px 0; border-bottom: 1px solid var(--line); }
-.dh-srcmini { margin: 4px 0 0; padding-left: 16px; }
-.dh-check { display: flex !important; gap: 8px; align-items: center; color: var(--text) !important; }
-.dh-vt td.r { white-space: nowrap; }

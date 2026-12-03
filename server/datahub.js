@@ -23,10 +23,6 @@ const MAX_CHANGES = 5000;
 const KEEP_FILES = 3; // versions gardées par table (et paquets complets)
 const TABLE_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const ROW_RE = /^[^\u0000-\u001f]{1,120}$/;
-// D'où vient une valeur proposée (formulaire simple) -> son type.
-const METHODS = { 'in-game': 'measured', screenshot: 'measured', 'game-file': 'game-file', 'other-tool': 'estimate' };
-const RETAINED = 'Retained from: ';
-const METHOD_TEXT = { 'in-game': 'Measured in game', screenshot: 'Screenshot', 'game-file': 'Game file', 'other-tool': 'Other tool' };
 
 // ---------- Comparaison valeur par valeur (aussi utilisée par les tests) ----------
 
@@ -143,24 +139,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, user_id TEXT, action TEXT NOT NULL, tbl TEXT, detail TEXT
     );
     CREATE TABLE IF NOT EXISTS hub_meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);
-    CREATE TABLE IF NOT EXISTS hub_obs (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, tbl TEXT NOT NULL, row_id TEXT NOT NULL, path TEXT NOT NULL, value TEXT, source TEXT NOT NULL,
-      kind TEXT, url TEXT, note TEXT, user_id TEXT NOT NULL, at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'active'
-    );
-    CREATE INDEX IF NOT EXISTS hub_obs_row ON hub_obs (tbl, row_id);
-    CREATE TABLE IF NOT EXISTS hub_val_requests (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, discord TEXT, tool_name TEXT, tool_url TEXT, themes TEXT NOT NULL,
-      why TEXT NOT NULL, dev INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL, comment TEXT, decided_by TEXT, decided_at INTEGER,
-      created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
-    );
-    CREATE INDEX IF NOT EXISTS hub_val_requests_user ON hub_val_requests (user_id, created_at);
   `);
-  // Colonnes ajoutées après coup (bases déjà créées) : src = valeurs de la source de la table quand elles diffèrent des
-  // valeurs retenues (NULL = les mêmes) ; method / link = comment le joueur sait que la valeur est juste.
-  const addCol = (tbl, col, type) => { if (!db.prepare(`PRAGMA table_info(${tbl})`).all().some((c) => c.name === col)) db.exec(`ALTER TABLE ${tbl} ADD COLUMN ${col} ${type}`); };
-  addCol('hub_rows', 'src', 'TEXT');
-  addCol('hub_proposals', 'method', 'TEXT');
-  addCol('hub_proposals', 'link', 'TEXT');
 
   const metaGet = (k, d = null) => { const r = db.prepare('SELECT v FROM hub_meta WHERE k = ?').get(k); return r ? r.v : d; };
   const metaSet = (k, v) => db.prepare('INSERT INTO hub_meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').run(k, String(v));
@@ -184,38 +163,19 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
   };
 
   // ---------- Validateurs (fichier modifiable par les admins) ----------
-  // { validatorIds: [...], scopes: { id: ["skills", "gear"] } (thèmes, absent = tout), tools: { id: { name, url } } }
-  let valCache = { at: -1, ids: new Set(), scopes: {}, tools: {} };
-  function validatorFile() {
+  let valCache = { at: -1, ids: new Set() };
+  function validatorIds() {
     const f = [VALIDATORS_FILE, path.join(__dirname, 'local', 'datahub-validators.json')].find((p) => fs.existsSync(p));
-    if (!f) return { at: -1, ids: new Set(), scopes: {}, tools: {} };
+    if (!f) return new Set();
     let m = 0;
-    try { m = fs.statSync(f).mtimeMs; } catch { return { at: -1, ids: new Set(), scopes: {}, tools: {} }; }
+    try { m = fs.statSync(f).mtimeMs; } catch { return new Set(); }
     if (m !== valCache.at) {
-      try {
-        const j = JSON.parse(fs.readFileSync(f, 'utf8'));
-        valCache = { at: m, ids: new Set((j.validatorIds || []).map(String)), scopes: isObj(j.scopes) ? j.scopes : {}, tools: isObj(j.tools) ? j.tools : {} };
-      } catch { valCache = { at: m, ids: new Set(), scopes: {}, tools: {} }; }
+      try { valCache = { at: m, ids: new Set((JSON.parse(fs.readFileSync(f, 'utf8')).validatorIds || []).map(String)) }; } catch { valCache = { at: m, ids: new Set() }; }
     }
-    return valCache;
-  }
-  const validatorIds = () => validatorFile().ids;
-  function saveValidators(ids, scopes, tools) {
-    const keep = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => ids.has(k)));
-    fs.writeFileSync(VALIDATORS_FILE, JSON.stringify({ validatorIds: [...ids], scopes: keep(scopes), tools: keep(tools) }, null, 1));
-    valCache.at = -1;
+    return valCache.ids;
   }
   const isAdmin = (id) => !!(id && Accounts.isAdminId(id));
   const isValidator = (id) => !!(id && (validatorIds().has(id) || isAdmin(id)));
-  // Thème d'une table (datahub-labels.json) ; une table sans libellé est « technique ».
-  const groupOfTable = (tbl) => { const g = (LABELS.tables[tbl] || {}).group; return g && LABELS.groups.some((x) => x.id === g) ? g : 'technical'; };
-  // Un validateur limité à des thèmes ne décide que dans ces thèmes ; un admin partout.
-  function canValidate(id, tbl) {
-    if (isAdmin(id)) return true;
-    if (!validatorIds().has(id)) return false;
-    const sc = validatorFile().scopes[id];
-    return !Array.isArray(sc) || !sc.length || sc.includes(groupOfTable(tbl));
-  }
   function needValidator(req) {
     const u = Accounts.auth(req);
     if (!isValidator(u.id)) throw new HttpError(403, 'validators only');
@@ -313,24 +273,15 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
         continue;
       }
       // Table déjà là, changée à sa source : une proposition (rien n'est écrasé), à valider comme les autres.
-      // Comparée aux valeurs que la source donnait avant (src), pas aux valeurs retenues : une correction acceptée d'un
-      // joueur ne revient pas en proposition tant que la source n'a pas changé cette valeur-là.
-      const live = new Map(db.prepare('SELECT id, data, src FROM hub_rows WHERE tbl = ?').all(it.id).map((r) => [r.id, { data: JSON.parse(r.data), src: r.src ? JSON.parse(r.src) : null }]));
+      const live = new Map(db.prepare('SELECT id, data FROM hub_rows WHERE tbl = ?').all(it.id).map((r) => [r.id, JSON.parse(r.data)]));
       const changes = [];
-      const silent = new Map(); // la source rejoint la valeur retenue : rien à valider, src mis à jour
       for (const r of seed.rows) {
         const id = String(r.id);
-        if (!live.has(id)) { changes.push({ row: id, path: [], old: null, new: r.data }); continue; }
-        const l = live.get(id);
-        for (const c of diffValues(l.src || l.data, r.data)) {
-          const cur = c.path.length ? getAt(l.data, c.path) : l.data;
-          if (!same(cur === undefined ? null : cur, c.new)) changes.push({ row: id, ...c, old: cur === undefined ? null : cur });
-          else if (l.src) silent.set(id, c.path.length ? setAt(silent.get(id) || l.src, c.path, c.new) : c.new);
-        }
+        if (!live.has(id)) changes.push({ row: id, path: [], old: null, new: r.data });
+        else for (const c of diffValues(live.get(id), r.data)) changes.push({ row: id, ...c });
       }
       tx(() => {
         db.prepare('UPDATE hub_tables SET seed_hash = ? WHERE id = ?').run(it.hash, it.id);
-        for (const [id, src] of silent) db.prepare('UPDATE hub_rows SET src = ? WHERE tbl = ? AND id = ?').run(same(src, live.get(id).data) ? null : JSON.stringify(src), it.id, id);
         if (!changes.length) return;
         const ref = seed.ref || {};
         const pid = createProposal({ userId: SYSTEM, tbl: it.id, kind: seed.kind, base: cur.version,
@@ -353,10 +304,10 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
   }
 
   // ---------- Propositions ----------
-  function createProposal({ userId, tbl, kind, source, reason, base, method = null, link = null }, changes) {
+  function createProposal({ userId, tbl, kind, source, reason, base }, changes) {
     const now = Date.now();
-    const pid = db.prepare('INSERT INTO hub_proposals (user_id, tbl, kind, source, reason, base_version, status, created_at, method, link) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(userId, tbl, kind, source, reason, base, 'pending', now, method, link).lastInsertRowid;
+    const pid = db.prepare('INSERT INTO hub_proposals (user_id, tbl, kind, source, reason, base_version, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(userId, tbl, kind, source, reason, base, 'pending', now).lastInsertRowid;
     const ins = db.prepare("INSERT INTO hub_changes (proposal_id, tbl, row_id, path, old, new, status) VALUES (?, ?, ?, ?, ?, ?, 'pending')");
     for (const c of changes) ins.run(pid, tbl, c.row, JSON.stringify(c.path), JSON.stringify(c.old), JSON.stringify(c.new));
     audit(userId, 'propose', tbl, { proposal: Number(pid), changes: changes.length });
@@ -364,23 +315,16 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
   }
   const cleanText = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, max);
 
-  // Lignes envoyées : { rows: [{ id, data }] } (fichier téléchargé, modifié), { row, path, value } (une valeur) ou
-  // { row, values: [{ path, value }] } (plusieurs valeurs d'une même fiche, ex. une colonne de niveaux).
+  // Lignes envoyées : { rows: [{ id, data }] } (fichier téléchargé, modifié), ou { row, path, value } (une valeur).
   function proposalChanges(t, body) {
     const problems = [];
     let rows;
     const doc = isObj(body.file) ? body.file : body;
     if (doc.table !== undefined && doc.table !== t.id) throw new HttpError(400, `this file is for table "${String(doc.table).slice(0, 40)}", not "${t.id}"`);
-    const toPath = (v) => (Array.isArray(v) ? v : String(v || '').split('.').filter(Boolean).map((k) => (/^\d+$/.test(k) ? +k : k)));
-    if (body.row !== undefined && Array.isArray(body.values)) {
-      if (!body.values.length || body.values.length > 500) throw new HttpError(400, 'values: 1 to 500 { "path", "value" }');
-      const singles = body.values.map((v) => ({ path: toPath(v && v.path), value: v ? v.value : undefined }));
-      if (singles.some((x) => !x.path.length || x.value === undefined)) throw new HttpError(400, 'values: each item needs "path" and "value"');
-      rows = [{ id: body.row, data: null, singles }];
-    } else if (body.row !== undefined) {
-      const p = toPath(body.path);
+    if (body.row !== undefined) {
+      const p = Array.isArray(body.path) ? body.path : String(body.path || '').split('.').filter(Boolean).map((k) => (/^\d+$/.test(k) ? +k : k));
       if (!p.length) throw new HttpError(400, 'path: which value of the row to change (e.g. levels.3.effectiveness)');
-      rows = [{ id: body.row, data: null, singles: [{ path: p, value: body.value }] }];
+      rows = [{ id: body.row, data: null, single: { path: p, value: body.value } }];
     } else if (Array.isArray(doc.rows)) rows = doc.rows;
     else throw new HttpError(400, 'send the edited table file ({ "table", "rows": [{ "id", "data" }] }) or one value ({ "row", "path", "value" })');
     if (rows.length > 200000) throw new HttpError(413, 'too many rows');
@@ -399,18 +343,13 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       const live = get.get(t.id, id);
       if (!live) { problems.push(`unknown id "${id.slice(0, 60)}" (new rows are not accepted: only existing values can be corrected)`); continue; }
       const cur = JSON.parse(live.data);
-      if (r.singles) {
-        const done = new Set();
-        for (const one of r.singles) {
-          const p = one.path;
-          const parent = getAt(cur, p.slice(0, -1));
-          const last = p[p.length - 1];
-          if (parent == null || typeof parent !== 'object' || !Object.prototype.hasOwnProperty.call(parent, last)) { problems.push(`row "${id}": unknown value "${pathText(p)}"`); continue; }
-          if (keys.includes(p[0])) { problems.push(`row "${id}": "${p[0]}" is the row's id and cannot be changed`); continue; }
-          if (done.has(JSON.stringify(p))) { problems.push(`row "${id}": "${pathText(p)}" sent twice`); continue; }
-          done.add(JSON.stringify(p));
-          if (!same(parent[last], one.value)) changes.push({ row: id, path: p, old: parent[last], new: one.value });
-        }
+      if (r.single) {
+        const p = r.single.path;
+        const parent = getAt(cur, p.slice(0, -1));
+        const last = p[p.length - 1];
+        if (parent == null || typeof parent !== 'object' || !Object.prototype.hasOwnProperty.call(parent, last)) { problems.push(`row "${id}": unknown value "${pathText(p)}"`); continue; }
+        if (keys.includes(p[0])) { problems.push(`row "${id}": "${p[0]}" is the row's id and cannot be changed`); continue; }
+        if (!same(parent[last], r.single.value)) changes.push({ row: id, path: p, old: parent[last], new: r.single.value });
         continue;
       }
       if (!isObj(r.data)) { problems.push(`row "${id}": "data" must be an object`); continue; }
@@ -433,21 +372,14 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
     rateLimit('datahub-propose:' + u.id, 20, 3600000);
     const body = await readJson(req, MAX_UPLOAD);
     const t = needTable(body.table || (isObj(body.file) && body.file.table));
-    // Formulaire simple : « method » dit d'où vient la valeur (le type en découle), lien et commentaire facultatifs.
-    const method = body.method == null || body.method === '' ? null : String(body.method);
-    if (method && !METHODS[method]) throw new HttpError(400, `method: one of ${Object.keys(METHODS).join(', ')}`);
-    const link = cleanText(body.link, 500);
-    if (link && !/^https?:\/\/[^\s<>"]+$/i.test(link)) throw new HttpError(400, 'link: an http(s) address (a page, a screenshot, a video)');
-    const kind = String(body.kind || (method ? METHODS[method] : ''));
+    const kind = String(body.kind || '');
     if (!KINDS.includes(kind)) throw new HttpError(400, `kind: one of ${KINDS.join(', ')} (how the new values were obtained)`);
-    let source = cleanText(body.source, 300);
-    if (method === 'other-tool' && source.length < 2) throw new HttpError(400, 'source: which tool gives this value');
-    if (method && !source) source = link || METHOD_TEXT[method];
+    const source = cleanText(body.source, 300);
     if (source.length < 3) throw new HttpError(400, 'source required: where the new values come from (a link, a screenshot, a game file, a test you ran…)');
     const reason = cleanText(body.reason, 1000);
-    if (!method && reason.length < 3) throw new HttpError(400, 'reason required: why the live values are wrong');
+    if (reason.length < 3) throw new HttpError(400, 'reason required: why the live values are wrong');
     const changes = proposalChanges(t, body);
-    const id = tx(() => createProposal({ userId: u.id, tbl: t.id, kind, source, reason, base: t.version, method, link: link || null }, changes));
+    const id = tx(() => createProposal({ userId: u.id, tbl: t.id, kind, source, reason, base: t.version }, changes));
     return { id, table: t.id, changes: changes.length, status: 'pending' };
   });
 
@@ -456,11 +388,10 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
     return { id: c.id, row: c.row_id, rowLabel: labelOf(c.tbl, c.row_id, 'en'), path: JSON.parse(c.path), pathText: pathText(JSON.parse(c.path)), old: JSON.parse(c.old), new: JSON.parse(c.new),
       status: c.status, comment: c.comment || null, reviewer: c.reviewer_id ? userName(c.reviewer_id) : null, decidedAt: c.decided_at || null, version: c.version || null };
   }
-  function proposalOut(p, withChanges = 500, lang = 'en') {
+  function proposalOut(p, withChanges = 500) {
     const counts = Object.fromEntries(db.prepare('SELECT status, COUNT(*) n FROM hub_changes WHERE proposal_id = ? GROUP BY status').all(p.id).map((r) => [r.status, r.n]));
     const live = new Map();
     const getLive = db.prepare('SELECT data FROM hub_rows WHERE tbl = ? AND id = ?');
-    let withSources = 200;
     const changes = db.prepare('SELECT * FROM hub_changes WHERE proposal_id = ? ORDER BY id LIMIT ?').all(p.id, withChanges).map((c) => {
       const o = changeOut(c);
       // Valeur actuelle (la table a pu changer depuis la proposition) : conflit si elle n'est plus l'ancienne valeur.
@@ -469,17 +400,10 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
         const cur = o.path.length ? getAt(live.get(c.row_id), o.path) : live.get(c.row_id);
         o.current = cur === undefined ? null : cur;
         o.conflict = !same(cur === undefined ? null : cur, o.old);
-        // Toutes les sources de cette valeur et l'écart, pour décider vite (les 200 premières valeurs).
-        if (withSources-- > 0 && o.path.length) {
-          const row = db.prepare('SELECT id, data, src FROM hub_rows WHERE tbl = ? AND id = ?').get(c.tbl, c.row_id);
-          const t = row && tableRow(c.tbl);
-          const v = t && (cur === undefined || cur === null || typeof cur !== 'object') ? valueSources(t, row, { paths: [o.path], lang })[0] : null;
-          if (v) o.sources = { agreement: v.agreement, observations: v.observations.map((x) => ({ from: x.from, source: x.source.text || x.source.label, method: x.method || null, by: x.by || null, value: x.value, status: x.status, diffPct: x.diffPct, cited: !!x.cited, change: x.change || null, url: x.source.url || null })) };
-        }
       }
       return o;
     });
-    return { id: p.id, table: p.tbl, by: userName(p.user_id), mine: undefined, kind: p.kind, source: p.source, sourceIsMethod: !!(p.method && p.source === METHOD_TEXT[p.method]), method: p.method || null, link: p.link || null, reason: p.reason, baseVersion: p.base_version,
+    return { id: p.id, table: p.tbl, by: userName(p.user_id), mine: undefined, kind: p.kind, source: p.source, reason: p.reason, baseVersion: p.base_version,
       status: p.status, createdAt: p.created_at, counts, total: Object.values(counts).reduce((a, b) => a + b, 0), changes };
   }
 
@@ -491,15 +415,15 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
     else {
       if (!isValidator(u.id)) throw new HttpError(403, 'validators only');
       const status = ['pending', 'done', 'withdrawn'].includes(q.get('status')) ? q.get('status') : 'pending';
-      rows = db.prepare(`SELECT * FROM hub_proposals WHERE status = ? ORDER BY created_at ${status === 'pending' ? 'ASC' : 'DESC'} LIMIT 200`).all(status).filter((p) => canValidate(u.id, p.tbl)).slice(0, 50);
+      rows = db.prepare(`SELECT * FROM hub_proposals WHERE status = ? ORDER BY created_at ${status === 'pending' ? 'ASC' : 'DESC'} LIMIT 50`).all(status);
     }
-    return { proposals: rows.map((p) => ({ ...proposalOut(p, 200, langOf(q)), mine: p.user_id === u.id })) };
+    return { proposals: rows.map((p) => ({ ...proposalOut(p, 200), mine: p.user_id === u.id })) };
   });
   route('GET', /^\/api\/datahub\/proposals\/(\d+)$/, (req, url, m) => {
     const u = Accounts.auth(req);
     const p = db.prepare('SELECT * FROM hub_proposals WHERE id = ?').get(+m[1]);
     if (!p || (p.user_id !== u.id && !isValidator(u.id))) throw new HttpError(404, 'unknown proposal');
-    return { ...proposalOut(p, MAX_CHANGES, langOf(url.searchParams)), mine: p.user_id === u.id };
+    return { ...proposalOut(p, MAX_CHANGES), mine: p.user_id === u.id };
   });
   route('POST', /^\/api\/datahub\/proposals\/(\d+)\/withdraw$/, (req, url, m) => {
     const u = Accounts.auth(req);
@@ -531,7 +455,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       const version = t.version + 1;
       const rows = new Map();
       const rowOf = (id) => {
-        if (!rows.has(id)) { const r = db.prepare('SELECT data, meta, src FROM hub_rows WHERE tbl = ? AND id = ?').get(tbl, id); rows.set(id, r ? { data: JSON.parse(r.data), meta: r.meta ? JSON.parse(r.meta) : {}, src: r.src ? JSON.parse(r.src) : undefined, isNew: false } : { data: undefined, meta: {}, src: undefined, isNew: true }); }
+        if (!rows.has(id)) { const r = db.prepare('SELECT data, meta FROM hub_rows WHERE tbl = ? AND id = ?').get(tbl, id); rows.set(id, r ? { data: JSON.parse(r.data), meta: r.meta ? JSON.parse(r.meta) : {}, isNew: false } : { data: undefined, meta: {}, isNew: true }); }
         return rows.get(id);
       };
       for (const c of cs) {
@@ -539,10 +463,6 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
         const p = JSON.parse(c.path);
         const oldMeta = {};
         for (const k of Object.keys(r.meta)) if (startsWith(JSON.parse(k), p)) { oldMeta[k] = r.meta[k]; delete r.meta[k]; }
-        // Valeurs de la source de la table : suivent les mises à jour de la source (et leur annulation) ; un changement
-        // d'un joueur les garde telles qu'elles étaient, pour les montrer à côté de la valeur retenue.
-        if (c.proposer === SYSTEM) r.src = p.length && r.src !== undefined ? setAt(r.src, p, JSON.parse(c.new)) : undefined;
-        else if (r.src === undefined) r.src = r.data;
         r.data = p.length ? setAt(r.data, p, JSON.parse(c.new)) : JSON.parse(c.new);
         r.remove = r.data === null; // annulation d'une ligne ajoutée par une mise à jour de la source
         const m = metaFor(c, version);
@@ -554,9 +474,8 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       for (const [id, r] of rows) {
         const meta = Object.keys(r.meta).length ? JSON.stringify(r.meta) : null;
         if (r.remove) { if (!r.isNew) db.prepare('DELETE FROM hub_rows WHERE tbl = ? AND id = ?').run(tbl, id); continue; }
-        const src = r.src === undefined || r.src === null || same(r.src, r.data) ? null : JSON.stringify(r.src);
-        if (r.isNew) db.prepare('INSERT INTO hub_rows (tbl, id, data, meta, version, updated_at, src) VALUES (?, ?, ?, ?, ?, ?, ?)').run(tbl, id, JSON.stringify(r.data), meta, version, now, src);
-        else db.prepare('UPDATE hub_rows SET data = ?, meta = ?, version = ?, updated_at = ?, src = ? WHERE tbl = ? AND id = ?').run(JSON.stringify(r.data), meta, version, now, src, tbl, id);
+        if (r.isNew) db.prepare('INSERT INTO hub_rows (tbl, id, data, meta, version, updated_at) VALUES (?, ?, ?, ?, ?, ?)').run(tbl, id, JSON.stringify(r.data), meta, version, now);
+        else db.prepare('UPDATE hub_rows SET data = ?, meta = ?, version = ?, updated_at = ? WHERE tbl = ? AND id = ?').run(JSON.stringify(r.data), meta, version, now, tbl, id);
       }
       const count = db.prepare('SELECT COUNT(*) n FROM hub_rows WHERE tbl = ?').get(tbl).n;
       db.prepare('UPDATE hub_tables SET version = ?, row_count = ?, updated_at = ? WHERE id = ?').run(version, count, now, tbl);
@@ -567,7 +486,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
   }
   const keyOfPath = (p) => JSON.stringify(p);
 
-  function decide(u, ids, decision, comment, max = MAX_CHANGES, { allowOwn = false } = {}) {
+  function decide(u, ids, decision, comment, max = MAX_CHANGES) {
     if (!['accept', 'reject'].includes(decision)) throw new HttpError(400, 'decision: accept or reject');
     comment = cleanText(comment, 500);
     if (decision === 'reject' && comment.length < 3) throw new HttpError(400, 'a comment is required to reject (tell the proposer why)');
@@ -577,8 +496,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       const c = db.prepare('SELECT c.*, p.user_id proposer, p.kind pkind, p.source psource, p.reason preason FROM hub_changes c JOIN hub_proposals p ON p.id = c.proposal_id WHERE c.id = ?').get(+id);
       if (!c) throw new HttpError(404, `unknown change #${+id}`);
       if (c.status !== 'pending') throw new HttpError(409, `change #${c.id} is already ${c.status}`);
-      if (!canValidate(u.id, c.tbl)) throw new HttpError(403, `change #${c.id}: table "${c.tbl}" is outside the themes you validate`);
-      if (decision === 'accept' && c.proposer === u.id && !allowOwn) throw new HttpError(403, `change #${c.id}: you cannot accept your own proposal (another validator must)`);
+      if (decision === 'accept' && c.proposer === u.id) throw new HttpError(403, `change #${c.id}: you cannot accept your own proposal (another validator must)`);
       list.push(c);
     }
     const now = Date.now();
@@ -646,8 +564,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       const rev = list.map((c) => {
         const id = db.prepare("INSERT INTO hub_changes (proposal_id, tbl, row_id, path, old, new, status, reviewer_id, comment, decided_at, revert_of) VALUES (NULL, ?, ?, ?, ?, ?, 'accepted', ?, ?, ?, ?)")
           .run(c.tbl, c.row_id, c.path, c.new, c.old, u.id, `Revert of #${c.id}: ${reason}`, now, c.id).lastInsertRowid;
-        const proposer = c.proposal_id ? (db.prepare('SELECT user_id FROM hub_proposals WHERE id = ?').get(c.proposal_id) || {}).user_id : null;
-        return { ...c, id: Number(id), old: c.new, new: c.old, origin: c, proposer };
+        return { ...c, id: Number(id), old: c.new, new: c.old, origin: c };
       });
       const versions = apply(rev, { userId: u.id, action: 'revert', note: `Revert ${list.map((c) => '#' + c.id).join(', ')}: ${reason}`,
         metaFor: (c) => ({ restore: c.origin.old_meta ? JSON.parse(c.origin.old_meta) : {} }) });
@@ -673,14 +590,12 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
   route('GET', /^\/api\/datahub\/me$/, (req) => {
     const u = Accounts.authOptional(req);
     if (!u) return { user: null, validator: false, admin: false };
-    const pending = isValidator(u.id) ? db.prepare("SELECT tbl FROM hub_proposals WHERE status = 'pending'").all().filter((p) => canValidate(u.id, p.tbl)).length : null;
-    const requests = isAdmin(u.id) ? db.prepare("SELECT COUNT(*) n FROM hub_val_requests WHERE status = 'pending'").get().n : null;
-    return { user: { id: u.id, name: u.name }, validator: isValidator(u.id), admin: isAdmin(u.id), themes: isAdmin(u.id) ? null : validatorFile().scopes[u.id] || null, pending, requests };
+    const pending = isValidator(u.id) ? db.prepare("SELECT COUNT(*) n FROM hub_proposals WHERE status = 'pending'").get().n : null;
+    return { user: { id: u.id, name: u.name }, validator: isValidator(u.id), admin: isAdmin(u.id), pending };
   });
   route('GET', /^\/api\/datahub\/validators$/, (req) => {
     needAdmin(req);
-    const v = validatorFile();
-    return { validators: [...v.ids].map((id) => ({ id, name: (db.prepare('SELECT name FROM users WHERE id = ?').get(id) || {}).name || null, themes: v.scopes[id] || null, tool: v.tools[id] || null })) };
+    return { validators: [...validatorIds()].map((id) => ({ id, name: (db.prepare('SELECT name FROM users WHERE id = ?').get(id) || {}).name || null })) };
   });
   // { add: "id ou nom" } ou { remove: "id" } : un admin choisit les validateurs.
   route('PUT', /^\/api\/datahub\/validators$/, async (req) => {
@@ -697,8 +612,8 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       audit(u.id, 'validator-add', null, { id: who.id, name: who.name });
     }
     if (b.remove) { ids.delete(String(b.remove)); audit(u.id, 'validator-remove', null, { id: String(b.remove) }); }
-    const v = validatorFile();
-    saveValidators(ids, v.scopes, v.tools);
+    fs.writeFileSync(VALIDATORS_FILE, JSON.stringify({ validatorIds: [...ids] }, null, 1));
+    valCache.at = -1;
     return { validators: [...ids] };
   });
   route('PUT', /^\/api\/datahub\/patch$/, async (req) => {
@@ -730,323 +645,6 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
     }));
   }
 
-  // ---------- Plusieurs sources par valeur ----------
-  // Pour une valeur (table + ligne + chemin), tout ce qu'on sait : la valeur de la source de la table (src, ou data si
-  // personne ne l'a changée), les propositions des joueurs (en attente, acceptées, refusées, annulées), les mises à jour
-  // de la source pas encore validées, et les observations ajoutées par un validateur (mesures de la bêta, autre outil,
-  // ou source seulement citée quand sa licence interdit d'en recopier les valeurs). La valeur retenue reste data.
-  const methodText = (m) => METHOD_TEXT[m] || 'community';
-  const OBS_SOURCES = Object.fromEntries(Object.entries(MANIFEST.observationSources || {}).filter(([k]) => k !== '_doc'));
-  const leavesOf = (v, p = [], out = []) => {
-    if (v && typeof v === 'object' && (Array.isArray(v) ? v.length : Object.keys(v).length)) {
-      if (Array.isArray(v)) v.forEach((x, i) => leavesOf(x, [...p, i], out));
-      else for (const [k, x] of Object.entries(v)) leavesOf(x, [...p, k], out);
-    } else out.push(p);
-    return out;
-  };
-  const num = (v) => typeof v === 'number' && Number.isFinite(v);
-  // Écart entre les valeurs : (max - min) / |valeur retenue|, en %. null si une valeur n'est pas un nombre.
-  function agreementOf(retained, values) {
-    const all = [retained, ...values];
-    const differ = all.some((v) => !same(v, retained));
-    if (!differ) return { status: values.length <= 1 ? 'single' : 'agree', spreadPct: 0, count: values.length };
-    if (!all.every(num)) return { status: 'differ', spreadPct: null, count: values.length };
-    const spread = Math.max(...all) - Math.min(...all);
-    return { status: 'differ', spreadPct: retained ? Math.round((spread / Math.abs(retained)) * 1000) / 10 : 100, count: values.length };
-  }
-  const diffPct = (v, retained) => (num(v) && num(retained) && retained ? Math.round(((v - retained) / Math.abs(retained)) * 1000) / 10 : null);
-  const obsSourceOut = (id, lang) => { const s = OBS_SOURCES[id] || {}; return { id, label: s.label || id, text: tr(s, lang) || s.label || id, url: s.url || null, license: s.license || null, copy: s.copy !== false }; };
-  // { all: toutes les valeurs de la ligne ; paths: seulement celles-ci ; sinon celles qui ont plus d'une source }
-  function valueSources(t, r, { lang = 'en', all = false, paths = null } = {}) {
-    const data = typeof r.data === 'string' ? JSON.parse(r.data) : r.data;
-    const src = r.src == null ? data : (typeof r.src === 'string' ? JSON.parse(r.src) : r.src);
-    const changes = db.prepare(`SELECT c.*, p.user_id proposer, p.kind pkind, p.source psource, p.method pmethod, p.link plink, p.reason preason, p.created_at pat
-      FROM hub_changes c JOIN hub_proposals p ON p.id = c.proposal_id WHERE c.tbl = ? AND c.row_id = ? AND c.status IN ('pending', 'accepted', 'rejected', 'reverted')
-      ORDER BY c.id DESC LIMIT 3000`).all(t.id, r.id).map((c) => ({ ...c, p: JSON.parse(c.path), v: JSON.parse(c.new) }));
-    const obs = db.prepare("SELECT * FROM hub_obs WHERE tbl = ? AND row_id = ? AND status = 'active' ORDER BY id").all(t.id, r.id).map((o) => ({ ...o, p: JSON.parse(o.path) }));
-    const keys = ((MANIFEST.tables || []).find((x) => x.id === t.id) || {}).key || ['id'];
-    let list;
-    if (paths) list = paths;
-    else if (all) list = leavesOf(data);
-    else {
-      const set = new Map();
-      const add = (p) => set.set(JSON.stringify(p), p);
-      for (const c of changes) { const sub = c.v && typeof c.v === 'object' ? leavesOf(c.v).map((q) => [...c.p, ...q]) : [c.p]; sub.forEach(add); }
-      for (const o of obs) add(o.p);
-      if (r.src != null) for (const d of diffValues(src, data)) leavesOf(d.new && typeof d.new === 'object' ? d.new : null).forEach((q) => add([...d.path, ...q]));
-      list = [...set.values()];
-    }
-    const ref = sourceInfo(t);
-    const tableSource = { id: ref.id, label: ref.label, text: tr(LABELS.sources[ref.id], lang) || ref.label, url: ref.url };
-    const out = [];
-    for (const p of list) {
-      if (!p.length || keys.includes(p[0])) continue;
-      const retained = getAt(data, p);
-      if (retained === undefined || (retained !== null && typeof retained === 'object')) continue;
-      const items = [];
-      const sv = getAt(src, p);
-      if (sv !== undefined) items.push({ from: 'table-source', source: tableSource, kind: t.kind, value: sv, status: 'source', diffPct: diffPct(sv, retained) });
-      for (const c of changes) {
-        if (!startsWith(p, c.p)) continue;
-        const v = getAt(c.v, p.slice(c.p.length));
-        if (v === undefined || (v !== null && typeof v === 'object')) continue;
-        if (c.proposer === SYSTEM && c.status === 'accepted') continue; // déjà dans la valeur de la source
-        if (String(c.psource).startsWith(RETAINED)) continue; // choix d'un validateur : dans l'historique, pas une source de plus
-        items.push({ from: c.proposer === SYSTEM ? 'source-update' : 'proposal', change: c.id, proposal: c.proposal_id, by: c.proposer === SYSTEM ? null : userName(c.proposer),
-          source: c.proposer === SYSTEM ? tableSource : { id: 'community', label: c.pmethod && c.psource === METHOD_TEXT[c.pmethod] ? null : c.psource, text: c.pmethod && c.psource === METHOD_TEXT[c.pmethod] ? null : c.psource, url: c.plink || (/^https?:\/\//.test(c.psource) ? c.psource : null) },
-          kind: c.pkind, method: c.pmethod || null, value: v, status: c.status, comment: c.comment || null, reason: c.preason || null, at: c.pat, diffPct: diffPct(v, retained) });
-      }
-      for (const o of obs) {
-        if (!same(o.p, p)) continue;
-        const v = o.value == null ? null : JSON.parse(o.value);
-        items.push({ from: 'observation', obs: o.id, source: { ...obsSourceOut(o.source, lang), url: o.url || obsSourceOut(o.source, lang).url }, kind: o.kind, value: v, cited: o.value == null,
-          status: 'info', note: o.note || null, by: userName(o.user_id), at: o.at, diffPct: diffPct(v, retained) });
-      }
-      // Comparées : la source de la table, ce qui attend une décision et les autres sources (pas ce qui est déjà tranché).
-      const cmp = items.filter((x) => (x.status === 'source' || x.status === 'pending' || (x.status === 'info' && !x.cited))).map((x) => x.value);
-      const agreement = agreementOf(retained, cmp);
-      if (!all && !paths && agreement.status === 'single' && items.every((x) => x.status === 'source')) continue;
-      out.push({ path: p, pathText: pathText(p), retained, agreement, observations: items });
-    }
-    return out;
-  }
-  // Valeurs où les sources ne sont pas d'accord (ou une valeur proposée attend), les plus grands écarts d'abord.
-  function disagreements(q) {
-    const lang = langOf(q);
-    const tbl = q.get('table');
-    if (tbl) needTable(tbl);
-    const limit = Math.min(500, Math.max(1, +q.get('limit') || 100));
-    const where = tbl ? ' AND tbl = ?' : '';
-    const args = tbl ? [tbl] : [];
-    const cand = new Map();
-    for (const r of db.prepare(`SELECT tbl, id FROM hub_rows WHERE src IS NOT NULL${where} LIMIT 3000`).all(...args)) cand.set(r.tbl + '\u0000' + r.id, r);
-    for (const r of db.prepare(`SELECT DISTINCT tbl, row_id id FROM hub_changes WHERE status = 'pending'${where} LIMIT 3000`).all(...args)) cand.set(r.tbl + '\u0000' + r.id, r);
-    for (const r of db.prepare(`SELECT DISTINCT tbl, row_id id FROM hub_obs WHERE status = 'active'${where} LIMIT 3000`).all(...args)) cand.set(r.tbl + '\u0000' + r.id, r);
-    const tables = new Map();
-    const out = [];
-    for (const { tbl: tb, id } of cand.values()) {
-      if (!tables.has(tb)) tables.set(tb, tableRow(tb));
-      const t = tables.get(tb);
-      const r = t && db.prepare('SELECT id, data, src FROM hub_rows WHERE tbl = ? AND id = ?').get(tb, id);
-      if (!r) continue;
-      for (const v of valueSources(t, r, { lang })) {
-        if (v.agreement.status !== 'differ') continue;
-        out.push({ table: tb, tableTitle: tr(LABELS.tables[tb], lang) || t.title, row: id, label: labelOf(tb, id, lang), path: v.path, pathText: v.pathText,
-          retained: v.retained, spreadPct: v.agreement.spreadPct, sources: v.agreement.count, pending: v.observations.some((o) => o.status === 'pending'),
-          values: v.observations.filter((o) => !o.cited && o.status !== 'rejected' && o.status !== 'reverted').map((o) => ({ value: o.value, source: o.source.label, status: o.status })),
-          url: `/api/data/v1/tables/${tb}/rows/${encodeURIComponent(id)}?sources=all` });
-      }
-    }
-    out.sort((a, b) => (b.spreadPct == null ? 1e9 : b.spreadPct) - (a.spreadPct == null ? 1e9 : a.spreadPct) || a.table.localeCompare(b.table));
-    return { lang, total: out.length, disagreements: out.slice(0, limit) };
-  }
-
-  // Un validateur ajoute une autre source à côté d'une valeur (mesure de la bêta, autre outil, fichier du jeu), ou la
-  // cite seulement (licence qui interdit de recopier : lien, pas de valeur).
-  route('POST', /^\/api\/datahub\/observations$/, async (req) => {
-    const u = needValidator(req);
-    rateLimit('datahub-obs:' + u.id, 300, 3600000);
-    const b = await readJson(req, 64 * 1024);
-    const t = needTable(b.table);
-    if (!canValidate(u.id, t.id)) throw new HttpError(403, 'this table is outside the themes you validate');
-    const s = OBS_SOURCES[String(b.source || '')];
-    if (!s) throw new HttpError(400, `source: one of ${Object.keys(OBS_SOURCES).join(', ')}`);
-    const r = db.prepare('SELECT data FROM hub_rows WHERE tbl = ? AND id = ?').get(t.id, String(b.row || ''));
-    if (!r) throw new HttpError(404, 'unknown row');
-    const p = Array.isArray(b.path) ? b.path : String(b.path || '').split('.').filter(Boolean).map((k) => (/^\d+$/.test(k) ? +k : k));
-    const cur = p.length ? getAt(JSON.parse(r.data), p) : undefined;
-    if (cur === undefined || (cur !== null && typeof cur === 'object')) throw new HttpError(400, 'path: one value of the row (e.g. levels.19.parts.0.0.values.1)');
-    const url = cleanText(b.url, 500);
-    if (url && !/^https?:\/\/[^\s<>"]+$/i.test(url)) throw new HttpError(400, 'url: an http(s) address');
-    let value = null;
-    if (s.copy === false) {
-      if (b.value !== undefined && b.value !== null) throw new HttpError(400, `${s.label} is cited only: its values are not copied here (licence), give a link instead`);
-      if (!url) throw new HttpError(400, 'url: where this source gives the value');
-    } else {
-      if (b.value === undefined || b.value === null || typeof b.value === 'object') throw new HttpError(400, 'value: the value this source gives');
-      if (typeof b.value !== typeof cur && cur !== null) throw new HttpError(400, `value: a ${typeof cur}, like the current value`);
-      value = JSON.stringify(b.value);
-    }
-    const kind = KINDS.includes(b.kind) ? b.kind : s.kind && KINDS.includes(s.kind) ? s.kind : null;
-    const id = tx(() => {
-      const x = db.prepare("INSERT INTO hub_obs (tbl, row_id, path, value, source, kind, url, note, user_id, at, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')")
-        .run(t.id, String(b.row), JSON.stringify(p), value, String(b.source), kind, url || null, cleanText(b.note, 500) || null, u.id, Date.now()).lastInsertRowid;
-      audit(u.id, 'observation-add', t.id, { obs: Number(x), row: String(b.row), path: pathText(p), source: String(b.source) });
-      return Number(x);
-    });
-    return { id };
-  });
-  route('POST', /^\/api\/datahub\/observations\/(\d+)\/remove$/, async (req, url, m) => {
-    const u = needValidator(req);
-    const b = await readJson(req, 16 * 1024);
-    const o = db.prepare("SELECT * FROM hub_obs WHERE id = ? AND status = 'active'").get(+m[1]);
-    if (!o) throw new HttpError(404, 'unknown observation');
-    if (!canValidate(u.id, o.tbl)) throw new HttpError(403, 'this table is outside the themes you validate');
-    const why = cleanText(b.reason, 500);
-    if (why.length < 3) throw new HttpError(400, 'reason required');
-    tx(() => { db.prepare("UPDATE hub_obs SET status = 'removed' WHERE id = ?").run(o.id); audit(u.id, 'observation-remove', o.tbl, { obs: o.id, reason: why }); });
-    return { ok: true };
-  });
-
-  // Le validateur choisit la valeur retenue parmi les sources : une proposition en attente (= l'accepter), ou la valeur
-  // d'une autre source (la source de la table, une proposition déjà tranchée, une observation). Commentaire obligatoire.
-  route('POST', /^\/api\/datahub\/retain$/, async (req) => {
-    const u = needValidator(req);
-    rateLimit('datahub-decide:' + u.id, 300, 3600000);
-    const b = await readJson(req, 64 * 1024);
-    const comment = cleanText(b.comment, 500);
-    if (comment.length < 3) throw new HttpError(400, 'comment required: why this source is the right one');
-    if (b.change != null) {
-      const c = db.prepare('SELECT * FROM hub_changes WHERE id = ?').get(+b.change);
-      if (c && c.status === 'pending') {
-        const out = decide(u, [c.id], 'accept', comment);
-        if (Object.keys(out.versions).length) changed(Object.keys(out.versions));
-        return out;
-      }
-    }
-    const t = needTable(b.table);
-    if (!canValidate(u.id, t.id)) throw new HttpError(403, 'this table is outside the themes you validate');
-    const r = db.prepare('SELECT id, data, src FROM hub_rows WHERE tbl = ? AND id = ?').get(t.id, String(b.row || ''));
-    if (!r) throw new HttpError(404, 'unknown row');
-    const p = Array.isArray(b.path) ? b.path : String(b.path || '').split('.').filter(Boolean).map((k) => (/^\d+$/.test(k) ? +k : k));
-    const v = valueSources(t, r, { paths: [p] })[0];
-    if (!v) throw new HttpError(400, 'path: one value of the row');
-    const pick = v.observations.find((o) => (b.change != null ? o.change === +b.change : b.obs != null ? o.obs === +b.obs : b.source === true && o.from === 'table-source'));
-    if (!pick) throw new HttpError(404, 'choose one of the sources of this value (change, obs or source: true)');
-    if (pick.cited) throw new HttpError(400, 'a cited source gives no value here');
-    if (same(pick.value, v.retained)) throw new HttpError(409, 'this is already the retained value');
-    const kind = pick.kind && KINDS.includes(pick.kind) ? pick.kind : t.kind;
-    const pid = tx(() => createProposal({ userId: u.id, tbl: t.id, kind, base: t.version, source: `${RETAINED}${pick.source.label || methodText(pick.method)}${pick.by ? ` (${pick.by})` : ''}`.slice(0, 300), reason: comment },
-      [{ row: r.id, path: p, old: v.retained, new: pick.value }]));
-    const cid = db.prepare('SELECT id FROM hub_changes WHERE proposal_id = ?').get(pid).id;
-    let out;
-    try { out = decide(u, [cid], 'accept', comment, MAX_CHANGES, { allowOwn: true }); } catch (e) {
-      tx(() => { db.prepare("UPDATE hub_changes SET status = 'withdrawn', decided_at = ? WHERE id = ?").run(Date.now(), cid); closeIfDone(pid); });
-      throw e;
-    }
-    audit(u.id, 'retain', t.id, { row: r.id, path: pathText(p), from: pick.from, change: pick.change || null, obs: pick.obs || null });
-    if (Object.keys(out.versions).length) changed(Object.keys(out.versions));
-    return { ...out, proposal: pid };
-  });
-
-  // ---------- Devenir validateur ----------
-  // Une demande en cours par compte (modifiable, annulable) ; un admin accepte (validateur, limité aux thèmes demandés)
-  // ou refuse avec un commentaire. Le nom du compte, l'outil et les thèmes d'un validateur sont publics.
-  function webhookUrl() {
-    for (const [f, k] of [[path.join(DATA_DIR, 'auth.local.json'), 'discordBetaWebhook'], [path.join(__dirname, 'local', 'beta-webhook.json'), 'url']]) {
-      try { const v = JSON.parse(fs.readFileSync(f, 'utf8'))[k]; if (typeof v === 'string' && /^https?:\/\//.test(v)) return v; } catch { /* absent */ }
-    }
-    return null;
-  }
-  const md = (s) => String(s || '').replace(/[`*_~|>\\[\]()]/g, (c) => '\\' + c).replace(/@/g, '@​');
-  function notifyAdmins(content) {
-    const url = webhookUrl();
-    if (!url || process.env.DATAHUB_NO_NOTIFY) return;
-    fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(10000),
-      body: JSON.stringify({ username: 'TLI Companion data', content: content.slice(0, 1900), allowed_mentions: { parse: [] } }) })
-      .catch((e) => console.error('webhook datahub :', e.message));
-  }
-  const THEMES = () => LABELS.groups.map((g) => g.id);
-  function requestOut(x, full) {
-    return { id: x.id, status: x.status, themes: JSON.parse(x.themes), tool: x.tool_name ? { name: x.tool_name, url: x.tool_url || null } : null, dev: !!x.dev,
-      comment: x.comment || null, createdAt: x.created_at, updatedAt: x.updated_at, decidedAt: x.decided_at || null,
-      ...(full ? { by: userName(x.user_id), userId: x.user_id, discord: x.discord || null, why: x.why, decidedBy: x.decided_by ? userName(x.decided_by) : null } : { discord: x.discord || null, why: x.why }) };
-  }
-  function requestFields(b) {
-    const discord = cleanText(b.discord, 40);
-    const toolName = cleanText(b.toolName, 80);
-    const toolUrl = cleanText(b.toolUrl, 300);
-    if (toolUrl && !/^https?:\/\/[^\s<>"]+$/i.test(toolUrl)) throw new HttpError(400, 'toolUrl: an http(s) address (GitHub, site)');
-    const themes = Array.isArray(b.themes) ? [...new Set(b.themes.map(String))] : [];
-    if (!themes.length) throw new HttpError(400, `themes: "all" or some of ${THEMES().join(', ')}`);
-    if (!themes.every((x) => x === 'all' || THEMES().includes(x))) throw new HttpError(400, `themes: "all" or some of ${THEMES().join(', ')}`);
-    const why = cleanText(b.why, 1500);
-    if (why.length < 10) throw new HttpError(400, 'why: a few words on why and your experience (10 characters or more)');
-    return { discord: discord || null, toolName: toolName || null, toolUrl: toolUrl || null, themes: themes.includes('all') ? ['all'] : themes, why, dev: b.dev ? 1 : 0 };
-  }
-  route('GET', /^\/api\/datahub\/validator-requests\/mine$/, (req) => {
-    const u = Accounts.auth(req);
-    const x = db.prepare('SELECT * FROM hub_val_requests WHERE user_id = ? ORDER BY id DESC LIMIT 1').get(u.id);
-    return { request: x ? requestOut(x, false) : null, validator: isValidator(u.id), themes: validatorFile().scopes[u.id] || null };
-  });
-  route('POST', /^\/api\/datahub\/validator-requests$/, async (req) => {
-    const u = Accounts.auth(req);
-    rateLimit('datahub-valreq:' + u.id, 10, 3600000);
-    const b = await readJson(req, 16 * 1024);
-    if (isValidator(u.id)) throw new HttpError(409, 'you are already a validator');
-    if (db.prepare("SELECT 1 FROM hub_val_requests WHERE user_id = ? AND status = 'pending'").get(u.id)) throw new HttpError(409, 'you already have a request waiting: change or cancel it');
-    const f = requestFields(b);
-    const now = Date.now();
-    const id = tx(() => {
-      const x = Number(db.prepare("INSERT INTO hub_val_requests (user_id, discord, tool_name, tool_url, themes, why, dev, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)")
-        .run(u.id, f.discord, f.toolName, f.toolUrl, JSON.stringify(f.themes), f.why, f.dev, now, now).lastInsertRowid);
-      audit(u.id, 'validator-request', null, { request: x });
-      return x;
-    });
-    const name = (db.prepare('SELECT name FROM users WHERE id = ?').get(u.id) || {}).name;
-    notifyAdmins([`**Demande pour devenir validateur** (données du jeu) : ${md(name)}`, f.discord ? `Discord : ${md(f.discord)}` : null,
-      f.toolName ? `Outil : ${md(f.toolName)}${f.toolUrl ? ` <${f.toolUrl.replace(/[<>]/g, '')}>` : ''}${f.dev ? ' (développe un outil TLI)' : ''}` : f.dev ? 'Développe un outil TLI' : null,
-      `Thèmes : ${f.themes.join(', ')}`, `${SITE}/data/review`].filter(Boolean).join('\n'));
-    return { id, status: 'pending' };
-  });
-  route('PUT', /^\/api\/datahub\/validator-requests\/mine$/, async (req) => {
-    const u = Accounts.auth(req);
-    const b = await readJson(req, 16 * 1024);
-    const x = db.prepare("SELECT * FROM hub_val_requests WHERE user_id = ? AND status = 'pending'").get(u.id);
-    if (!x) throw new HttpError(404, 'no request waiting');
-    const f = requestFields(b);
-    db.prepare('UPDATE hub_val_requests SET discord = ?, tool_name = ?, tool_url = ?, themes = ?, why = ?, dev = ?, updated_at = ? WHERE id = ?')
-      .run(f.discord, f.toolName, f.toolUrl, JSON.stringify(f.themes), f.why, f.dev, Date.now(), x.id);
-    return { id: x.id, status: 'pending' };
-  });
-  route('POST', /^\/api\/datahub\/validator-requests\/mine\/cancel$/, (req) => {
-    const u = Accounts.auth(req);
-    const x = db.prepare("SELECT * FROM hub_val_requests WHERE user_id = ? AND status = 'pending'").get(u.id);
-    if (!x) throw new HttpError(404, 'no request waiting');
-    tx(() => { db.prepare("UPDATE hub_val_requests SET status = 'cancelled', updated_at = ? WHERE id = ?").run(Date.now(), x.id); audit(u.id, 'validator-request-cancel', null, { request: x.id }); });
-    return { ok: true };
-  });
-  route('GET', /^\/api\/datahub\/validator-requests$/, (req, url) => {
-    needAdmin(req);
-    const st = url.searchParams.get('status') === 'done' ? "status IN ('accepted', 'rejected', 'cancelled') ORDER BY updated_at DESC" : "status = 'pending' ORDER BY created_at";
-    return { requests: db.prepare(`SELECT * FROM hub_val_requests WHERE ${st} LIMIT 100`).all().map((x) => requestOut(x, true)) };
-  });
-  route('POST', /^\/api\/datahub\/validator-requests\/(\d+)\/decide$/, async (req, url, m) => {
-    const u = needAdmin(req);
-    const b = await readJson(req, 16 * 1024);
-    const x = db.prepare('SELECT * FROM hub_val_requests WHERE id = ?').get(+m[1]);
-    if (!x) throw new HttpError(404, 'unknown request');
-    if (x.status !== 'pending') throw new HttpError(409, `this request is already ${x.status}`);
-    if (!['accept', 'reject'].includes(b.decision)) throw new HttpError(400, 'decision: accept or reject');
-    const comment = cleanText(b.comment, 500);
-    if (b.decision === 'reject' && comment.length < 3) throw new HttpError(400, 'a comment is required to refuse (tell them why)');
-    // Thèmes : ceux demandés, ou ceux que l'admin choisit ; « all » = validateur général.
-    let themes = Array.isArray(b.themes) ? b.themes.map(String) : JSON.parse(x.themes);
-    if (!themes.every((y) => y === 'all' || THEMES().includes(y))) throw new HttpError(400, 'themes: "all" or theme ids');
-    if (themes.includes('all')) themes = [];
-    tx(() => {
-      db.prepare('UPDATE hub_val_requests SET status = ?, comment = ?, decided_by = ?, decided_at = ?, updated_at = ? WHERE id = ?')
-        .run(b.decision === 'accept' ? 'accepted' : 'rejected', comment || null, u.id, Date.now(), Date.now(), x.id);
-      if (b.decision === 'accept') {
-        const v = validatorFile();
-        const ids = new Set(v.ids); ids.add(x.user_id);
-        const scopes = { ...v.scopes }; if (themes.length) scopes[x.user_id] = themes; else delete scopes[x.user_id];
-        const tools = { ...v.tools }; if (x.tool_name) tools[x.user_id] = { name: x.tool_name, url: x.tool_url || null };
-        saveValidators(ids, scopes, tools);
-      }
-      audit(u.id, b.decision === 'accept' ? 'validator-request-accept' : 'validator-request-reject', null, { request: x.id, user: x.user_id, themes, comment: comment || null });
-    });
-    return { id: x.id, status: b.decision === 'accept' ? 'accepted' : 'rejected', themes };
-  });
-  // Validateurs publics : nom du compte, outil, thèmes (les admins du site valident aussi, sans être listés).
-  function publicValidators(lang) {
-    const v = validatorFile();
-    return { validators: [...v.ids].map((id) => ({ name: (db.prepare('SELECT name FROM users WHERE id = ?').get(id) || {}).name || null,
-      tool: v.tools[id] ? { name: v.tools[id].name, url: v.tools[id].url || null } : null,
-      themes: (v.scopes[id] || []).map((g) => ({ id: g, title: tr(LABELS.groups.find((x) => x.id === g), lang) || g })) })).filter((x) => x.name),
-    note: 'Site admins validate too.' };
-  }
-
   // ---------- Lecture publique : /api/data/v1/… ----------
   const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' };
   function tableMeta(t, lang = 'en') {
@@ -1068,17 +666,6 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       name: 'TLI Companion — Torchlight: Infinite game data', homepage: `${SITE}/data`, license: MANIFEST.license || 'CC0-1.0', patch: patch(), lang,
       about: 'Game data only (no prices, no player data). Every value has a stable id (table + row id + path), a kind (measured, estimate, game-file), a source and a history. Corrections are proposed on the site and accepted by validators; files are regenerated on each accepted change.',
       credits: credits(),
-      endpoints: {
-        search: '/api/data/v1/search?q={name}&lang={en|fr|ru|zh}',
-        table: '/api/data/v1/tables/{table}?q={text}&lang=&offset=&limit=',
-        row: '/api/data/v1/tables/{table}/rows/{id}?lang=&sources=all (sources: every source of each value, the retained one and the gap)',
-        disagreements: '/api/data/v1/disagreements?table=&lang=&limit= (values where the sources do not agree, biggest gap first)',
-        changes: '/api/data/v1/changes?table=&before=',
-        validators: '/api/data/v1/validators',
-        download: '/api/data/v1/download/{table}.json, /api/data/v1/download/pack.json',
-        propose: 'POST /api/datahub/proposals (signed in on the site): { table, row, path, value } or { table, row, values: [{ path, value }] } or { table, rows: [{ id, data }] }, with method (in-game, screenshot, game-file, other-tool) or kind + source + reason',
-      },
-      observationSources: Object.fromEntries(Object.entries(OBS_SOURCES).map(([k, v]) => [k, { label: v.label, url: v.url || null, license: v.license || null, copy: v.copy !== false }])),
       names: { notice: NAMES.notice, languages: ['en', 'zh'] },
       kinds: Object.fromEntries(Object.entries(LABELS.kinds).map(([k, v]) => [k, { label: tr(v, lang), help: tr(v.help, lang) }])),
       fields: Object.fromEntries(Object.entries(LABELS.fields).map(([k, v]) => [k, { label: tr(v, lang), ...(v.unit ? { unit: v.unit } : {}) }])),
@@ -1172,8 +759,8 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       }),
     };
   }
-  function rowDetail(t, id, lang = 'en', allSources = false) {
-    const r = db.prepare('SELECT id, data, meta, version, src FROM hub_rows WHERE tbl = ? AND id = ?').get(t.id, id);
+  function rowDetail(t, id, lang = 'en') {
+    const r = db.prepare('SELECT id, data, meta, version FROM hub_rows WHERE tbl = ? AND id = ?').get(t.id, id);
     if (!r) throw new HttpError(404, 'unknown row');
     const hist = db.prepare(`SELECT c.*, p.kind pkind, p.source psource, p.reason preason, p.user_id proposer FROM hub_changes c LEFT JOIN hub_proposals p ON p.id = c.proposal_id
       WHERE c.tbl = ? AND c.row_id = ? AND c.status IN ('accepted', 'reverted') ORDER BY c.version, c.id`).all(t.id, id).map((c) => ({
@@ -1184,9 +771,6 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
     const meta = tableMeta(t, lang);
     return { table: meta, ...rowOut(t, r, lang), kind: t.kind, kindLabel: meta.kindLabel, kindHelp: meta.kindHelp, source: meta.source,
       imported: imp ? { version: imp.version, note: imp.note, at: imp.at } : null, history: hist, pendingChanges: pending, namesNotice: nameOf(t.id, id) ? NAMES.notice : null,
-      // Ce que disent les sources : les valeurs qui en ont plus d'une (toutes avec ?sources=all). Les autres : seulement la
-      // source de la table (« source »).
-      sources: valueSources(t, r, { lang, all: allSources }), sourcesAll: allSources,
       // Même nom dans les autres tables (la compétence et ses dégâts par niveau…).
       related: (() => { const n = nameOf(t.id, id); if (!n) return []; return NAME_INDEX.filter((x) => x.n.en === n.en && !(x.tbl === t.id && x.id === id)).slice(0, 12)
         .map((x) => ({ table: x.tbl, tableTitle: tr(LABELS.tables[x.tbl], lang) || x.tbl, id: x.id, label: labelOf(x.tbl, x.id, lang), ...(x.n.sub ? { sub: x.n.sub } : {}) })); })() };
@@ -1228,10 +812,8 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       else if ((m = /^\/api\/data\/v1\/tables\/([a-z0-9-]{1,40})\/rows\/([^/]{1,200})$/.exec(p))) {
         let id;
         try { id = decodeURIComponent(m[2]); } catch { throw new HttpError(400, 'bad row id'); }
-        body = rowDetail(needTable(m[1]), id, langOf(url.searchParams), url.searchParams.get('sources') === 'all');
-      } else if (p === '/api/data/v1/disagreements') body = disagreements(url.searchParams);
-      else if (p === '/api/data/v1/validators') body = publicValidators(langOf(url.searchParams));
-      else if (p === '/api/data/v1/changes') {
+        body = rowDetail(needTable(m[1]), id, langOf(url.searchParams));
+      } else if (p === '/api/data/v1/changes') {
         const tbl = url.searchParams.get('table');
         if (tbl) needTable(tbl);
         body = { changes: recentChanges(tbl, Math.min(100, +url.searchParams.get('limit') || 50), +url.searchParams.get('before') || 0) };

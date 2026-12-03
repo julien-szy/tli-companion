@@ -22,14 +22,6 @@
       "credit": "Corrections proposed on tlicompanion.com/data and accepted by a validator. Each one cites its own source."
     }
   },
-  "observationSources": {
-    "_doc": "Other sources a validator can add next to a value (POST /api/datahub/observations), to show where sources disagree. copy: true -> the value is shown and can be retained; copy: false -> cited only: a link to where they give it, the value itself is NOT copied here (its licence does not allow it).",
-    "tlicompanion-beta": { "label": "TLI Companion beta measurements (character sheet, training dummy)", "url": "https://tlicompanion.com/beta", "license": "CC0-1.0", "copy": true, "kind": "measured", "en": "measured by TLI Companion beta testers", "fr": "mesuré par les bêta-testeurs de TLI Companion" },
-    "shef1k-tli-dps-calc": { "label": "tli-dps-calc (SheF1k)", "url": "https://github.com/SheF1k/tli-dps-calc", "license": "CC0-1.0", "copy": true, "kind": "measured", "en": "measured in game by SheF1k (tli-dps-calc)", "fr": "mesuré en jeu par SheF1k (tli-dps-calc)" },
-    "game-file": { "label": "Game files", "url": null, "license": "single values from the game files, cited as facts", "copy": true, "kind": "game-file", "en": "read in the game files", "fr": "lu dans les fichiers du jeu" },
-    "tlidb": { "label": "tlidb.com", "url": "https://tlidb.com", "license": "none published", "copy": false, "en": "tlidb.com (cited only: no licence, value not copied)", "fr": "tlidb.com (cité seulement : pas de licence, valeur non recopiée)" },
-    "torchofbuilding": { "label": "TorchOfBuilding", "url": "https://github.com/tlidpscalc/TorchOfBuilding", "license": "GPL-3.0", "copy": false, "en": "TorchOfBuilding (cited only: GPL, value not copied)", "fr": "TorchOfBuilding (cité seulement : GPL, valeur non recopiée)" }
-  },
   "tables": [
     { "id": "affix-pools", "title": "Affix pools by item type", "source": "shef1k-tli-dps-calc", "file": "data/derived/affix-pools.json", "key": ["types"] },
     { "id": "affixes", "title": "Affixes (affix classes)", "source": "shef1k-tli-dps-calc", "file": "data/derived/affixes.json" },
