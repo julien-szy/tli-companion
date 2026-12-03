@@ -38,7 +38,6 @@ function readRange(from, to, cb) {
 }
 
 (async () => {
-if (process.env.COMMUNITY) console.log('Prix communautaires :', await prices.fetchCommunity(), 'objets');
 let t0 = Date.now();
 tracker.replay = true;
 const left = readRange(replayStart, liveStart, (l) => parser.feed(l));

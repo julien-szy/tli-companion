@@ -52,12 +52,10 @@ function configure(env = process.env) {
     if (isId(league)) return league;
     return hardcore === true ? defHc.id : def.id;
   }
-  // Prix TITrack (base communautaire extérieure) : économie normale de la saison en cours seulement.
-  const usesTitrack = (id) => id === def.id;
   const visible = () => list.filter((l) => l.enabled).map(({ id, season, gameSeason, hc, name }) => ({ id, season, gameSeason, hc, name }));
   // Toutes les ligues (sans nom) : l'app range les prix du perso joué dans sa ligue, même masquée.
   const known = () => list.map(({ id, gameSeason, hc }) => ({ id, gameSeason, hc }));
-  return { list, byId, isId, fromQuery, fromWrite, usesTitrack, visible, known, DEFAULT: def.id, DEFAULT_HC: defHc.id, get: (id) => byId.get(id) || def };
+  return { list, byId, isId, fromQuery, fromWrite, visible, known, DEFAULT: def.id, DEFAULT_HC: defHc.id, get: (id) => byId.get(id) || def };
 }
 
 module.exports = { LEAGUES, LEGACY, LEGACY_HC, configure };

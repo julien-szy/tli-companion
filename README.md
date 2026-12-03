@@ -27,7 +27,7 @@ The whole app is in this repository so you can read exactly what it does. In sho
 - **Farm sessions:** start/stop to get a strategy sheet with maps, Timemark, Void Chart nodes, modifiers, compasses and consumables per map, best drops, efficiency (time in maps vs. between maps vs. AFK). Sessions can be shared on the website, where strategies are ranked by profit at current prices.
 - **Alerts:** low stock of beacons, compasses and probes (10, 5, last one), and the Tartarus counter (36 to enter, 48 full), each with its own sound or your own file.
 - **Class meta:** tier list and what the top players of each class use, per server and worldwide, from the in-game Hero Ranking.
-- **Prices:** your own auction house checks, then prices shared by TLI Companion players, then the [TITrack](https://github.com/astockman99/TITrack) community base (mirrored by our server). Items with no known name are ignored, and a "Prices to check" list shows what to look up.
+- **Prices:** your own auction house checks, then prices shared by TLI Companion players. Items with no known name are ignored, and a "Prices to check" list shows what to look up.
 
 ## Build from source
 
@@ -62,7 +62,7 @@ The code is published for **transparency**, not as open source: you can read it,
 ## Credits
 
 - Item data and icons, Void Chart layout: [tlidb.com](https://tlidb.com) (icons are not included in this repository).
-- Community price base and zone names: [TITrack](https://github.com/astockman99/TITrack).
+- Zone names: [TITrack](https://github.com/astockman99/TITrack).
 - Class and talent names cross-checked with [tliherorank.com](https://tliherorank.com).
 
 TLI Companion is a fan-made tool, not affiliated with XD Inc. Torchlight: Infinite and its assets belong to XD Inc.

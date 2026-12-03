@@ -28,12 +28,10 @@ assert.strictEqual(L.fromWrite({ seasonId: 1501 }), 'ss14', 'saison plus ancienn
 assert.strictEqual(L.fromWrite({ hardcore: true }), 'ss14-hc', 'apps 1.1.16 à 2.0 (hc: true)');
 assert.strictEqual(L.fromWrite({}), 'ss14');
 assert.strictEqual(L.fromWrite({ seasonId: 1631, league: 'ss14' }), 'ss14-hc', 'la saison du log prime sur l identifiant envoyé');
-assert.ok(L.usesTitrack('ss14') && !L.usesTitrack('ss14-hc'), 'TITrack : ligue normale en cours seulement');
 const L15 = Server.configure({ LEAGUES_ENABLED: 'ss15,ss15-hc', LEAGUE_DEFAULT: 'ss15' });
 assert.deepStrictEqual(L15.visible().map((l) => l.id), ['ss14', 'ss14-hc', 'ss15', 'ss15-hc']);
 assert.strictEqual(L15.DEFAULT, 'ss15');
 assert.strictEqual(L15.DEFAULT_HC, 'ss15-hc');
-assert.ok(L15.usesTitrack('ss15') && !L15.usesTitrack('ss14'));
 assert.strictEqual(Server.configure({ LEAGUE_DEFAULT: 'ss15' }).DEFAULT, 'ss14', 'une ligue masquée ne peut pas être la ligue par défaut');
 
 // ---------- App : même règle que le serveur ----------
@@ -56,13 +54,11 @@ assert.strictEqual(pb.exchange[1].price, 10, 'ancien carnet normal -> ss14');
 assert.ok(pb.setLeague('ss14-hc', true));
 assert.strictEqual(pb.hardcore, true);
 assert.strictEqual(pb.exchange[1].price, 99, 'ancien carnet hc -> ss14-hc');
-assert.strictEqual(pb.get(3).source, 'inconnu', 'pas de TITrack en Hardcore');
+assert.strictEqual(pb.get(3).source, 'inconnu', 'ancienne base TITrack du fichier ignorée');
 assert.ok(pb.setLeague('ss15', false));
 assert.strictEqual(pb.exchange[1], undefined, 'nouvelle ligue : carnet vide');
 pb.exchange[4] = { price: 42, ts: 2 };
-assert.strictEqual(pb.get(3).source, 'inconnu', 'TITrack réservé à la ligue normale en cours');
-pb.titrackLeague = 'ss15';
-assert.strictEqual(pb.get(3).source, 'communauté');
+assert.strictEqual(pb.get(3).source, 'inconnu', 'plus de base TITrack');
 assert.strictEqual(pb.setLeague('ss15', false), false, 'même ligue : rien ne change');
 pb.save();
 const saved = JSON.parse(fs.readFileSync(file, 'utf8'));

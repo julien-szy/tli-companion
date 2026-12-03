@@ -7,7 +7,6 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const { openDb } = require('./db');
 const AI = require('./ai');
-const TITrack = require('./titrack');
 const { sanitizeReport, sanitizeBuild, sanitizeMeta, parseMapName, sanitizeFarmStats, sanitizeFeedback, depthOf, DEPTHS } = require('./sanitize');
 // Ligues (saison + mode) : chaque donnée communautaire en a une, les lectures n'en mélangent jamais deux.
 const L = require('./leagues').configure();
@@ -20,7 +19,6 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const MAX_BODY = 512 * 1024;
 
 const db = openDb(DATA_DIR);
-TITrack.start(DATA_DIR);
 // Anciennes sessions : région et Timemark déduits du nom de la carte.
 for (const row of db.prepare('SELECT id, main_map FROM reports WHERE region IS NULL AND main_map IS NOT NULL').all()) {
   const { region, timemark } = parseMapName(row.main_map);
@@ -413,21 +411,18 @@ route('GET', /^\/api\/stats\/compare$/, (req, url) => {
 // Stratégies les plus rentables : sessions regroupées par région + Timemark + type,
 // profit recalculé avec les prix actuels de la communauté (sinon le prix au moment de la session).
 // Prix « actuel » d'un objet pour la stratégie globale : nos joueurs si au moins 2 le confirment,
-// sinon la copie TITrack (2 joueurs ou plus), sinon notre prix à 1 joueur, sinon le prix au moment de la session.
+// sinon notre prix à 1 joueur, sinon le prix au moment de la session.
 // Noms et icônes des objets (copie de la base de l'app), pour nommer le loot des stats anonymes.
 let ITEM_NAMES = {};
 try { ITEM_NAMES = JSON.parse(fs.readFileSync(path.join(__dirname, 'item_names_seed.json'), 'utf8')); } catch { /* facultatif */ }
-// Prix de la ligue demandée ; la copie TITrack ne vaut que pour l'économie normale de la saison en cours.
+// Prix de la ligue demandée : nos joueurs seulement (plus de base TITrack).
 function reliablePrices(league = L.DEFAULT) {
   const ours = currentPrices(league).prices;
-  const tc = L.usesTitrack(league) ? TITrack.get().prices || {} : {};
   return (id, old) => {
-    const o = ours[id], c = tc[id];
+    const o = ours[id];
     if (o && o.n >= 2) return o.price;
-    if (c && (c.devices || 0) >= 5) return c.price;
     // Prix peu confirmés (ex. souvenirs de héros, dont la qualité change tout) : on garde le plus bas, par prudence.
-    const low = [o && o.price, c && c.price].filter((v) => typeof v === 'number');
-    if (low.length) return Math.min(...low);
+    if (o && typeof o.price === 'number') return o.price;
     return old ?? 0;
   };
 }
@@ -1054,8 +1049,8 @@ route('GET', /^\/api\/prices\/item\/(\d+)$/, (req, url, m) => {
   if (itemPageCache.size > 2000) itemPageCache.clear();
   return body;
 });
-// Copie des prix communautaires TITrack (rafraîchie toutes les 15 min).
-route('GET', /^\/api\/prices\/community$/, (req) => { appOnly(req); return TITrack.get(); });
+// Plus de copie TITrack : les apps jusqu'à la 2.3.4 reçoivent une liste vide.
+route('GET', /^\/api\/prices\/community$/, (req) => { appOnly(req); return { fetchedAt: 0, prices: {} }; });
 // Prix triés : coupure au plus grand écart (au moins ×4), avec au moins 3 prix de chaque côté.
 // Renvoie { lo, hi } (médiane de chaque groupe) ou null si les prix ne forment qu'un groupe.
 function priceSplit(sorted) {
@@ -1163,7 +1158,7 @@ route('GET', /^\/api\/version$/, () => ({ ...(latestRelease() || { version: null
 // avant la 0.9.4) n'envoient rien : on refuse leurs requêtes avec un message qui demande de télécharger la nouvelle version.
 const OUTDATED_MSG = 'TLI Companion is out of date: download the new version on https://tlicompanion.com (TLI Companion n\'est plus à jour : télécharge la nouvelle version sur tlicompanion.com)';
 // ---------------- Prix réservés à l'app et au site ----------------
-// Les prix (médianes de tous les objets, copie TITrack) ne sont servis qu'à notre app : elle signe chaque demande
+// Les prix (médianes de tous les objets) ne sont servis qu'à notre app : elle signe chaque demande
 // avec une clé privée (server/local/pricekey.js, jamais publiée) et la date du jour. Les versions sans signature
 // (avant la 1.1.17) reçoivent « mets à jour » : la mise à jour automatique s'en occupe.
 const PRICE_KEY = (() => { try { return require('./local/pricekey'); } catch { return null; } })();

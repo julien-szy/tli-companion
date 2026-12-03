@@ -656,7 +656,6 @@ $('pickGame').onclick = () => tli.action('pickGame');
 $('sMode').onchange = (e) => tli.action('mode', e.target.value);
 $('sTime').onchange = (e) => tli.action('timeMode', e.target.value);
 $('sModeTime').onchange = (e) => tli.action('countModeTime', e.target.checked);
-$('sCommunity').onchange = (e) => tli.action('community', e.target.checked);
 $('sShareMeta').onchange = (e) => tli.action('shareMeta', e.target.checked);
 $('sStock').onchange = (e) => tli.action('stockAlerts', e.target.checked);
 $('sFarmStats').onchange = (e) => tli.action('shareFarmStats', e.target.checked);
@@ -719,7 +718,6 @@ document.querySelectorAll('[data-sndtest]').forEach((b) => (b.onclick = async ()
   const volEl = document.querySelector(`[data-sndvol="${k}"]`);
   alertSound({ volume: volEl ? +volEl.value / 100 : 1, soundSpec: await tli.soundSpec(k), kind: k === 'gliders' ? 'gliders' : k === 'idle' ? 'idle' : k === 'starFull' ? 'star-full' : ['stock', 'beacon', 'beaconEmpty'].includes(k) ? 'stock' : k === 'tartarusFull' ? 'tartarus-full' : 'tartarus-ready', level: k === 'beaconEmpty' ? 0 : ['stock', 'beacon'].includes(k) ? testLevel : 5 });
 }));
-$('refreshCommunity').onclick = () => tli.action('refreshCommunity');
 $('saveHub').onclick = () => tli.action('hubPatterns', $('sHub').value);
 $('sOpacity').onchange = (e) => tli.action('opacity', +e.target.value);
 $('sBgOpacity').oninput = (e) => tli.action('bgOpacity', +e.target.value); // aperçu en direct sur le widget
@@ -943,7 +941,6 @@ tli.onState((s) => {
     $('sLang').value = LANG;
     $('sTheme').value = s.settings.theme || 'atelier';
     if (!fontOtherFor) renderFontPick(s.settings.font);
-    $('sCommunity').checked = s.settings.communityPrices;
     $('sShareMeta').checked = s.settings.shareMeta !== false;
     $('sStock').checked = s.settings.stockAlerts !== false;
     $('sFarmStats').checked = s.settings.shareFarmStats !== false;

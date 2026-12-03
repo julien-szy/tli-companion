@@ -102,7 +102,6 @@ class CommunityClient {
   }
   // Ligues proposées (saison + mode) et ligue par défaut.
   leagues() { return this._req('GET', '/api/leagues', null, false); }
-  communityPrices() { return this._req('GET', '/api/prices/community', null, false); }
   version() { return this._req('GET', '/api/version', null, false); }
   metaIndex() { return this._req('GET', '/api/meta/index', null, false); }
   metaSnapshot(server, season, mode) {

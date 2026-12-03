@@ -64,7 +64,6 @@ const DEFAULTS = {
   timeMode: 'real',      // 'real' = temps réel de session ; 'map' = temps passé en carte
   shortcuts: Object.fromEntries(I18N.SC_KEYS.map((k) => [k, I18N.scDefault(k)])), // raccourcis globaux (modifiables)
   countModeTime: true,   // temps des modes à part (Tartarus, Vorax, Arcana, Aeterna…) compté dans le temps du FE/h
-  communityPrices: true,
   hubPatterns: ['/XZ_'], // chemins de map considérés comme repaire / ville
   popup: { enabled: false, x: null, y: null, size: 1, color: '#ffd447', glow: 1, rainbow: true, hold: 5, fly: true }, // hold : secondes d'affichage ; fly : les gains volent jusqu'au total // taille (0.3 à 2 = 14 à 92 px), couleur, halo (0 à 1), arc-en-ciel au-dessus de 100 FE // popup des gains « +X FE » (fenêtre transparente, clics traversants)
   overlay: { x: null, y: null, collapsed: false, opacity: 0.92, scale: 1, solid: false, locked: false, dropsSort: 'recent', ultra: false, ultraLines: ['rec', 'map', 'ph', 'sess'], unitPrice: false, noFlash: false, compact: false, rateUnit: 'hour', bgOpacity: 1, skin: 'atelier', outline: false, hc: false },
@@ -162,7 +161,6 @@ async function syncLeagues() {
     const info = Leagues.cleanInfo(await community.leagues());
     if (!info) return;
     leagueInfo = info; leaguesFromServer = true;
-    prices.titrackLeague = info.default;
     if (JSON.stringify(settings.leagueInfo) !== JSON.stringify(info)) { settings.leagueInfo = info; saveSettings(); }
     applyPlayLeague();
   } catch { /* hors ligne : dernière liste connue */ }
@@ -175,7 +173,6 @@ function applyPlayLeague() {
   const view = viewLeague();
   if (prices.setLeague(view, leagueIsHc(view))) syncServerPrices().then(broadcast);
 }
-prices.titrackLeague = leagueInfo.default;
 prices.setPlayLeague(playLeague());
 prices.setLeague(viewLeague(), leagueIsHc(viewLeague()));
 
@@ -615,17 +612,6 @@ async function startWatching() {
   if (status.state !== 'error') status.state = 'live';
   if (process.env.TLI_SIMULATE_MB && process.env.TLI_SHOT) tracker.startFarm();
   watcher.start();
-  broadcast();
-}
-
-async function refreshCommunity() {
-  if (!settings.communityPrices) return;
-  try {
-    const n = await prices.fetchCommunity(() => community.communityPrices());
-    status.msgKey = 'msg.communityLoaded'; status.msgVars = { n };
-  } catch (e) {
-    status.msgKey = 'msg.communityFailed'; status.msgVars = { err: e.message };
-  }
   broadcast();
 }
 
@@ -2770,11 +2756,6 @@ ipcMain.handle('action', async (_e, name, arg) => {
     // Liste de drops du widget : 'recent' (derniers) ou 'value' (plus rentables de la session).
     case 'dropsSort': settings.overlay.dropsSort = ['value', 'map'].includes(arg) ? arg : 'recent'; saveSettings(); broadcast(); break;
     case 'lock': setLocked(arg === undefined ? !settings.overlay.locked : arg); break;
-    case 'community':
-      settings.communityPrices = !!arg; saveSettings();
-      if (arg) await refreshCommunity();
-      break;
-    case 'refreshCommunity': await refreshCommunity(); break;
     case 'hubPatterns':
       settings.hubPatterns = String(arg).split(',').map((s) => s.trim()).filter(Boolean); saveSettings();
       break;
@@ -3086,8 +3067,6 @@ if (!app.requestSingleInstanceLock()) {
     refreshBeta(); // compte bêta ? (accès, captures, canal de mise à jour)
     registerShortcuts();
     if (settings.popup.enabled) createPopup();
-    if (settings.communityPrices && Date.now() - prices.communityFetchedAt > 15 * 60000) refreshCommunity();
-    setInterval(refreshCommunity, 15 * 60000);
     syncLeagues().then(syncServerPrices);
     setInterval(syncLeagues, 60 * 60000);
     syncHeroMap();
