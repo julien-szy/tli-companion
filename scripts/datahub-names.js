@@ -98,6 +98,40 @@ function statTemplate(text, lo, hi) {
   return null;
 }
 
+// Compétences du TOB (../tli-pob, MIT) : type, tags (noms), description, stats principales, valeurs par niveau, modèles
+// des supports. Vide si le TOB n'est pas là.
+function tobSkills() {
+  if (!fs.existsSync(path.join(POB, 'node_modules', 'typescript'))) return [];
+  const out = [];
+  for (const f of fs.readdirSync(path.join(POB, 'src', 'data', 'skill')).filter((x) => !/index|types/.test(x))) {
+    for (const v of Object.values(tobModule(`data/skill/${f}`))) if (Array.isArray(v)) for (const sk of v) if (sk && sk.name && Array.isArray(sk.tags)) out.push(sk);
+  }
+  return out;
+}
+// Nom des numéros de tags : une compétence a les mêmes tags dans tli-game-names (numéros) et dans le TOB (noms) ;
+// un numéro prend le seul nom présent sur toutes les compétences qui l'ont (Hammer of Ash : Area, Fire, Attack…).
+function tagNames(tob, gameSkills) {
+  const byName = new Map(gameSkills.filter((x) => x.name).map((x) => [x.name, x]));
+  const cand = new Map();
+  for (const t of tob) {
+    const g = byName.get(t.name);
+    if (!g || !Array.isArray(g.tags)) continue;
+    const tn = new Set(t.tags);
+    for (const id of g.tags) cand.set(id, cand.has(id) ? new Set([...cand.get(id)].filter((x) => tn.has(x))) : new Set(tn));
+  }
+  const map = {};
+  for (let changed = true; changed;) {
+    changed = false;
+    const used = new Set(Object.values(map));
+    for (const [id, c] of cand) {
+      if (map[id]) continue;
+      const left = [...c].filter((x) => !used.has(x));
+      if (left.length === 1) { map[id] = left[0]; used.add(left[0]); changed = true; }
+    }
+  }
+  return map;
+}
+
 function buildNames(tablesDir, namesDir) {
   const G = gameNames(namesDir);
   const load = (f) => tryJson(path.join(tablesDir, f));
@@ -258,12 +292,53 @@ function buildNames(tablesDir, namesDir) {
   }
   for (const r of dmg) if (damageName.has(r.id)) { const v = damageName.get(r.id); put('skill-damage', r.id, v.en, { ...v, sub: r.id % 10 > 1 ? `part ${r.id % 10}` : undefined }); }
 
+  // Fiches de compétence (pierres et supports, par numéro) : tli-game-names (type, tags, armes, niveau requis, mana,
+  // lignes de stats, variantes) et TOB (description, stats principales, valeurs par niveau). Texte du jeu : hors CC0.
+  const tob = tobSkills();
+  const tobBy = new Map(tob.map((t) => [t.name, t]));
+  const gSkills = [...G.skills.values()];
+  const gStones = new Map();
+  if (namesDir) for (const x of tryJson(path.join(namesDir, 'skill-stones.json')) || []) gStones.set(String(x.id), x);
+  const tags = {};
+  for (const [id, n] of Object.entries(tagNames(tob, gSkills))) { tags[id] = { en: n }; const z = zh.get(n); if (z) tags[id].zh = z; }
+  const weapons = {};
+  for (const x of (namesDir && tryJson(path.join(namesDir, 'gear-kind.json'))) || []) {
+    if (!x.name) continue;
+    const w = { en: x.name };
+    for (const [l, k] of [['zh', 'zh-CN'], ['ru', 'ru'], ['ko', 'ko']]) if ((x.names || {})[k]) w[l] = x.names[k];
+    weapons[x.id] = w;
+  }
+  const skills = {};
+  const baseOf = (n) => String(n || '').split(':')[0].trim();
+  const altsOf = new Map();
+  for (const g of gSkills) if (g.name && g.name.includes(':')) { const b = baseOf(g.name); if (!altsOf.has(b)) altsOf.set(b, []); altsOf.get(b).push(String(g.skillId)); }
+  for (const g of gSkills) {
+    if (g.skillId == null || !g.name) continue;
+    const id = String(g.skillId);
+    if (skills[id]) continue;
+    const st = gStones.get(id) || {};
+    const t = tobBy.get(g.name);
+    const o = { item: String(g.id), kind: g.kind };
+    for (const k of ['tags', 'weapons', 'needs', 'excludes', 'mana', 'lines', 'lines2', 'ruleTags', 'adds', 'removes', 'slots']) if (g[k] != null && !(Array.isArray(g[k]) && !g[k].length)) o[k] = g[k];
+    if (Array.isArray(st.levels) && st.levels.length) o.charLevel = st.levels.map((x) => x[1]);
+    if (t) {
+      o.tob = {};
+      for (const k of ['type', 'description', 'mainStats', 'levelValues', 'templates', 'fixedAffixes', 'minionSkills', 'manaCostMultiplierPct', 'sealedManaPct', 'supportTargets', 'cannotSupportTargets', 'supportTarget']) if (t[k] != null) o.tob[k] = t[k];
+    }
+    const alts = g.name.includes(':') ? [String((gSkills.find((x) => x.name === baseOf(g.name)) || {}).skillId || '')].filter(Boolean).concat((altsOf.get(baseOf(g.name)) || []).filter((x) => x !== id)) : altsOf.get(g.name) || [];
+    if (alts.length) o.alts = alts;
+    skills[id] = o;
+  }
+
   return {
     notice: `Names, texts and icons are in-game text and art of Torchlight: Infinite (© XD Inc.), ${G.count ? 'taken first from the tli-game-names name table (English, Chinese, Russian, Korean; the table is CC0 1.0), then ' : ''}matched to the ids from data tlicompanion.com already publishes (from tlidb.com) and from Torchlight of Building. The in-game text and art themselves belong to XD Inc. and are NOT covered by the CC0 dedication of the values.`,
     tables: out,
     texts,
     stats,
+    tags,
+    weapons,
+    skills,
   };
 }
 
-module.exports = { buildNames, gameNames, statTemplate };
+module.exports = { buildNames, gameNames, statTemplate, tagNames };

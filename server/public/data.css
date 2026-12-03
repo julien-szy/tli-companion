@@ -87,3 +87,14 @@
 .dh-raw { margin-top: 8px; }
 .dh-raw summary { cursor: pointer; }
 .dh-vt td.nw { white-space: nowrap; }
+/* Fiche d'une compétence, ✎ de correction, valeurs qui changent d'un niveau à l'autre. */
+.dh-pen { background: none; border: 0; padding: 0 2px; margin-left: 2px; color: var(--muted); cursor: pointer; font-size: 12px; opacity: .55; line-height: 1; }
+.dh-pen:hover, .dh-pen:focus-visible { opacity: 1; color: var(--accent, #f0a040); }
+.dh-chip { display: inline-block; padding: 1px 8px; margin: 1px 2px 1px 0; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; }
+.dh-chg { color: var(--accent, #f0a040); font-weight: 600; }
+mark.dh-chg { background: none; }
+.dh-desc div { margin: 1px 0; }
+.dh-desc div + div { margin-top: 4px; }
+.dh-techlist { max-height: 320px; overflow: auto; padding-left: 18px; margin: 6px 0; }
+.dh-techlist li { margin: 2px 0; }
+.dh-fixform p { margin: 0 0 6px; }

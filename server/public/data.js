@@ -31,7 +31,7 @@ const DH = {
     accept: 'Accept', reject: 'Refuse', acceptSel: 'Accept selected', rejectSel: 'Refuse selected', acceptAll: 'Accept all {n}', rejectAll: 'Refuse all {n}', conflict: 'Changed since: now {v}',
     admin: 'Admin', validators: 'Validators', addVal: 'Add (account name or id)', add: 'Add', remove: 'Remove', patchL: 'Game patch of the files', save: 'Save',
     recent: 'Recent accepted corrections', revert: 'Cancel', revertReason: 'Why cancel it?', audit: 'Audit log', tabPending: 'Waiting', tabDone: 'Checked', source: 'Source',
-    noStatName: 'stat {id} (no name yet)', showAll: 'Show all ({n})', rawToggle: 'Technical details / raw', sameAll: 'Same on every row', usually: 'except where shown', effect: 'Effect', groupN: 'Group {g}',
+    propose: 'Propose a correction for this value', pickHelp: 'Click ✎ next to a value on this page to propose a correction, or search it in the technical details.', levelL: 'Level', fieldL: 'Field', searchVals: 'Search a value (name, path or number)', allVals: 'All values ({n})', skTitle: 'Skill', skType: 'Type', skTags: 'Tags', skOtherTags: 'Hidden tags', skMain: 'Main stat', skWeapons: 'Weapons', skNeeds: 'Supports', skExcludes: 'Cannot support', skMana: 'Mana cost multiplier', skCast: 'Cast time', skEff: 'Effectiveness of added damage', skDesc: 'Description', skDescNote: 'Game text (English) from Torchlight of Building, shown at level 20; the table below fills in each level’s values.', skLevels: 'By level', skCharLv: 'Character level', skLines: 'Fixed effects', skAlts: 'Variants', skMinion: 'Minion skills', skDamage: 'Damage values', skDamageNote: 'Values from {t} #{id}: ✎ proposes a correction there.', showAllLv: 'Show all levels ({n})', str: 'Strength', dex: 'Dexterity', int: 'Intelligence', skSlots: 'Slots', skSealed: 'Sealed mana', skFixed: 'Fixed affixes', levelSame: 'Same at every level', skKind: 'Kind', noStatName: 'stat {id} (no name yet)', showAll: 'Show all ({n})', rawToggle: 'Technical details / raw', sameAll: 'Same on every row', usually: 'except where shown', effect: 'Effect', groupN: 'Group {g}',
   },
   fr: {
     title: 'Données du jeu', sub: 'Les vrais chiffres de Torchlight: Infinite : dégâts des compétences par niveau, affixes, légendaires, talents, traits de héros, pactes… Chaque valeur dit d’où elle vient. Libre de réutilisation.',
@@ -62,11 +62,11 @@ const DH = {
     accept: 'Accepter', reject: 'Refuser', acceptSel: 'Accepter la sélection', rejectSel: 'Refuser la sélection', acceptAll: 'Tout accepter ({n})', rejectAll: 'Tout refuser ({n})', conflict: 'Modifiée depuis : maintenant {v}',
     admin: 'Admin', validators: 'Validateurs', addVal: 'Ajouter (nom du compte ou id)', add: 'Ajouter', remove: 'Retirer', patchL: 'Patch du jeu des fichiers', save: 'Enregistrer',
     recent: 'Corrections acceptées récentes', revert: 'Annuler', revertReason: 'Pourquoi l’annuler ?', audit: 'Journal', tabPending: 'En attente', tabDone: 'Vérifiées', source: 'Source',
-    noStatName: 'stat {id} (pas encore de nom)', showAll: 'Tout afficher ({n})', rawToggle: 'Détails techniques / brut', sameAll: 'Pareil sur chaque ligne', usually: 'sauf là où c’est indiqué', effect: 'Effet', groupN: 'Groupe {g}',
+    propose: 'Proposer une correction pour cette valeur', pickHelp: 'Clique sur ✎ à côté d’une valeur de la page pour proposer une correction, ou cherche-la dans les détails techniques.', levelL: 'Niveau', fieldL: 'Champ', searchVals: 'Chercher une valeur (nom, chemin ou nombre)', allVals: 'Toutes les valeurs ({n})', skTitle: 'Compétence', skType: 'Type', skTags: 'Tags', skOtherTags: 'Tags cachés', skMain: 'Stat principale', skWeapons: 'Armes', skNeeds: 'Soutient', skExcludes: 'Ne soutient pas', skMana: 'Multiplicateur de coût en mana', skCast: 'Temps d’incantation', skEff: 'Efficacité des dégâts ajoutés', skDesc: 'Description', skDescNote: 'Texte du jeu (anglais) tiré de Torchlight of Building, au niveau 20 ; le tableau dessous remplit les valeurs de chaque niveau.', skLevels: 'Par niveau', skCharLv: 'Niveau du personnage', skLines: 'Effets fixes', skAlts: 'Variantes', skMinion: 'Compétences des serviteurs', skDamage: 'Valeurs de dégâts', skDamageNote: 'Valeurs de {t} #{id} : ✎ propose une correction là-bas.', showAllLv: 'Tous les niveaux ({n})', str: 'Force', dex: 'Dextérité', int: 'Intelligence', skSlots: 'Emplacements', skSealed: 'Mana scellé', skFixed: 'Affixes fixes', levelSame: 'Pareil à chaque niveau', skKind: 'Genre', noStatName: 'stat {id} (pas encore de nom)', showAll: 'Tout afficher ({n})', rawToggle: 'Détails techniques / brut', sameAll: 'Pareil sur chaque ligne', usually: 'sauf là où c’est indiqué', effect: 'Effet', groupN: 'Groupe {g}',
   },
   // Russe et chinois : seulement les textes des tableaux de valeurs ; le reste retombe sur l'anglais.
-  ru: { noStatName: 'стат {id} (пока без названия)', showAll: 'Показать все ({n})', rawToggle: 'Технические детали / сырые данные', sameAll: 'Одинаково во всех строках', usually: 'кроме указанных строк', effect: 'Эффект', groupN: 'Группа {g}' },
-  zh: { noStatName: '属性 {id}（暂无名称）', showAll: '全部显示（{n}）', rawToggle: '技术细节 / 原始数据', sameAll: '每行相同', usually: '标注的行除外', effect: '效果', groupN: '组 {g}' },
+  ru: { propose: 'Предложить исправление', pickHelp: 'Нажмите ✎ рядом со значением, чтобы предложить исправление, или найдите его в технических деталях.', levelL: 'Уровень', fieldL: 'Поле', searchVals: 'Поиск значения', allVals: 'Все значения ({n})', skTitle: 'Умение', skType: 'Тип', skTags: 'Теги', skOtherTags: 'Скрытые теги', skMain: 'Основной атрибут', skWeapons: 'Оружие', skNeeds: 'Поддерживает', skExcludes: 'Не поддерживает', skMana: 'Множитель затрат маны', skCast: 'Время применения', skEff: 'Эффективность добавленного урона', skDesc: 'Описание', skDescNote: 'Текст игры (английский) из Torchlight of Building, на 20 уровне; таблица ниже подставляет значения каждого уровня.', skLevels: 'По уровням', skCharLv: 'Уровень персонажа', skLines: 'Постоянные эффекты', skAlts: 'Варианты', skMinion: 'Умения миньонов', skDamage: 'Значения урона', skDamageNote: 'Значения из {t} #{id}: ✎ предлагает исправление там.', showAllLv: 'Все уровни ({n})', str: 'Сила', dex: 'Ловкость', int: 'Интеллект', skSlots: 'Слоты', skSealed: 'Запечатанная мана', skFixed: 'Фиксированные аффиксы', levelSame: 'Одинаково на всех уровнях', skKind: 'Вид', noStatName: 'стат {id} (пока без названия)', showAll: 'Показать все ({n})', rawToggle: 'Технические детали / сырые данные', sameAll: 'Одинаково во всех строках', usually: 'кроме указанных строк', effect: 'Эффект', groupN: 'Группа {g}' },
+  zh: { propose: '为此数值提出修正', pickHelp: '点击数值旁的 ✎ 提出修正，或在技术细节中搜索。', levelL: '等级', fieldL: '字段', searchVals: '搜索数值', allVals: '全部数值（{n}）', skTitle: '技能', skType: '类型', skTags: '标签', skOtherTags: '隐藏标签', skMain: '主属性', skWeapons: '武器', skNeeds: '辅助', skExcludes: '不能辅助', skMana: '魔力消耗倍率', skCast: '施法时间', skEff: '附加伤害效用', skDesc: '描述', skDescNote: '游戏文本（英文），来自 Torchlight of Building，为 20 级数值；下表填入每级数值。', skLevels: '按等级', skCharLv: '角色等级', skLines: '固定效果', skAlts: '变体', skMinion: '召唤物技能', skDamage: '伤害数值', skDamageNote: '数值来自 {t} #{id}：✎ 在那里提出修正。', showAllLv: '全部等级（{n}）', str: '力量', dex: '敏捷', int: '智慧', skSlots: '槽位', skSealed: '封印魔力', skFixed: '固定词缀', levelSame: '每级相同', skKind: '种类', noStatName: '属性 {id}（暂无名称）', showAll: '全部显示（{n}）', rawToggle: '技术细节 / 原始数据', sameAll: '每行相同', usually: '标注的行除外', effect: '效果', groupN: '组 {g}' },
 };
 const DL = DH[LANG] || DH.en;
 const dt = (k, v) => String(DL[k] ?? DH.en[k] ?? k).replace(/\{(\w+)\}/g, (m, n) => (v && v[n] != null ? v[n] : m));
@@ -101,7 +101,7 @@ const field = (k) => (IDX && IDX.fields[k]) || null;
 const fieldLabel = (k) => (field(k) ? field(k).label : String(k).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').replace(/^\w/, (c) => c.toUpperCase()));
 // Champs qui contiennent des numéros (ids, groupes, stats, tags) : affichés tels quels, jamais « 402,150,101 ».
 const ID_KEYS = new Set(['id', 'ids', 'group', 'groups', 'stat', 'tiers', 'tags', 'base', 'items', 'needs', 'excludes', 'mine', 'others', 'notMine', 'notOthers', 'refers', 'lines', 'types', 'skill', 'skillId']);
-const isIdKey = (k) => typeof k === 'string' && (ID_KEYS.has(k) || /(Id|Ids|Refs|Tags|Attributes)$/.test(k));
+const isIdKey = (k) => typeof k === 'string' && (ID_KEYS.has(k) || /(Id|Ids|Refs|Tags|Attributes|Slots)$/.test(k) || k === 'slots');
 function fmt(v, k) {
   if (v === null || v === undefined) return '–';
   if (typeof v === 'boolean') return v ? '✓' : '✗';
@@ -112,7 +112,14 @@ function fmt(v, k) {
   return null; // structure : rendue en tableau
 }
 // ---------- Textes en jeu des numéros (affixes, paliers, stats), servis avec la fiche (texts, stats) ----------
-let TX = { texts: {}, stats: {} };
+let TX = { texts: {}, stats: {}, tags: {} };
+// Page affichée : la correction d'une valeur vise cette table et cette ligne, sauf un ✎ qui dit les siennes.
+let PAGE = { tbl: null, r: null };
+const TAG_KEYS = new Set(['tags', 'needs', 'excludes', 'addsTags', 'removesTags', 'ruleTags', 'linkTags', 'groupTags', 'buffTags', 'mine', 'others', 'notMine', 'notOthers']);
+// ✎ : propose une correction pour la valeur à ce chemin (data-fix), dans une autre table/ligne si data-fix-t/-r.
+const pen = (p, t, row) => (p ? ` <button class="dh-pen" type="button" data-fix="${esc(JSON.stringify(p))}"${t ? ` data-fix-t="${esc(t)}" data-fix-r="${esc(row)}"` : ''} title="${esc(dt('propose'))}" aria-label="${esc(dt('propose'))}">✎</button>` : '');
+// Tags : leur nom quand on le connaît, sinon le numéro brut.
+const tagHtml = (ids) => [].concat(ids).flat(Infinity).map((x) => (TX.tags[String(x)] ? `<span class="dh-chip">${esc(TX.tags[String(x)].en)}</span>` : idTag(x))).join(' ');
 const idTag = (id) => `<span class="dh-id" title="id">${esc(String(id))}</span>`;
 const isEmpty = (v) => v == null || (Array.isArray(v) ? v.every(isEmpty) : typeof v === 'object' ? Object.values(v).every(isEmpty) : false);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -148,7 +155,7 @@ const hideCls = (i) => (i >= MAX_ROWS ? ' class="dh-hide"' : '');
 const rawBox = (v) => `<details class="dh-raw"><summary class="small muted">${esc(dt('rawToggle'))}</summary><div class="dh-json">${esc(JSON.stringify(v, null, 1))}</div></details>`;
 // Tableau d'objets lisible : colonnes vides retirées, colonnes identiques partout dites une fois au-dessus, effets en texte,
 // ids en petit, 10 lignes puis « Tout afficher », le détail brut replié dessous.
-function objectTable(v, depth) {
+function objectTable(v, depth, p) {
   const all = [...new Set(v.flatMap((x) => Object.keys(x)))];
   const fx = all.includes('effects');
   const skip = new Set(fx ? ['effects', 'ranges', 'id'] : []);
@@ -178,34 +185,35 @@ function objectTable(v, depth) {
     ...Object.keys(usual).map((c) => `${esc(fieldLabel(c))} <b>${renderValue(usual[c], c, depth + 1)}</b>${v.some((x) => !same(x[c] ?? null, usual[c])) ? ` <span class="muted">(${esc(dt('usually'))})</span>` : ''}`),
   ];
   const head = sum.length ? `<p class="small muted dh-same">${esc(dt('sameAll'))} : ${sum.join(' · ')}</p>` : '';
-  const cell = (x, c) => (c in usual && same(x[c] ?? null, usual[c]) ? '' : renderValue(x[c], c, depth + 1));
+  const cell = (x, c, i) => (c in usual && same(x[c] ?? null, usual[c]) ? '' : renderValue(x[c], c, depth + 1, p && [...p, i, c]));
   let last;
   const body = v.map((x, i) => {
     const g = groups && !same(x.group, last) ? `<tr class="dh-grp${i >= MAX_ROWS ? ' dh-hide' : ''}"><td colspan="${shown.length + (fx ? 2 : 1)}">${esc(dt('groupN', { g: x.group }))}${perGroup.filter((c) => !isEmpty(x[c])).map((c) => ` · ${esc(fieldLabel(c))} ${renderValue(x[c], c, depth + 1)}`).join('')}</td></tr>` : '';
     last = x.group;
-    return `${g}<tr${hideCls(i)}>${fx ? '' : `<td class="muted">${i + 1}</td>`}${shown.map((c) => `<td${isIdKey(c) && typeof x[c] === 'number' ? ' class="nw"' : ''}>${cell(x, c)}</td>`).join('')}${fx ? `<td>${effectsHtml(x)}</td><td class="r">${x.id != null ? idTag(x.id) : ''}</td>` : ''}</tr>`;
+    return `${g}<tr${hideCls(i)}>${fx ? '' : `<td class="muted">${i + 1}</td>`}${shown.map((c) => `<td${isIdKey(c) && typeof x[c] === 'number' ? ' class="nw"' : ''}>${cell(x, c, i)}</td>`).join('')}${fx ? `<td>${effectsHtml(x)}</td><td class="r">${x.id != null ? idTag(x.id) : ''}</td>` : ''}</tr>`;
   }).join('');
   return `<div class="dh-objtable">${head}<div class="dh-tablewrap"><table class="dh-vt"><thead><tr>${fx ? '' : '<th>#</th>'}${shown.map((c) => `<th>${esc(fieldLabel(c))}</th>`).join('')}${fx ? `<th>${esc(dt('effect'))}</th><th class="r">Id</th>` : ''}</tr></thead><tbody>${body}</tbody></table></div>${moreBtn(v.length)}${depth <= 1 ? rawBox(v) : ''}</div>`;
 }
 // Rendu d'une valeur structurée : objets en liste « champ : valeur », tableaux d'objets en vrai tableau.
-function renderValue(v, k, depth = 0) {
-  if ((k === 'statId' || k === 'stat') && typeof v === 'number') return `${esc(statText(v))} ${idTag(v)}`;
+function renderValue(v, k, depth = 0, p = null) {
+  if ((k === 'statId' || k === 'stat') && typeof v === 'number') return `${esc(statText(v))} ${idTag(v)}${pen(p)}`;
+  if (TAG_KEYS.has(k) && Array.isArray(v) && v.flat(Infinity).length && v.flat(Infinity).every((x) => typeof x === 'number')) return `${tagHtml(v)}${pen(p)}`;
   if (k === 'ranges' && Array.isArray(v) && v.length && v.every((r) => Array.isArray(r) && r.every((x) => typeof x === 'number'))) return esc(v.map((r) => rangeText(r)).join(', '));
   // Liste de numéros d'affixes ou de paliers dont on a le texte : une ligne par texte, le numéro en petit.
   if (Array.isArray(v) && v.length && v.every((x) => typeof x === 'number') && v.some((x) => TX.texts[String(x)])) {
     return `<ul class="dh-txl">${v.map((x, i) => `<li${hideCls(i)}>${esc(TX.texts[String(x)] || '–')} ${idTag(x)}</li>`).join('')}</ul>${moreBtn(v.length)}`;
   }
   const f = fmt(v, k);
-  if (f !== null) return esc(f);
+  if (f !== null) return esc(f) + pen(p);
   if (depth > 3) return `<span class="dh-mono small">${esc(short(v, 200))}</span>`;
   if (Array.isArray(v)) {
-    if (v.every((x) => x && typeof x === 'object' && !Array.isArray(x))) return objectTable(v, depth);
-    return `<ol class="dh-ol">${v.map((x, i) => `<li${hideCls(i)}>${renderValue(x, k, depth + 1)}</li>`).join('')}</ol>${moreBtn(v.length)}`;
+    if (v.every((x) => x && typeof x === 'object' && !Array.isArray(x))) return objectTable(v, depth, p);
+    return `<ol class="dh-ol">${v.map((x, i) => `<li${hideCls(i)}>${renderValue(x, k, depth + 1, p && [...p, i])}</li>`).join('')}</ol>${moreBtn(v.length)}`;
   }
   // Un affixe (effects + ranges) : ses effets en texte, sur une seule ligne « Effet ».
   const entries = Object.entries(v).filter(([kk, x]) => !(Array.isArray(v.effects) && (kk === 'effects' || kk === 'ranges')) && !(depth > 0 && isEmpty(x)));
   const fxLine = Array.isArray(v.effects) ? `<dt>${esc(dt('effect'))}</dt><dd>${effectsHtml(v)}</dd>` : '';
-  return `<dl class="dh-dl">${fxLine}${entries.map(([kk, x]) => `<dt>${esc(fieldLabel(kk))}</dt><dd>${renderValue(x, kk, depth + 1)}</dd>`).join('')}</dl>`;
+  return `<dl class="dh-dl">${fxLine}${entries.map(([kk, x]) => `<dt>${esc(fieldLabel(kk))}</dt><dd>${renderValue(x, kk, depth + 1, p && [...p, kk])}</dd>`).join('')}</dl>`;
 }
 // « Tout afficher » (pas de onclick dans le HTML : la CSP du site l'interdit).
 document.addEventListener('click', (e) => {
@@ -216,24 +224,38 @@ document.addEventListener('click', (e) => {
   b.remove();
 });
 // Vues faites pour les tables « par niveau » : une ligne par niveau, des colonnes lisibles.
-function levelView(tbl, d) {
+function levelView(tbl, d, ctx = {}) {
   if (tbl === 'skill-damage' && Array.isArray(d.levels)) {
     const parts = [];
     (d.levels[0].parts || []).forEach((p, pi) => p.forEach((e, ei) => { if ((e.values || []).some((_, vi) => d.levels.some((l) => (((l.parts[pi] || [])[ei] || {}).values || [])[vi]))) parts.push([pi, ei]); }));
     const cols = parts.flatMap(([pi, ei]) => {
       const suffix = parts.length > 1 ? ` (${dt('part', { n: parts.indexOf(parts.find((x) => x[0] === pi && x[1] === ei)) + 1 })})` : '';
-      return [{ h: dt('minDmg') + suffix, get: (l) => (((l.parts[pi] || [])[ei] || {}).values || [])[0] }, { h: dt('maxDmg') + suffix, get: (l) => (((l.parts[pi] || [])[ei] || {}).values || [])[1] }];
+      return [{ h: dt('minDmg') + suffix, get: (l) => (((l.parts[pi] || [])[ei] || {}).values || [])[0], path: (i) => ['levels', i, 'parts', pi, ei, 'values', 0] }, { h: dt('maxDmg') + suffix, get: (l) => (((l.parts[pi] || [])[ei] || {}).values || [])[1], path: (i) => ['levels', i, 'parts', pi, ei, 'values', 1] }];
     });
-    cols.push({ h: dt('eff'), get: (l) => l.effectiveness, pct: true });
-    return levelTable(d.levels.map((l) => l.level), cols, d.levels);
+    cols.push({ h: dt('eff'), get: (l) => l.effectiveness, pct: true, path: (i) => ['levels', i, 'effectiveness'] });
+    return levelTable(d.levels.map((l) => l.level), cols, d.levels, ctx) + levelRest(d.levels, [['effectiveness'], ...parts.flatMap(([pi, ei]) => [['parts', pi, ei, 'values', 0], ['parts', pi, ei, 'values', 1]]), ['level']], ctx);
   }
-  if (tbl === 'attack-coefficients' && Array.isArray(d.weaponDamagePct)) return levelTable(d.weaponDamagePct.map((_, i) => i + 1), [{ h: fieldLabel('weaponDamagePct'), get: (x) => x, pct: true }], d.weaponDamagePct);
-  if (tbl === 'direct-dot-curves' && Array.isArray(d.ranges)) return levelTable(d.ranges.map((_, i) => i + 1), [{ h: dt('minDmg'), get: (x) => x[0] }, { h: dt('maxDmg'), get: (x) => x[1] }], d.ranges);
+  if (tbl === 'attack-coefficients' && Array.isArray(d.weaponDamagePct)) return levelTable(d.weaponDamagePct.map((_, i) => i + 1), [{ h: fieldLabel('weaponDamagePct'), get: (x) => x, pct: true, path: (i) => ['weaponDamagePct', i] }], d.weaponDamagePct, ctx);
+  if (tbl === 'direct-dot-curves' && Array.isArray(d.ranges)) return levelTable(d.ranges.map((_, i) => i + 1), [{ h: dt('minDmg'), get: (x) => x[0], path: (i) => ['ranges', i, 0] }, { h: dt('maxDmg'), get: (x) => x[1], path: (i) => ['ranges', i, 1] }], d.ranges, ctx);
   return null;
 }
-function levelTable(levels, cols, items) {
+// Tableau par niveau : une valeur qui change par rapport au niveau d'avant ressort (dh-chg) ; ✎ sur chaque case.
+function levelTable(levels, cols, items, ctx = {}) {
   return `<div class="dh-tablewrap"><table class="dh-vt dh-levels"><thead><tr><th>${esc(dt('level'))}</th>${cols.map((c) => `<th class="r">${esc(c.h)}</th>`).join('')}</tr></thead><tbody>
-    ${items.map((x, i) => `<tr id="lv-${levels[i]}"><td><b>${esc(levels[i])}</b></td>${cols.map((c) => { const v = c.get(x); return `<td class="r">${v == null ? '–' : esc(nf3.format(v) + (c.pct ? ' %' : ''))}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
+    ${items.map((x, i) => `<tr id="lv-${levels[i]}"><td><b>${esc(levels[i])}</b></td>${cols.map((c) => { const v = c.get(x); const chg = i > 0 && v != null && v !== c.get(items[i - 1]); return `<td class="r${chg ? ' dh-chg' : ''}">${v == null ? '–' : esc(nf3.format(v) + (c.pct ? ' %' : ''))}${v != null && c.path ? pen(c.path(i), ctx.t, ctx.r) : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+// Autres champs de chaque niveau (genre, genre des parties, attributs…) : dits une fois s'ils sont pareils partout,
+// sinon une ligne par niveau. Rien ne reste caché dans le formulaire.
+function levelRest(items, shownPaths, ctx = {}) {
+  const shownKeys = new Set(shownPaths.map((x) => JSON.stringify(x)));
+  const rel = new Map();
+  items.forEach((x, i) => leaves(x).forEach((l) => { const k = JSON.stringify(l.path); if (shownKeys.has(k) || l.value == null || (typeof l.value === 'object' && !Array.isArray(l.value))) return; if (!rel.has(k)) rel.set(k, []); rel.get(k)[i] = l.value; }));
+  const lab = (path) => path.map((k, j) => (typeof k === 'number' ? (path[j - 1] === 'parts' ? dt('part', { n: k + 1 }) : `#${k + 1}`) : fieldLabel(k))).join(' · ');
+  const constant = [];
+  const varying = [];
+  for (const [k, vals] of rel) (vals.every((v) => same(v, vals[0])) && vals.length === items.length ? constant : varying).push([JSON.parse(k), vals]);
+  if (!constant.length && !varying.length) return '';
+  return `<p class="small muted dh-same">${esc(dt('levelSame'))} : ${constant.map(([path, vals]) => `${esc(lab(path))} <b>${esc(fmt(vals[0], path.filter((x) => typeof x === 'string').pop()) ?? short(vals[0], 40))}</b>`).join(' · ')}</p>${varying.length ? `<details class="dh-raw"><summary class="small muted">${esc(dt('rawToggle'))}</summary><ul class="small">${varying.map(([path, vals]) => `<li>${esc(lab(path))} : ${vals.map((v, i) => `${i + 1}: ${esc(fmt(v, path.filter((x) => typeof x === 'string').pop()) ?? short(v, 30))}`).join(' · ')}</li>`).join('')}</ul></details>` : ''}`;
 }
 // Nom lisible d'une valeur (formulaire « valeur fausse ») : « Niveau 20 · Dégâts max ».
 const pathKey = (p) => p.map((k, i) => (typeof k === 'number' ? `[${k}]` : (i ? '.' : '') + k)).join('');
@@ -358,18 +380,93 @@ function summary(tbl, d) {
   return '';
 }
 
+// ---------------- Fiche d'une compétence (pierre ou support) ----------------
+const tagChips = (arr) => (arr || []).map((t) => (t.name ? `<span class="dh-chip">${esc(t.name)}</span>` : idTag(t.id))).join(' ');
+const MAX_LV = 20;
+// Description du TOB (au niveau 20) avec les valeurs d'un niveau : un nombre égal à la valeur de niveau 20 d'une série
+// qui varie prend la valeur de ce niveau ; il ressort s'il change par rapport au niveau d'avant.
+function fillLevel(text, lv, i) {
+  const series = Object.values(lv).filter((a) => Array.isArray(a) && a.length > i && a.every((x) => typeof x === 'number') && a.some((x) => x !== a[0]));
+  const map = new Map();
+  const ref = (a) => a[Math.min(19, a.length - 1)];
+  for (const a of series) {
+    const k = String(ref(a));
+    const v = [a[i], i > 0 ? a[i - 1] : a[i]];
+    if (map.has(k) && (map.get(k)[0] !== v[0])) map.set(k, null); else if (!map.has(k)) map.set(k, v);
+  }
+  let out = '';
+  let at = 0;
+  for (const m of text.matchAll(/\d+(?:\.\d+)?/g)) {
+    out += esc(text.slice(at, m.index));
+    const v = map.get(m[0]);
+    out += v ? (v[0] !== v[1] ? `<mark class="dh-chg">${esc(String(v[0]))}</mark>` : esc(String(v[0]))) : esc(m[0]);
+    at = m.index + m[0].length;
+  }
+  return (out + esc(text.slice(at))).replace(/\n/g, '<br>');
+}
+function skillView(r) {
+  const s = r.skill;
+  if (!s) return '';
+  const tob = s.tob || {};
+  // Séries par niveau : celles du TOB et celles des modèles des supports (« +{value}% chance… »).
+  const lv = { ...(tob.levelValues || {}), ...Object.fromEntries((tob.templates || []).map((t, i) => ['tpl' + i, t.levelValues || []])) };
+  const named = s.tags.filter((t) => t.name);
+  const hidden = s.tags.filter((t) => !t.name).concat(s.ruleTags || []);
+  const span = (a) => (Array.isArray(a) && a.length ? (a[0] === a[Math.min(19, a.length - 1)] ? nf3.format(a[0]) : `${nf3.format(a[0])} → ${nf3.format(a[Math.min(19, a.length - 1)])}`) : null);
+  const curveText = (v) => (Array.isArray(v) ? (v.length && Array.isArray(v[0]) ? [v[0][1], v[v.length - 1][1]] : v) : [v, v]);
+  const lines = [...(s.lines || []), ...(s.lines2 || [])].map(([st, v]) => `<li>${esc(statText(st, curveText(v)))} ${idTag(st)}</li>`).join('');
+  const dl = [
+    [dt('skType'), `${esc(tob.type || s.kind || '–')} ${s.kind && tob.type ? `<span class="muted small">(${esc(s.kind)})</span>` : ''}`],
+    [dt('skTags'), tagChips(named) || '–'],
+    hidden.length && [dt('skOtherTags'), tagChips(hidden)],
+    tob.mainStats && [dt('skMain'), esc(tob.mainStats.map((x) => dt(x)).join(', '))],
+    s.weapons && [dt('skWeapons'), esc(s.weapons.map((w) => w.name || `#${w.id}`).join(', '))],
+    s.needs && [dt('skNeeds'), s.needs.map(tagChips).join(' <span class="muted">/</span> ')],
+    s.excludes && [dt('skExcludes'), s.excludes.map(tagChips).join(' <span class="muted">/</span> ')],
+    (tob.manaCostMultiplierPct != null || s.mana) && [dt('skMana'), esc(tob.manaCostMultiplierPct != null ? `${nf3.format(tob.manaCostMultiplierPct)} %` : `${span(s.mana.map((x) => x[1]))} %`)],
+    tob.sealedManaPct != null && [dt('skSealed'), esc(`${nf3.format(tob.sealedManaPct)} %`)],
+    span(lv.castTime) && [dt('skCast'), esc(`${span(lv.castTime)} s`)],
+    span(lv.addedDmgEffPct) && [dt('skEff'), esc(`${span(lv.addedDmgEffPct)} %`)],
+    s.slots && [dt('skSlots'), esc(s.slots.join(', '))],
+    tob.minionSkills && [dt('skMinion'), esc(tob.minionSkills.join(', '))],
+    lines && [dt('skLines'), `<ul class="dh-txl">${lines}</ul>`],
+    tob.fixedAffixes && [dt('skFixed'), tob.fixedAffixes.map((x) => esc(x)).join('<br>')],
+    s.alts && s.alts.length && [dt('skAlts'), s.alts.map((a) => `<a href="${rowHref(a.table, a.id)}">${esc(a.label)}</a>`).join(' · ')],
+  ].filter(Boolean);
+  const desc = Array.isArray(tob.description) ? tob.description : [];
+  // Par niveau : niveau du personnage requis, efficacité, la description détaillée (ou les modèles des supports) remplie.
+  const n = Math.max((s.charLevel || []).length, ...Object.values(lv).map((a) => (Array.isArray(a) ? a.length : 0)), ...(tob.templates || []).map((t) => (t.levelValues || []).length), 0);
+  const detail = desc.length > 1 ? desc.slice(1) : desc;
+  const rows = [];
+  for (let i = 0; i < n; i++) {
+    const parts = [];
+    if (lv.addedDmgEffPct && lv.addedDmgEffPct[i] != null) parts.push(`${esc(dt('skEff'))} ${fillLevel(String(lv.addedDmgEffPct[Math.min(19, lv.addedDmgEffPct.length - 1)]), { e: lv.addedDmgEffPct }, i)} %`);
+    for (const d of detail) parts.push(fillLevel(d, lv, i));
+    if (!detail.length) for (const t of tob.templates || []) if (t.levelValues && t.levelValues[i] != null) { const chg = i > 0 && t.levelValues[i] !== t.levelValues[i - 1]; parts.push(esc(t.template).replace('{value}', chg ? `<mark class="dh-chg">${esc(String(t.levelValues[i]))}</mark>` : esc(String(t.levelValues[i])))); }
+    const cl = (s.charLevel || [])[i];
+    rows.push(`<tr id="lv-${i + 1}"${i >= MAX_LV ? ' class="dh-hide"' : ''}><td><b>${i + 1}</b></td><td class="r${i > 0 && cl !== s.charLevel[i - 1] ? ' dh-chg' : ''}">${cl == null ? '–' : esc(String(cl))}</td><td class="dh-desc">${parts.map((x) => `<div>${x}</div>`).join('') || '–'}</td></tr>`);
+  }
+  const damage = (s.damage || []).map((x) => { const v = levelView(x.table, x.data, { t: x.table, r: x.id }); return v ? `<h3>${esc(x.tableTitle)}${x.sub ? ` · ${esc(x.sub)}` : ''}</h3><p class="small muted">${esc(dt('skDamageNote', { t: x.tableTitle, id: x.id }))} <a href="${rowHref(x.table, x.id)}">${esc(x.id)}</a></p>${v}` : ''; }).join('');
+  return `<div class="card dh-skill"><h2>${esc(dt('skTitle'))}</h2><dl class="dh-dl">${dl.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl></div>
+    ${desc.length ? `<div class="card"><h2>${esc(dt('skDesc'))}</h2>${desc.map((d) => `<p>${esc(d).replace(/\n/g, '<br>')}</p>`).join('')}<p class="small muted">${esc(dt('skDescNote'))}</p></div>` : ''}
+    ${n ? `<div class="card"><h2>${esc(dt('skLevels'))}</h2><div class="dh-tablewrap"><table class="dh-vt dh-levels"><thead><tr><th>${esc(dt('levelL'))}</th><th class="r">${esc(dt('skCharLv'))}</th><th>${esc(dt('skDesc'))}</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>${n > MAX_LV ? `<button class="btn small dh-showall" data-showall>${esc(dt('showAllLv', { n }))}</button>` : ''}</div>` : ''}
+    ${damage ? `<div class="card"><h2>${esc(dt('skDamage'))}</h2>${damage}</div>` : ''}`;
+}
+
 // ---------------- /data?t=&r= : fiche d'une entrée ----------------
 async function pageRow(tbl, id) {
   const r = await call('GET', withLang(`/api/data/v1/tables/${encodeURIComponent(tbl)}/rows/${encodeURIComponent(id)}`));
-  TX = { texts: r.texts || {}, stats: r.stats || {} };
+  TX = { texts: r.texts || {}, stats: r.stats || {}, tags: r.tags || {} };
+  PAGE = { tbl, r };
   const t = r.table;
   const ov = r.values || {};
-  const view = levelView(tbl, r.data);
+  const view = levelView(tbl, r.data, { t: tbl, r: r.id });
   const shown = view ? Object.fromEntries(Object.entries(r.data).filter(([k]) => !['levels', 'weaponDamagePct', 'ranges', 'id', 'stoneId', 'damageId'].includes(k))) : Object.fromEntries(Object.entries(r.data).filter(([k]) => k !== 'id'));
   const otherNames = r.names ? Object.entries(r.names).filter(([l, n]) => n !== r.label).map(([l, n]) => `${n} (${l})`) : [];
   root.innerHTML = `<p><a href="/data">${esc(dt('back'))}</a> <span class="muted">› ${esc(t.groupTitle)} › <a href="/data?t=${esc(t.id)}">${esc(t.title)}</a></span></p>
     <section class="pagehead dh-rowhead">${iconImg(r.icon, 64)}<div><h1>${esc(r.label)}</h1>
       <p>${r.sub ? `${esc(r.sub)} · ` : ''}${esc(t.title)}${otherNames.length ? ` · <span class="muted">${esc(otherNames.join(' · '))}</span>` : ''}</p></div></section>
+    ${skillView(r)}
     <div class="card dh-where"><b>${esc(dt('whereFrom'))}</b>
       <p>${kindTag(r.kind, r.kindLabel)} ${esc(dt('kindIs', { kind: r.kindLabel, help: r.kindHelp || '' }))}</p>
       <p>${esc(dt('srcIs', { src: r.source.text }))} ${r.source.url ? `<a href="${esc(r.source.url)}" target="_blank" rel="noopener" class="small">${esc(dt('srcOpen'))}</a>` : ''}</p>
@@ -377,7 +474,7 @@ async function pageRow(tbl, id) {
       ${r.pendingChanges ? `<p class="small muted">⏳ ${esc(dt('pendingN', { n: r.pendingChanges }))}</p>` : ''}</div>
     ${r.related && r.related.length ? `<div class="card"><b>${esc(dt('related'))}</b> : ${r.related.map((x) => `<a href="${rowHref(x.table, x.id)}">${esc(x.tableTitle)}${x.sub ? ` (${esc(x.sub)})` : ''}</a>`).join(' · ')}</div>` : ''}
     ${view ? `<div class="card"><h2>${esc(dt('byLevel'))}</h2>${view}</div>` : ''}
-    ${Object.keys(shown).length ? `<div class="card"><h2>${esc(dt('values'))}</h2>${renderValue(shown)}</div>` : ''}
+    ${Object.keys(shown).length ? `<div class="card"><h2>${esc(dt('values'))}</h2>${renderValue(shown, undefined, 0, [])}</div>` : ''}
     <div class="card" id="dhFix"></div>
     <div class="card"><h2>${esc(dt('history'))}</h2>
       ${r.history.length ? `<ul class="dh-hist">${r.history.map((h) => `<li>${h.status === 'reverted' || h.revertOf ? `<b>${esc(dt('reverted'))}</b> · ` : ''}<b>${esc(pathLabel(tbl, r.data, h.path))}</b> : ${esc(short(fmt(h.old) ?? h.old, 80))} → <b>${esc(short(fmt(h.new) ?? h.new, 80))}</b>
@@ -386,80 +483,101 @@ async function pageRow(tbl, id) {
     <details class="card dh-howto"><summary class="muted">${esc(dt('forDevs'))}</summary>
       <p class="small">${esc(dt('tableId'))} : <code>${esc(t.id)}</code> · ${esc(dt('rowId'))} : <code>${esc(r.id)}</code> · v${esc(r.version)} · ${esc(t.source.sourceId || t.source.id)}</p>
       <p class="small">${esc(dt('apiUrl'))} : <code>/api/data/v1/tables/${esc(t.id)}/rows/${esc(encodeURIComponent(r.id))}</code></p>
+      <div id="fxTech"></div>
       <div class="dh-json">${esc(JSON.stringify(r.data, null, 1))}</div>
       ${r.namesNotice ? `<p class="small muted">${esc(dt('namesNote'))}</p>` : ''}</details>`;
   renderFix(tbl, r);
+  renderTechList(tbl, r);
   const lv = location.hash.match(/^#lv-(\d+)$/);
   if (lv && $(`lv-${lv[1]}`)) $(`lv-${lv[1]}`).scrollIntoView({ block: 'center' });
 }
 const parsePath = (s) => (s.match(/[^.[\]]+/g) || []).map((k) => (/^\d+$/.test(k) ? +k : k));
 
-// Liste des valeurs du formulaire : par niveau quand la table en a, les champs techniques à la fin.
-function fixOptions(tbl, d, all) {
-  const groups = new Map();
-  const tech = [];
-  all.forEach((l, i) => {
-    const p = pathInfo(tbl, d, l.path);
-    const o = `<option value="${i}">${esc(p.label)} = ${esc(short(fmt(l.value, l.path[l.path.length - 1]) ?? l.value, 40))}</option>`;
-    if (p.tech) tech.push(o);
-    else { const g = p.group || ''; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(o); }
-  });
-  const og = (label, opts) => (label ? `<optgroup label="${esc(label)}">${opts.join('')}</optgroup>` : opts.join(''));
-  return [...groups].map(([g, o]) => og(g || (groups.size > 1 ? dt('otherVals') : ''), o)).join('') + (tech.length ? og(dt('techVals'), tech) : '');
+// ---------- Proposer une correction : ✎ à côté de chaque valeur, le formulaire s'ouvre sur elle ----------
+const getAt = (d, p) => p.reduce((o, k) => (o == null ? undefined : o[k]), d);
+const lastKey = (p) => p.filter((k) => typeof k === 'string').pop();
+// Données d'une ligne affichée : la fiche elle-même, ou une ligne de dégâts montrée sur la fiche d'une compétence.
+function rowData(t, row) {
+  if (t === PAGE.tbl && row === PAGE.r.id) return PAGE.r.data;
+  const x = ((PAGE.r.skill || {}).damage || []).find((y) => y.table === t && y.id === row);
+  return x ? x.data : null;
 }
-
-// « Une valeur est fausse ? » : choisir la valeur, donner la bonne, dire comment on le sait. Pas de JSON.
 function renderFix(tbl, r) {
   const box = $('dhFix');
-  if (!ME.user) { box.innerHTML = `<h2>${esc(dt('wrong'))}</h2><p>${esc(dt('loginToFix'))}</p><a class="btn primary" href="${loginHref()}">${esc(dt('login'))}</a>`; return; }
-  const all = leaves(r.data).filter((l) => !['id', 'stoneId', 'damageId'].includes(l.path[0]) && l.value != null && typeof l.value !== 'object').slice(0, 3000);
+  box.innerHTML = `<h2>${esc(dt('wrong'))}</h2><p class="muted">${esc(dt('pickHelp'))}</p>${ME.user ? '' : `<p>${esc(dt('loginToFix'))}</p><a class="btn primary" href="${loginHref()}">${esc(dt('login'))}</a>`}<div id="fxForm"></div>`;
+  renderContrib(box);
+}
+function openFix(t, row, path) {
+  const box = $('fxForm');
+  const d = rowData(t, row);
+  if (!box || !d) return;
+  box.closest('.card').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  if (!ME.user) return;
+  // Champ « par niveau » : le niveau d'abord, puis le champ de ce niveau.
+  const arrKey = typeof path[1] === 'number' && Array.isArray(d[path[0]]) && ['levels', 'weaponDamagePct', 'ranges'].includes(path[0]) ? path[0] : null;
+  let lvHtml = '';
+  if (arrKey) {
+    const arr = d[arrKey];
+    const rel = path.slice(2);
+    const fields = arrKey === 'levels' ? leaves(arr[path[1]]).filter((l) => l.value != null && typeof l.value !== 'object').map((l) => l.path) : [];
+    lvHtml = `<label>${esc(dt('levelL'))}<select id="fxLv">${arr.map((x, i) => `<option value="${i}" ${i === path[1] ? 'selected' : ''}>${esc(String(x && x.level != null ? x.level : i + 1))}</option>`).join('')}</select></label>`
+      + (fields.length ? `<label>${esc(dt('fieldL'))}<select id="fxField">${fields.map((fp) => `<option value="${esc(JSON.stringify(fp))}" ${same(fp, rel) ? 'selected' : ''}>${esc(pathLabel(t, d, [arrKey, path[1], ...fp]).split(' · ').filter((x) => x !== fieldLabel(arrKey) && x !== dt('lvShort', { n: (arr[path[1]] || {}).level ?? path[1] + 1 })).join(' · ') || pathKey(fp))}</option>`).join('')}</select></label>` : '');
+  }
+  const cur = getAt(d, path);
+  const isObj = cur !== null && typeof cur === 'object';
   const kinds = ['measured', 'estimate', 'game-file'];
-  box.innerHTML = `<h2>${esc(dt('wrong'))}</h2><p class="muted">${esc(dt('wrongHelp'))}</p>
-    <div class="dh-form">
-      <label>${esc(dt('whichValue'))}<select id="fxPath">${fixOptions(tbl, r.data, all)}</select></label>
-      <label>${esc(dt('current'))}<input id="fxCur" disabled></label>
-      <label>${esc(dt('newValue'))}<input id="fxVal"></label>
+  box.innerHTML = `<div class="dh-form dh-fixform"><p><b>${esc(pathLabel(t, d, path))}</b>${t !== PAGE.tbl || row !== PAGE.r.id ? ` <span class="muted small">(${esc(t)} #${esc(row)})</span>` : ''}</p>${lvHtml}
+      <label>${esc(dt('current'))}<input id="fxCur" disabled value="${esc(typeof cur === 'string' ? cur : isObj ? json(cur) : fmt(cur, lastKey(path)))}"></label>
+      <label>${esc(dt(isObj ? 'jsonValue' : 'newValue'))}${isObj ? `<textarea id="fxVal" class="dh-mono">${esc(json(cur))}</textarea>` : `<input id="fxVal" ${typeof cur === 'number' ? 'type="number" step="any"' : ''}>`}</label>
       <fieldset class="dh-kinds"><legend>${esc(dt('howKnown'))}</legend>${kinds.map((k, i) => `<label><input type="radio" name="fxKind" value="${k}" ${i ? '' : 'checked'}> ${esc((DL.kindHelpPick || DH.en.kindHelpPick)[k])}</label>`).join('')}</fieldset>
       <label>${esc(dt('srcL'))}<input id="fxSrc" maxlength="300" placeholder="${esc(dt('srcPh'))}"></label>
       <label>${esc(dt('reasonL'))}<textarea id="fxWhy" maxlength="1000" placeholder="${esc(dt('reasonPh'))}"></textarea></label>
-      <div><button class="btn primary" id="fxSend">${esc(dt('send'))}</button></div><div id="fxOut"></div>
-    </div>
-    <details class="dh-adv"><summary class="small muted">${esc(dt('advanced'))}</summary>
-      <div class="dh-form"><label>${esc(dt('jsonValue'))}<textarea id="fxJson" class="dh-mono"></textarea></label>
-        <button class="btn small" id="fxJsonSend">${esc(dt('send'))}</button><div id="fxJsonOut"></div>
-        <p class="small muted">${esc(dt('uploadHelp'))}</p>
-        <label>${esc(dt('file'))}<input type="file" id="upF" accept=".json,application/json"></label>
-        <button class="btn small" id="upSend">${esc(dt('send'))}</button><div id="upOut"></div></div></details>`;
-  const sel = $('fxPath');
-  const cur = () => all[+sel.value];
-  const sync = () => { const l = cur(); $('fxCur').value = typeof l.value === 'string' ? l.value : json(l.value); $('fxVal').value = ''; $('fxVal').type = typeof l.value === 'number' ? 'number' : 'text'; $('fxJson').value = json(l.value); };
-  sel.onchange = sync;
-  sync();
-  const meta = () => ({ table: tbl, kind: (document.querySelector('input[name=fxKind]:checked') || {}).value, source: $('fxSrc').value, reason: $('fxWhy').value });
-  const post = async (body, out) => {
-    try { const o = await call('POST', '/api/datahub/proposals', body); msg($(out), true, dt('sent', { id: o.id })); renderMine(); } catch (e) { msg($(out), false, e.message); }
-  };
-  $('fxSend').onclick = () => {
-    const l = cur();
+      <div><button class="btn primary" id="fxSend">${esc(dt('send'))}</button></div><div id="fxOut"></div></div>`;
+  const repath = () => [arrKey, +$('fxLv').value, ...($('fxField') ? JSON.parse($('fxField').value) : path.slice(2))];
+  if ($('fxLv')) $('fxLv').onchange = () => openFix(t, row, repath());
+  if ($('fxField')) $('fxField').onchange = () => openFix(t, row, repath());
+  $('fxVal').focus({ preventScroll: true });
+  $('fxSend').onclick = async () => {
     const raw = $('fxVal').value.trim();
     if (!raw) return msg($('fxOut'), false, dt('badValue'));
-    const value = typeof l.value === 'number' ? Number(raw.replace(',', '.')) : typeof l.value === 'boolean' ? /^(1|true|oui|yes|✓)$/i.test(raw) : raw;
-    if (typeof l.value === 'number' && !Number.isFinite(value)) return msg($('fxOut'), false, dt('badValue'));
-    post({ ...meta(), row: r.id, path: l.path, value }, 'fxOut');
-  };
-  $('fxJsonSend').onclick = () => {
     let value;
-    try { value = JSON.parse($('fxJson').value); } catch { return msg($('fxJsonOut'), false, dt('badJson')); }
-    post({ ...meta(), row: r.id, path: cur().path, value }, 'fxJsonOut');
+    if (isObj) { try { value = JSON.parse(raw); } catch { return msg($('fxOut'), false, dt('badJson')); } } else value = typeof cur === 'number' ? Number(raw.replace(',', '.')) : typeof cur === 'boolean' ? /^(1|true|oui|yes|✓)$/i.test(raw) : raw;
+    if (typeof cur === 'number' && !Number.isFinite(value)) return msg($('fxOut'), false, dt('badValue'));
+    try {
+      const o = await call('POST', '/api/datahub/proposals', { table: t, kind: (document.querySelector('input[name=fxKind]:checked') || {}).value, source: $('fxSrc').value, reason: $('fxWhy').value, row, path, value });
+      msg($('fxOut'), true, dt('sent', { id: o.id }));
+      renderMine();
+    } catch (e) { msg($('fxOut'), false, e.message); }
   };
-  $('upSend').onclick = async () => {
-    const f = $('upF').files[0];
-    if (!f) return msg($('upOut'), false, dt('file'));
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.dh-pen');
+  if (!b || !PAGE.r) return;
+  openFix(b.dataset.fixT || PAGE.tbl, b.dataset.fixR || PAGE.r.id, JSON.parse(b.dataset.fix));
+});
+// Détails techniques : toutes les valeurs de la ligne, cherchables, chacune avec son ✎ ; envoi d'un fichier entier.
+function renderTechList(tbl, r) {
+  const box = $('fxTech');
+  if (!box) return;
+  const all = leaves(r.data).filter((l) => l.path[0] !== 'id' && (l.value === null || typeof l.value !== 'object'));
+  box.innerHTML = `<label class="small">${esc(dt('allVals', { n: all.length }))}<input id="fxSearch" type="search" placeholder="${esc(dt('searchVals'))}"></label><ul class="dh-techlist small" id="fxList"></ul>
+    ${ME.user ? `<details class="dh-adv"><summary class="small muted">${esc(dt('advanced'))}</summary><div class="dh-form"><p class="small muted">${esc(dt('uploadHelp'))}</p>
+      <label>${esc(dt('file'))}<input type="file" id="upF" accept=".json,application/json"></label><button class="btn small" id="upSend">${esc(dt('send'))}</button><div id="upOut"></div></div></details>` : ''}`;
+  const items = all.map((l) => ({ l, label: pathLabel(tbl, r.data, l.path), val: (fmt(l.value, lastKey(l.path)) ?? String(l.value)) + (TX.tags[String(l.value)] ? ` (${TX.tags[String(l.value)].en})` : '') }));
+  const draw = () => {
+    const q = $('fxSearch').value.trim().toLowerCase();
+    const hit = items.filter((x) => !q || `${x.label} ${pathKey(x.l.path)} ${x.val}`.toLowerCase().includes(q));
+    $('fxList').innerHTML = hit.slice(0, 100).map((x) => `<li>${esc(x.label)} = <b>${esc(short(x.val, 60))}</b> <span class="dh-id">${esc(pathKey(x.l.path))}</span>${pen(x.l.path)}</li>`).join('') + (hit.length > 100 ? `<li class="muted">+${hit.length - 100}</li>` : '');
+  };
+  $('fxSearch').addEventListener('input', draw);
+  draw();
+  if ($('upSend')) $('upSend').onclick = async () => {
+    const fl = $('upF').files[0];
+    if (!fl) return msg($('upOut'), false, dt('file'));
     let file;
-    try { file = JSON.parse(await f.text()); } catch { return msg($('upOut'), false, dt('badJson')); }
-    post({ ...meta(), table: file.table || tbl, file }, 'upOut');
+    try { file = JSON.parse(await fl.text()); } catch { return msg($('upOut'), false, dt('badJson')); }
+    try { const o = await call('POST', '/api/datahub/proposals', { table: file.table || tbl, kind: 'game-file', source: '', reason: '', file }); msg($('upOut'), true, dt('sent', { id: o.id })); } catch (e) { msg($('upOut'), false, e.message); }
   };
-  renderContrib(box);
 }
 // « Mes corrections » sous l'accueil ou la fiche.
 function renderContrib(after) {

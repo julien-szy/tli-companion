@@ -777,11 +777,44 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
     const stats = {};
     const T = NAMES.texts || {};
     const S = NAMES.stats || {};
+    const tags = {};
+    const TG = NAMES.tags || {};
     const walk = (v) => {
-      if (typeof v === 'number') { const k = String(v); if (T[k]) texts[k] = T[k]; if (S[k]) stats[k] = S[k]; } else if (v && typeof v === 'object') for (const x of Object.values(v)) walk(x);
+      if (typeof v === 'number') { const k = String(v); if (T[k]) texts[k] = T[k]; if (S[k]) stats[k] = S[k]; if (TG[k]) tags[k] = TG[k]; } else if (v && typeof v === 'object') for (const x of Object.values(v)) walk(x);
     };
     walk(data);
-    return Object.keys(texts).length || Object.keys(stats).length ? { texts, stats, textsNotice: NAMES.notice } : {};
+    return Object.keys(texts).length || Object.keys(stats).length || Object.keys(tags).length ? { texts, stats, tags, textsNotice: NAMES.notice } : {};
+  }
+  // Fiche complète d'une compétence (pierre ou support) : tli-game-names (type, tags, armes, niveau requis, mana, lignes
+  // de stats, variantes), TOB (description, valeurs par niveau) et les lignes de dégâts du même nom dans les autres tables.
+  const SKILL_TABLES = ['skill-stones', 'supports'];
+  const DAMAGE_TABLES = ['skill-damage', 'attack-coefficients', 'direct-dot-curves'];
+  function skillSheet(t, id, lang) {
+    if (!SKILL_TABLES.includes(t.id)) return null;
+    const sk = (NAMES.skills || {})[id];
+    if (!sk) return null;
+    const tagOf = (x) => ({ id: x, name: (NAMES.tags || {})[x] ? nameIn(NAMES.tags[x], lang) : null });
+    const groupsOf = (gs) => (Array.isArray(gs) ? gs.map((g) => (Array.isArray(g) ? g : [g]).map(tagOf)) : undefined);
+    const n = nameOf(t.id, id);
+    const getRow = db.prepare('SELECT id, data FROM hub_rows WHERE tbl = ? AND id = ?');
+    const damage = n ? NAME_INDEX.filter((x) => DAMAGE_TABLES.includes(x.tbl) && x.n.en === n.en).map((x) => {
+      const r = getRow.get(x.tbl, x.id);
+      return r ? { table: x.tbl, tableTitle: tr(LABELS.tables[x.tbl], lang) || x.tbl, id: x.id, sub: x.n.sub || null, data: JSON.parse(r.data) } : null;
+    }).filter(Boolean) : [];
+    const alts = (sk.alts || []).map((a) => {
+      const tb = SKILL_TABLES.find((tt) => getRow.get(tt, a));
+      return tb ? { id: a, table: tb, label: labelOf(tb, a, lang) } : null;
+    }).filter(Boolean);
+    return {
+      ...sk,
+      tags: (sk.tags || []).map(tagOf),
+      ruleTags: sk.ruleTags ? sk.ruleTags.map(tagOf) : undefined,
+      needs: groupsOf(sk.needs),
+      excludes: groupsOf(sk.excludes),
+      weapons: sk.weapons ? sk.weapons.map((w) => ({ id: w, name: (NAMES.weapons || {})[w] ? nameIn(NAMES.weapons[w], lang) : null })) : undefined,
+      alts,
+      damage,
+    };
   }
   function rowDetail(t, id, lang = 'en') {
     const r = db.prepare('SELECT id, data, meta, version FROM hub_rows WHERE tbl = ? AND id = ?').get(t.id, id);
@@ -796,6 +829,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
     return { table: meta, ...rowOut(t, r, lang), kind: t.kind, kindLabel: meta.kindLabel, kindHelp: meta.kindHelp, source: meta.source,
       imported: imp ? { version: imp.version, note: imp.note, at: imp.at } : null, history: hist, pendingChanges: pending, namesNotice: nameOf(t.id, id) ? NAMES.notice : null,
       ...gameTexts(JSON.parse(r.data)),
+      skill: skillSheet(t, id, lang) || undefined,
       // Même nom dans les autres tables (la compétence et ses dégâts par niveau…).
       related: (() => { const n = nameOf(t.id, id); if (!n) return []; return NAME_INDEX.filter((x) => x.n.en === n.en && !(x.tbl === t.id && x.id === id)).slice(0, 12)
         .map((x) => ({ table: x.tbl, tableTitle: tr(LABELS.tables[x.tbl], lang) || x.tbl, id: x.id, label: labelOf(x.tbl, x.id, lang), ...(x.n.sub ? { sub: x.n.sub } : {}) })); })() };

@@ -11,13 +11,18 @@ const zlib = require('zlib');
 const { spawn } = require('child_process');
 const { diffValues, same, setAt, pathText } = require('../server/datahub');
 const { rowsOf } = require('../scripts/datahub-seed');
-const { buildNames, statTemplate } = require('../scripts/datahub-names');
+const { buildNames, statTemplate, tagNames } = require('../scripts/datahub-names');
 
 // ---------- Texte d'une stat tiré d'un affixe : « +(91–117) Strength » -> « +{v} Strength » ----------
 assert.deepStrictEqual(statTemplate('+(91–117) Strength', 91, 117).t, '+{v} Strength');
 assert.deepStrictEqual(statTemplate('+90 Strength', 90, 90).t, '+{v} Strength');
 assert.deepStrictEqual(statTemplate('+(10–20)% Attack Speed', 0.1, 0.2), { t: '+{v}% Attack Speed', k: 100, abs: undefined });
 assert.strictEqual(statTemplate('+3% x, +3 y', 3, 3), null, 'deux fois la valeur : ambigu');
+// Noms des tags : intersection des noms TOB sur les compétences qui portent le numéro, puis élimination.
+assert.deepStrictEqual(tagNames(
+  [{ name: 'A', tags: ['Fire', 'Attack'] }, { name: 'B', tags: ['Fire', 'Spell'] }, { name: 'C', tags: ['Attack'] }],
+  [{ name: 'A', tags: [1, 2] }, { name: 'B', tags: [1, 3] }, { name: 'C', tags: [2] }, { name: 'Z', tags: [9] }]),
+{ 1: 'Fire', 2: 'Attack', 3: 'Spell' });
 
 // ---------- Noms en jeu : la table tli-game-names passe devant nos correspondances ----------
 {
