@@ -204,12 +204,15 @@ function openDb(dataDir) {
     // Programme bêta (server/beta.js) : date d'entrée et date de l'accord du joueur pour l'envoi de ses données.
     ['beta_at', 'INTEGER'], ['beta_consent_at', 'INTEGER'],
     // Connexion Discord : identifiant Discord et pseudo affiché (jamais l'email ; la liste des serveurs n'est pas gardée).
-    ['discord_id', 'TEXT'], ['discord_name', 'TEXT']]) {
+    ['discord_id', 'TEXT'], ['discord_name', 'TEXT'],
+    // Connexion Steam (OpenID) : identifiant Steam (SteamID64) seulement.
+    ['steam_id', 'TEXT']]) {
     if (!ucols.has(c)) db.exec(`ALTER TABLE users ADD COLUMN ${c} ${type}`);
   }
   db.exec(`
     CREATE UNIQUE INDEX IF NOT EXISTS users_google ON users(google_sub) WHERE google_sub IS NOT NULL;
     CREATE UNIQUE INDEX IF NOT EXISTS users_discord ON users(discord_id) WHERE discord_id IS NOT NULL;
+    CREATE UNIQUE INDEX IF NOT EXISTS users_steam ON users(steam_id) WHERE steam_id IS NOT NULL;
     -- Sessions : cookie du site (web) ou jeton d'une app connectée avec Google (app). Seule l'empreinte est gardée.
     CREATE TABLE IF NOT EXISTS sessions (
       token_hash TEXT PRIMARY KEY,

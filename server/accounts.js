@@ -30,6 +30,14 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
   })();
   const discordOn = !!(dcfg.id && dcfg.secret);
   const DISCORD_API = process.env.DISCORD_API || 'https://discord.com/api'; // DISCORD_API : tests seulement
+  // Connexion Steam (OpenID 2.0, sans clé : on ne reçoit que le SteamID64, le joueur choisit son pseudo).
+  const STEAM_OPENID = process.env.STEAM_OPENID || 'https://steamcommunity.com/openid/login'; // STEAM_OPENID : tests seulement
+  const OPENID_NS = 'http://specs.openid.net/auth/2.0';
+  const OPENID_SELECT = 'http://specs.openid.net/auth/2.0/identifier_select';
+  const STEAM_BIND = 'tlic_steam'; // cookie qui lie le « state » Steam au navigateur qui a commencé la connexion
+  const NONCE_MS = 5 * 60000;
+  const steamNonces = new Map(); // response_nonce déjà acceptés -> date
+  setInterval(() => { const old = Date.now() - 2 * NONCE_MS; for (const [k, v] of steamNonces) if (v < old) steamNonces.delete(k); }, 60000).unref();
   const DISCORD_GUILD = String(dcfg.guild || cfg.discordGuildId || '1565490757790466280');
   // Adresse de retour : celle du portail en production (redirectUri), celle du site local en développement.
   const discordRedirect = (req) => (dcfg.redirect && !/^http:\/\//.test(baseUrl(req)) ? dcfg.redirect : baseUrl(req) + '/auth/discord/callback');
@@ -97,7 +105,7 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
   function mergeUsers(fromId, toId) {
     if (fromId === toId) return;
     // Identités de connexion de l'ancien compte (Google, Discord) : reportées sur le compte gardé s'il ne les a pas.
-    const ids = db.prepare('SELECT google_sub, discord_id, discord_name FROM users WHERE id = ?').get(fromId) || {};
+    const ids = db.prepare('SELECT google_sub, discord_id, discord_name, steam_id FROM users WHERE id = ?').get(fromId) || {};
     db.exec('BEGIN');
     try {
       for (const t of ['reports', 'builds', 'sessions', 'comments', 'account_builds', 'guides']) db.prepare(`UPDATE ${t} SET user_id = ? WHERE user_id = ?`).run(toId, fromId);
@@ -114,9 +122,27 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
       db.prepare('DELETE FROM users WHERE id = ?').run(fromId);
       if (ids.google_sub) db.prepare('UPDATE users SET google_sub = COALESCE(google_sub, ?) WHERE id = ?').run(ids.google_sub, toId);
       if (ids.discord_id) db.prepare('UPDATE users SET discord_id = COALESCE(discord_id, ?), discord_name = COALESCE(discord_name, ?) WHERE id = ?').run(ids.discord_id, ids.discord_name, toId);
+      if (ids.steam_id) db.prepare('UPDATE users SET steam_id = COALESCE(steam_id, ?) WHERE id = ?').run(ids.steam_id, toId);
       recountLikes();
       db.exec('COMMIT');
     } catch (e) { db.exec('ROLLBACK'); throw e; }
+  }
+  // Compte Steam : même principe que Discord (lié au compte connecté, fusion si besoin, sinon nouveau compte).
+  // Sans clé Steam Web API, on n'a que le SteamID64 : le joueur choisit son pseudo. Plus tard (avec une clé), le nom et
+  // l'avatar Steam (GetPlayerSummaries) arriveront dans « info » ({ name, avatar }) : il suffira de les enregistrer ici.
+  function userForSteam(steamId, currentId, info = {}) {
+    const existing = db.prepare('SELECT id FROM users WHERE steam_id = ?').get(steamId);
+    if (currentId && db.prepare('SELECT 1 FROM users WHERE id = ?').get(currentId)) {
+      if (existing && existing.id !== currentId) mergeUsers(existing.id, currentId);
+      const cur = db.prepare('SELECT steam_id FROM users WHERE id = ?').get(currentId);
+      if (!cur.steam_id || cur.steam_id === steamId) db.prepare('UPDATE users SET steam_id = ? WHERE id = ?').run(steamId, currentId);
+      return currentId;
+    }
+    if (existing) return existing.id;
+    const id = crypto.randomUUID();
+    db.prepare('INSERT INTO users (id, name, token_hash, created_at, steam_id, named) VALUES (?, ?, ?, ?, ?, 0)')
+      .run(id, 'Player-' + id.slice(0, 4).toUpperCase(), sha256(newToken()), Date.now(), steamId);
+    return id;
   }
   // Compte Discord : celui déjà lié à ce Discord, ou le compte connecté (currentId) qui le lie ; si les deux existent
   // et diffèrent, l'autre est fusionné dans le compte connecté. Sinon, nouveau compte.
@@ -158,6 +184,7 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
     if (/^(127\.0\.0\.1|localhost):8099$/.test(host)) return `http://${host}`;
     return 'https://tlicompanion.com';
   };
+  const steamReturnTo = (req, state) => `${baseUrl(req)}/auth/steam/callback?state=${encodeURIComponent(state)}`;
   const safeNext = (n) => (typeof n === 'string' && /^\/[\w\-/?=&.%]*$/.test(n) && !n.startsWith('//') ? n : '/account');
 
   // Pages /auth/… (redirections, pas de JSON). Renvoie true si la requête a été traitée.
@@ -257,18 +284,84 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
       const web = newSession(userId, 'web');
       return redirect(st.next, { 'Set-Cookie': cookie(req, web, WEB_DAYS) });
     }
+    // Steam (OpenID 2.0) : Steam renvoie ici avec une réponse signée, que l'on fait vérifier par Steam lui-même
+    // (check_authentication) avant de croire l'identifiant. Même logique de compte que Discord.
+    // Le « state » est à usage unique et lié au navigateur qui a commencé (cookie tlic_steam), la réponse doit revenir
+    // exactement à l'adresse demandée, et chaque « response_nonce » de Steam n'est accepté qu'une fois.
+    if (url.pathname === '/auth/steam') {
+      const kind = url.searchParams.get('app') ? 'app' : 'web';
+      const appCode = url.searchParams.get('app');
+      if (kind === 'app' && !appCodes.has(appCode)) return redirect('/account?error=expired');
+      const cur = kind === 'web' ? userFromSession(cookies(req)[COOKIE], ['web']) : null;
+      const state = newToken();
+      const bind = newToken();
+      states.set(state, { kind, appCode, next: safeNext(url.searchParams.get('next')), at: Date.now(), provider: 'steam', linkUserId: cur ? cur.id : null, bind });
+      const q = new URLSearchParams({
+        'openid.ns': OPENID_NS, 'openid.mode': 'checkid_setup',
+        'openid.return_to': steamReturnTo(req, state), 'openid.realm': baseUrl(req),
+        'openid.identity': OPENID_SELECT, 'openid.claimed_id': OPENID_SELECT,
+      });
+      const secure = baseUrl(req).startsWith('https') ? '; Secure' : '';
+      return redirect(STEAM_OPENID + '?' + q, { 'Set-Cookie': `${STEAM_BIND}=${bind}; Path=/auth/steam; HttpOnly; SameSite=Lax; Max-Age=900${secure}` });
+    }
+    if (url.pathname === '/auth/steam/callback') {
+      const sp = url.searchParams;
+      const stateId = sp.get('state') || '';
+      const st = states.get(stateId);
+      states.delete(stateId);
+      const clearBind = { 'Set-Cookie': `${STEAM_BIND}=; Path=/auth/steam; HttpOnly; SameSite=Lax; Max-Age=0` };
+      if (!st || st.provider !== 'steam' || cookies(req)[STEAM_BIND] !== st.bind) return redirect('/account?error=expired', clearBind);
+      if (sp.get('openid.mode') !== 'id_res') return redirect('/account?error=cancelled', clearBind);
+      let steamId;
+      try {
+        // Chaque champ une seule fois : sinon on pourrait vérifier une valeur et faire signer une autre par Steam.
+        const keys = [...sp.keys()];
+        if (new Set(keys).size !== keys.length) throw new Error('duplicate');
+        const m = /^https:\/\/steamcommunity\.com\/openid\/id\/(\d{17})$/.exec(sp.get('openid.claimed_id') || '');
+        const signed = String(sp.get('openid.signed') || '').split(',');
+        if (!m || sp.get('openid.ns') !== OPENID_NS || sp.get('openid.identity') !== sp.get('openid.claimed_id')
+          || sp.get('openid.op_endpoint') !== STEAM_OPENID || sp.get('openid.return_to') !== steamReturnTo(req, stateId)
+          || !['claimed_id', 'identity', 'return_to', 'op_endpoint', 'response_nonce'].every((f) => signed.includes(f))) throw new Error('fields');
+        // response_nonce : « 2026-12-03T10:00:00Z… », récent (5 min) et jamais vu.
+        const nonce = sp.get('openid.response_nonce') || '';
+        const nm = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ)/.exec(nonce);
+        const nt = nm ? Date.parse(nm[1]) : NaN;
+        if (!(Math.abs(Date.now() - nt) < NONCE_MS) || nonce.length > 255 || steamNonces.has(nonce)) throw new Error('nonce');
+        const body = new URLSearchParams();
+        for (const [k, v] of sp) if (k.startsWith('openid.')) body.set(k, v);
+        body.set('openid.mode', 'check_authentication');
+        const r = await fetch(STEAM_OPENID, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body, signal: AbortSignal.timeout(15000) });
+        if (!r.ok || !/(^|\n)is_valid:true(\n|$)/.test(await r.text())) throw new Error('invalid');
+        if (steamNonces.has(nonce)) throw new Error('nonce'); // deux réponses identiques en même temps
+        steamNonces.set(nonce, Date.now());
+        steamId = m[1];
+      } catch { return redirect('/account?error=steam', clearBind); }
+      if (st.kind === 'app') {
+        const ac = appCodes.get(st.appCode);
+        if (!ac) return redirect('/account?error=expired', clearBind);
+        const userId = userForSteam(steamId, ac.userId);
+        ac.token = newSession(userId, 'app');
+        ac.userId = userId;
+        const web = newSession(userId, 'web');
+        return redirect('/account?linked=app', { 'Set-Cookie': [clearBind['Set-Cookie'], cookie(req, web, WEB_DAYS)] });
+      }
+      const userId = userForSteam(steamId, st.linkUserId);
+      if (st.linkUserId === userId) return redirect(st.next === '/account' ? '/account?linked=steam' : st.next, clearBind);
+      const web = newSession(userId, 'web');
+      return redirect(st.next, { 'Set-Cookie': [clearBind['Set-Cookie'], cookie(req, web, WEB_DAYS)] });
+    }
     return false;
   }
   const cookie = (req, token, days) => `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${days * 86400}${baseUrl(req).startsWith('https') ? '; Secure' : ''}`;
 
   // ---------- API ----------
-  route('GET', /^\/api\/auth\/status$/, () => ({ google: googleOn, discord: discordOn }));
+  route('GET', /^\/api\/auth\/status$/, () => ({ google: googleOn, discord: discordOn, steam: true }));
 
   // L'app demande un code de connexion, ouvre le navigateur, puis interroge jusqu'à recevoir son jeton.
   route('POST', /^\/api\/auth\/app\/start$/, (req) => {
     rateLimit('applogin:' + clientIp(req), 20, 3600000);
-    const provider = (() => { try { return new URL(req.url, 'http://x').searchParams.get('provider') === 'discord' ? 'discord' : 'google'; } catch { return 'google'; } })();
-    if (provider === 'google' ? !googleOn : !discordOn) throw new HttpError(503, `${provider === 'google' ? 'Google' : 'Discord'} sign-in is not available yet`);
+    const provider = (() => { try { const p = new URL(req.url, 'http://x').searchParams.get('provider'); return ['discord', 'steam'].includes(p) ? p : 'google'; } catch { return 'google'; } })();
+    if (provider === 'google' ? !googleOn : provider === 'discord' ? !discordOn : false) throw new HttpError(503, `${provider === 'google' ? 'Google' : 'Discord'} sign-in is not available yet`);
     const old = (() => { try { return auth(req); } catch { return null; } })();
     const code = newToken();
     appCodes.set(code, { userId: old ? old.id : null, token: null, at: Date.now() });
@@ -322,11 +415,11 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
     return !!(u && tobOk(u.id));
   }
   function profile(id) {
-    const u = db.prepare('SELECT id, name, avatar, bio, google_sub, discord_id, discord_name, named, created_at, beta_at, beta_consent_at FROM users WHERE id = ?').get(id);
+    const u = db.prepare('SELECT id, name, avatar, bio, google_sub, discord_id, discord_name, steam_id, named, created_at, beta_at, beta_consent_at FROM users WHERE id = ?').get(id);
     // Candidature bêta (beta.js) : 'pending', 'accepted', 'refused' ou null.
     let betaApply = null;
     try { betaApply = (db.prepare('SELECT status FROM beta_applications WHERE user_id = ?').get(id) || {}).status || null; } catch { /* table pas encore créée */ }
-    return { userId: u.id, name: u.name, avatar: u.avatar || null, bio: u.bio || '', google: !!u.google_sub, discord: !!u.discord_id, discordName: u.discord_name || null, named: !!u.named, createdAt: u.created_at,
+    return { userId: u.id, name: u.name, avatar: u.avatar || null, bio: u.bio || '', google: !!u.google_sub, discord: !!u.discord_id, discordName: u.discord_name || null, steam: !!u.steam_id, named: !!u.named, createdAt: u.created_at,
       tob: tobOk(u.id), beta: !!(u.beta_at && u.beta_consent_at), betaConsent: !!(u.beta_at && u.beta_consent_at), betaPending: !!(u.beta_at && !u.beta_consent_at), betaApply, admin: isAdminId(u.id) };
   }
   route('GET', /^\/api\/me$/, (req) => profile(auth(req).id));

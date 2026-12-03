@@ -11,7 +11,7 @@ const B = {
     appTitle: 'Install the TLI Companion app and sign in', appText: 'It is the app that sends the measurements: without it, nothing can be sent. Install it, sign in with the same account (Settings › Account), and play as usual.',
     appBtn: 'Download the app', appOk: 'App linked: your measurements arrive. Thank you!',
     status: 'You are a beta tester since {d}.', appHow: 'In the app: Settings › Beta for test protocols, feedback and, optional, "Beta updates" for test versions.',
-    signIn: 'Sign in (Google or Discord) to join the beta.', signInBtn: 'Sign in with Google', dSignIn: 'Sign in with Discord',
+    signIn: 'Sign in (Google, Discord or Steam) to join the beta.', signInBtn: 'Sign in with Google', dSignIn: 'Sign in with Discord', sSignIn: 'Sign in with Steam',
     dTitle: 'Join the Discord for tests and feedback', dHelp: 'Optional: test protocols, news, and answers to your feedback are posted there.', dJoin: 'Join the Discord',
     sends: 'What the app sends (only while you are in the beta)',
     s1: 'The stat sheet of the Attributes tab (C key): names and numbers, each time you open it.',
@@ -39,7 +39,7 @@ const B = {
     appTitle: 'Installe l\'app TLI Companion et connecte-toi', appText: 'C\'est elle qui envoie les mesures : sans elle, rien ne peut partir. Installe-la, connecte-toi avec le même compte (Réglages › Compte) et joue comme d\'habitude.',
     appBtn: 'Télécharger l\'app', appOk: 'App reliée : tes mesures arrivent. Merci !',
     status: 'Tu es bêta-testeur depuis le {d}.', appHow: 'Dans l\'app : Réglages › Bêta pour les protocoles de test, les retours et, en option, « Mises à jour bêta » pour les versions de test.',
-    signIn: 'Connecte-toi (Google ou Discord) pour rejoindre la bêta.', signInBtn: 'Se connecter avec Google', dSignIn: 'Se connecter avec Discord',
+    signIn: 'Connecte-toi (Google, Discord ou Steam) pour rejoindre la bêta.', signInBtn: 'Se connecter avec Google', dSignIn: 'Se connecter avec Discord', sSignIn: 'Se connecter avec Steam',
     dTitle: 'Rejoins le Discord pour les tests et les retours', dHelp: 'Facultatif : on y poste les protocoles de test, les nouveautés et les réponses à tes retours.', dJoin: 'Rejoindre le Discord',
     sends: 'Ce que l\'app envoie (seulement pendant que tu es dans la bêta)',
     s1: 'La fiche de stats de l\'onglet Attributs (touche C) : noms et valeurs, à chaque ouverture.',
@@ -68,7 +68,7 @@ const B = {
     appTitle: 'Установи приложение TLI Companion и войди', appText: 'Замеры отправляет именно приложение: без него ничего не уйдёт. Установи его, войди в тот же аккаунт (Настройки › Аккаунт) и играй как обычно.',
     appBtn: 'Скачать приложение', appOk: 'Приложение подключено: замеры приходят. Спасибо!',
     status: 'Ты бета-тестер с {d}.', appHow: 'В приложении: Настройки › Бета — тестовые протоколы, отзывы и, по желанию, «Бета-обновления» для тестовых версий.',
-    signIn: 'Войди (Google или Discord), чтобы вступить в бету.', signInBtn: 'Войти через Google', dSignIn: 'Войти через Discord',
+    signIn: 'Войди (Google, Discord или Steam), чтобы вступить в бету.', signInBtn: 'Войти через Google', dSignIn: 'Войти через Discord', sSignIn: 'Войти через Steam',
     dTitle: 'Вступи в Discord для тестов и отзывов', dHelp: 'Необязательно: там публикуются тестовые протоколы, новости и ответы на твои отзывы.', dJoin: 'Вступить в Discord',
     sends: 'Что отправляет приложение (только пока ты в бете)',
     s1: 'Характеристики со вкладки «Атрибуты» (клавиша C): названия и значения, при каждом открытии.',
@@ -97,7 +97,7 @@ const B = {
     appTitle: '安装 TLI Companion 应用并登录', appText: '数据由应用发送：没有应用就无法发送任何内容。安装后用同一账号登录（设置 › 账号），然后照常游戏。',
     appBtn: '下载应用', appOk: '应用已关联：你的数据正在上传。谢谢！',
     status: '你自 {d} 起成为测试玩家。', appHow: '在应用中：设置 › 测试，可进行测试流程、反馈，并可选开启“测试版更新”以获取测试版本。',
-    signIn: '登录（Google 或 Discord）以加入测试。', signInBtn: '使用 Google 登录', dSignIn: '使用 Discord 登录',
+    signIn: '登录（Google、Discord 或 Steam）以加入测试。', signInBtn: '使用 Google 登录', dSignIn: '使用 Discord 登录', sSignIn: '使用 Steam 登录',
     dTitle: '加入 Discord 参与测试和反馈', dHelp: '可选：测试流程、更新消息和对你反馈的回复都会发布在那里。', dJoin: '加入 Discord',
     sends: '应用发送的内容（仅在你参加测试期间）',
     s1: '属性页（C 键）的属性面板：每次打开时的名称与数值。',
@@ -137,7 +137,8 @@ const discordCard = () => `<div class="card"><h2>${esc(bt('dTitle'))}</h2><p cla
 function signedOut() {
   $('content').innerHTML = `${head()}<div class="card"><p>${esc(bt('intro'))}</p>
     <p>${esc(bt('signIn'))}</p><a class="btn primary big gbtn" href="/auth/google?next=/beta"><span class="g">G</span>${esc(bt('signInBtn'))}</a>
-    <a class="btn big dbtn" href="/auth/discord?next=/beta" style="margin-top:8px">${esc(bt('dSignIn'))}</a></div>${discordCard()}
+    <a class="btn big dbtn" href="/auth/discord?next=/beta" style="margin-top:8px">${esc(bt('dSignIn'))}</a>
+    <a class="btn big sbtn" href="/auth/steam?next=/beta" style="margin-top:8px">${esc(bt('sSignIn'))}</a></div>${discordCard()}
     <div class="card">${whatSent()}</div>`;
 }
 

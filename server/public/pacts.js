@@ -174,7 +174,7 @@ function render() {
 function frame() {
   $('content').innerHTML = `<div class="pagehead"><h1>${esc(pt('title'))}</h1><p>${esc(pt('sub'))}</p></div>
     ${signed ? '' : `<div class="card pk-login"><div><b>${esc(pt('loginT'))}</b><p class="muted">${esc(pt('loginP'))}</p></div>
-      <a class="btn primary gbtn" href="/auth/google?next=/pacts"><span class="g">G</span>${esc(pt('signIn'))}</a> <a class="btn dbtn" href="/auth/discord?next=/pacts">Discord</a></div>`}
+      <a class="btn primary gbtn" href="/auth/google?next=/pacts"><span class="g">G</span>${esc(pt('signIn'))}</a> <a class="btn dbtn" href="/auth/discord?next=/pacts">Discord</a> <a class="btn sbtn" href="/auth/steam?next=/pacts">Steam</a></div>`}
     <div class="pk-tools">
       <input id="pkQ" type="search" autocomplete="off" placeholder="${esc(pt('search'))}">
       <div class="pk-views">${['all', 'drop', 'used', 'mine'].map((v) => `<button class="btn" data-view="${v}">${esc(pt(v))}</button>`).join('')}</div>
