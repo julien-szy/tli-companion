@@ -1305,6 +1305,8 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   try {
     // API publique : pas de contrôle de version de l'app, ouverte aux autres sites (CORS).
+    // Code TOB1 brut d'un lien court (/b/<id>.tob1, alias /api/public/v1/builds/<id>/tob1) : buildView.js.
+    if (BuildView.handleRaw(req, res, url)) return;
     if (publicApi(req, res, url)) return;
     // Données du jeu en lecture seule (CORS *) : /api/data/v1/… (datahub.js). Une clé d'outil facultative
     // (Authorization: Bearer) est vérifiée ici : fausse ou révoquée = 401, sans la portée data = 403.

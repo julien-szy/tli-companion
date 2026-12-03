@@ -25,6 +25,15 @@ const BUILD = {
   config: { flags: [], vars: {} },
 };
 
+// ---- Règle donnée aux outils pour tirer l'id d'un lien collé ----
+{
+  const ID = /(?:^|\/b\/)([A-Za-z0-9]{8})(?:\.tob1)?\/?(?:[?#].*)?$/;
+  const idOf = (s) => (ID.exec(String(s).trim()) || [])[1] || null;
+  for (const s of ['abcd1234', 'https://tlicompanion.com/b/abcd1234', 'tlicompanion.com/b/abcd1234/', 'https://tlicompanion.com/b/abcd1234.tob1',
+    'https://tlicompanion.com/b/abcd1234?lang=fr', 'http://localhost:8094/b/abcd1234#gear', '  https://www.tlicompanion.com/b/abcd1234  ']) assert.strictEqual(idOf(s), 'abcd1234', s);
+  for (const s of ['https://tlicompanion.com/b/abcd12345', 'https://tlicompanion.com/v', 'abcd-123', 'TOB1:abcd1234']) assert.strictEqual(idOf(s), null, s);
+}
+
 // ---- Lecture des codes ----
 {
   const code = encode(BUILD);
@@ -105,10 +114,35 @@ const BUILD = {
     assert.ok(!(await r.text()).includes('og:title'), 'sans Open Graph');
     r = await req('/v', { origin: null });
     assert.ok(r.status === 200 && (await r.text()).includes('viewer.js'), '/v servie');
+    // Code TOB1 brut : /b/<id>.tob1 (adresse principale) et /api/public/v1/builds/<id>/tob1 (alias)
+    for (const p of [`/b/${sh.id}.tob1`, `/api/public/v1/builds/${sh.id}/tob1`]) {
+      r = await req(p, { origin: 'https://some-tool.example', ip: '10.0.0.20' });
+      assert.strictEqual(r.status, 200, p);
+      assert.strictEqual(r.headers.get('content-type'), 'text/plain; charset=utf-8', 'texte brut ' + p);
+      assert.strictEqual(r.headers.get('access-control-allow-origin'), '*', 'CORS ouvert ' + p);
+      assert.ok(/max-age=\d+/.test(r.headers.get('cache-control') || '') && r.headers.get('etag'), 'cache + ETag ' + p);
+      assert.strictEqual(await r.text(), code, 'exactement le code ' + p);
+    }
+    r = await req(`/b/${sh.id}.tob1`, { origin: null, ip: '10.0.0.20' });
+    const etag = r.headers.get('etag');
+    r = await fetch(`${base}/b/${sh.id}.tob1`, { headers: { 'User-Agent': 'x', 'If-None-Match': etag, 'X-Forwarded-For': '10.0.0.20' } });
+    assert.strictEqual(r.status, 304, 'If-None-Match : 304');
+    r = await fetch(`${base}/b/${sh.id}.tob1`, { method: 'HEAD', headers: { 'X-Forwarded-For': '10.0.0.20' } });
+    assert.ok(r.status === 200 && (await r.text()) === '', 'HEAD sans corps');
+    r = await fetch(`${base}/b/${sh.id}.tob1`, { method: 'OPTIONS', headers: { 'X-Forwarded-For': '10.0.0.20', Origin: 'https://x.example', 'Access-Control-Request-Method': 'GET' } });
+    assert.ok(r.status === 204 && r.headers.get('access-control-allow-origin') === '*', 'préflight');
+    r = await fetch(`${base}/b/zzzzzzzz.tob1`, { headers: { 'X-Forwarded-For': '10.0.0.20' } });
+    assert.ok(r.status === 404 && r.headers.get('access-control-allow-origin') === '*' && /unknown build/.test(await r.text()), 'id inconnu : 404 texte');
+    assert.strictEqual((await fetch(`${base}/b/abc.tob1`, { headers: { 'X-Forwarded-For': '10.0.0.20' } })).status, 404, 'id mal formé : 404');
+    // Limite : 120 par minute et par IP
+    let raw = 0;
+    for (let i = 0; i < 121; i++) raw = (await fetch(`${base}/b/${sh.id}.tob1`, { headers: { 'X-Forwarded-For': '10.0.0.21' } })).status;
+    assert.strictEqual(raw, 429, '121e demande dans la minute refusée');
     // Retirer
     assert.strictEqual((await req(`/api/v/${sh.id}/delete`, { method: 'POST', body: { key: 'wrong' } })).status, 404, 'mauvaise clé');
     assert.ok((await req(`/api/v/${sh.id}/delete`, { method: 'POST', body: { key: sh.key } })).ok, 'retiré avec sa clé');
     assert.strictEqual((await req(`/api/v/${sh.id}`, { origin: null })).status, 404, 'plus là');
+    assert.strictEqual((await fetch(`${base}/b/${sh.id}.tob1`, { headers: { 'X-Forwarded-For': '10.0.0.20' } })).status, 404, 'code brut retiré : 404');
     // Limite : 20 partages par heure et par IP
     let last = 0;
     for (let i = 0; i < 21; i++) last = (await req('/api/v/share', { method: 'POST', body: { code, title: 'n' + i }, ip: '10.0.0.9' })).status;
@@ -138,6 +172,10 @@ const BUILD = {
     assert.strictEqual(r.status, 200, 'partage du TOB sans code : page (message)');
     got = await (await req(`/api/v/${noCode.id}`, { origin: null })).json();
     assert.strictEqual(got.code, null, 'pas de code : la page dit que le TOB n est pas ouvert');
+    r = await fetch(`${base}/b/${withCode.id}.tob1`, { headers: { 'X-Forwarded-For': '10.0.0.22' } });
+    assert.ok(r.status === 200 && (await r.text()) === code, 'partage du TOB avec code : code brut');
+    r = await fetch(`${base}/api/public/v1/builds/${noCode.id}/tob1`, { headers: { 'X-Forwarded-For': '10.0.0.22' } });
+    assert.ok(r.status === 404 && /without a TOB1 code/.test(await r.text()), 'partage du TOB sans code : 404 et raison');
     const pub = await (await req(`/api/public/v1/builds/${withCode.id}`, { origin: null })).json();
     assert.strictEqual(pub.build && pub.build.name, 'From TOB', 'API publique des builds du TOB inchangée');
 

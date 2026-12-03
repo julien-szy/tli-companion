@@ -206,7 +206,36 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     res.end(html);
   };
 
+  // Code TOB1 brut d'un lien court, pour « Importer depuis un lien » dans les autres outils (TorchOfBuilding…).
+  // Adresse : /b/<id>.tob1 ; alias /api/public/v1/builds/<id>/tob1. Texte seul, exactement le code, CORS ouvert.
+  // Un partage du TOB peut être mis à jour sous le même id et un partage peut être retiré : cache court + ETag.
+  const RAW_RE = /^(?:\/b\/([A-Za-z0-9]{8})\.tob1|\/api\/public\/v1\/builds\/([A-Za-z0-9]{8})\/tob1)$/;
+  const RAW_CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS', 'Access-Control-Allow-Headers': 'If-None-Match', 'Access-Control-Expose-Headers': 'ETag', 'Access-Control-Max-Age': '86400' };
+  function handleRaw(req, res, url) {
+    const m = RAW_RE.exec(url.pathname);
+    if (!m) return false;
+    const text = (status, body, extra = {}) => {
+      res.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8', 'X-Content-Type-Options': 'nosniff', ...RAW_CORS, ...extra });
+      res.end(req.method === 'HEAD' ? undefined : body);
+    };
+    if (req.method === 'OPTIONS') { res.writeHead(204, RAW_CORS); res.end(); return true; }
+    if (req.method !== 'GET' && req.method !== 'HEAD') { text(405, 'method not allowed\n', { Allow: 'GET, HEAD, OPTIONS' }); return true; }
+    try { rateLimit('bvraw:' + clientIp(req), 120, 60000); } catch {
+      text(429, 'too many requests, try again in a minute\n', { 'Retry-After': '60', 'Cache-Control': 'no-store' });
+      return true;
+    }
+    const r = lookup(m[1] || m[2]);
+    if (!r) { text(404, 'unknown build, or removed by its author\n', { 'Cache-Control': 'no-store' }); return true; }
+    if (!r.code) { text(404, 'this build was shared from the TOB planner without a TOB1 code\n', { 'Cache-Control': 'no-store' }); return true; }
+    const etag = '"' + sha256('bvraw:' + r.code).slice(0, 32) + '"';
+    const cache = { ETag: etag, 'Cache-Control': 'public, max-age=300' };
+    if (String(req.headers['if-none-match'] || '').split(',').map((x) => x.trim()).includes(etag)) { res.writeHead(304, { ...RAW_CORS, ...cache }); res.end(); return true; }
+    text(200, r.code, { ...cache, 'Content-Length': Buffer.byteLength(r.code) });
+    return true;
+  }
+
   return {
+    handleRaw,
     decodeTob1,
     summaryOf,
     // /v : la page vide (coller un code).
