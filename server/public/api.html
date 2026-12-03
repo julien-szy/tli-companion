@@ -294,7 +294,7 @@ const { results } = await r.json(); // keep results[i].id to follow each one</co
   <p>Errors: <code>401</code> no key, wrong or revoked key; <code>403</code> a key without game data; <code>400</code> a whole request that is not JSON or has no item; <code>413</code> more than 200 items; <code>429</code> more than 60 sending requests per hour per key (reading your proposals counts like other reads). A rejected item does not stop the others.</p>
 
   <h2 id="builds" style="font-size:21px;margin-top:40px">Build links (TOB1)</h2>
-  <p>Builds shared on the <a href="/v">build viewer</a> or from the TOB planner get a short link <code>https://tlicompanion.com/b/&lt;id&gt;</code>. Add <code>.tob1</code> to get only the build's TOB1 share code, as plain text, so any tool can offer "Import from link". No key needed. Tools can also <a href="#builds-create">create a link</a>, <a href="#builds-open">open the viewer directly</a> and <a href="#builds-remove">remove a link</a>.</p>
+  <p>Builds shared on the <a href="/v">build viewer</a> or from the TOB planner get a short link <code>https://tlicompanion.com/b/&lt;id&gt;</code>. Add <code>.tob1</code> to get only the build's TOB1 share code, as plain text, so any tool can offer "Import from link". No key needed. Tools can also <a href="#builds-create">create a link</a>, <a href="#builds-open">open the viewer directly</a>, <a href="#builds-remove">remove a link</a> and <a href="#builds-list">list the public builds</a>.</p>
   <ul>
     <li><code>GET https://tlicompanion.com/b/&lt;id&gt;.tob1</code> (alias <code>GET /api/public/v1/builds/&lt;id&gt;/tob1</code>)</li>
     <li><b>Body:</b> exactly the TOB1 code (<code>TOB1:…</code>), no surrounding whitespace, no final newline. <code>Content-Type: text/plain; charset=utf-8</code>.</li>
@@ -315,7 +315,7 @@ TOB1:AAAoIHja3VrpbttIEn6Vhg8js7BsiJI…</code></pre>
   <p>Your tool can create the short link itself, so its users never have to paste a code on <a href="/v">/v</a>. No key needed; with a key (any scope) your tool gets a higher limit.</p>
   <ul>
     <li><code>POST https://tlicompanion.com/api/public/v1/builds</code></li>
-    <li><b>Body:</b> JSON <code>{ "code": "TOB1:…", "title": "…", "author": "…" }</code> (<code>title</code> up to 80 characters and <code>author</code> up to 40, both optional), or a <code>text/plain</code> body that is only the code.</li>
+    <li><b>Body:</b> JSON <code>{ "code": "TOB1:…", "title": "…", "author": "…" }</code> (<code>title</code> up to 80 characters and <code>author</code> up to 40, both optional), or a <code>text/plain</code> body that is only the code. Add <code>"public": true</code> to also list the build on the <a href="/b">public builds page</a> (only an admin can make it private again; the <code>deleteKey</code> still removes the whole link).</li>
     <li><b>The code is checked like TorchOfBuilding's strict reader:</b> it starts with <code>TOB1:</code>, is at most 262,144 characters, the declared length is exactly the JSON length with nothing after the zlib stream, and the JSON object has at least one build field.</li>
     <li><b>Same code + title + author = same link:</b> you get the existing <code>id</code> again, with <code>"created": false</code> and no <code>deleteKey</code>.</li>
     <li><b>CORS:</b> open (<code>*</code>), with an <code>OPTIONS</code> preflight. Send <code>Authorization: Bearer tlic_…</code> from your server, never from a public page.</li>
@@ -337,7 +337,8 @@ openUrl(link.url);</code></pre>
   "raw": "https://tlicompanion.com/b/abcd1234.tob1",
   "viewer": "https://tlicompanion.com/b/abcd1234",
   "deleteKey": "q1W…",
-  "created": true
+  "created": true,
+  "public": false
 }</code></pre>
   <p>Keep <code>deleteKey</code> if your tool lets its users remove the link: it is shown only once.</p>
   <p>Errors are JSON <code>{ "error": "…", "reason": "…" }</code>:</p>
@@ -360,6 +361,29 @@ openUrl(link.url);</code></pre>
     <li>Errors: <code>400</code> no <code>deleteKey</code>; <code>404</code> unknown id or wrong <code>deleteKey</code>; <code>429</code> more than 60 removals per hour per IP.</li>
   </ul>
   <pre><code>curl -X DELETE https://tlicompanion.com/api/public/v1/builds/abcd1234 -H "X-Delete-Key: q1W…"</code></pre>
+
+  <h3 id="builds-list">List the public builds</h3>
+  <p>The builds that their authors made public (on the viewer, “Make this build public”, or with <code>"public": true</code> above), as shown on <a href="/b">/b</a>. No key needed.</p>
+  <ul>
+    <li><code>GET https://tlicompanion.com/api/public/v1/builds</code></li>
+    <li><b>Filters (all optional):</b> <code>tree</code> (hero trait tree, e.g. <code>Wind_Stalker</code>), <code>skill</code> (main skill), <code>item</code> and <code>trait</code> (repeat them or separate with commas: every one is required), <code>q</code> (text in the title, author, hero, skill or items), <code>levelMin</code>, <code>levelMax</code>, <code>dpsMin</code>, <code>dpsMax</code>.</li>
+    <li><b>Order:</b> <code>sort</code> = <code>date</code> (default, newest first), <code>dps</code>, <code>level</code> or <code>title</code>; <code>dir</code> = <code>asc</code> or <code>desc</code>. <b>Pages:</b> <code>limit</code> (1 to 200, default 50) and <code>offset</code>.</li>
+    <li><b>Facets:</b> <code>facets.tree</code>, <code>.skill</code>, <code>.item</code>, <code>.trait</code> count the builds for each value among the builds that pass every <i>other</i> filter, out of <code>facetTotals</code> (the shares shown on /b).</li>
+    <li><b>Items</b> are the legendary items worn; <b>traits</b> the hero traits picked, without the base trait. The DPS is the one recorded in the build (nothing is computed).</li>
+    <li><b>CORS:</b> open (<code>*</code>). <b>Cache:</b> <code>public, max-age=60</code>. <b>Limit:</b> 120 requests per minute per IP.</li>
+  </ul>
+  <pre><code>curl "https://tlicompanion.com/api/public/v1/builds?tree=Wind_Stalker&amp;sort=dps&amp;limit=2"</code></pre>
+  <pre><code>{
+  "total": 12, "all": 140, "offset": 0, "limit": 2, "sort": "dps", "dir": "desc", "maxDps": 3860000000000,
+  "facets": { "tree": { "Wind_Stalker": 12, "Blast_Nova": 9 }, "skill": { "Corrosive Throw": 7 }, "item": { "Blind Vision": 5 }, "trait": { "Gale": 4 } },
+  "facetTotals": { "tree": 140, "skill": 12, "item": 12, "trait": 12 },
+  "builds": [{
+    "id": "abcd1234", "url": "/b/abcd1234", "title": "Erika Corrosive Throw", "author": "Snoop", "date": 1764720000000,
+    "hero": "Erika", "heroTitle": "Cateye", "tree": "Wind_Stalker", "level": 95, "skill": "Corrosive Throw", "dps": 3860000000000,
+    "items": ["Blind Vision"], "skills": ["Corrosive Throw", "Blink"], "traits": ["Gale"]
+  }]
+}</code></pre>
+  <p>Get a build's code with <code>https://tlicompanion.com/b/&lt;id&gt;.tob1</code>.</p>
 
   <h2 id="keys" style="font-size:21px;margin-top:40px">One key for both APIs</h2>
   <p>Request one key below (signed in) and choose what your tool needs:</p>
@@ -571,7 +595,7 @@ const { results } = await r.json(); // garde results[i].id pour suivre chacune</
   <p>Erreurs : <code>401</code> pas de clé, clé fausse ou révoquée ; <code>403</code> une clé sans les données du jeu ; <code>400</code> une requête entière qui n'est pas du JSON ou sans élément ; <code>413</code> plus de 200 éléments ; <code>429</code> plus de 60 envois par heure et par clé (lire tes propositions compte comme les autres lectures). Un élément refusé n'arrête pas les autres.</p>
 
   <h2 id="builds-fr" style="font-size:21px;margin-top:40px">Liens de builds (TOB1)</h2>
-  <p>Les builds partagés sur la <a href="/v">visionneuse</a> ou depuis le TOB ont un lien court <code>https://tlicompanion.com/b/&lt;id&gt;</code>. Ajoute <code>.tob1</code> pour obtenir seulement le code TOB1 du build, en texte brut : n'importe quel outil peut proposer « Importer depuis un lien ». Pas besoin de clé. Les outils peuvent aussi <a href="#builds-create-fr">créer un lien</a>, <a href="#builds-open-fr">ouvrir la visionneuse directement</a> et <a href="#builds-remove-fr">retirer un lien</a>.</p>
+  <p>Les builds partagés sur la <a href="/v">visionneuse</a> ou depuis le TOB ont un lien court <code>https://tlicompanion.com/b/&lt;id&gt;</code>. Ajoute <code>.tob1</code> pour obtenir seulement le code TOB1 du build, en texte brut : n'importe quel outil peut proposer « Importer depuis un lien ». Pas besoin de clé. Les outils peuvent aussi <a href="#builds-create-fr">créer un lien</a>, <a href="#builds-open-fr">ouvrir la visionneuse directement</a>, <a href="#builds-remove-fr">retirer un lien</a> et <a href="#builds-list-fr">lister les builds publics</a>.</p>
   <ul>
     <li><code>GET https://tlicompanion.com/b/&lt;id&gt;.tob1</code> (alias <code>GET /api/public/v1/builds/&lt;id&gt;/tob1</code>)</li>
     <li><b>Corps :</b> exactement le code TOB1 (<code>TOB1:…</code>), sans espace autour ni saut de ligne final. <code>Content-Type: text/plain; charset=utf-8</code>.</li>
@@ -592,7 +616,7 @@ TOB1:AAAoIHja3VrpbttIEn6Vhg8js7BsiJI…</code></pre>
   <p>Ton outil peut créer le lien court lui-même : ses utilisateurs n'ont pas à coller de code sur <a href="/v">/v</a>. Pas besoin de clé ; avec une clé (n'importe quelle portée), ton outil a une limite plus haute.</p>
   <ul>
     <li><code>POST https://tlicompanion.com/api/public/v1/builds</code></li>
-    <li><b>Corps :</b> JSON <code>{ "code": "TOB1:…", "title": "…", "author": "…" }</code> (<code>title</code> jusqu'à 80 caractères et <code>author</code> jusqu'à 40, facultatifs), ou un corps <code>text/plain</code> qui est seulement le code.</li>
+    <li><b>Corps :</b> JSON <code>{ "code": "TOB1:…", "title": "…", "author": "…" }</code> (<code>title</code> jusqu'à 80 caractères et <code>author</code> jusqu'à 40, facultatifs), ou un corps <code>text/plain</code> qui est seulement le code. Ajoute <code>"public": true</code> pour mettre aussi le build dans la <a href="/b">page des builds publics</a> (seul un admin pourra le rendre privé ; la <code>deleteKey</code> retire toujours le lien entier).</li>
     <li><b>Le code est vérifié comme le lecteur strict de TorchOfBuilding :</b> il commence par <code>TOB1:</code>, fait au plus 262 144 caractères, la longueur annoncée est exactement celle du JSON sans rien après le flux zlib, et l'objet JSON a au moins un champ de build.</li>
     <li><b>Même code + titre + auteur = même lien :</b> tu retrouves l'<code>id</code> existant, avec <code>"created": false</code> et sans <code>deleteKey</code>.</li>
     <li><b>CORS :</b> ouvert (<code>*</code>), avec un préflight <code>OPTIONS</code>. Envoie <code>Authorization: Bearer tlic_…</code> depuis ton serveur, jamais depuis une page publique.</li>
@@ -614,7 +638,8 @@ openUrl(link.url);</code></pre>
   "raw": "https://tlicompanion.com/b/abcd1234.tob1",
   "viewer": "https://tlicompanion.com/b/abcd1234",
   "deleteKey": "q1W…",
-  "created": true
+  "created": true,
+  "public": false
 }</code></pre>
   <p>Garde <code>deleteKey</code> si ton outil permet à ses utilisateurs de retirer le lien : elle n'est donnée qu'une fois.</p>
   <p>Les erreurs sont en JSON <code>{ "error": "…", "reason": "…" }</code> :</p>
@@ -637,6 +662,19 @@ openUrl(link.url);</code></pre>
     <li>Erreurs : <code>400</code> sans <code>deleteKey</code> ; <code>404</code> id inconnu ou mauvaise <code>deleteKey</code> ; <code>429</code> plus de 60 retraits par heure et par IP.</li>
   </ul>
   <pre><code>curl -X DELETE https://tlicompanion.com/api/public/v1/builds/abcd1234 -H "X-Delete-Key: q1W…"</code></pre>
+
+  <h3 id="builds-list-fr">Lister les builds publics</h3>
+  <p>Les builds que leurs auteurs ont rendus publics (dans la visionneuse, « Rendre ce build public », ou avec <code>"public": true</code> ci-dessus), comme sur <a href="/b">/b</a>. Pas besoin de clé.</p>
+  <ul>
+    <li><code>GET https://tlicompanion.com/api/public/v1/builds</code></li>
+    <li><b>Filtres (tous facultatifs) :</b> <code>tree</code> (arbre de traits du héros, ex. <code>Wind_Stalker</code>), <code>skill</code> (compétence principale), <code>item</code> et <code>trait</code> (à répéter ou séparés par des virgules : tous requis), <code>q</code> (texte dans le titre, l'auteur, le héros, la compétence ou les objets), <code>levelMin</code>, <code>levelMax</code>, <code>dpsMin</code>, <code>dpsMax</code>.</li>
+    <li><b>Ordre :</b> <code>sort</code> = <code>date</code> (par défaut, plus récents d'abord), <code>dps</code>, <code>level</code> ou <code>title</code> ; <code>dir</code> = <code>asc</code> ou <code>desc</code>. <b>Pages :</b> <code>limit</code> (1 à 200, 50 par défaut) et <code>offset</code>.</li>
+    <li><b>Facettes :</b> <code>facets.tree</code>, <code>.skill</code>, <code>.item</code>, <code>.trait</code> comptent les builds de chaque valeur parmi ceux qui passent tous les <i>autres</i> filtres, sur <code>facetTotals</code> (les parts affichées sur /b).</li>
+    <li><b>Objets</b> : les objets légendaires portés ; <b>traits</b> : les traits du héros choisis, sans le trait de base. Le DPS est celui enregistré dans le build (rien n'est calculé).</li>
+    <li><b>CORS :</b> ouvert (<code>*</code>). <b>Cache :</b> <code>public, max-age=60</code>. <b>Limite :</b> 120 demandes par minute et par IP.</li>
+  </ul>
+  <pre><code>curl "https://tlicompanion.com/api/public/v1/builds?tree=Wind_Stalker&amp;sort=dps&amp;limit=2"</code></pre>
+  <p>La réponse a la même forme qu'en anglais ci-dessus (<code>total</code>, <code>facets</code>, <code>facetTotals</code>, <code>builds</code>). Le code d'un build : <code>https://tlicompanion.com/b/&lt;id&gt;.tob1</code>.</p>
 
   <h2 id="keys-fr" style="font-size:21px;margin-top:40px">Une seule clé pour les deux API</h2>
   <p>Demande une clé ci-dessous (connecté) et choisis ce dont ton outil a besoin :</p>

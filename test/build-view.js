@@ -218,7 +218,8 @@ const BUILD = {
     await bad('', 'no-code', 'text/plain');
     r = await api('/api/public/v1/builds', { method: 'POST', body: '{nope', ip: '10.1.0.1' });
     assert.strictEqual(r.status, 400, 'JSON invalide');
-    assert.strictEqual((await api('/api/public/v1/builds', { method: 'GET' })).status, 405, 'GET sur la création : 405');
+    assert.strictEqual((await api('/api/public/v1/builds', { method: 'PUT', body: { code: code2 } })).status, 405, 'PUT sur la création : 405');
+    assert.strictEqual((await api('/api/public/v1/builds', { method: 'GET' })).status, 200, 'GET : liste publique (test/public-builds.js)');
     // Le lecteur de la visionneuse reste permissif (même code à longueur fausse : accepté sur /v)
     assert.strictEqual((await req('/api/v/share', { method: 'POST', body: { code: encode(BUILD, { length: 9 }) }, ip: '10.1.0.3' })).status, 200, '/v permissif');
     // Limite sans clé : 20 par heure et par IP (même compte que /v)
@@ -269,7 +270,9 @@ const BUILD = {
     const ids = db.prepare('SELECT id FROM build_views UNION ALL SELECT id FROM tob_shares').all().map((x) => x.id);
     assert.strictEqual(new Set(ids).size, ids.length, 'identifiants uniques');
     const cols = db.prepare('PRAGMA table_info(build_views)').all().map((c) => c.name);
-    assert.ok(!cols.some((c) => /ip|user/i.test(c)), 'ni IP ni compte stockés');
+    assert.ok(!cols.some((c) => /ip|user/i.test(c)), 'ni IP stockée');
+    // Compte : seulement celui qui a rendu un build public (owner_id, test/public-builds.js), jamais au partage.
+    assert.strictEqual(db.prepare("SELECT COUNT(*) n FROM build_views WHERE owner_id <> ''").get().n, 0, 'pas de compte gardé au partage');
     db.close();
     console.log('build-view : OK');
   } finally {

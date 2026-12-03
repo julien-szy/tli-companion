@@ -51,6 +51,16 @@
 .bv-code .sharebox { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
 .bv-code .sharebox input { width: 100%; }
 .bv-code .sharebox .codebox { margin: 0; }
+.bv-pub { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.bv-pub .pubbtn { width: 100%; justify-content: center; border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.bv-pub .pubform { display: flex; flex-direction: column; gap: 8px; }
+.bv-pub .pubform input { width: 100%; }
+.bv-pub .pubform .row { margin-top: 0; }
+.bv-pub .pubwarn { margin: 0; font-size: 12.5px; line-height: 1.45; padding: 8px 10px; border-radius: 8px; background: var(--soft); border: 1px solid var(--line); }
+.bv-pub .pubwarn.out { border-color: color-mix(in srgb, #e8a23a 60%, var(--line)); color: color-mix(in srgb, #e8a23a 55%, var(--text)); }
+.bv-pub .pubwarn.in { border-color: color-mix(in srgb, #4caf7a 55%, var(--line)); }
+.bv-pub .pubstate { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.bv-pub .pubtag { font-weight: 650; color: color-mix(in srgb, #4caf7a 70%, var(--text)); }
 
 .bv-nav { position: sticky; top: var(--hdr, 60px); z-index: 20; display: flex; gap: 4px; flex-wrap: wrap; padding: 8px 10px; margin: 0 0 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
 .bv-nav a { padding: 3px 10px; border-radius: 999px; text-decoration: none; color: var(--muted); }

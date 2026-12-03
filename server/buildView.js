@@ -77,6 +77,23 @@ function summaryOf(b) {
   };
 }
 
+// Ce que la liste des builds publics indexe (/b) : le résumé, plus les objets clés (légendaires portés), les
+// compétences actives et les traits choisis. isLegendary(nom) : icône « Epic » de tob-icons.json (voir viewer.js).
+function listingOf(b, isLegendary = () => false) {
+  const s = summaryOf(b);
+  const uniq = (a, max) => [...new Set(a.map((x) => String(x || '').slice(0, 80)).filter(Boolean))].slice(0, max);
+  const items = (Array.isArray(b.items) ? b.items : []).filter((i) => i && typeof i.name === 'string' && i.name)
+    .filter((i) => (i.craft && i.craft.kind === 'legendary') || isLegendary(i.name)).map((i) => i.name);
+  const sk = (b.skills && Array.isArray(b.skills.active)) ? b.skills.active : [];
+  const tr = b.traits || {};
+  const nodes = Array.isArray(tr.nodes) && tr.nodes.length ? tr.nodes.map((n) => n && n.name) : (Array.isArray(tr.picks) ? tr.picks : []);
+  const base = String(tr.tree || '').replace(/_/g, ' ').toLowerCase();
+  return {
+    ...s, items: uniq(items, 12), skills: uniq(sk.map((x) => x && x.name), 6),
+    traits: uniq(nodes.filter((n) => typeof n === 'string' && n.toLowerCase() !== base), 10),
+  };
+}
+
 const compact = (n) => {
   if (!Number.isFinite(n)) return '';
   const u = [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']].find(([x]) => n >= x);
@@ -92,7 +109,7 @@ const REASONS = {
 };
 const oneLine = (s, max) => String(s || '').normalize('NFKC').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
 
-module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, HttpError, TobShare, PriceTools, PUBLIC_DIR, SECURITY_HEADERS }) {
+module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, HttpError, TobShare, PriceTools, Accounts, PUBLIC_DIR, SECURITY_HEADERS }) {
   db.exec(`CREATE TABLE IF NOT EXISTS build_views (
     id          TEXT PRIMARY KEY,
     code_hash   TEXT NOT NULL,
@@ -105,6 +122,12 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
   )`);
   // Outil qui a créé le lien par l'API publique avec sa clé (nom de l'outil), vide sinon.
   try { db.exec("ALTER TABLE build_views ADD COLUMN source TEXT NOT NULL DEFAULT ''"); } catch { /* déjà là */ }
+  // Liste publique des builds (/b) : date de publication (NULL = pas public), compte qui l'a publié ('' = sans compte,
+  // ou un outil), et l'index de la liste (listingOf, JSON). Seul le compte qui publie (ou un admin) peut le retirer.
+  try { db.exec('ALTER TABLE build_views ADD COLUMN public_at INTEGER'); } catch { /* déjà là */ }
+  try { db.exec("ALTER TABLE build_views ADD COLUMN owner_id TEXT NOT NULL DEFAULT ''"); } catch { /* déjà là */ }
+  try { db.exec("ALTER TABLE build_views ADD COLUMN listing TEXT NOT NULL DEFAULT ''"); } catch { /* déjà là */ }
+  db.exec('CREATE INDEX IF NOT EXISTS build_views_public ON build_views (public_at)');
   db.exec('CREATE INDEX IF NOT EXISTS build_views_hash ON build_views (code_hash)');
   db.exec('CREATE INDEX IF NOT EXISTS build_views_created ON build_views (created_at)');
 
@@ -144,7 +167,129 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
       .run(id, hash, sha256('bvkey:' + key), d.code, title, author, JSON.stringify(summaryOf(d.build)), oneLine(source, 60), Date.now());
     return { id, key, created: true };
   }
-  const unshare = (id, key) => db.prepare('DELETE FROM build_views WHERE id = ? AND key_hash = ?').run(id, sha256('bvkey:' + String(key || ''))).changes > 0;
+  const unshare = (id, key) => {
+    const ok = db.prepare('DELETE FROM build_views WHERE id = ? AND key_hash = ?').run(id, sha256('bvkey:' + String(key || ''))).changes > 0;
+    if (ok) pubList = null;
+    return ok;
+  };
+
+  // ---------------- Liste publique (/b) ----------------
+  // Objets légendaires : icône « Epic » dans tob-icons.json (comme la couleur de rareté de la visionneuse).
+  let gearIcons = null;
+  const isLegendary = (name) => {
+    if (!gearIcons) {
+      try { gearIcons = JSON.parse(fs.readFileSync(path.join(PUBLIC_DIR, 'tob-icons.json'), 'utf8')).gear || {}; } catch { gearIcons = {}; }
+    }
+    return /_Epic_/.test(gearIcons[name] || '');
+  };
+  const PUB_DAY_CAP = 2000; // publications par jour, tous visiteurs confondus
+  // Rendre public : le lien garde son code ; titre et auteur donnés ici remplissent ceux du lien s'ils sont vides.
+  // ownerId : compte connecté ('' sans compte ou par un outil). Déjà public : rien ne change (ni le compte).
+  function publish(id, { title, author } = {}, ownerId = '') {
+    const v = db.prepare('SELECT id, code, title, author, public_at FROM build_views WHERE id = ?').get(id);
+    if (!v) throw new HttpError(404, 'build not found');
+    if (v.public_at) return { id, public: true, already: true };
+    const n = db.prepare('SELECT COUNT(*) n FROM build_views WHERE public_at > ?').get(Date.now() - 86400000).n;
+    if (n >= PUB_DAY_CAP) throw new HttpError(429, 'too many public builds today, try again tomorrow');
+    const d = decodeTob1(v.code);
+    if (!d.ok) throw new HttpError(400, 'this link has no readable TOB1 code');
+    const t = v.title || oneLine(title, 80);
+    const a = v.author || oneLine(author, 40);
+    db.prepare('UPDATE build_views SET public_at = ?, owner_id = ?, listing = ?, title = ?, author = ? WHERE id = ?')
+      .run(Date.now(), String(ownerId || ''), JSON.stringify(listingOf(d.build, isLegendary)), t, a, id);
+    pubList = null;
+    return { id, public: true };
+  }
+  function unpublish(id) {
+    const ok = db.prepare("UPDATE build_views SET public_at = NULL, owner_id = '', listing = '' WHERE id = ? AND public_at IS NOT NULL").run(id).changes > 0;
+    if (ok) pubList = null;
+    return ok;
+  }
+
+  // Builds publics gardés en mémoire (quelques milliers au plus), relus après chaque changement.
+  let pubList = null;
+  const publicBuilds = () => {
+    if (pubList) return pubList;
+    pubList = db.prepare('SELECT id, title, author, public_at, listing FROM build_views WHERE public_at IS NOT NULL ORDER BY public_at DESC').all().map((r) => {
+      let l = {};
+      try { l = JSON.parse(r.listing) || {}; } catch { /* vide */ }
+      return {
+        id: r.id, title: r.title, author: r.author, date: r.public_at, hero: l.hero || '', heroTitle: l.heroTitle || '', tree: l.tree || '',
+        level: Number.isInteger(l.level) ? l.level : null, skill: l.skill || '', dps: Number.isFinite(l.dps) ? l.dps : null,
+        items: Array.isArray(l.items) ? l.items : [], skills: Array.isArray(l.skills) ? l.skills : [], traits: Array.isArray(l.traits) ? l.traits : [],
+      };
+    });
+    return pubList;
+  };
+  // Filtres : tree, skill (une valeur), item et trait (plusieurs, tous requis), q (texte : titre, auteur, héros,
+  // compétence, objets), level / dps mini et maxi. Tri : dps, level, date, title. Facettes (nombre de builds par
+  // valeur) calculées sur les builds qui passent tous les autres filtres, comme les pourcentages de poe.ninja.
+  const SORTS = { dps: (x) => x.dps ?? -1, level: (x) => x.level ?? -1, date: (x) => x.date, title: (x) => (x.title || x.hero).toLowerCase() };
+  function queryPublic(p) {
+    const list = (k) => p.getAll(k).flatMap((x) => String(x).split(',')).map((x) => x.trim()).filter(Boolean).slice(0, 10);
+    const num = (k) => { const x = Number(p.get(k)); return p.get(k) != null && p.get(k) !== '' && Number.isFinite(x) ? x : null; };
+    const f = { tree: p.get('tree') || '', skill: p.get('skill') || '', item: list('item'), trait: list('trait'), q: String(p.get('q') || '').trim().toLowerCase().slice(0, 80),
+      lvMin: num('levelMin'), lvMax: num('levelMax'), dpsMin: num('dpsMin'), dpsMax: num('dpsMax') };
+    const tests = {
+      tree: (x) => !f.tree || x.tree === f.tree,
+      skill: (x) => !f.skill || x.skill === f.skill,
+      item: (x) => f.item.every((i) => x.items.includes(i)),
+      trait: (x) => f.trait.every((i) => x.traits.includes(i)),
+      rest: (x) => (f.lvMin == null || (x.level ?? 0) >= f.lvMin) && (f.lvMax == null || (x.level ?? 0) <= f.lvMax)
+        && (f.dpsMin == null || (x.dps ?? 0) >= f.dpsMin) && (f.dpsMax == null || (x.dps ?? 0) <= f.dpsMax)
+        && (!f.q || [x.title, x.author, x.hero, x.heroTitle, x.tree.replace(/_/g, ' '), x.skill, ...x.items].join('\n').toLowerCase().includes(f.q)),
+    };
+    const all = publicBuilds();
+    const pass = (x, skip) => Object.entries(tests).every(([k, fn]) => k === skip || fn(x));
+    const facets = { tree: {}, skill: {}, item: {}, trait: {} };
+    const add = (o, k) => { if (k) o[k] = (o[k] || 0) + 1; };
+    for (const x of all) {
+      if (pass(x, 'tree')) add(facets.tree, x.tree);
+      if (pass(x, 'skill')) add(facets.skill, x.skill);
+      if (pass(x, 'item')) x.items.forEach((i) => add(facets.item, i));
+      if (pass(x, 'trait')) x.traits.forEach((i) => add(facets.trait, i));
+    }
+    const counts = { tree: all.filter((x) => pass(x, 'tree')).length, skill: all.filter((x) => pass(x, 'skill')).length, item: all.filter((x) => pass(x, 'item')).length, trait: all.filter((x) => pass(x, 'trait')).length };
+    let rows = all.filter((x) => pass(x));
+    const sort = SORTS[p.get('sort')] ? p.get('sort') : 'date';
+    const dir = p.get('dir') === 'asc' ? 1 : p.get('dir') === 'desc' ? -1 : sort === 'title' ? 1 : -1;
+    const key = SORTS[sort];
+    rows = rows.slice().sort((a, b) => { const x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * dir || b.date - a.date; });
+    const offset = Math.max(0, Math.trunc(num('offset') || 0));
+    const limit = Math.max(1, Math.min(200, Math.trunc(num('limit') || 50)));
+    return {
+      total: rows.length, all: all.length, offset, limit, sort, dir: dir > 0 ? 'asc' : 'desc', maxDps: rows.reduce((m, x) => Math.max(m, x.dps || 0), 0),
+      facets, facetTotals: counts,
+      builds: rows.slice(offset, offset + limit).map((x) => ({ ...x, url: `/b/${x.id}` })),
+    };
+  }
+
+  // Liste des builds publics, pour la page /b (même réponse que GET /api/public/v1/builds).
+  route('GET', /^\/api\/v\/builds$/, (req, url) => {
+    rateLimit('bvlist:' + clientIp(req), 240, 60000);
+    return queryPublic(url.searchParams);
+  });
+
+  // Rendre public (avec ou sans compte) : origine du site, 20 par heure et par IP, comme le partage.
+  route('POST', /^\/api\/v\/([A-Za-z0-9]{8})\/publish$/, async (req, url, m) => {
+    if (!originOk(req)) throw new HttpError(403, 'bad origin');
+    rateLimit('bvpub:' + clientIp(req), 20, 3600000);
+    const b = await readJson(req, 4096);
+    const me = Accounts && Accounts.authOptional(req);
+    return publish(m[1], b || {}, me ? me.id : '');
+  });
+  // Rendre privé : seulement le compte qui l'a publié, ou un admin.
+  route('POST', /^\/api\/v\/([A-Za-z0-9]{8})\/unpublish$/, async (req, url, m) => {
+    if (!originOk(req)) throw new HttpError(403, 'bad origin');
+    rateLimit('bvunpub:' + clientIp(req), 60, 3600000);
+    const me = Accounts && Accounts.authOptional(req);
+    if (!me) throw new HttpError(401, 'login required');
+    const v = db.prepare('SELECT owner_id, public_at FROM build_views WHERE id = ?').get(m[1]);
+    if (!v || !v.public_at) throw new HttpError(404, 'not a public build');
+    if (!(v.owner_id && v.owner_id === me.id) && !Accounts.isAdminId(me.id)) throw new HttpError(403, 'only the account that made it public (or an admin) can make it private');
+    unpublish(m[1]);
+    return { id: m[1], public: false };
+  });
 
   // Visionneuse : { code, title?, author? } → { id, url, key? }.
   route('POST', /^\/api\/v\/share$/, async (req) => {
@@ -167,11 +312,11 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
   // d'affichable (partage du TOB sans code TOB1).
   function lookup(id) {
     if (!ID_RE.test(id)) return null;
-    const v = db.prepare('SELECT id, code, title, author, summary, created_at FROM build_views WHERE id = ?').get(id);
+    const v = db.prepare('SELECT id, code, title, author, summary, created_at, public_at, owner_id FROM build_views WHERE id = ?').get(id);
     if (v) {
       let summary = {};
       try { summary = JSON.parse(v.summary); } catch { /* vide */ }
-      return { id, source: 'view', code: v.code, title: v.title, author: v.author, summary, created_at: v.created_at };
+      return { id, source: 'view', code: v.code, title: v.title, author: v.author, summary, created_at: v.created_at, public_at: v.public_at || null, owner_id: v.owner_id || '' };
     }
     const t = TobShare && TobShare.get(id);
     if (!t) return null;
@@ -183,7 +328,10 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
   route('GET', /^\/api\/v\/([A-Za-z0-9]{8})$/, (req, url, m) => {
     const r = lookup(m[1]);
     if (!r) throw new HttpError(404, 'build not found');
-    return { id: r.id, source: r.source, code: r.code, title: r.title, author: r.author, created_at: r.created_at };
+    // public : dans la liste /b ; canUnpublish : le compte connecté l'a publié, ou est admin.
+    const me = r.public_at && Accounts ? Accounts.authOptional(req) : null;
+    const canUnpublish = !!(me && ((r.owner_id && r.owner_id === me.id) || Accounts.isAdminId(me.id)));
+    return { id: r.id, source: r.source, code: r.code, title: r.title, author: r.author, created_at: r.created_at, public: !!r.public_at, publishedAt: r.public_at || null, owned: !!(r.public_at && r.owner_id), canUnpublish };
   });
 
   // Icône du héros pour l'aperçu (arbre de traits → icône du trait de base, copie /tlidb/ de builddata.json).
@@ -251,14 +399,21 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     const create = url.pathname === '/api/public/v1/builds';
     const del = /^\/api\/public\/v1\/builds\/([A-Za-z0-9]{8})$/.exec(url.pathname);
     if (!create && !(del && (req.method === 'DELETE' || req.method === 'OPTIONS'))) return false;
+    // /api/public/v1/builds : liste (GET) et création (POST) ; …/builds/<id> : retrait (DELETE) seulement.
+    const cors = create ? { ...API_CORS, 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' } : API_CORS;
     const json = (status, body, extra = {}) => {
-      res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', ...API_CORS, ...extra });
-      res.end(JSON.stringify(body));
+      res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', ...cors, ...extra });
+      res.end(req.method === 'HEAD' ? undefined : JSON.stringify(body));
     };
-    if (req.method === 'OPTIONS') { res.writeHead(204, API_CORS); res.end(); return true; }
+    if (req.method === 'OPTIONS') { res.writeHead(204, cors); res.end(); return true; }
     try {
       if (create) {
-        if (req.method !== 'POST') return json(405, { error: 'method not allowed: POST a TOB1 code' }, { Allow: 'POST, OPTIONS' }), true;
+        // Liste des builds publics (filtres : voir queryPublic), 120 par minute et par IP.
+        if (req.method === 'GET' || req.method === 'HEAD') {
+          rateLimit('bvlist:' + clientIp(req), 120, 60000);
+          return json(200, queryPublic(url.searchParams), { 'Cache-Control': 'public, max-age=60' }), true;
+        }
+        if (req.method !== 'POST') return json(405, { error: 'method not allowed: GET the public list or POST a TOB1 code' }, { Allow: 'GET, POST, OPTIONS' }), true;
         // Clé d'outil facultative (toute portée) : limite par clé plus haute, nom de l'outil gardé comme source.
         const k = req.headers.authorization ? PriceTools.anyKey(req) : null;
         if (k) rateLimit('bvapi:key:' + k.id, 600, 3600000);
@@ -269,11 +424,15 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
           try { body = JSON.parse(text); } catch { throw new HttpError(400, 'invalid JSON'); }
           if (!body || typeof body !== 'object') throw new HttpError(400, 'invalid JSON: send { "code": "TOB1:…" }');
           for (const f of ['title', 'author']) if (body[f] != null && typeof body[f] !== 'string') throw new HttpError(400, `${f}: text`);
+          if (body.public != null && typeof body.public !== 'boolean') throw new HttpError(400, 'public: true or false');
         } else body = { code: text };
         if (typeof body.code !== 'string' || !body.code.trim()) throw Object.assign(new HttpError(400, 'code required: a TOB1 code, as JSON { "code": "TOB1:…" } or a text/plain body'), { reason: 'no-code' });
         const r = share(body, { strict: true, source: k ? k.tool : '' });
+        // public: true : aussi dans la liste publique /b (sans compte : seul un admin pourra le rendre privé ;
+        // la clé de retrait supprime toujours le lien entier).
+        const pub = body.public === true ? publish(r.id).public : !!(db.prepare('SELECT public_at FROM build_views WHERE id = ?').get(r.id) || {}).public_at;
         const link = `${SITE}/b/${r.id}`;
-        return json(r.created ? 201 : 200, { id: r.id, url: link, raw: `${link}.tob1`, viewer: link, deleteKey: r.key, created: r.created }), true;
+        return json(r.created ? 201 : 200, { id: r.id, url: link, raw: `${link}.tob1`, viewer: link, deleteKey: r.key, created: r.created, public: pub }), true;
       }
       if (req.method !== 'DELETE') return false;
       let key = String(req.headers['x-delete-key'] || '');
@@ -320,6 +479,11 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     async handlePublic(req, res, url) { return handleRaw(req, res, url) || (await handleApi(req, res, url)); },
     decodeTob1,
     summaryOf,
+    // /b : la liste des builds publics.
+    serveList(req, res) {
+      const file = path.join(PUBLIC_DIR, 'pbuilds.html');
+      fs.readFile(file, 'utf8', (e, html) => (e ? sendPage(res, 404, 'not found') : sendPage(res, 200, html)));
+    },
     // /v : la page vide (coller un code).
     servePaste(req, res) { sendPage(res, 200, page(null)); },
     // /b/<id> : visionneuse publique, ou le TOB pour un partage du TOB quand on y a accès.
@@ -333,3 +497,4 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
 module.exports.decodeTob1 = decodeTob1;
 module.exports.summaryOf = summaryOf;
 module.exports.buildDps = buildDps;
+module.exports.listingOf = listingOf;

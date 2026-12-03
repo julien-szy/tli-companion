@@ -1137,7 +1137,7 @@ const SECURITY_HEADERS = {
   'Referrer-Policy': 'no-referrer',
 };
 // Visionneuse de builds (codes TOB1) : /v et les liens courts /b/<id>, voir buildView.js.
-const BuildView = require('./buildView')({ db, route, readJson, rateLimit, clientIp, sha256, HttpError, TobShare, PriceTools, PUBLIC_DIR, SECURITY_HEADERS });
+const BuildView = require('./buildView')({ db, route, readJson, rateLimit, clientIp, sha256, HttpError, TobShare, PriceTools, Accounts, PUBLIC_DIR, SECURITY_HEADERS });
 
 // ---------------- Téléchargement de l'application ----------------
 // DOWNLOAD_DIR contient l'installateur et latest.json { version, file, size, sha256, date }.
@@ -1265,6 +1265,8 @@ function serveStatic(req, res, pathname) {
   const short = /^\/b\/([A-Za-z0-9]{8})$/.exec(pathname);
   if (short) return BuildView.serveShort(req, res, short[1], !pagesOffFor(req) && Accounts.tobAllowed(req));
   if (pathname === '/v' || pathname === '/v/') return BuildView.servePaste(req, res);
+  // /b : liste des builds publics (façon poe.ninja/builds), voir buildView.js et public/pbuilds.js.
+  if (pathname === '/b' || pathname === '/b/') return BuildView.serveList(req, res);
   // TOB, guides de build et guide de l'app désactivés pour tout le monde (PAGES_OFF) : retour à l'accueil.
   if (/^\/(builds|guides|guide|guide\.html|pob-test)(\/|$)/.test(pathname) && pagesOffFor(req)) { res.writeHead(302, { Location: '/', 'Cache-Control': 'no-store' }); return res.end(); }
   // TOB et guides fermés au public pour l'instant (voir tobAllowed dans accounts.js) : retour à l'accueil.
