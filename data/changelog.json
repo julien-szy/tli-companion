@@ -5,6 +5,18 @@
   },
   "releases": [
     {
+      "version": "2.3.4",
+      "date": "2026-12-03",
+      "en": [
+        "The beta program is closed: the app no longer sends any measurements and follows the public versions only. Thanks to everyone who helped!",
+        "Builds tab, followed-build card and build suggestions removed from the app: for planning builds, use TorchOfBuilding (build viewer and public builds stay on tlicompanion.com/b)."
+      ],
+      "fr": [
+        "Le programme bêta est fermé : l'app n'envoie plus aucune mesure et suit seulement les versions publiques. Merci à tous ceux qui ont aidé !",
+        "Onglet Builds, carte du build suivi et suggestions de builds retirés de l'app : pour préparer un build, utilise TorchOfBuilding (le viewer et les builds publics restent sur tlicompanion.com/b)."
+      ]
+    },
+    {
       "version": "2.3.3",
       "date": "2026-12-02",
       "en": [
