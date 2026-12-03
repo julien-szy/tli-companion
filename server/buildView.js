@@ -122,8 +122,8 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
   )`);
   // Outil qui a créé le lien par l'API publique avec sa clé (nom de l'outil), vide sinon.
   try { db.exec("ALTER TABLE build_views ADD COLUMN source TEXT NOT NULL DEFAULT ''"); } catch { /* déjà là */ }
-  // Liste publique des builds (/b) : date de publication (NULL = pas public), compte qui l'a publié ('' = sans compte,
-  // ou un outil), et l'index de la liste (listingOf, JSON). Seul le compte qui publie (ou un admin) peut le retirer.
+  // Liste publique des builds (/b) : date de publication (NULL = pas public), compte qui l'a publié (obligatoire : on
+  // ne publie que connecté), et l'index de la liste (listingOf, JSON). Ce compte (ou un admin) peut le rendre privé.
   try { db.exec('ALTER TABLE build_views ADD COLUMN public_at INTEGER'); } catch { /* déjà là */ }
   try { db.exec("ALTER TABLE build_views ADD COLUMN owner_id TEXT NOT NULL DEFAULT ''"); } catch { /* déjà là */ }
   try { db.exec("ALTER TABLE build_views ADD COLUMN listing TEXT NOT NULL DEFAULT ''"); } catch { /* déjà là */ }
@@ -183,9 +183,10 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     return /_Epic_/.test(gearIcons[name] || '');
   };
   const PUB_DAY_CAP = 2000; // publications par jour, tous visiteurs confondus
-  // Rendre public : le lien garde son code ; titre et auteur donnés ici remplissent ceux du lien s'ils sont vides.
-  // ownerId : compte connecté ('' sans compte ou par un outil). Déjà public : rien ne change (ni le compte).
-  function publish(id, { title, author } = {}, ownerId = '') {
+  // Rendre public : le lien garde son code ; un titre donné ici remplit celui du lien s'il est vide. ownerId : le
+  // compte connecté (obligatoire), affiché comme auteur dans la liste. Déjà public : rien ne change (ni le compte).
+  function publish(id, { title } = {}, ownerId) {
+    if (!ownerId) throw new HttpError(401, 'login required to make a build public');
     const v = db.prepare('SELECT id, code, title, author, public_at FROM build_views WHERE id = ?').get(id);
     if (!v) throw new HttpError(404, 'build not found');
     if (v.public_at) return { id, public: true, already: true };
@@ -193,10 +194,8 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     if (n >= PUB_DAY_CAP) throw new HttpError(429, 'too many public builds today, try again tomorrow');
     const d = decodeTob1(v.code);
     if (!d.ok) throw new HttpError(400, 'this link has no readable TOB1 code');
-    const t = v.title || oneLine(title, 80);
-    const a = v.author || oneLine(author, 40);
-    db.prepare('UPDATE build_views SET public_at = ?, owner_id = ?, listing = ?, title = ?, author = ? WHERE id = ?')
-      .run(Date.now(), String(ownerId || ''), JSON.stringify(listingOf(d.build, isLegendary)), t, a, id);
+    db.prepare('UPDATE build_views SET public_at = ?, owner_id = ?, listing = ?, title = ? WHERE id = ?')
+      .run(Date.now(), String(ownerId), JSON.stringify(listingOf(d.build, isLegendary)), v.title || oneLine(title, 80), id);
     pubList = null;
     return { id, public: true };
   }
@@ -206,11 +205,14 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     return ok;
   }
 
-  // Builds publics gardés en mémoire (quelques milliers au plus), relus après chaque changement.
-  let pubList = null;
+  // Builds publics gardés en mémoire (quelques milliers au plus), relus après chaque changement et au plus une
+  // minute (author : le nom du compte qui l'a publié, qui peut changer).
+  let pubList = null, pubAt = 0;
   const publicBuilds = () => {
-    if (pubList) return pubList;
-    pubList = db.prepare('SELECT id, title, author, public_at, listing FROM build_views WHERE public_at IS NOT NULL ORDER BY public_at DESC').all().map((r) => {
+    if (pubList && Date.now() - pubAt < 60000) return pubList;
+    pubAt = Date.now();
+    pubList = db.prepare(`SELECT v.id, v.title, COALESCE(u.name, '') author, v.public_at, v.listing FROM build_views v LEFT JOIN users u ON u.id = v.owner_id
+      WHERE v.public_at IS NOT NULL ORDER BY v.public_at DESC`).all().map((r) => {
       let l = {};
       try { l = JSON.parse(r.listing) || {}; } catch { /* vide */ }
       return {
@@ -270,13 +272,14 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     return queryPublic(url.searchParams);
   });
 
-  // Rendre public (avec ou sans compte) : origine du site, 20 par heure et par IP, comme le partage.
+  // Rendre public : connecté seulement (401 sinon), origine du site, 20 par heure et par IP.
   route('POST', /^\/api\/v\/([A-Za-z0-9]{8})\/publish$/, async (req, url, m) => {
     if (!originOk(req)) throw new HttpError(403, 'bad origin');
+    const me = Accounts && Accounts.authOptional(req);
+    if (!me) throw new HttpError(401, 'login required to make a build public');
     rateLimit('bvpub:' + clientIp(req), 20, 3600000);
     const b = await readJson(req, 4096);
-    const me = Accounts && Accounts.authOptional(req);
-    return publish(m[1], b || {}, me ? me.id : '');
+    return publish(m[1], b || {}, me.id);
   });
   // Rendre privé : seulement le compte qui l'a publié, ou un admin.
   route('POST', /^\/api\/v\/([A-Za-z0-9]{8})\/unpublish$/, async (req, url, m) => {
@@ -286,7 +289,7 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     if (!me) throw new HttpError(401, 'login required');
     const v = db.prepare('SELECT owner_id, public_at FROM build_views WHERE id = ?').get(m[1]);
     if (!v || !v.public_at) throw new HttpError(404, 'not a public build');
-    if (!(v.owner_id && v.owner_id === me.id) && !Accounts.isAdminId(me.id)) throw new HttpError(403, 'only the account that made it public (or an admin) can make it private');
+    if (v.owner_id !== me.id && !Accounts.isAdminId(me.id)) throw new HttpError(403, 'only the account that made it public (or an admin) can make it private');
     unpublish(m[1]);
     return { id: m[1], public: false };
   });
@@ -331,7 +334,7 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     // public : dans la liste /b ; canUnpublish : le compte connecté l'a publié, ou est admin.
     const me = r.public_at && Accounts ? Accounts.authOptional(req) : null;
     const canUnpublish = !!(me && ((r.owner_id && r.owner_id === me.id) || Accounts.isAdminId(me.id)));
-    return { id: r.id, source: r.source, code: r.code, title: r.title, author: r.author, created_at: r.created_at, public: !!r.public_at, publishedAt: r.public_at || null, owned: !!(r.public_at && r.owner_id), canUnpublish };
+    return { id: r.id, source: r.source, code: r.code, title: r.title, author: r.author, created_at: r.created_at, public: !!r.public_at, publishedAt: r.public_at || null, mine: !!(me && r.owner_id === me.id), canUnpublish };
   });
 
   // Icône du héros pour l'aperçu (arbre de traits → icône du trait de base, copie /tlidb/ de builddata.json).
@@ -424,13 +427,12 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
           try { body = JSON.parse(text); } catch { throw new HttpError(400, 'invalid JSON'); }
           if (!body || typeof body !== 'object') throw new HttpError(400, 'invalid JSON: send { "code": "TOB1:…" }');
           for (const f of ['title', 'author']) if (body[f] != null && typeof body[f] !== 'string') throw new HttpError(400, `${f}: text`);
-          if (body.public != null && typeof body.public !== 'boolean') throw new HttpError(400, 'public: true or false');
+          // Rendre public demande un compte connecté sur le site (bouton de la visionneuse), pas une clé d'outil.
+          if (body.public === true) throw Object.assign(new HttpError(400, 'public: a build is made public from its page on tlicompanion.com, by a logged-in account'), { reason: 'public-needs-login' });
         } else body = { code: text };
         if (typeof body.code !== 'string' || !body.code.trim()) throw Object.assign(new HttpError(400, 'code required: a TOB1 code, as JSON { "code": "TOB1:…" } or a text/plain body'), { reason: 'no-code' });
         const r = share(body, { strict: true, source: k ? k.tool : '' });
-        // public: true : aussi dans la liste publique /b (sans compte : seul un admin pourra le rendre privé ;
-        // la clé de retrait supprime toujours le lien entier).
-        const pub = body.public === true ? publish(r.id).public : !!(db.prepare('SELECT public_at FROM build_views WHERE id = ?').get(r.id) || {}).public_at;
+        const pub = !!(db.prepare('SELECT public_at FROM build_views WHERE id = ?').get(r.id) || {}).public_at;
         const link = `${SITE}/b/${r.id}`;
         return json(r.created ? 201 : 200, { id: r.id, url: link, raw: `${link}.tob1`, viewer: link, deleteKey: r.key, created: r.created, public: pub }), true;
       }

@@ -17,7 +17,7 @@ const TOB_OPEN_MIN = '';
 const VS = {
   en: {
     publish: 'Make this build public', pubTitle: 'Make this build public', isPublic: 'Public build', seeList: 'See the public builds', pubConfirm: 'Make it public', cancel: 'Cancel', unpublish: 'Make private', unpubConfirm: 'Make this build private? It leaves the public list; the link keeps working.', pubErr: 'Could not make it public',
-    pubWarn: 'Once public, this build is listed on the public Builds page with its title, author, hero, skills, items and DPS, and anyone can find it.', pubWarnIn: 'It will be tied to your account ({n}): you can make it private again at any time, from this page.', pubWarnOut: 'You are not logged in: you probably won’t be able to make it private again or remove it from the list later. Log in first to keep control of it.', login: 'Log in', pubOwned: 'Published from an account', pubAnon: 'Published without an account',
+    pubWarnIn: 'It will appear in the public Builds list under your account name ({n}). You can make it private again at any time, from this page.', pubLogin: 'Log in to make this build public: public builds are tied to an account, which can make them private again.', login: 'Log in',
     pasteTitle: 'Build viewer', pasteSub: 'Paste a TOB1 build code (TOB, TorchOfBuilding, tli-dps-calc) to see the whole build, then share it with a short link.',
     pastePh: 'TOB1:… or https://tlicompanion.com/b/…', view: 'View the build', bad: 'This is not a TOB1 build code', badWhy: { 'not-tob1': 'it must start with “TOB1:”', 'too-long': 'it is longer than 256K characters', 'bad-base64': 'it has characters a TOB1 code never has', 'too-short': 'it is too short', 'too-large': 'the build is too large', 'bad-zlib': 'it is cut or damaged', 'bad-json': 'it is damaged', 'not-object': 'it holds no build', 'not-a-build': 'it holds no build' },
     loading: 'Loading the build…', notFound: 'This build link does not exist (or was removed).', tobOnly: 'This build was shared from the TOB planner, which is not open to everyone yet: it can only be opened there.', loadErr: 'Could not load the build',
@@ -34,7 +34,7 @@ const VS = {
   },
   fr: {
     publish: 'Rendre ce build public', pubTitle: 'Rendre ce build public', isPublic: 'Build public', seeList: 'Voir les builds publics', pubConfirm: 'Le rendre public', cancel: 'Annuler', unpublish: 'Rendre privé', unpubConfirm: 'Rendre ce build privé ? Il quitte la liste publique ; le lien marche toujours.', pubErr: 'Impossible de le rendre public',
-    pubWarn: "Une fois public, ce build apparaît dans la page publique des builds avec son titre, son auteur, son héros, ses compétences, ses objets et son DPS, et tout le monde peut le trouver.", pubWarnIn: 'Il sera lié à ton compte ({n}) : tu pourras le rendre privé à tout moment, depuis cette page.', pubWarnOut: "Tu n'es pas connecté : tu ne pourras sans doute plus le rendre privé ni le retirer de la liste ensuite. Connecte-toi d'abord pour en garder le contrôle.", login: 'Se connecter', pubOwned: 'Publié depuis un compte', pubAnon: 'Publié sans compte',
+    pubWarnIn: 'Il apparaîtra dans la liste publique des builds sous le nom de ton compte ({n}). Tu pourras le rendre privé à tout moment, depuis cette page.', pubLogin: 'Connecte-toi pour rendre ce build public : un build public est lié à un compte, qui peut le rendre privé.', login: 'Se connecter',
     pasteTitle: 'Visionneuse de builds', pasteSub: 'Colle un code de build TOB1 (TOB, TorchOfBuilding, tli-dps-calc) pour voir tout le build, puis partage-le avec un lien court.',
     pastePh: 'TOB1:… ou https://tlicompanion.com/b/…', view: 'Voir le build', bad: "Ce n'est pas un code de build TOB1", badWhy: { 'not-tob1': 'il doit commencer par « TOB1: »', 'too-long': 'il dépasse 256K caractères', 'bad-base64': "il contient des caractères qu'un code TOB1 n'a jamais", 'too-short': 'il est trop court', 'too-large': 'le build est trop gros', 'bad-zlib': 'il est coupé ou abîmé', 'bad-json': 'il est abîmé', 'not-object': 'il ne contient pas de build', 'not-a-build': 'il ne contient pas de build' },
     loading: 'Chargement du build…', notFound: "Ce lien de build n'existe pas (ou a été retiré).", tobOnly: "Ce build a été partagé depuis le planificateur TOB, qui n'est pas encore ouvert à tous : il ne s'ouvre que là-bas.", loadErr: 'Impossible de charger le build',
@@ -51,7 +51,7 @@ const VS = {
   },
   ru: {
     publish: 'Сделать билд публичным', pubTitle: 'Сделать билд публичным', isPublic: 'Публичный билд', seeList: 'Публичные билды', pubConfirm: 'Сделать публичным', cancel: 'Отмена', unpublish: 'Сделать приватным', unpubConfirm: 'Сделать билд приватным? Он исчезнет из публичного списка; ссылка продолжит работать.', pubErr: 'Не удалось сделать публичным',
-    pubWarn: 'Публичный билд появляется на странице публичных билдов с названием, автором, героем, умениями, предметами и DPS, и его может найти любой.', pubWarnIn: 'Он будет привязан к вашему аккаунту ({n}): вы сможете сделать его приватным в любой момент на этой странице.', pubWarnOut: 'Вы не вошли в аккаунт: скорее всего, потом вы не сможете сделать его приватным или убрать из списка. Сначала войдите, чтобы сохранить контроль.', login: 'Войти', pubOwned: 'Опубликован из аккаунта', pubAnon: 'Опубликован без аккаунта',
+    pubWarnIn: 'Он появится в списке публичных билдов под именем вашего аккаунта ({n}). Вы сможете сделать его приватным в любой момент на этой странице.', pubLogin: 'Войдите, чтобы сделать билд публичным: публичный билд привязан к аккаунту, который может снова сделать его приватным.', login: 'Войти',
     pasteTitle: 'Просмотр билдов', pasteSub: 'Вставьте код билда TOB1 (TOB, TorchOfBuilding, tli-dps-calc), чтобы увидеть весь билд, и поделитесь им короткой ссылкой.',
     pastePh: 'TOB1:eJy…', view: 'Показать билд', bad: 'Это не код билда TOB1', badWhy: { 'not-tob1': 'он должен начинаться с «TOB1:»', 'too-long': 'он длиннее 256K символов', 'bad-base64': 'в нём есть символы, которых не бывает в коде TOB1', 'too-short': 'он слишком короткий', 'too-large': 'билд слишком большой', 'bad-zlib': 'он обрезан или повреждён', 'bad-json': 'он повреждён', 'not-object': 'в нём нет билда', 'not-a-build': 'в нём нет билда' },
     loading: 'Загрузка билда…', notFound: 'Такой ссылки на билд нет (или она удалена).', tobOnly: 'Этот билд опубликован из планировщика TOB, который пока открыт не всем: открыть его можно только там.', loadErr: 'Не удалось загрузить билд',
@@ -68,7 +68,7 @@ const VS = {
   },
   zh: {
     publish: '公开此构筑', pubTitle: '公开此构筑', isPublic: '公开构筑', seeList: '查看公开构筑', pubConfirm: '设为公开', cancel: '取消', unpublish: '设为私密', unpubConfirm: '将此构筑设为私密？它会离开公开列表；链接仍然有效。', pubErr: '无法公开',
-    pubWarn: '公开后，此构筑会连同标题、作者、英雄、技能、装备和 DPS 出现在公开构筑页面，任何人都能找到它。', pubWarnIn: '它将绑定到你的账号（{n}）：你可以随时在此页面将其设为私密。', pubWarnOut: '你尚未登录：之后很可能无法再将其设为私密或从列表中移除。请先登录以保留控制权。', login: '登录', pubOwned: '由账号发布', pubAnon: '未登录发布',
+    pubWarnIn: '它将以你的账号名（{n}）出现在公开构筑列表中。你可以随时在此页面将其设为私密。', pubLogin: '登录后才能公开此构筑：公开构筑绑定到账号，账号可以随时将其设为私密。', login: '登录',
     pasteTitle: '构筑查看器', pasteSub: '粘贴 TOB1 构筑代码（TOB、TorchOfBuilding、tli-dps-calc），查看完整构筑，并用短链接分享。',
     pastePh: 'TOB1:eJy…', view: '查看构筑', bad: '这不是 TOB1 构筑代码', badWhy: { 'not-tob1': '必须以“TOB1:”开头', 'too-long': '超过 256K 个字符', 'bad-base64': '包含 TOB1 代码不会有的字符', 'too-short': '太短', 'too-large': '构筑太大', 'bad-zlib': '代码不完整或已损坏', 'bad-json': '代码已损坏', 'not-object': '其中没有构筑', 'not-a-build': '其中没有构筑' },
     loading: '正在加载构筑…', notFound: '此构筑链接不存在（或已被删除）。', tobOnly: '此构筑是从 TOB 规划器分享的，TOB 尚未对所有人开放：只能在那里打开。', loadErr: '无法加载构筑',
@@ -505,29 +505,36 @@ function headerHtml(v) {
     </div></div>`;
 }
 
-// Liste publique (/b) : « Rendre ce build public » sous le code, ou l'état public (et « Rendre privé » pour le compte
-// qui l'a publié, ou un admin). Côté serveur : buildView.js (publish / unpublish).
+// Liste publique (/b) : « Rendre ce build public » sous le code (connecté seulement), ou l'état public (et « Rendre
+// privé » pour le compte qui l'a publié, ou un admin). Côté serveur : buildView.js (publish / unpublish).
 function pubHtml() {
   const s = st.share;
   if (s.public) {
     return `<div class="bv-pub on"><div class="pubstate"><span class="pubtag">🌐 ${esc(vs('isPublic'))}</span><a href="/b">${esc(vs('seeList'))}</a></div>
-      <div class="muted small">${esc(vs(s.owned ? 'pubOwned' : 'pubAnon'))}</div>
       ${s.canUnpublish ? `<button class="linkbtn small" id="bvUnpub">${esc(vs('unpublish'))}</button>` : ''}<div id="bvPubErr" class="neg small"></div></div>`;
   }
   return `<div class="bv-pub"><button class="btn pubbtn" id="bvPub">🌐 ${esc(vs('publish'))}</button><div id="bvPubBox"></div></div>`;
 }
 
-function publishBox() {
+// Seulement connecté : sinon un message et un lien de connexion qui revient sur ce /b/<id>.
+async function publishBox() {
   const box = document.getElementById('bvPubBox');
   if (!box) return;
-  const me = window.ME && window.ME.name ? window.ME : null;
+  // Le menu lit /api/me en arrière-plan : s'il n'a pas encore répondu, on le lit ici.
+  let me = window.ME && window.ME.name ? window.ME : null;
+  if (!me) me = await fetch('/api/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (!me || !me.name) me = null;
   const s = st.share;
   document.getElementById('bvPub').hidden = true;
+  if (!me) {
+    box.innerHTML = `<div class="pubform"><p class="pubwarn">${esc(vs('pubLogin'))}</p>
+      <div class="row"><a class="btn primary" href="/login?next=${encodeURIComponent(location.pathname)}">${esc(vs('login'))}</a><button class="btn" id="bvPubCancel">${esc(vs('cancel'))}</button></div></div>`;
+    document.getElementById('bvPubCancel').onclick = () => render();
+    return;
+  }
   box.innerHTML = `<div class="pubform"><div class="k">${esc(vs('pubTitle'))}</div>
     ${s.title ? '' : `<input id="bvPubTitle" maxlength="80" placeholder="${esc(vs('titleF'))}" value="${esc((st.build.tlicompanion && st.build.tlicompanion.name) || '')}">`}
-    ${s.author ? '' : `<input id="bvPubAuthor" maxlength="40" placeholder="${esc(vs('authorF'))}" value="${esc(me ? me.name : '')}">`}
-    <p class="pubwarn">${esc(vs('pubWarn'))}</p>
-    <p class="pubwarn ${me ? 'in' : 'out'}">${esc(me ? vs('pubWarnIn', { n: me.name }) : vs('pubWarnOut'))}${me ? '' : ` <a href="/login?next=${encodeURIComponent(location.pathname)}">${esc(vs('login'))}</a>`}</p>
+    <p class="pubwarn in">${esc(vs('pubWarnIn', { n: me.name }))}</p>
     <div class="row"><button class="btn primary" id="bvPubGo">${esc(vs('pubConfirm'))}</button><button class="btn" id="bvPubCancel">${esc(vs('cancel'))}</button></div>
     <div id="bvPubErr" class="neg small"></div></div>`;
   document.getElementById('bvPubCancel').onclick = () => render();
@@ -535,7 +542,7 @@ function publishBox() {
     e.currentTarget.disabled = true;
     const val = (id) => { const x = document.getElementById(id); return x ? x.value : ''; };
     try {
-      const r = await fetch(`/api/v/${s.id}/publish`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: val('bvPubTitle'), author: val('bvPubAuthor') }) });
+      const r = await fetch(`/api/v/${s.id}/publish`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: val('bvPubTitle') }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || r.status);
       await refreshShare();
@@ -560,7 +567,7 @@ async function refreshShare() {
   if (r.ok) { const j = await r.json(); st.share = shareOf(j); }
   render();
 }
-const shareOf = (j) => ({ id: j.id, title: j.title, author: j.author, source: j.source, public: !!j.public, owned: !!j.owned, canUnpublish: !!j.canUnpublish });
+const shareOf = (j) => ({ id: j.id, title: j.title, author: j.author, source: j.source, public: !!j.public, canUnpublish: !!j.canUnpublish });
 
 function navHtml(v) {
   const has = { gear: true, skills: !!skillsHtml(v), hero: true, talents: !!talentsHtml(v), slates: Array.isArray(v.slates) && v.slates.length > 0, pacts: (v.pactspirits || []).some((p) => p && p.name), follower: !!(v.follower && v.follower.name), config: true };

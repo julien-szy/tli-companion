@@ -315,7 +315,7 @@ TOB1:AAAoIHja3VrpbttIEn6Vhg8js7BsiJI…</code></pre>
   <p>Your tool can create the short link itself, so its users never have to paste a code on <a href="/v">/v</a>. No key needed; with a key (any scope) your tool gets a higher limit.</p>
   <ul>
     <li><code>POST https://tlicompanion.com/api/public/v1/builds</code></li>
-    <li><b>Body:</b> JSON <code>{ "code": "TOB1:…", "title": "…", "author": "…" }</code> (<code>title</code> up to 80 characters and <code>author</code> up to 40, both optional), or a <code>text/plain</code> body that is only the code. Add <code>"public": true</code> to also list the build on the <a href="/b">public builds page</a> (only an admin can make it private again; the <code>deleteKey</code> still removes the whole link).</li>
+    <li><b>Body:</b> JSON <code>{ "code": "TOB1:…", "title": "…", "author": "…" }</code> (<code>title</code> up to 80 characters and <code>author</code> up to 40, both optional), or a <code>text/plain</code> body that is only the code. The link is private: a build goes on the <a href="/b">public builds page</a> only when a logged-in account clicks “Make this build public” on its page (<code>"public": true</code> is refused with <code>reason</code> <code>public-needs-login</code>).</li>
     <li><b>The code is checked like TorchOfBuilding's strict reader:</b> it starts with <code>TOB1:</code>, is at most 262,144 characters, the declared length is exactly the JSON length with nothing after the zlib stream, and the JSON object has at least one build field.</li>
     <li><b>Same code + title + author = same link:</b> you get the existing <code>id</code> again, with <code>"created": false</code> and no <code>deleteKey</code>.</li>
     <li><b>CORS:</b> open (<code>*</code>), with an <code>OPTIONS</code> preflight. Send <code>Authorization: Bearer tlic_…</code> from your server, never from a public page.</li>
@@ -363,7 +363,7 @@ openUrl(link.url);</code></pre>
   <pre><code>curl -X DELETE https://tlicompanion.com/api/public/v1/builds/abcd1234 -H "X-Delete-Key: q1W…"</code></pre>
 
   <h3 id="builds-list">List the public builds</h3>
-  <p>The builds that their authors made public (on the viewer, “Make this build public”, or with <code>"public": true</code> above), as shown on <a href="/b">/b</a>. No key needed.</p>
+  <p>The builds that logged-in players made public from their page (“Make this build public”), as shown on <a href="/b">/b</a>. <code>author</code> is the name of the account that made it public. No key needed.</p>
   <ul>
     <li><code>GET https://tlicompanion.com/api/public/v1/builds</code></li>
     <li><b>Filters (all optional):</b> <code>tree</code> (hero trait tree, e.g. <code>Wind_Stalker</code>), <code>skill</code> (main skill), <code>item</code> and <code>trait</code> (repeat them or separate with commas: every one is required), <code>q</code> (text in the title, author, hero, skill or items), <code>levelMin</code>, <code>levelMax</code>, <code>dpsMin</code>, <code>dpsMax</code>.</li>
@@ -616,7 +616,7 @@ TOB1:AAAoIHja3VrpbttIEn6Vhg8js7BsiJI…</code></pre>
   <p>Ton outil peut créer le lien court lui-même : ses utilisateurs n'ont pas à coller de code sur <a href="/v">/v</a>. Pas besoin de clé ; avec une clé (n'importe quelle portée), ton outil a une limite plus haute.</p>
   <ul>
     <li><code>POST https://tlicompanion.com/api/public/v1/builds</code></li>
-    <li><b>Corps :</b> JSON <code>{ "code": "TOB1:…", "title": "…", "author": "…" }</code> (<code>title</code> jusqu'à 80 caractères et <code>author</code> jusqu'à 40, facultatifs), ou un corps <code>text/plain</code> qui est seulement le code. Ajoute <code>"public": true</code> pour mettre aussi le build dans la <a href="/b">page des builds publics</a> (seul un admin pourra le rendre privé ; la <code>deleteKey</code> retire toujours le lien entier).</li>
+    <li><b>Corps :</b> JSON <code>{ "code": "TOB1:…", "title": "…", "author": "…" }</code> (<code>title</code> jusqu'à 80 caractères et <code>author</code> jusqu'à 40, facultatifs), ou un corps <code>text/plain</code> qui est seulement le code. Le lien est privé : un build n'entre dans la <a href="/b">page des builds publics</a> que si un compte connecté clique sur « Rendre ce build public » sur sa page (<code>"public": true</code> est refusé avec la <code>reason</code> <code>public-needs-login</code>).</li>
     <li><b>Le code est vérifié comme le lecteur strict de TorchOfBuilding :</b> il commence par <code>TOB1:</code>, fait au plus 262 144 caractères, la longueur annoncée est exactement celle du JSON sans rien après le flux zlib, et l'objet JSON a au moins un champ de build.</li>
     <li><b>Même code + titre + auteur = même lien :</b> tu retrouves l'<code>id</code> existant, avec <code>"created": false</code> et sans <code>deleteKey</code>.</li>
     <li><b>CORS :</b> ouvert (<code>*</code>), avec un préflight <code>OPTIONS</code>. Envoie <code>Authorization: Bearer tlic_…</code> depuis ton serveur, jamais depuis une page publique.</li>
@@ -664,7 +664,7 @@ openUrl(link.url);</code></pre>
   <pre><code>curl -X DELETE https://tlicompanion.com/api/public/v1/builds/abcd1234 -H "X-Delete-Key: q1W…"</code></pre>
 
   <h3 id="builds-list-fr">Lister les builds publics</h3>
-  <p>Les builds que leurs auteurs ont rendus publics (dans la visionneuse, « Rendre ce build public », ou avec <code>"public": true</code> ci-dessus), comme sur <a href="/b">/b</a>. Pas besoin de clé.</p>
+  <p>Les builds que des joueurs connectés ont rendus publics depuis leur page (« Rendre ce build public »), comme sur <a href="/b">/b</a>. <code>author</code> est le nom du compte qui l'a publié. Pas besoin de clé.</p>
   <ul>
     <li><code>GET https://tlicompanion.com/api/public/v1/builds</code></li>
     <li><b>Filtres (tous facultatifs) :</b> <code>tree</code> (arbre de traits du héros, ex. <code>Wind_Stalker</code>), <code>skill</code> (compétence principale), <code>item</code> et <code>trait</code> (à répéter ou séparés par des virgules : tous requis), <code>q</code> (texte dans le titre, l'auteur, le héros, la compétence ou les objets), <code>levelMin</code>, <code>levelMax</code>, <code>dpsMin</code>, <code>dpsMax</code>.</li>

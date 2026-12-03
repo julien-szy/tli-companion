@@ -57,7 +57,6 @@
 .bv-pub .pubform input { width: 100%; }
 .bv-pub .pubform .row { margin-top: 0; }
 .bv-pub .pubwarn { margin: 0; font-size: 12.5px; line-height: 1.45; padding: 8px 10px; border-radius: 8px; background: var(--soft); border: 1px solid var(--line); }
-.bv-pub .pubwarn.out { border-color: color-mix(in srgb, #e8a23a 60%, var(--line)); color: color-mix(in srgb, #e8a23a 55%, var(--text)); }
 .bv-pub .pubwarn.in { border-color: color-mix(in srgb, #4caf7a 55%, var(--line)); }
 .bv-pub .pubstate { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .bv-pub .pubtag { font-weight: 650; color: color-mix(in srgb, #4caf7a 70%, var(--text)); }
