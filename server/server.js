@@ -1142,6 +1142,13 @@ const BuildView = require('./buildView')({ db, route, readJson, rateLimit, clien
 // ---------------- Téléchargement de l'application ----------------
 // DOWNLOAD_DIR contient l'installateur et latest.json { version, file, size, sha256, date }.
 const DOWNLOAD_DIR = process.env.DOWNLOAD_DIR || path.join(DATA_DIR, 'downloads');
+// Fichiers de version hébergés sur GitHub Releases (voir serveDownload) : seulement des adresses github.com.
+function githubAssets() {
+  try {
+    const j = JSON.parse(fs.readFileSync(path.join(DOWNLOAD_DIR, 'github.json'), 'utf8'));
+    return Object.fromEntries(Object.entries(j || {}).filter(([k, v]) => /^[\w.-]+$/.test(k) && /^https:\/\/github\.com\/julien-szy\/tli-companion\/releases\/download\/[\w.-]+\/[\w.-]+$/.test(String(v))));
+  } catch { return {}; }
+}
 function latestRelease() {
   try { return JSON.parse(fs.readFileSync(path.join(DOWNLOAD_DIR, 'latest.json'), 'utf8')); } catch { return null; }
 }
@@ -1210,6 +1217,11 @@ function serveDownload(req, res, name) {
   // beta.yml : versions de test suivies par les bêta-testeurs qui l'ont choisi (server/deploy/release-beta.ps1).
   if (!/^[\w.-]+\.(exe|blockmap)$/.test(name) && name !== 'latest.yml' && name !== 'beta.yml') return send(res, 404, 'not found');
   if (ext.onDownload) ext.onDownload(req, name);
+  // Installateur et .blockmap copiés sur GitHub Releases (release.ps1 écrit github.json : { "<fichier>": "<url>" }) :
+  // c'est GitHub qui les envoie (gratuit, ne compte pas dans le trafic du serveur). latest.yml reste ici ; l'app
+  // (electron-updater) suit la redirection. Sans entrée pour ce fichier : envoyé par le serveur, comme avant.
+  const gh = githubAssets()[name];
+  if (gh && /\.(exe|blockmap)$/.test(name)) { res.writeHead(302, { Location: gh, 'Cache-Control': 'public, max-age=300' }); return res.end(); }
   const file = path.join(DOWNLOAD_DIR, name);
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) return send(res, 404, 'not found');

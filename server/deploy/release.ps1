@@ -28,6 +28,26 @@ $yml = Join-Path $root "dist\latest.yml"
 $blockmap = "$exe.blockmap"
 if (-not (Test-Path $yml)) { throw "latest.yml introuvable (vérifie la section publish de package.json)" }
 if (Test-Path $blockmap) { scp @ssh $blockmap "${Host_}:$dir/$name.blockmap" }
+# GitHub Releases (dépôt public) : l'installateur et le .blockmap y sont aussi envoyés, et le serveur redirige les
+# téléchargements vers eux (github.json) : c'est GitHub qui envoie les 120 Mo, pas le serveur. Si l'envoi échoue,
+# rien ne change : le serveur envoie le fichier lui-même. Besoin de gh (GitHub CLI) connecté au compte.
+$repo = "julien-szy/tli-companion"
+$tag = "v$version"
+if (Get-Command gh -ErrorAction SilentlyContinue) {
+  $assets = @($exe); if (Test-Path $blockmap) { $assets += $blockmap }
+  gh release view $tag --repo $repo 2>&1 | Out-Null
+  if ($LASTEXITCODE -ne 0) { gh release create $tag @assets --repo $repo --title "TLI Companion $version" --notes "Download: https://tlicompanion.com/download" }
+  else { gh release upload $tag @assets --repo $repo --clobber }
+  if ($LASTEXITCODE -eq 0) {
+    $base = "https://github.com/$repo/releases/download/$tag"
+    $map = @{ $name = "$base/$name" }
+    if (Test-Path $blockmap) { $map["$name.blockmap"] = "$base/$name.blockmap" }
+    $tmpGh = Join-Path $env:TEMP "tli-github.json"
+    [IO.File]::WriteAllText($tmpGh, ($map | ConvertTo-Json -Compress))
+    scp @ssh $tmpGh "${Host_}:$dir/github.json"
+    Write-Output "GitHub Releases : $tag"
+  } else { Write-Warning "GitHub Releases : envoi échoué, l'installateur reste servi par le serveur." }
+} else { Write-Warning "gh introuvable : l'installateur reste servi par le serveur." }
 scp @ssh $tmpJson "${Host_}:$dir/latest.json"
 scp @ssh $yml "${Host_}:$dir/latest.yml"
 # Garde seulement les 3 dernières versions.
