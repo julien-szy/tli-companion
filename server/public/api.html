@@ -46,7 +46,7 @@
 <div data-l="en">
   <h1>TLI Companion APIs</h1>
   <p class="upd">Free · open to every website (CORS) · reading needs no key</p>
-  <nav class="toc"><b>APIs:</b> <a href="#prices">Price API</a><a href="#send">Send prices</a><a href="#data">Game data API</a><a href="#data-send">Send corrections</a><a href="#keys">Keys</a><a href="#keyform">Request a key</a></nav>
+  <nav class="toc"><b>APIs:</b> <a href="#prices">Price API</a><a href="#send">Send prices</a><a href="#data">Game data API</a><a href="#data-send">Send corrections</a><a href="#builds">Build links</a><a href="#keys">Keys</a><a href="#keyform">Request a key</a></nav>
 
   <h2 id="prices" style="font-size:21px">Price API</h2>
   <p>Auction House prices seen in game by TLI Companion players and by approved tools, for your site, bot or tool. Reading is open to every website (CORS), updated every 10 minutes. Tools can also <a href="#send">send prices</a> with a key.</p>
@@ -293,6 +293,24 @@ curl -H "Authorization: Bearer $TLIC_KEY" "https://tlicompanion.com/api/data/v1/
 const { results } = await r.json(); // keep results[i].id to follow each one</code></pre>
   <p>Errors: <code>401</code> no key, wrong or revoked key; <code>403</code> a key without game data; <code>400</code> a whole request that is not JSON or has no item; <code>413</code> more than 200 items; <code>429</code> more than 60 sending requests per hour per key (reading your proposals counts like other reads). A rejected item does not stop the others.</p>
 
+  <h2 id="builds" style="font-size:21px;margin-top:40px">Build links (TOB1)</h2>
+  <p>Builds shared on the <a href="/v">build viewer</a> or from the TOB planner get a short link <code>https://tlicompanion.com/b/&lt;id&gt;</code>. Add <code>.tob1</code> to get only the build's TOB1 share code, as plain text, so any tool can offer "Import from link". No key needed.</p>
+  <ul>
+    <li><code>GET https://tlicompanion.com/b/&lt;id&gt;.tob1</code> (alias <code>GET /api/public/v1/builds/&lt;id&gt;/tob1</code>)</li>
+    <li><b>Body:</b> exactly the TOB1 code (<code>TOB1:…</code>), no surrounding whitespace, no final newline. <code>Content-Type: text/plain; charset=utf-8</code>.</li>
+    <li><b>CORS:</b> <code>Access-Control-Allow-Origin: *</code>; <code>GET</code>, <code>HEAD</code>, <code>OPTIONS</code>; <code>ETag</code> exposed.</li>
+    <li><b>Cache:</b> <code>public, max-age=300</code> with an <code>ETag</code> (send it in <code>If-None-Match</code> for a <code>304</code>). A TOB share can be updated under the same id, so revalidate after 5 minutes.</li>
+    <li><b>Limit:</b> 120 requests per minute per IP, then <code>429</code> with <code>Retry-After: 60</code>.</li>
+  </ul>
+  <pre><code>curl https://tlicompanion.com/b/abcd1234.tob1
+TOB1:AAAoIHja3VrpbttIEn6Vhg8js7BsiJI…</code></pre>
+  <div class="tbl"><table><tr><th>Status</th><th>When</th></tr>
+    <tr><td><code>404</code> <code>unknown build, or removed by its author</code></td><td>Unknown id, or a removed share</td></tr>
+    <tr><td><code>404</code> <code>this build was shared from the TOB planner without a TOB1 code</code></td><td>An older TOB share without a TOB1 code</td></tr>
+    <tr><td><code>429</code> <code>too many requests, try again in a minute</code></td><td>Rate limit reached</td></tr>
+  </table></div>
+  <p><b>Getting the id from a pasted link:</b> trim the text, take the first capture of <code>(?:^|/b/)([A-Za-z0-9]{8})(?:\.tob1)?/?(?:[?#].*)?$</code>, then fetch <code>https://tlicompanion.com/b/&lt;id&gt;.tob1</code>. It accepts a bare id, a full link with or without a trailing <code>/</code>, <code>.tob1</code>, <code>?query</code> or <code>#hash</code>. Ids are exactly 8 letters or digits, case-sensitive.</p>
+
   <h2 id="keys" style="font-size:21px;margin-top:40px">One key for both APIs</h2>
   <p>Request one key below (signed in) and choose what your tool needs:</p>
   <ul>
@@ -309,7 +327,7 @@ const { results } = await r.json(); // keep results[i].id to follow each one</co
 <div data-l="fr">
   <h1>Les API de TLI Companion</h1>
   <p class="upd">Gratuites · ouvertes à tous les sites (CORS) · lecture sans clé</p>
-  <nav class="toc"><b>API :</b> <a href="#prices-fr">API des prix</a><a href="#send-fr">Envoyer des prix</a><a href="#data-fr">API des données</a><a href="#data-send-fr">Envoyer des corrections</a><a href="#keys-fr">Clés</a><a href="#keyform">Demander une clé</a></nav>
+  <nav class="toc"><b>API :</b> <a href="#prices-fr">API des prix</a><a href="#send-fr">Envoyer des prix</a><a href="#data-fr">API des données</a><a href="#data-send-fr">Envoyer des corrections</a><a href="#builds-fr">Liens de builds</a><a href="#keys-fr">Clés</a><a href="#keyform">Demander une clé</a></nav>
 
   <h2 id="prices-fr" style="font-size:21px">API des prix</h2>
   <p>Les prix de l'hôtel des ventes vus en jeu par les joueurs de TLI Companion et par des outils acceptés, pour ton site, ton bot ou ton outil. La lecture est ouverte à tous les sites (CORS), mise à jour toutes les 10 minutes. Les outils peuvent aussi <a href="#send-fr">envoyer des prix</a> avec une clé.</p>
@@ -501,6 +519,24 @@ curl -H "Authorization: Bearer $TLIC_KEY" "https://tlicompanion.com/api/data/v1/
 });
 const { results } = await r.json(); // garde results[i].id pour suivre chacune</code></pre>
   <p>Erreurs : <code>401</code> pas de clé, clé fausse ou révoquée ; <code>403</code> une clé sans les données du jeu ; <code>400</code> une requête entière qui n'est pas du JSON ou sans élément ; <code>413</code> plus de 200 éléments ; <code>429</code> plus de 60 envois par heure et par clé (lire tes propositions compte comme les autres lectures). Un élément refusé n'arrête pas les autres.</p>
+
+  <h2 id="builds-fr" style="font-size:21px;margin-top:40px">Liens de builds (TOB1)</h2>
+  <p>Les builds partagés sur la <a href="/v">visionneuse</a> ou depuis le TOB ont un lien court <code>https://tlicompanion.com/b/&lt;id&gt;</code>. Ajoute <code>.tob1</code> pour obtenir seulement le code TOB1 du build, en texte brut : n'importe quel outil peut proposer « Importer depuis un lien ». Pas besoin de clé.</p>
+  <ul>
+    <li><code>GET https://tlicompanion.com/b/&lt;id&gt;.tob1</code> (alias <code>GET /api/public/v1/builds/&lt;id&gt;/tob1</code>)</li>
+    <li><b>Corps :</b> exactement le code TOB1 (<code>TOB1:…</code>), sans espace autour ni saut de ligne final. <code>Content-Type: text/plain; charset=utf-8</code>.</li>
+    <li><b>CORS :</b> <code>Access-Control-Allow-Origin: *</code> ; <code>GET</code>, <code>HEAD</code>, <code>OPTIONS</code> ; <code>ETag</code> lisible.</li>
+    <li><b>Cache :</b> <code>public, max-age=300</code> avec un <code>ETag</code> (le renvoyer dans <code>If-None-Match</code> donne <code>304</code>). Un partage du TOB peut être mis à jour sous le même id : revalider au bout de 5 minutes.</li>
+    <li><b>Limite :</b> 120 demandes par minute et par IP, puis <code>429</code> avec <code>Retry-After: 60</code>.</li>
+  </ul>
+  <pre><code>curl https://tlicompanion.com/b/abcd1234.tob1
+TOB1:AAAoIHja3VrpbttIEn6Vhg8js7BsiJI…</code></pre>
+  <div class="tbl"><table><tr><th>Statut</th><th>Quand</th></tr>
+    <tr><td><code>404</code> <code>unknown build, or removed by its author</code></td><td>Id inconnu, ou partage retiré</td></tr>
+    <tr><td><code>404</code> <code>this build was shared from the TOB planner without a TOB1 code</code></td><td>Ancien partage du TOB sans code TOB1</td></tr>
+    <tr><td><code>429</code> <code>too many requests, try again in a minute</code></td><td>Limite atteinte</td></tr>
+  </table></div>
+  <p><b>Tirer l'id d'un lien collé :</b> enlever les espaces autour, prendre le premier groupe de <code>(?:^|/b/)([A-Za-z0-9]{8})(?:\.tob1)?/?(?:[?#].*)?$</code>, puis appeler <code>https://tlicompanion.com/b/&lt;id&gt;.tob1</code>. Cela accepte un id seul, un lien complet avec ou sans <code>/</code> final, <code>.tob1</code>, <code>?paramètres</code> ou <code>#ancre</code>. Un id fait exactement 8 lettres ou chiffres, et les majuscules comptent.</p>
 
   <h2 id="keys-fr" style="font-size:21px;margin-top:40px">Une seule clé pour les deux API</h2>
   <p>Demande une clé ci-dessous (connecté) et choisis ce dont ton outil a besoin :</p>
