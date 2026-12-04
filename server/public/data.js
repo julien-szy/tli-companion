@@ -787,12 +787,13 @@ async function pageTalentTree(slug) {
     <p class="muted small">${esc(tx2('src'))}</p>`;
   hxTipEvents(root);
   // Talents principaux : l'encadré de droite suit l'icône survolée (ou touchée).
+  // Tous les détails sont empilés dans la même case : l'encadré prend la hauteur du plus long, rien ne bouge en dessous.
+  if ($('txCoreDetail')) $('txCoreDetail').innerHTML = t.core.map((c) => `<div class="tx-cdpane" data-pane="${esc(c.id)}"><div class="tx-cdhead">${pic(tdb(c.icon), 'tx-cdimg', '✦')}<div><b>${esc(c.name)}</b><span class="tx-coreat">${esc(tx2('coreAt', { n: c.pts }))}</span></div></div>
+      <ul class="hx-fx">${(c.effects || []).map((l) => `<li>${hiNum(l)}</li>`).join('')}</ul></div>`).join('');
   const showCore = (id) => {
-    const c = t.core.find((x) => x.id === id);
-    if (!c || !$('txCoreDetail')) return;
+    if (!$('txCoreDetail')) return;
     root.querySelectorAll('[data-core]').forEach((b) => b.classList.toggle('on', b.dataset.core === id));
-    $('txCoreDetail').innerHTML = `<div class="tx-cdhead">${pic(tdb(c.icon), 'tx-cdimg', '✦')}<div><b>${esc(c.name)}</b><span class="tx-coreat">${esc(tx2('coreAt', { n: c.pts }))}</span></div></div>
-      <ul class="hx-fx">${(c.effects || []).map((l) => `<li>${hiNum(l)}</li>`).join('')}</ul>`;
+    root.querySelectorAll('[data-pane]').forEach((d) => d.classList.toggle('on', d.dataset.pane === id));
   };
   root.querySelectorAll('[data-core]').forEach((b) => { b.onmouseenter = () => showCore(b.dataset.core); b.onfocus = () => showCore(b.dataset.core); b.onclick = () => showCore(b.dataset.core); });
   if (t.core.length) showCore(t.core[0].id);
