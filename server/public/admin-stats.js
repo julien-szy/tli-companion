@@ -6,16 +6,66 @@
   const nf = new Intl.NumberFormat('fr-FR');
   const n = (v) => (v == null || Number.isNaN(+v) ? '–' : nf.format(Math.round(+v)));
   const TB = 1e12, GB = 1e9;
-  const bytes = (b) => (b == null ? '–' : b >= TB ? (b / TB).toFixed(2) + ' To' : b >= GB ? (b / GB).toFixed(1) + ' Go' : (b / 1e6).toFixed(0) + ' Mo');
+  const bytes = (b) => (b == null ? '–' : b >= TB ? (b / TB).toFixed(2) + ' To' : b >= GB ? (b / GB).toFixed(1) + ' Go'
+    : b >= 1e7 || b === 0 ? (b / 1e6).toFixed(0) + ' Mo' : b >= 1e6 ? (b / 1e6).toFixed(1) + ' Mo' : b < 1e3 ? '< 1 ko' : (b / 1e3).toFixed(0) + ' ko');
   const LIMIT = 8 * TB; // forfait mensuel du serveur
+  // Octets envoyés par type (server/local/traffic.js), dans l'ordre d'empilement, du bas vers le haut.
+  const BW = [
+    ['app', "L'app", '#4f8ff7'], ['site', 'Site (pages, JS, CSS)', '#3fbf8f'], ['images', 'Images et icônes', '#e3a33b'],
+    ['data', 'Fichiers de données (.json)', '#a66cf0'], ['api', 'API publique', '#e0606e'], ['download', 'Téléchargements', '#36b6c9'],
+    ['bots', 'Robots', '#b08a63'], ['other', 'Autre (système, SSH…)', '#8a8f98'],
+  ];
+  const BW_KEYS = new Set(BW.map(([k]) => k));
+  // Répartition d'un jour : hauteur totale = tx réel de la carte réseau ; si les estimations le dépassent, elles sont
+  // ramenées à l'échelle, sinon le reste va dans « autre ». Sans tx (pas de /proc/net/dev), la somme des estimations.
+  function bwSplit(x) {
+    const bw = (x && x.bw) || {}, tx = (x && x.tx) || 0;
+    const parts = {};
+    for (const [k, b] of Object.entries(bw)) { const key = BW_KEYS.has(k) && k !== 'other' ? k : 'other'; parts[key] = (parts[key] || 0) + (+b.bytes || 0); }
+    const est = Object.values(parts).reduce((a, v) => a + v, 0);
+    if (tx > 0 && est > tx) for (const k of Object.keys(parts)) parts[k] *= tx / est;
+    else if (tx > est) parts.other = (parts.other || 0) + tx - est;
+    return { parts, total: tx > 0 ? tx : est, est, scaled: tx > 0 && est > tx };
+  }
+  // Graduation lisible : 1, 2 ou 5 × 10^k au-dessus du max.
+  const niceMax = (v) => { if (v <= 0) return 1; const p = 10 ** Math.floor(Math.log10(v)); return [1, 2, 2.5, 5, 10].map((m) => m * p).find((m) => m >= v); };
   const FAM = { data: 'Données du jeu (/api/data)', builds: 'Liens de builds (API)', tob1: 'Codes TOB1 (/b/…tob1)', prices: 'Prix (/api/public)', viewer: 'Visionneuse (/api/v)' };
 
   const kpi = (k, v, s = '', extra = '', cls = '') => `<div class="as-kpi ${cls}"><div class="k">${esc(k)}</div><div class="v">${v}</div><div class="s">${s}</div>${extra}</div>`;
-  function bars(rows, fmt = n) { // rows : [{ day, v }] du plus ancien au plus récent
+  // Barres par jour avec une échelle à gauche (0, moitié, haut). rows : [{ day, v, parts? }] du plus ancien au plus récent ;
+  // avec parts ({ type: valeur }), la barre est empilée par type (couleurs de BW).
+  function bars(rows, fmt = n) {
     if (!rows.length) return '<p class="muted">Pas encore de données.</p>';
-    const max = Math.max(...rows.map((r) => r.v || 0), 1);
+    const max = Math.max(...rows.map((r) => r.v || 0));
+    const top = niceMax(max);
     const every = Math.ceil(rows.length / 10);
-    return `<div class="as-bars">${rows.map((r, i) => `<div><em class="as-tip">${esc(r.day)} · ${esc(fmt(r.v))}</em><i style="height:${Math.max(1, ((r.v || 0) / max) * 100)}%"></i>${i % every === 0 || i === rows.length - 1 ? `<span>${esc(r.day.slice(5))}</span>` : ''}</div>`).join('')}</div>`;
+    const axis = [top, top / 2, 0].map((v) => `<span>${esc(fmt(v))}</span>`).join('');
+    const col = (r, i) => {
+      const h = ((r.v || 0) / top) * 100;
+      let tip = `${esc(r.day)} · ${esc(fmt(r.v))}`, bar;
+      if (r.parts) {
+        const segs = BW.filter(([k]) => r.parts[k] > 0);
+        tip += segs.map(([k, label, c]) => `<br><b style="color:${c}">■</b> ${esc(label)} : ${esc(fmt(r.parts[k]))}`).join('');
+        bar = `<i class="stk" style="height:${r.v ? Math.max(1, h) : 0}%">${segs.map(([k, , c]) => `<b style="flex:${r.parts[k]};background:${c}"></b>`).join('')}</i>`;
+      } else bar = `<i style="height:${r.v ? Math.max(1, h) : 0}%"></i>`;
+      return `<div><em class="as-tip${i > rows.length * 0.6 ? ' r' : ''}">${tip}</em>${bar}${i % every === 0 || i === rows.length - 1 ? `<span>${esc(r.day.slice(5))}</span>` : ''}</div>`;
+    };
+    return `<div class="as-chart"><div class="as-axis">${axis}</div><div class="as-bars"><s style="bottom:100%"></s><s style="bottom:50%"></s>${rows.map(col).join('')}</div></div>
+      <p class="as-max muted">max sur la période : ${esc(fmt(max))}</p>`;
+  }
+  function bwLegend(rows) {
+    const seen = new Set(rows.flatMap((r) => Object.keys(r.parts || {}).filter((k) => r.parts[k] > 0)));
+    return `<div class="as-legend">${BW.filter(([k]) => seen.has(k)).map(([, label, c]) => `<span><b style="background:${c}"></b>${esc(label)}</span>`).join('')}</div>`;
+  }
+  function bwTable(x) {
+    const { parts, total, scaled } = bwSplit(x);
+    const bw = (x && x.bw) || {};
+    const rows = BW.filter(([k]) => parts[k] > 0).sort((a, b) => parts[b[0]] - parts[a[0]]).map(([k, label, c]) => {
+      const req = k === 'other' ? '–' : n(Object.entries(bw).filter(([kk]) => (BW_KEYS.has(kk) && kk !== 'other' ? kk : 'other') === k).reduce((a, [, b]) => a + (b.n || 0), 0));
+      return `<tr><td><b class="as-sw" style="background:${c}"></b>${esc(label)}</td><td class="r">${req}</td><td class="r">${esc(bytes(parts[k]))}</td><td class="r">${total ? ((parts[k] / total) * 100).toFixed(1).replace('.', ',') + ' %' : '–'}</td></tr>`;
+    });
+    return table([{ t: 'Type' }, { t: 'Requêtes', r: 1 }, { t: 'Octets estimés', r: 1 }, { t: 'Part', r: 1 }], rows, 'Rien de compté aujourd\'hui.')
+      + `<p class="as-max muted">Total du jour : ${esc(bytes(total))}${x && x.tx ? ' (carte réseau)' : ' (estimé)'}.${scaled ? ' Les estimations dépassaient le total réel : elles sont ramenées à l\'échelle.' : ''}</p>`;
   }
   function table(head, rows, empty = 'Rien pour l\'instant.') {
     if (!rows.length) return `<p class="muted">${esc(empty)}</p>`;
@@ -62,7 +112,13 @@
         <section class="as-card"><h2>Joueurs actifs <small>installations distinctes par jour</small></h2>${bars(days.map((x) => ({ day: x, v: active[x] || 0 })))}</section>
         <section class="as-card"><h2>Visiteurs du site <small>personnes distinctes par jour</small></h2>${bars(days.map((x) => ({ day: x, v: (T[x] && T[x].visitors) ?? site[x] ?? 0 })))}</section>
         <section class="as-card"><h2>Appels à l'API publique <small>par jour</small></h2>${bars(days.map((x) => ({ day: x, v: apiCalls(T[x]) })))}</section>
-        <section class="as-card"><h2>Bande passante sortante <small>par jour</small></h2>${bars(days.map((x) => ({ day: x, v: (T[x] && T[x].tx) || 0 })), bytes)}</section>
+        <section class="as-card"><h2>Bande passante sortante <small>par jour, par type</small></h2>${(() => {
+          const rows = days.map((x) => { const s = bwSplit(T[x]); return { day: x, v: s.total, parts: s.parts }; });
+          return bars(rows, bytes) + bwLegend(rows); })()}</section>
+      </div>
+
+      <div class="as-grid">
+        <section class="as-card"><h2>Bande passante aujourd'hui <small>octets envoyés par type, estimés après compression</small></h2>${bwTable(t0)}</section>
       </div>
 
       <div class="as-grid">
@@ -82,7 +138,7 @@
       <section class="as-card" style="margin-top:14px"><h2>Avis des joueurs <small>${n((d.feedback || []).length)} derniers</small></h2>
         ${table([{ t: 'Reçu (UTC)' }, { t: 'Type' }, { t: 'Message' }, { t: 'Contact' }, { t: 'Version' }, { t: 'Source' }], (d.feedback || []).map((f) => `<tr class="as-fb"><td>${esc(f.at)}</td><td>${esc(f.type)}</td><td class="msg">${esc(f.message)}</td><td>${esc(f.contact || '')}</td><td>${esc(f.version || '')}</td><td>${esc(f.source || '')}</td></tr>`))}</section>
       ${d.errors ? `<p class="neg">Requêtes en échec : ${esc(Object.entries(d.errors).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-      <p class="as-note">Joueurs actifs = installations distinctes qui ont contacté le serveur ce jour-là. Visiteurs et appelants = empreintes salées chaque jour (aucune IP gardée) : plusieurs PC derrière la même box comptent pour un. Les robots sont comptés à part. Trafic, API et bande passante sont comptés depuis la mise en ligne de cette page ; les jours d'avant restent vides.</p>`;
+      <p class="as-note">Joueurs actifs = installations distinctes qui ont contacté le serveur ce jour-là. Visiteurs et appelants = empreintes salées chaque jour (aucune IP gardée) : plusieurs PC derrière la même box comptent pour un. Les robots sont comptés à part. Octets par type : comptés à la sortie du serveur Node, puis estimés après la compression gzip de Caddy (taux mesuré sur une réponse texte sur 20) ; « autre » = ce que la carte réseau envoie en plus (système, SSH, certificats…). Trafic, API et bande passante sont comptés depuis la mise en ligne de cette page ; les jours d'avant restent vides.</p>`;
   }
 
   async function load() {

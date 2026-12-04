@@ -1367,7 +1367,7 @@ function serveStatic(req, res, pathname) {
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
-  if (ext.onRequest) ext.onRequest(req, url.pathname); // trafic et usage de l'API publique (Admin › Stats), jamais bloquant
+  if (ext.onRequest) ext.onRequest(req, url.pathname, res); // trafic, usage de l'API publique et octets envoyés par type (Admin › Stats), jamais bloquant
   try {
     // API publique : pas de contrôle de version de l'app, ouverte aux autres sites (CORS).
     // Liens de builds (buildView.js) : code TOB1 brut (/b/<id>.tob1, alias /api/public/v1/builds/<id>/tob1),
