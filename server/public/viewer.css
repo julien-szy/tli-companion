@@ -174,3 +174,8 @@
 .bv-item .tag.corr { color: var(--corr); border-color: color-mix(in srgb, var(--corr) 55%, transparent); }
 .bv .corr-mark { color: var(--corr); }
 .bv .bv-corr-note { margin: -4px 0 10px; }
+/* Objet découpé en sections (base, préfixes, suffixes…). */
+.bv-item .isec { margin-top: 10px; }
+.bv-item .isec + .isec { padding-top: 8px; border-top: 1px dashed var(--line); }
+.bv-item .isec-k { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.bv-item .isec .lines { margin-top: 4px; }

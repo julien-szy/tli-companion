@@ -32,7 +32,7 @@ const VS = {
     talents: 'Talents', page: ['God', 'Profession', 'Profession', 'Profession'], points: '{n} points', cores: 'Core talents', prism: 'Prism', inverse: 'Inverse Image', emptyPage: 'empty page',
     slates: 'Divinity slates', spareSlates: 'In the inventory ({n})', pacts: 'Pactspirits', follower: 'Follower', innate: 'Innate', playerLines: 'Gives the player', config: 'Configuration',
     enemy: 'Enemy', res: 'Resistance', armorP: 'Physical armor', armorNP: 'Non-physical armor', flagsOn: 'On', flagsOff: 'Forced off', vars: 'Values', extra: 'Extra modifiers', notes: 'Notes', dummy: 'Dummy runs',
-    none: 'nothing', lines: '{n} lines', level: 'level {n}', active10: '{n}/10 active', corroded: 'Corroded', corrLegend: 'corroded mod',
+    none: 'nothing', lines: '{n} lines', level: 'level {n}', active10: '{n}/10 active', corroded: 'Corroded', corrLegend: 'corroded mod', sec: { base: 'Base', prefix: 'Prefixes', suffix: 'Suffixes', legendary: 'Legendary affixes', tower: 'Tower Sequence', blend: 'Blending', mutation: 'Mutation', organ: 'Organ' },
   },
   fr: {
     publish: 'Rendre ce build public', pubTitle: 'Rendre ce build public', isPublic: 'Build public', seeList: 'Voir les builds publics', pubConfirm: 'Le rendre public', cancel: 'Annuler', unpublish: 'Rendre privé', unpubConfirm: 'Rendre ce build privé ? Il quitte la liste publique ; le lien marche toujours.', pubErr: 'Impossible de le rendre public',
@@ -49,7 +49,7 @@ const VS = {
     talents: 'Talents', page: ['Dieu', 'Profession', 'Profession', 'Profession'], points: '{n} points', cores: 'Talents de base', prism: 'Prisme', inverse: 'Image inversée', emptyPage: 'page vide',
     slates: 'Tablettes de Divinité', spareSlates: "Dans l'inventaire ({n})", pacts: 'Pactes', follower: 'Suivant', innate: 'Inné', playerLines: 'Donne au joueur', config: 'Configuration',
     enemy: 'Ennemi', res: 'Résistance', armorP: 'Armure physique', armorNP: 'Armure non physique', flagsOn: 'Activés', flagsOff: 'Forcés à non', vars: 'Valeurs', extra: 'Modificateurs en plus', notes: 'Notes', dummy: 'Essais sur mannequin',
-    none: 'rien', lines: '{n} lignes', level: 'niveau {n}', active10: '{n}/10 actifs', corroded: 'Corrodé', corrLegend: 'mod corrodé',
+    none: 'rien', lines: '{n} lignes', level: 'niveau {n}', active10: '{n}/10 actifs', corroded: 'Corrodé', corrLegend: 'mod corrodé', sec: { base: 'Base', prefix: 'Préfixes', suffix: 'Suffixes', legendary: 'Affixes légendaires', tower: 'Séquence de la Tour', blend: 'Mélange', mutation: 'Mutation', organ: 'Organe' },
   },
   ru: {
     publish: 'Сделать билд публичным', pubTitle: 'Сделать билд публичным', isPublic: 'Публичный билд', seeList: 'Публичные билды', pubConfirm: 'Сделать публичным', cancel: 'Отмена', unpublish: 'Сделать приватным', unpubConfirm: 'Сделать билд приватным? Он исчезнет из публичного списка; ссылка продолжит работать.', pubErr: 'Не удалось сделать публичным',
@@ -66,7 +66,7 @@ const VS = {
     talents: 'Таланты', page: ['Бог', 'Профессия', 'Профессия', 'Профессия'], points: '{n} очков', cores: 'Ключевые таланты', prism: 'Призма', inverse: 'Обратный образ', emptyPage: 'пустая страница',
     slates: 'Скрижали божества', spareSlates: 'В инвентаре ({n})', pacts: 'Пакты', follower: 'Последователь', innate: 'Врождённое', playerLines: 'Даёт игроку', config: 'Настройки',
     enemy: 'Враг', res: 'Сопротивление', armorP: 'Физическая броня', armorNP: 'Нефизическая броня', flagsOn: 'Включено', flagsOff: 'Принудительно выкл.', vars: 'Значения', extra: 'Доп. модификаторы', notes: 'Заметки', dummy: 'Тесты на манекене',
-    none: 'ничего', lines: '{n} строк', level: 'уровень {n}', active10: 'активно {n}/10', corroded: 'Коррозия', corrLegend: 'аффикс с коррозией',
+    none: 'ничего', lines: '{n} строк', level: 'уровень {n}', active10: 'активно {n}/10', corroded: 'Коррозия', corrLegend: 'аффикс с коррозией', sec: { base: 'Основа', prefix: 'Префиксы', suffix: 'Суффиксы', legendary: 'Легендарные аффиксы', tower: 'Последовательность башни', blend: 'Смешение', mutation: 'Мутация', organ: 'Орган' },
   },
   zh: {
     publish: '公开此构筑', pubTitle: '公开此构筑', isPublic: '公开构筑', seeList: '查看公开构筑', pubConfirm: '设为公开', cancel: '取消', unpublish: '设为私密', unpubConfirm: '将此构筑设为私密？它会离开公开列表；链接仍然有效。', pubErr: '无法公开',
@@ -83,7 +83,7 @@ const VS = {
     talents: '天赋', page: ['神', '职业', '职业', '职业'], points: '{n} 点', cores: '核心天赋', prism: '棱镜', inverse: '逆像', emptyPage: '空页',
     slates: '神格石板', spareSlates: '在背包中（{n}）', pacts: '契灵', follower: '追随者', innate: '天生', playerLines: '提供给玩家', config: '配置',
     enemy: '敌人', res: '抗性', armorP: '物理护甲', armorNP: '非物理护甲', flagsOn: '开启', flagsOff: '强制关闭', vars: '数值', extra: '额外词缀', notes: '备注', dummy: '木桩测试',
-    none: '无', lines: '{n} 行', level: '{n} 级', active10: '已激活 {n}/10', corroded: '腐化', corrLegend: '腐化词缀',
+    none: '无', lines: '{n} 行', level: '{n} 级', active10: '已激活 {n}/10', corroded: '腐化', corrLegend: '腐化词缀', sec: { base: '基础', prefix: '前缀', suffix: '后缀', legendary: '传奇词缀', tower: '高塔序列', blend: '融合', mutation: '变异', organ: '器官' },
   },
 };
 const vs = (k, vars) => {
@@ -311,6 +311,70 @@ function corrodedLines(it) {
     i = e;
   }
   for (const m of mods) if (m.corroded) for (const j of m.at) out.add(j);
+  // Première ligne des mods légendaires (avant : les stats de base de l'objet), pour itemSections.
+  const owned = owner.map((o, j) => (o != null ? j : null)).filter((j) => j != null);
+  out.first = owned.length ? Math.min(...owned) : null;
+  out.loose = (Array.isArray(leg.choices) ? leg.choices : []).filter((ch) => !ch || !Array.isArray(ch.values) || !ch.values.length).length; // choix sans valeur, non placés
+  return out;
+}
+// Lignes d'un objet rangées par section, comme en jeu : base, préfixes, suffixes (ou mods légendaires), puis tour,
+// mélange, mutation, organe. Les sections se retrouvent avec les mods du code TOB (valeurs, textes) ; au moindre doute
+// on renvoie null et la carte garde la liste simple. [{ key, idx: [indices de it.lines] }]
+const normTxt = (t) => String(t).replace(/\(\s*-?[\d.]+\s*[–-]\s*-?[\d.]+\s*\)|-?\d+(?:\.\d+)?/g, '#').replace(/\s+/g, ' ').trim();
+function itemSections(it, corr) {
+  const c = it.craft || {};
+  const lines = (Array.isArray(it.lines) ? it.lines : []).map(lineText);
+  if (!lines.length || !c.kind) return null;
+  const used = new Array(lines.length).fill(null);
+  const claim = (texts, key) => { for (const tx of texts) { const j = lines.findIndex((l, k) => used[k] == null && l === tx); if (j >= 0) used[j] = key; } };
+  const leg = c.legendary || {};
+  if (c.tower && c.tower.text) claim([c.tower.text], 'tower');
+  if (c.blending && c.blending.text) claim(String(c.blending.text).split(' | '), 'blend');
+  if (leg.mutation && leg.mutation.text) claim([leg.mutation.text], 'mutation');
+  if (c.organ && Array.isArray(c.organ.lines)) claim(c.organ.lines.flatMap((l) => (l ? l.resolved || [l.text] : [])), 'organ');
+  const core = lines.map((_, k) => k).filter((k) => used[k] == null);
+  const out = [];
+  const add = (key, idx) => { if (idx.length) out.push({ key, idx }); };
+  if (c.kind === 'legendary') {
+    if (corr.first == null) return null;
+    // Un choix sans valeur (aura au hasard…) n'a pas pu être placé : il précède les mods légendaires, pas la base.
+    const base = core.filter((k) => k < corr.first);
+    const cut = Math.max(0, base.length - (corr.loose || 0));
+    add('base', base.slice(0, cut));
+    add('legendary', [...base.slice(cut), ...core.filter((k) => k >= corr.first)]);
+  } else {
+    const P = Array.isArray(c.prefixes) ? c.prefixes : [], S = Array.isArray(c.suffixes) ? c.suffixes : [];
+    if (!P.length && !S.length) return null;
+    // Fin de la base : dernière ligne qui reprend un affixe de base (texte sans les nombres), dans l'ordre.
+    let baseEnd = -1;
+    for (const b of Array.isArray(c.base_affixes) ? c.base_affixes : []) {
+      const x = core.findIndex((k, n) => n > baseEnd && b && normTxt(lines[k]) === normTxt(b.text));
+      if (x >= 0) baseEnd = x;
+    }
+    const find = (vals, from) => { for (let x = from; x < core.length; x++) if (hasVals(lines[core[x]], vals)) return x; return -1; };
+    const startOf = (list, from) => { // début de la liste : 1er mod à valeurs retrouvé, moins les mods sans valeur d'avant
+      let p = from, start = null;
+      list.forEach((a, i) => {
+        const v = a && Array.isArray(a.values) ? a.values : [];
+        if (!v.length) return;
+        const x = find(v, p);
+        if (x < 0) return;
+        if (start == null) start = x - i;
+        p = x + 1;
+      });
+      return { start, next: p };
+    };
+    const pr = startOf(P, baseEnd + 1);
+    let pStart = P.length ? (pr.start ?? (baseEnd >= 0 ? baseEnd + 1 : null)) : null;
+    const sr = startOf(S, Math.max(pr.next, (pStart ?? 0) + P.length));
+    let sStart = S.length ? sr.start : core.length;
+    if (!P.length) pStart = sStart;
+    if (pStart == null || sStart == null || pStart < 0 || pStart <= baseEnd || pStart + P.length > sStart || sStart + S.length > core.length) return null;
+    add('base', core.slice(0, pStart));
+    add('prefix', core.slice(pStart, sStart));
+    add('suffix', core.slice(sStart));
+  }
+  for (const key of ['tower', 'blend', 'mutation', 'organ']) add(key, used.map((u, k) => (u === key ? k : null)).filter((k) => k != null));
   return out;
 }
 function itemCard(it, slot) {
@@ -320,11 +384,19 @@ function itemCard(it, slot) {
   const ic = (ICONS.gear && ICONS.gear[it.name]) || (ICONS.type && ICONS.type[base]) || '';
   const corr = it.craft && it.craft.corrosion && it.craft.corrosion !== 'none' ? String(it.craft.corrosion) : '';
   const cl = corrodedLines(it);
-  const shown = (Array.isArray(it.lines) ? it.lines : []).map((l, i) => ({ t: lineText(l), c: cl.has(i) })).filter((x) => x.t);
+  const all = (Array.isArray(it.lines) ? it.lines : []).map((l, i) => ({ t: lineText(l), c: cl.has(i) }));
+  const li = (x) => (x.c ? `<li class="corr" title="${esc(vs('corroded'))}">${esc(x.t)}</li>` : `<li>${esc(x.t)}</li>`);
+  let secs = null;
+  try { secs = itemSections(it, cl); } catch { secs = null; }
+  const organ = it.craft && it.craft.organ && it.craft.organ.legendary ? ` · ${it.craft.organ.legendary}` : '';
+  const body = secs
+    ? secs.map((sct) => `<div class="isec"><div class="isec-k">${esc(vs('sec')[sct.key] || sct.key)}${sct.key === 'organ' ? esc(organ) : ''}</div><ul class="lines">${sct.idx.map((k) => all[k]).filter((x) => x.t).map(li).join('')}</ul></div>`).join('')
+    : '';
+  const shown = all.filter((x) => x.t);
   const tag = corr ? `<span class="tag corr">${esc(vs('corroded'))} · ${esc(corr)}</span>` : '';
   return `<div class="bv-item r-${r}">
     <div class="ihead">${iconImg(ic, 'gic')}<div><div class="slot">${esc(slot || it.slot || '')}</div><div class="iname">${esc(it.name || '?')}</div>${base && base !== it.name ? `<div class="muted small">${esc(base)}</div>` : ''}${tag}</div></div>
-    ${shown.length ? `<ul class="lines">${shown.map((x) => (x.c ? `<li class="corr" title="${esc(vs('corroded'))}">${esc(x.t)}</li>` : `<li>${esc(x.t)}</li>`)).join('')}</ul>` : ''}</div>`;
+    ${body || (shown.length ? `<ul class="lines">${shown.map(li).join('')}</ul>` : '')}</div>`;
 }
 function gearHtml(v, b) {
   const items = Array.isArray(v.items) ? v.items.filter(Boolean) : [];
