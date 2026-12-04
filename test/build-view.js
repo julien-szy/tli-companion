@@ -55,6 +55,15 @@ const BUILD = {
   assert.deepStrictEqual([s.hero, s.heroTitle, s.level, s.skill, s.dps, s.tree], ['Erika', 'Cateye', 95, 'Corrosive Throw', 3.86e12, 'Wind_Stalker'], 'résumé');
   assert.strictEqual(buildDps({ tlicompanion: { dps: 42 }, dummy_tests: BUILD.dummy_tests }).value, 42, 'DPS de tlicompanion avant les essais');
   assert.strictEqual(buildDps({}), null, 'pas de DPS');
+  // DPS écrit par TorchOfBuilding 0.11.2+ (reported) : variante ouverte par défaut, avant les essais sur mannequin.
+  const rep = { app: '0.11.2-alpha', active: 1, loadouts: [{ name: 'Default', main_skill: 'A', dps: 100, main_skill_dps: 80 }, { name: 'B', main_skill: 'B', dps: 3.92e12, main_skill_dps: 3.92e12 }, { name: 'C' }] };
+  assert.strictEqual(buildDps({ reported: rep, dummy_tests: BUILD.dummy_tests }).value, 3.92e12, 'reported : variante active');
+  assert.strictEqual(buildDps({ reported: rep }, 0).value, 100, 'reported : variante demandée');
+  assert.strictEqual(buildDps({ reported: rep }, 0).main, 80);
+  assert.strictEqual(buildDps({ reported: rep }, 0).tob, '0.11.2-alpha');
+  assert.strictEqual(buildDps({ reported: rep, dummy_tests: BUILD.dummy_tests }, 2).value, 3.86e12, 'variante sans DPS : essais sur mannequin');
+  assert.strictEqual(buildDps({ tlicompanion: { dps: 42 }, reported: rep }).value, 42, 'tlicompanion avant reported');
+  assert.strictEqual(summaryOf({ ...BUILD, dummy_tests: [], reported: rep }).dps, 3.92e12, 'résumé : DPS reported');
   assert.strictEqual(summaryOf({ skills: { active: [null, { name: 'Aim' }] } }).skill, 'Aim', 'sans main : première compétence active');
 }
 

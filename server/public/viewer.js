@@ -25,7 +25,7 @@ const VS = {
     loading: 'Loading the build…', notFound: 'This build link does not exist (or was removed).', tobOnly: 'This build was shared from the TOB planner, which is not open to everyone yet: it can only be opened there.', loadErr: 'Could not load the build',
     code: 'TOB1 code', raw: 'Raw TOB1', rawTip: 'Only the TOB1 code, as plain text (for “Import from link” in other tools)', copy: 'Copy', copied: 'Copied!', tobTitle: 'No build code yet?', tobText: 'Make your build in TorchOfBuilding, the free build planner for Torchlight: Infinite (Windows, no install: unzip and run). Then use Import / Share › Copy share code and paste it here.', tobDl: 'Download TorchOfBuilding', openTob: 'Open in TorchOfBuilding', openTobMin: 'Needs TorchOfBuilding {v}+, started once', openTobTip: 'Opens the build in the TorchOfBuilding app (installed, recent version)', importHint: 'Import it in TOB, TorchOfBuilding or tli-dps-calc.',
     share: 'Share', shareTitle: 'Share this build', titleF: 'Title (optional)', authorF: 'Author (optional)', makeLink: 'Create the link', link: 'Link', copyLink: 'Copy the link', remove: 'Remove this link', removeConfirm: 'Remove this link? It will stop working for everyone.', removed: 'Link removed.', shareErr: 'Could not share', sharePrivacy: 'The code, the title and the author are stored on tlicompanion.com and readable by anyone with the link.',
-    newBuild: 'Another code', lv: 'Lv {n}', by: 'by {a}', dps: 'DPS', dpsFrom: 'recorded in the build', noDps: 'no DPS in this build', mainSkill: 'Main skill',
+    newBuild: 'Another code', lv: 'Lv {n}', by: 'by {a}', dps: 'DPS', dpsFrom: 'recorded in the build', dpsTob: 'calculated by TorchOfBuilding {v}', dpsMain: 'main skill alone: {n}', noDps: 'no DPS in this build', mainSkill: 'Main skill',
     loadout: 'Loadout', warnLen: 'This code declares a wrong length: TorchOfBuilding’s next version may refuse it.',
     gear: 'Gear', spare: 'Spare gear ({n})', empty: 'empty', skills: 'Skills', active: 'Active skills', passive: 'Passive skills', off: 'off', grantedBy: 'granted by {x}', supports: 'Supports',
     hero: 'Hero', traits: 'Hero traits', memories: 'Hero memories', spareMem: 'Spare memories ({n})', rarity: ['Normal', 'Magic', 'Rare', 'Epic', 'Ultimate'],
@@ -42,7 +42,7 @@ const VS = {
     loading: 'Chargement du build…', notFound: "Ce lien de build n'existe pas (ou a été retiré).", tobOnly: "Ce build a été partagé depuis le planificateur TOB, qui n'est pas encore ouvert à tous : il ne s'ouvre que là-bas.", loadErr: 'Impossible de charger le build',
     code: 'Code TOB1', raw: 'TOB1 brut', rawTip: 'Seulement le code TOB1, en texte brut (pour « Importer depuis un lien » dans les autres outils)', copy: 'Copier', copied: 'Copié !', tobTitle: 'Pas encore de code de build ?', tobText: "Fais ton build dans TorchOfBuilding, le planificateur de build gratuit pour Torchlight: Infinite (Windows, sans installation : tu décompresses et tu lances). Ensuite Import / Share › Copy share code, et colle le code ici.", tobDl: 'Télécharger TorchOfBuilding', openTob: 'Ouvrir dans TorchOfBuilding', openTobMin: 'Nécessite TorchOfBuilding {v}+, lancé une fois', openTobTip: "Ouvre le build dans l'appli TorchOfBuilding (installée, version récente)", importHint: "À importer dans le TOB, TorchOfBuilding ou tli-dps-calc.",
     share: 'Partager', shareTitle: 'Partager ce build', titleF: 'Titre (facultatif)', authorF: 'Auteur (facultatif)', makeLink: 'Créer le lien', link: 'Lien', copyLink: 'Copier le lien', remove: 'Retirer ce lien', removeConfirm: 'Retirer ce lien ? Il ne marchera plus pour personne.', removed: 'Lien retiré.', shareErr: 'Partage impossible', sharePrivacy: "Le code, le titre et l'auteur sont gardés sur tlicompanion.com et lisibles par toute personne qui a le lien.",
-    newBuild: 'Un autre code', lv: 'Niv. {n}', by: 'par {a}', dps: 'DPS', dpsFrom: 'enregistré dans le build', noDps: 'pas de DPS dans ce build', mainSkill: 'Compétence principale',
+    newBuild: 'Un autre code', lv: 'Niv. {n}', by: 'par {a}', dps: 'DPS', dpsFrom: 'enregistré dans le build', dpsTob: 'calculé par TorchOfBuilding {v}', dpsMain: 'compétence principale seule : {n}', noDps: 'pas de DPS dans ce build', mainSkill: 'Compétence principale',
     loadout: 'Variante', warnLen: 'Ce code annonce une mauvaise longueur : la prochaine version de TorchOfBuilding pourrait le refuser.',
     gear: 'Équipement', spare: 'Équipement de rechange ({n})', empty: 'vide', skills: 'Compétences', active: 'Compétences actives', passive: 'Compétences passives', off: 'désactivée', grantedBy: 'donnée par {x}', supports: 'Soutiens',
     hero: 'Héros', traits: 'Traits du héros', memories: 'Mémoires du héros', spareMem: 'Mémoires de rechange ({n})', rarity: ['Normale', 'Magique', 'Rare', 'Épique', 'Ultime'],
@@ -59,7 +59,7 @@ const VS = {
     loading: 'Загрузка билда…', notFound: 'Такой ссылки на билд нет (или она удалена).', tobOnly: 'Этот билд опубликован из планировщика TOB, который пока открыт не всем: открыть его можно только там.', loadErr: 'Не удалось загрузить билд',
     code: 'Код TOB1', tobTitle: 'Ещё нет кода билда?', tobText: 'Соберите билд в TorchOfBuilding — бесплатном планировщике билдов для Torchlight: Infinite (Windows, без установки: распакуйте и запустите). Затем Import / Share › Copy share code и вставьте код сюда.', tobDl: 'Скачать TorchOfBuilding', openTob: 'Открыть в TorchOfBuilding', openTobMin: 'Нужен TorchOfBuilding {v}+, запущенный хотя бы раз', openTobTip: 'Открывает билд в приложении TorchOfBuilding (установленном, свежей версии)', raw: 'TOB1 текстом', rawTip: 'Только код TOB1 обычным текстом (для «Импорта по ссылке» в других инструментах)', copy: 'Копировать', copied: 'Скопировано!', importHint: 'Импортируйте его в TOB, TorchOfBuilding или tli-dps-calc.',
     share: 'Поделиться', shareTitle: 'Поделиться билдом', titleF: 'Название (необязательно)', authorF: 'Автор (необязательно)', makeLink: 'Создать ссылку', link: 'Ссылка', copyLink: 'Копировать ссылку', remove: 'Удалить ссылку', removeConfirm: 'Удалить ссылку? Она перестанет работать для всех.', removed: 'Ссылка удалена.', shareErr: 'Не удалось поделиться', sharePrivacy: 'Код, название и автор хранятся на tlicompanion.com и видны всем, у кого есть ссылка.',
-    newBuild: 'Другой код', lv: 'Ур. {n}', by: 'автор: {a}', dps: 'DPS', dpsFrom: 'записан в билде', noDps: 'в билде нет DPS', mainSkill: 'Основное умение',
+    newBuild: 'Другой код', lv: 'Ур. {n}', by: 'автор: {a}', dps: 'DPS', dpsFrom: 'записан в билде', dpsTob: 'рассчитано TorchOfBuilding {v}', dpsMain: 'только основное умение: {n}', noDps: 'в билде нет DPS', mainSkill: 'Основное умение',
     loadout: 'Вариант', warnLen: 'В коде указана неверная длина: следующая версия TorchOfBuilding может его отклонить.',
     gear: 'Снаряжение', spare: 'Запасное снаряжение ({n})', empty: 'пусто', skills: 'Умения', active: 'Активные умения', passive: 'Пассивные умения', off: 'выкл.', grantedBy: 'даёт {x}', supports: 'Поддержки',
     hero: 'Герой', traits: 'Черты героя', memories: 'Воспоминания героя', spareMem: 'Запасные воспоминания ({n})', rarity: ['Обычное', 'Магическое', 'Редкое', 'Эпическое', 'Предельное'],
@@ -76,7 +76,7 @@ const VS = {
     loading: '正在加载构筑…', notFound: '此构筑链接不存在（或已被删除）。', tobOnly: '此构筑是从 TOB 规划器分享的，TOB 尚未对所有人开放：只能在那里打开。', loadErr: '无法加载构筑',
     code: 'TOB1 代码', tobTitle: '还没有构筑代码？', tobText: '在 TorchOfBuilding（免费的 Torchlight: Infinite 构筑规划器，Windows，免安装：解压即可运行）中制作构筑，然后点 Import / Share › Copy share code，把代码粘贴到这里。', tobDl: '下载 TorchOfBuilding', openTob: '在 TorchOfBuilding 中打开', openTobMin: '需要 TorchOfBuilding {v}+，并至少启动过一次', openTobTip: '在 TorchOfBuilding 应用中打开此构筑（需安装较新版本）', raw: 'TOB1 原始文本', rawTip: '仅 TOB1 代码的纯文本（供其他工具“从链接导入”）', copy: '复制', copied: '已复制！', importHint: '可导入 TOB、TorchOfBuilding 或 tli-dps-calc。',
     share: '分享', shareTitle: '分享此构筑', titleF: '标题（可选）', authorF: '作者（可选）', makeLink: '生成链接', link: '链接', copyLink: '复制链接', remove: '删除此链接', removeConfirm: '删除此链接？所有人都将无法再打开。', removed: '链接已删除。', shareErr: '分享失败', sharePrivacy: '代码、标题和作者保存在 tlicompanion.com 上，任何拥有链接的人都能看到。',
-    newBuild: '换一个代码', lv: '{n} 级', by: '作者：{a}', dps: 'DPS', dpsFrom: '构筑中记录', noDps: '此构筑没有 DPS', mainSkill: '主技能',
+    newBuild: '换一个代码', lv: '{n} 级', by: '作者：{a}', dps: 'DPS', dpsFrom: '构筑中记录', dpsTob: '由 TorchOfBuilding {v} 计算', dpsMain: '仅主技能：{n}', noDps: '此构筑没有 DPS', mainSkill: '主技能',
     loadout: '方案', warnLen: '此代码声明的长度不正确：TorchOfBuilding 的下一版本可能会拒绝它。',
     gear: '装备', spare: '备用装备（{n}）', empty: '空', skills: '技能', active: '主动技能', passive: '被动技能', off: '未开启', grantedBy: '由 {x} 提供', supports: '辅助',
     hero: '英雄', traits: '英雄特性', memories: '英雄追忆', spareMem: '备用追忆（{n}）', rarity: ['普通', '魔法', '稀有', '史诗', '至臻'],
@@ -223,9 +223,17 @@ function compact(n) {
   if (!Number.isFinite(n)) return '';
   try { return new Intl.NumberFormat(LOCALE, { notation: 'compact', maximumFractionDigits: 2 }).format(n); } catch { return String(Math.round(n)); }
 }
-function buildDps(b) {
+// DPS : notre champ tlicompanion, sinon celui que TorchOfBuilding (0.11.2+) écrit dans ses codes (reported, un par
+// variante : lo), sinon le meilleur essai sur mannequin.
+function buildDps(b, lo) {
   const tc = b.tlicompanion;
   if (tc && Number(tc.dps) > 0) return { value: Number(tc.dps), label: '' };
+  const r = b.reported;
+  if (r && Array.isArray(r.loadouts)) {
+    const e = r.loadouts[Number.isInteger(lo) ? lo : Number.isInteger(r.active) ? r.active : 0];
+    const v = Number(e && e.dps), m = Number(e && e.main_skill_dps);
+    if (v > 0) return { value: v, label: vs('dpsTob', { v: String(r.app || '').replace(/-.*$/, '') }).trim(), main: m > 0 && Math.abs(m - v) > 0.5 ? m : null };
+  }
   let best = null;
   for (const d of Array.isArray(b.dummy_tests) ? b.dummy_tests : []) {
     const v = Number(d && d.average_dps);
@@ -642,7 +650,7 @@ function headerHtml(v) {
   const portrait = (face || (h && h.traits[0] && h.traits[0].icon) || '').replace('https://cdn.tlidb.com/', '/tlidb/');
   const sk = v.skills || {};
   const mainSkill = sk.main || ((sk.active || []).find((s) => s && s.name) || {}).name || '';
-  const dps = buildDps(v.tlicompanion ? v : b);
+  const dps = buildDps(v.tlicompanion ? v : b, st.lo);
   const title = (st.share && st.share.title) || (b.tlicompanion && b.tlicompanion.name) || '';
   const author = st.share && st.share.author;
   const L = loadouts(b);
@@ -654,7 +662,7 @@ function headerHtml(v) {
       ${author ? `<div class="muted small">${esc(vs('by', { a: author }))}</div>` : ''}
       <div class="bv-kpis">
         ${mainSkill ? `<div class="kpi">${iconImg(skillIcon(mainSkill), 'kic')}<div><div class="k">${esc(vs('mainSkill'))}</div><div class="v">${esc(mainSkill)}</div></div></div>` : ''}
-        <div class="kpi"><div><div class="k">${esc(vs('dps'))}</div>${dps ? `<div class="v big">${esc(compact(dps.value))}</div><div class="muted small">${esc(dps.label || vs('dpsFrom'))}</div>` : `<div class="muted">${esc(vs('noDps'))}</div>`}</div></div>
+        <div class="kpi"><div><div class="k">${esc(vs('dps'))}</div>${dps ? `<div class="v big">${esc(compact(dps.value))}</div><div class="muted small">${esc(dps.label || vs('dpsFrom'))}</div>${dps.main ? `<div class="muted small">${esc(vs('dpsMain', { n: compact(dps.main) }))}</div>` : ''}` : `<div class="muted">${esc(vs('noDps'))}</div>`}</div></div>
       </div>
       ${L.length > 1 ? `<div class="bv-lo" role="tablist"><span class="muted small">${esc(vs('loadout'))}</span>${L.map((l, i) => `<button class="chip${i === st.lo ? ' on' : ''}" data-lo="${i}" role="tab" aria-selected="${i === st.lo}">${esc(l.name)}</button>`).join('')}</div>` : ''}
     </div></div>

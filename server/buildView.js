@@ -46,10 +46,24 @@ function decodeTob1(input) {
   return { ok: true, build, code, strict: declared === raw.length && used === buf.length - 4 };
 }
 
-// DPS porté par le build : notre champ tlicompanion (s'il en a un), sinon le meilleur essai sur mannequin.
-function buildDps(b) {
+// DPS porté par le build : notre champ tlicompanion (s'il en a un), sinon le DPS que TorchOfBuilding (0.11.2 et
+// après) écrit dans ses codes (reported : un par variante, lo = index de la variante, par défaut celle ouverte),
+// sinon le meilleur essai sur mannequin.
+function reportedDps(b, lo) {
+  const r = b && b.reported;
+  if (!r || typeof r !== 'object' || !Array.isArray(r.loadouts)) return null;
+  const i = Number.isInteger(lo) ? lo : Number.isInteger(r.active) ? r.active : 0;
+  const e = r.loadouts[i];
+  const v = Number(e && e.dps);
+  if (!Number.isFinite(v) || v <= 0) return null;
+  const main = Number(e.main_skill_dps);
+  return { value: v, label: '', tob: String(r.app || '').slice(0, 30), main: Number.isFinite(main) && main > 0 ? main : null };
+}
+function buildDps(b, lo) {
   const tc = b && b.tlicompanion;
   if (tc && Number.isFinite(Number(tc.dps)) && Number(tc.dps) > 0) return { value: Number(tc.dps), label: '' };
+  const rep = reportedDps(b, lo);
+  if (rep) return rep;
   let best = null;
   for (const d of Array.isArray(b && b.dummy_tests) ? b.dummy_tests : []) {
     const v = Number(d && d.average_dps);
