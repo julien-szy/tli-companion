@@ -566,10 +566,23 @@ function skillsHtml(v) {
     ${pas.length ? `<h3>${esc(vs('passive'))}</h3><div class="bv-skills">${pas.map((s) => skillCard(s, sk.main, true)).join('')}</div>` : ''}</section>`;
 }
 
+// Rareté d'une mémoire (0 Normale … 4 Ultime), qui donne sa couleur en jeu. Chaque rareté a un niveau max (tables du
+// jeu, tli-dps-calc data/derived/memories.json, « levels[].cap » : Normale 10, Magique 20, Rare 30, Épique 40,
+// Ultime 50) : un niveau au-dessus du plafond d'une rareté impose la suivante (31-40 Épique, 41-50 Ultime). On prend
+// la rareté du code TOB, relevée si son niveau l'exige ; sans rareté, celle du niveau. -1 : inconnue.
+const MEM_CAP = [10, 20, 30, 40, 50];
+function memRarity(mem) {
+  const lv = Number(mem && mem.level) || 0;
+  const i = MEM_CAP.findIndex((c) => lv <= c);
+  const byLv = lv > 0 ? (i < 0 ? MEM_CAP.length - 1 : i) : -1;
+  const r = Number.isInteger(mem && mem.rarity) && mem.rarity >= 0 && mem.rarity < MEM_CAP.length ? mem.rarity : -1;
+  return Math.max(r, byLv);
+}
 function memoryCard(m) {
   const mem = m.memory || {};
+  const rar = memRarity(mem);
   const meta = [];
-  if (Number.isInteger(mem.rarity)) meta.push(vs('rarity')[mem.rarity] || '');
+  if (rar >= 0) meta.push(vs('rarity')[rar] || '');
   if (mem.level) meta.push(vs('lv', { n: mem.level }));
   if (!m.memory && m.trait_level_bonus) meta.push(`+${m.trait_level_bonus}`);
   // Lignes du code TOB dans l'ordre du jeu : stat de base, affixes fixes, affixes aléatoires, puis la renaissance.
@@ -580,7 +593,7 @@ function memoryCard(m) {
     const grp = (title, arr, cls = '') => (arr.length ? `<div class="mem-grp ${cls}"><div class="mem-gt">${esc(title)}</div>${linesHtml(arr)}</div>` : '');
     body = grp(vs('memBase'), L.slice(0, 1)) + grp(vs('memFixed'), L.slice(1, 1 + nf)) + grp(vs('memRandom'), L.slice(1 + nf, 1 + nf + nr), 'rnd') + grp(vs('memRevival'), L.slice(1 + nf + nr), 'rev');
   } else body = linesHtml(m.lines);
-  return `<div class="bv-mem r-mem${Number.isInteger(mem.rarity) ? mem.rarity : ''}"><div class="mem-head">${iconImg(memIcon(m.name), 'mic')}<div><div class="slot">${esc(m.slot || '')}</div><div class="iname">${esc(m.name || '?')}</div>
+  return `<div class="bv-mem${rar >= 0 ? ` r-mem${rar}` : ''}"><div class="mem-head">${iconImg(memIcon(m.name), 'mic')}<div><div class="slot">${esc(m.slot || '')}</div><div class="iname">${esc(m.name || '?')}</div>
     ${meta.length ? `<div class="muted small">${esc(meta.filter(Boolean).join(' · '))}</div>` : ''}</div></div>${body}</div>`;
 }
 // Arbre de traits de la variante du build (même dessin que /data) : les traits choisis ressortent, les autres s'effacent ;

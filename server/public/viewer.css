@@ -103,7 +103,13 @@
 .bv-mems { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
 .bv-mem { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
 .bv-mem .iname { font-weight: 650; }
-.bv-mem.r-mem4 .iname { color: var(--leg); } .bv-mem.r-mem3 .iname { color: var(--vorax); } .bv-mem.r-mem2 .iname { color: var(--rare); }
+/* Couleur d'une mémoire = sa rareté, comme en jeu (TorchOfBuilding, HeroEditor slotFill) : Normale gris, Magique
+   bleu-vert, Rare violet, Épique or, Ultime rouge. Rareté tirée du niveau (viewer.js memRarity : niveau 50 = Ultime). */
+.bv-mem { --mr: var(--muted); }
+.bv-mem.r-mem1 { --mr: color-mix(in srgb, #3fb6c4 78%, var(--text)); } .bv-mem.r-mem2 { --mr: color-mix(in srgb, #a070e0 78%, var(--text)); }
+.bv-mem.r-mem3 { --mr: color-mix(in srgb, #e0b030 72%, var(--text)); } .bv-mem.r-mem4 { --mr: color-mix(in srgb, #e8443a 82%, var(--text)); }
+.bv-mem[class*="r-mem"]:not(.r-mem0) .iname { color: var(--mr); }
+.bv-mem[class*="r-mem"] { border-color: color-mix(in srgb, var(--mr) 45%, var(--line)); }
 
 /* Talents : 4 pages, grille 7 × 5 */
 .bv-tpages { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
@@ -236,7 +242,8 @@
 
 /* Mémoires : icône, affixes par groupe */
 .bv-mem .mem-head { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; }
-.bv-mem .mic { width: 44px; height: 44px; object-fit: contain; flex: none; }
+.bv-mem .mic { width: 44px; height: 44px; object-fit: contain; flex: none; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--mr) 60%, transparent);
+  background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--mr) 38%, transparent), color-mix(in srgb, var(--mr) 10%, transparent) 72%); }
 .bv-mem .mem-grp { margin-top: 6px; }
 .bv-mem .mem-gt { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted, #9aa3b2); margin-bottom: 2px; }
 .bv-mem .mem-grp.rnd .lines li { color: #8fb6ff; }
