@@ -53,7 +53,8 @@ let ICONS = { gear: {}, skill: {}, trait: {} };
 let BD = { heroes: [] };
 const PORTRAITS = new Map();
 const loadData = Promise.all([
-  fetch('/tob-icons.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) ICONS = j; }).catch(() => {}),
+  fetch('/tob-icons.json?v=2') // même version que TOB_ICONS_V de viewer.js
+    .then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) ICONS = j; }).catch(() => {}),
   fetch('/builddata.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) BD = j; }).catch(() => {}),
   // Portrait de chaque trait (une tête par trait, comme en jeu).
   fetch('/heroes.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) for (const h of j.heroes || []) if (h.trait && h.portrait) PORTRAITS.set(h.trait.toLowerCase(), h.portrait); }).catch(() => {}),

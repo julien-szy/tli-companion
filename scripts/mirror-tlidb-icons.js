@@ -17,7 +17,13 @@ for (const f of fs.readdirSync(seed)) {
   scan(f.endsWith('.gz') ? zlib.gunzipSync(fs.readFileSync(p)).toString() : fs.readFileSync(p, 'utf8'));
 }
 const pub = path.join(root, 'server', 'public');
-for (const f of fs.readdirSync(pub).filter((x) => x.endsWith('.json'))) scan(fs.readFileSync(path.join(pub, f), 'utf8'));
+// Chemins déjà relatifs (« /tlidb/… ») : pages système (tlidb-sections), tob-icons.json (pièces Vorax, organes)…
+// Sauf ceux que le serveur renvoie vers un nouveau chemin (server/tlidb-icons.json).
+const moved = (() => { try { return JSON.parse(fs.readFileSync(path.join(root, 'server', 'tlidb-icons.json'), 'utf8')); } catch { return {}; } })();
+const scanLocal = (s) => { for (const m of s.matchAll(/["(]\/tlidb\/([\w./%-]+?\.(?:webp|png|jpg))/g)) if (!Object.prototype.hasOwnProperty.call(moved, decodeURIComponent(m[1]))) urls.add(m[1]); };
+for (const f of fs.readdirSync(pub).filter((x) => x.endsWith('.json'))) { const s = fs.readFileSync(path.join(pub, f), 'utf8'); scan(s); scanLocal(s); }
+const sections = path.join(pub, 'tlidb-sections');
+if (fs.existsSync(sections)) for (const f of fs.readdirSync(sections).filter((x) => x.endsWith('.json'))) { const s = fs.readFileSync(path.join(sections, f), 'utf8'); scan(s); scanLocal(s); }
 
 const manifestFile = path.join(out, '_manifest.json');
 let manifest = {};

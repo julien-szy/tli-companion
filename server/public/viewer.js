@@ -204,10 +204,12 @@ function loadouts(b) {
 }
 
 // ---------------- Données du site (noms, icônes) ----------------
-let ICONS = { gear: {}, skill: {}, pact: {}, trait: {}, type: {} };
+// Version de tob-icons.json (scripts/tob-icons.js) : à monter à chaque nouveau fichier, sinon le navigateur garde l'ancien.
+const TOB_ICONS_V = 2;
+let ICONS = { gear: {}, skill: {}, pact: {}, trait: {}, type: {}, organ: {} };
 let BD = { heroes: [], trees: [] };
 const loadData = Promise.all([
-  fetch('/tob-icons.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) ICONS = j; }).catch(() => {}),
+  fetch(`/tob-icons.json?v=${TOB_ICONS_V}`).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) ICONS = j; }).catch(() => {}),
   fetch('/builddata.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) BD = j; }).catch(() => {}),
   // Arbres des héros dessinés comme sur /data (trees.js).
   typeof heroData === 'function' ? heroData().catch(() => null) : null,
@@ -511,6 +513,10 @@ function gearEvents(root) {
   const hide = () => { tip.hidden = true; };
   const hover = window.matchMedia && window.matchMedia('(hover: hover)').matches;
   root.querySelectorAll('.bv-slot[data-k]').forEach((el) => {
+    // Image qui ne se charge pas (bloquée, absente) : le nom de l'objet à sa place, comme pour un objet sans image.
+    const im = el.querySelector('img');
+    const noImg = () => { if (!im.isConnected) return; const sp = document.createElement('span'); sp.textContent = (el.getAttribute('aria-label') || '').replace(/^.*? : /, ''); im.replaceWith(sp); };
+    if (im) { if (im.complete && !im.naturalWidth && im.getAttribute('src')) noImg(); else im.addEventListener('error', noImg, { once: true }); }
     if (hover) {
       el.onmouseenter = () => {
         tip.innerHTML = st.cards[el.dataset.k] || '';

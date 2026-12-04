@@ -1,6 +1,8 @@
 // Images pour le TOB (../tli-pob) : équipement, pactes, compétences, traits et héros, repris de nos données
 // (tlidb + icônes hébergées sur tlicompanion.com). Écrit server/public/tob-icons.json, chargé par le TOB.
 // À relancer quand nos données ou celles du TOB changent :  node scripts/tob-icons.js
+// Puis monter TOB_ICONS_V (server/public/viewer.js) et le ?v= de tob-icons.json dans pbuilds.js, et lancer
+// node scripts/mirror-tlidb-icons.js pour copier les nouvelles images citées (/tlidb/…).
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
