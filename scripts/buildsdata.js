@@ -165,8 +165,10 @@ function parseProg(html) {
   const i = html.indexOf('Progression /');
   if (i < 0) return null;
   const t = html.slice(i, html.indexOf('</table>', i));
-  const rows = [...t.matchAll(/<tr><td>(\d+)<\/td><td>([\s\S]*?)<\/td><\/tr>/g)];
+  let rows = [...t.matchAll(/<tr><td>(\d+)<\/td><td>([\s\S]*?)<\/td><\/tr>/g)];
   if (!rows.length) return null;
+  // Niveaux : on s'arrête à 20 (le niveau max d'une compétence en jeu) ; les paliers des soutiens nobles / magnifiques restent tous.
+  if (!/<th[^>]*>\s*Tier\s*<\/th>/i.test(t)) rows = rows.slice(0, 20);
   const clean = (h) => decode(h.replace(/&ndash;/g, '–').replace(/&mdash;/g, '—').replace(/&nbsp;/g, ' ').replace(/<e [^>]*>([\s\S]*?)<\/e>/g, '$1').replace(/<span class="text-mod">([\s\S]*?)<\/span>/g, '\u0001$1\u0002').replace(/<[^>]+>/g, '')).replace(/[ \t]+/g, ' ').trim();
   const levels = rows.map((m) => {
     const cell = m[2];

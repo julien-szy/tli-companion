@@ -1012,7 +1012,7 @@ async function pageEntity(kind, id) {
   document.title = `${e.name} — ${e.kindTitle} · TLI Companion`;
   PROG = kind === 'skill' ? await skillProg(e) : null;
   const nSer = (e.levels && e.levels.max) || 0;
-  const n = PROG && !PROG.tier ? Math.max(nSer, PROG.n) : nSer;
+  const n = PROG && !PROG.tier ? Math.min(20, Math.max(nSer, PROG.n)) : nSer;
   NDEF = nSer || n;
   const qlv = +new URLSearchParams(location.search).get('lv');
   LV = n ? Math.max(0, Math.min(n - 1, (qlv || NDEF) - 1)) : 0;
