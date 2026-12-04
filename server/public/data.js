@@ -495,6 +495,116 @@ async function pageBrowse(kind, append = false) {
   if ($('dxMoreB')) $('dxMoreB').onclick = () => { bst.offset = shown; pageBrowse(kind, true); };
 }
 
+// ---------------- /data?k=hero-trait : les héros, puis leurs arbres de traits (&hero=<clé>) ----------------
+const HX = {
+  en: { tier: 'tier {a}/{b}', tierPick: 'Trait level:', or: 'or', sub: 'Pick a hero to see all their trait trees.', trees: '{n} trait trees', tree1: '1 trait tree', lv: 'Lv {n}', pick: 'pick {n}', search: 'Search a hero or a trait…', fxSrc: 'Effect texts: tlidb.com (English).', noFx: 'Effects not known yet.' },
+  fr: { tier: 'palier {a}/{b}', tierPick: 'Niveau des traits :', or: 'ou', sub: 'Choisis un héros pour voir tous ses arbres de traits.', trees: '{n} arbres de traits', tree1: '1 arbre de traits', lv: 'Niv. {n}', pick: '{n} au choix', search: 'Chercher un héros ou un trait…', fxSrc: 'Textes des effets : tlidb.com (en anglais).', noFx: 'Effets pas encore connus.' },
+  ru: { tier: 'уровень {a}/{b}', tierPick: 'Уровень черт:', or: 'или', sub: 'Выберите героя, чтобы увидеть все его деревья черт.', trees: 'Деревьев черт: {n}', tree1: '1 дерево черт', lv: 'Ур. {n}', pick: 'выбор: {n}', search: 'Найти героя или черту…', fxSrc: 'Тексты эффектов: tlidb.com (на английском).', noFx: 'Эффекты пока неизвестны.' },
+  zh: { tier: '等级 {a}/{b}', tierPick: '特性等级：', or: '或', sub: '选择一个英雄，查看其全部特性树。', trees: '{n} 个特性树', tree1: '1 个特性树', lv: '{n} 级', pick: '{n} 选 1', search: '搜索英雄或特性…', fxSrc: '效果文本：tlidb.com（英文）。', noFx: '效果暂未知。' },
+};
+const hx = (k, v) => String((HX[LANG] || HX.en)[k] ?? HX.en[k]).replace(/\{(\w+)\}/g, (m, n) => (v && v[n] != null ? v[n] : m));
+let HX_HEROES = null;
+let TRAIT_FX = null;
+const TRAIT_ICON = new Map();
+const TRAIT_TIERS = new Map(); // id du trait -> effets de chaque palier (1 à 5)
+let HX_TIER = Math.min(5, Math.max(1, +localStorage.getItem('hxTier') || 5)); // id du trait -> vraie icône du trait (builddata.json) // id du trait -> lignes d'effet (builddata.json, copie tlidb)
+async function heroData() {
+  if (!HX_HEROES) {
+    const [h, bd] = await Promise.all([call('GET', withLang('/api/data/v1/hero-trees')), fetch('/builddata.json').then((r) => (r.ok ? r.json() : null)).catch(() => null)]);
+    HX_HEROES = h.heroes || [];
+    TRAIT_FX = new Map();
+    for (const x of (bd && bd.heroes) || []) for (const t of x.traits || []) { if (t.icon) TRAIT_ICON.set(String(t.id), String(t.icon).replace('https://cdn.tlidb.com/', '/tlidb/')); const fx = (t.effects || []).filter((l) => !/\$\(|function\s*\(/.test(l)).map((l) => l.replace(/\s*Skill Shop\s*\/.*$/, '').trim()).filter(Boolean); if (fx.length) TRAIT_FX.set(String(t.id), fx); if (Array.isArray(t.tiers) && t.tiers.length > 1) TRAIT_TIERS.set(String(t.id), t.tiers); }
+  }
+  return HX_HEROES;
+}
+const heroHref = (key, tree) => `/data?k=hero-trait&hero=${encodeURIComponent(key)}${tree != null ? `#tree-${tree}` : ''}`;
+async function pageHeroes(q0 = '') {
+  const heroes = await heroData();
+  const title = kindInfo('hero-trait').title;
+  root.innerHTML = `${crumbs([{ label: title }])}
+    <section class="pagehead dx-listhead"><h1>${esc(kindInfo('hero-trait').icon)} ${esc(title)}</h1><p>${esc(hx('sub'))}</p></section>
+    <div class="dx-toolbar"><label class="dx-search small"><span class="dx-search-ic" aria-hidden="true">⌕</span><input id="dxQ" type="search" value="${esc(q0)}" placeholder="${esc(hx('search'))}" autocomplete="off"></label></div>
+    <div class="hx-grid" id="hxGrid"></div>`;
+  const norm = (x) => String(x || '').toLowerCase();
+  const draw = () => {
+    const q = norm($('dxQ').value.trim());
+    history.replaceState(null, '', q ? `/data?k=hero-trait&q=${encodeURIComponent($('dxQ').value.trim())}` : '/data?k=hero-trait');
+    const list = heroes.filter((h) => !q || norm(h.name).includes(q) || h.trees.some((t) => t.nodes.some((n) => norm(n.name).includes(q))));
+    $('hxGrid').innerHTML = list.map((h) => `<a class="hx-hero" href="${heroHref(h.key)}">${pic(h.portrait, 'hx-portrait', '🦸')}
+      <span class="hx-body"><b>${esc(h.name)}</b><span class="muted small">${esc(h.trees.length === 1 ? hx('tree1') : hx('trees', { n: h.trees.length }))}</span>
+      <span class="hx-traits">${h.trees.map((t) => `<span class="hx-chip">${pic(t.portrait, 'hx-mini', '◆')}${esc(t.trait)}</span>`).join('')}</span></span></a>`).join('')
+      || `<p class="dx-empty">${esc(xt('noResults', { q: $('dxQ').value.trim() }))}</p>`;
+  };
+  $('dxQ').oninput = draw;
+  draw();
+}
+function treeHtml(t) {
+  const levels = [...new Set(t.nodes.map((n) => n.level))].sort((a, b) => (a ?? 0) - (b ?? 0));
+  const tip = (n) => {
+    const tiers = TRAIT_TIERS.get(n.id);
+    const ti = tiers ? Math.min(HX_TIER, tiers.length) - 1 : -1;
+    // Nombres qui changent d'un palier à l'autre : en couleur.
+    const mark = (l, i) => (tiers && tiers.some((x) => x[i] !== l) ? String(l).split(/([+-]?\d+(?:\.\d+)?)/).map((x, j) => (j % 2 ? `<b class="hx-var">${esc(x)}</b>` : esc(x))).join('') : esc(l));
+    const fx = tiers ? tiers[ti] : TRAIT_FX.get(n.id) || [];
+    return `<span class="hx-tipsrc" hidden><b>${esc(n.name)}</b><span class="hx-tiplv">${esc(hx('lv', { n: n.level ?? '?' }))}${tiers ? ` · ${esc(hx('tier', { a: ti + 1, b: tiers.length }))}` : ''}</span>
+      ${fx.length ? `<ul class="hx-fx">${fx.map((l, i) => `<li${/:$/.test(l) ? ' class="hx-fxh"' : ''}>${mark(l, i)}</li>`).join('')}</ul>` : `<span class="muted small">${esc(hx('noFx'))}</span>`}</span>`;
+  };
+  const icon = (n) => TRAIT_ICON.get(n.id) || n.icon;
+  const [root, ...rest] = levels;
+  const rootNodes = t.nodes.filter((n) => n.level === root);
+  return `<section class="card hx-tree" id="tree-${esc(t.id)}"><h2>${pic(t.portrait, 'hx-treepic', '◆')} ${esc(t.trait)}</h2>
+    <div class="hx-board">
+      <div class="hx-rootcol">${rootNodes.map((n) => `<a class="hx-root hx-n" href="${entHref('hero-trait', n.id)}" aria-label="${esc(n.name)}">${pic(icon(n), 'hx-rootpic', '◆')}<span class="hx-lvtag">${esc(hx('lv', { n: n.level ?? '?' }))}</span>${tip(n)}</a>`).join('')}
+        <span class="hx-rootname">${esc(rootNodes.map((n) => n.name).join(' / '))}</span></div>
+      ${rest.map((lv) => {
+        const ns = t.nodes.filter((n) => n.level === lv);
+        return `<div class="hx-lcol"><span class="hx-lvhead">${esc(hx('lv', { n: lv ?? '?' }))}${ns.length > 1 ? ` · <span class="hx-pick">${esc(hx('pick', { n: 1 }))}</span>` : ''}</span>
+          <div class="hx-stack">${ns.map((n) => `<a class="hx-hex hx-n" href="${entHref('hero-trait', n.id)}" aria-label="${esc(n.name)}"><span class="hx-hexin">${pic(icon(n), 'hx-hexpic', '◆')}</span><span class="hx-hexname">${esc(n.name)}</span>${tip(n)}</a>`).join('')}</div></div>`;
+      }).join('')}
+    </div></section>`;
+}
+// Infobulle des nœuds : une seule, flottante (le cadre de l'arbre défile et couperait une infobulle interne).
+function hxTipEvents(box) {
+  let tipEl = document.getElementById('hxTip');
+  if (!tipEl) { tipEl = document.createElement('div'); tipEl.id = 'hxTip'; tipEl.className = 'hx-tip'; document.body.appendChild(tipEl); }
+  const show = (n) => {
+    tipEl.innerHTML = n.querySelector('.hx-tipsrc').innerHTML;
+    tipEl.style.display = 'block';
+    const r = n.getBoundingClientRect();
+    const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+    let x = r.right + 10;
+    if (x + w > innerWidth - 8) x = r.left - w - 10;
+    if (x < 8) x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+    let y = r.top;
+    if (y + h > innerHeight - 8) y = Math.max(8, innerHeight - h - 8);
+    tipEl.style.left = `${x}px`;
+    tipEl.style.top = `${y}px`;
+  };
+  const hide = () => { tipEl.style.display = 'none'; };
+  box.querySelectorAll('.hx-n').forEach((n) => {
+    n.addEventListener('mouseenter', () => show(n));
+    n.addEventListener('focus', () => show(n));
+    n.addEventListener('mouseleave', hide);
+    n.addEventListener('blur', hide);
+  });
+  window.addEventListener('scroll', hide, { passive: true });
+}
+async function pageHero(key) {
+  const heroes = await heroData();
+  const h = heroes.find((x) => x.key === key);
+  if (!h) return pageHeroes();
+  const title = kindInfo('hero-trait').title;
+  root.innerHTML = `${crumbs([{ label: title, href: '/data?k=hero-trait' }, { label: h.name }])}
+    <section class="pagehead hx-head">${pic(h.portrait, 'hx-bigportrait', '🦸')}<div><h1>${esc(h.name)}</h1>
+      <div class="hx-tiers"><span class="muted small">${esc(hx('tierPick'))}</span>${[1, 2, 3, 4, 5].map((i) => `<button type="button" class="dx-pill${i === HX_TIER ? ' on' : ''}" data-tier="${i}">${i}</button>`).join('')}</div>
+      <nav class="hx-jump">${h.trees.map((t) => `<a class="hx-chip" href="#tree-${esc(t.id)}">${pic(t.portrait, 'hx-mini', '◆')}${esc(t.trait)}</a>`).join('')}</nav></div></section>
+    ${h.trees.map(treeHtml).join('')}
+    <p class="muted small">${esc(hx('fxSrc'))}</p>`;
+  hxTipEvents(root);
+  root.querySelectorAll('[data-tier]').forEach((b) => (b.onclick = () => { HX_TIER = +b.dataset.tier; localStorage.setItem('hxTier', HX_TIER); const y = scrollY; pageHero(key).then(() => scrollTo(0, y)); }));
+  if (location.hash) { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }
+}
+
 // La barre de niveau et la colonne de droite collent sous l'en-tête du site (collant lui aussi, hauteur variable).
 const setTop = () => { const h = document.querySelector('header.site'); document.documentElement.style.setProperty('--dx-top', `${h && getComputedStyle(h).position === 'sticky' ? h.offsetHeight : 0}px`); };
 window.addEventListener('resize', setTop);
@@ -1005,6 +1115,8 @@ async function renderAdmin() {
     const t = q.get('t');
     if (k && KINDS.some((x) => x.id === k)) {
       if (q.get('id')) await pageEntity(k, q.get('id'));
+      else if (k === 'hero-trait' && q.get('hero')) await pageHero(q.get('hero'));
+      else if (k === 'hero-trait') await pageHeroes(q.get('q') || '');
       else { bst.q = q.get('q') || ''; bst.type = q.get('type') || ''; bst.tag = q.get('tag') || ''; await pageBrowse(k); }
     } else if (t && IDX.tables.some((x) => x.id === t)) await (q.get('r') ? pageRow(t, q.get('r')) : pageTable(t));
     else await pageHome();

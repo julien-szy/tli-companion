@@ -12,7 +12,7 @@ const T = {
   legendary: { en: 'Legendary gear', fr: 'Équipement légendaire', ru: 'Легендарные предметы', zh: '传奇装备' },
   item: { en: 'Item bases', fr: "Bases d'objets", ru: 'Базовые предметы', zh: '装备基底' },
   talent: { en: 'Talents', fr: 'Talents', ru: 'Таланты', zh: '天赋' },
-  'hero-trait': { en: 'Hero traits', fr: 'Traits de héros', ru: 'Черты героев', zh: '英雄特性' },
+  'hero-trait': { en: 'Heroes', fr: 'Héros', ru: 'Герои', zh: '英雄' },
   pactspirit: { en: 'Pactspirits', fr: 'Pactes', ru: 'Духи договора', zh: '契灵' },
   affix: { en: 'Affixes', fr: 'Affixes', ru: 'Аффиксы', zh: '词缀' },
   skillOne: { en: 'Skill', fr: 'Compétence', ru: 'Умение', zh: '技能' },
@@ -26,7 +26,7 @@ const T = {
   legendaryDesc: { en: 'Every legendary item with its base and the affixes each line can roll.', fr: 'Chaque objet légendaire avec sa base et les affixes possibles sur chaque ligne.' },
   itemDesc: { en: 'Weapons, armor and jewelry bases: required level, base stats, weapon damage.', fr: 'Bases d’armes, d’armures et de bijoux : niveau requis, stats de base, dégâts d’arme.' },
   talentDesc: { en: 'Talent nodes of every god and class, with their effects.', fr: 'Les nœuds de talents de chaque dieu et classe, avec leurs effets.' },
-  'hero-traitDesc': { en: 'Hero traits and the level they unlock at.', fr: 'Les traits de héros et le niveau où ils se débloquent.' },
+  'hero-traitDesc': { en: 'Every hero and their trait trees, level by level.', fr: 'Chaque héros et ses arbres de traits, niveau par niveau.' },
   pactspiritDesc: { en: 'Pactspirits and the bonus of each point.', fr: 'Les pactes et le bonus de chaque point.' },
   affixDesc: { en: 'Gear affixes with the values they can roll.', fr: 'Les affixes d’équipement et les valeurs qu’ils peuvent avoir.' },
   // Types de compétence
@@ -582,6 +582,43 @@ module.exports = function entities(ctx) {
     const facts = d.source ? [{ key: 'source', label: tx('source', lang), value: String(d.source) }] : [];
     return { ...o, type: null, facts, sections: fx.items.length > 1 ? [{ id: 'effects', title: tx('effects', lang), ...fx }] : [], links: [], rows: rowsBlock(tables.map((t) => ({ table: t, id: String(id) })), lang) };
   }
+  // GET /api/data/v1/hero-trees : les héros, chacun avec ses arbres de traits (un par trait de base), nœuds par niveau.
+  const HEROES = (() => {
+    try { return JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'public', 'heroes.json'), 'utf8')).heroes || []; } catch { return []; }
+  })();
+  function heroTrees(lang) {
+    const byTree = new Map();
+    for (const r of db.prepare("SELECT id, data FROM hub_rows WHERE tbl = 'hero-traits'").all()) {
+      const d = JSON.parse(r.data);
+      const n = nameOf('hero-traits', r.id);
+      if (!n || d.tree == null) continue;
+      if (!byTree.has(d.tree)) byTree.set(d.tree, []);
+      byTree.get(d.tree).push({ id: String(r.id), name: nm(n, lang), icon: (n.icon || '').replace('https://cdn.tlidb.com/', '/tlidb/') || null,
+        level: d.unlockLevel ?? null, requires: (d.requires || []).map(String) });
+    }
+    const heroes = [];
+    const seen = new Set();
+    for (const h of HEROES) {
+      const nodes = byTree.get(h.gameId);
+      if (!nodes) continue;
+      seen.add(h.gameId);
+      nodes.sort((a, b) => (a.level ?? 0) - (b.level ?? 0) || +a.id - +b.id);
+      const root = nodes.find((x) => x.level === 1) || nodes[0];
+      let hero = heroes.find((x) => x.name === h.hero);
+      if (!hero) { hero = { name: h.hero, key: String(h.hero).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), portrait: null, trees: [] }; heroes.push(hero); }
+      const portrait = h.portrait ? String(h.portrait).replace('https://cdn.tlidb.com/', '/tlidb/') : null;
+      if (!hero.portrait) hero.portrait = portrait;
+      hero.trees.push({ id: h.gameId, trait: (root && root.name) || h.trait, portrait, nodes });
+    }
+    // Arbres sans héros connu (nouveau héros) : un héros chacun, au nom de son trait.
+    for (const [tree, nodes] of byTree) {
+      if (seen.has(tree)) continue;
+      nodes.sort((a, b) => (a.level ?? 0) - (b.level ?? 0) || +a.id - +b.id);
+      const root = nodes.find((x) => x.level === 1) || nodes[0];
+      heroes.push({ name: root.name, key: `tree-${tree}`, portrait: root.icon, trees: [{ id: tree, trait: root.name, portrait: root.icon, nodes }] });
+    }
+    return { lang, heroes };
+  }
   const BUILD = { skill: skillEntity, legendary: legendaryEntity, item: itemEntity, talent: talentEntity, 'hero-trait': heroTraitEntity, pactspirit: pactEntity, affix: affixEntity };
   // GET /api/data/v1/entities/<kind>/<id> : la fiche complète.
   function entity(kind, id, lang) {
@@ -592,6 +629,6 @@ module.exports = function entities(ctx) {
     return { ...e, lang, pendingChanges: pending, api: { self: `/api/data/v1/entities/${kind}/${encodeURIComponent(e.id)}`, rows: e.rows.map((r) => r.api) },
       namesNotice: (names().notice) || null };
   }
-  return { kinds, list, search, entity, entityOf, KINDS: KINDS.map((k) => k.id) };
+  return { kinds, list, search, entity, entityOf, heroTrees, KINDS: KINDS.map((k) => k.id) };
 };
 module.exports.MAX_LV = MAX_LV;

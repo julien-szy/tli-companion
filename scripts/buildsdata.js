@@ -72,15 +72,17 @@ function parseTraits(html) {
     const id = +p.slice(0, p.indexOf('"'));
     const name = text(p.slice(p.indexOf('>') + 1, p.indexOf('</div>')));
     const lv = +((/Require lv (\d+)/.exec(p) || [])[1] || 1);
-    const icon = (/src="([^"]+)"/.exec(html.slice(Math.max(0, html.indexOf(`data-id="${id}"`) - 600), html.indexOf(`data-id="${id}"`))) || [])[1] || '';
+    // La dernière vraie image avant le nom (pas les data-src="affix" des paliers du trait d'avant).
+    const icon = ([...html.slice(Math.max(0, html.indexOf(`data-id="${id}"`) - 600), html.indexOf(`data-id="${id}"`)).matchAll(/<img src="([^"]+)"/g)].pop() || [])[1] || '';
     // Effet au palier le plus haut quand le trait a des paliers, sinon le texte sous le trait.
-    const end = p.search(/<div class="col">|<\/main>|<footer/);
+    const end = p.search(/<div class="col">|<\/main>|<footer|<script/);
     let body = p.slice(0, end > 0 ? end : 4000);
     const tiers = [...body.matchAll(/data-tier-content="(\d+)"[^>]*>([\s\S]*?)(?=<div[^>]*data-tier-content=|$)/g)];
-    if (tiers.length) body = tiers[tiers.length - 1][2];
-    else body = body.slice(body.indexOf('<hr'));
-    const eff = lines(body.replace(/<hr[^>]*>/g, '<br>').replace(/Level \d+/g, '')).filter((l) => !/^Require lv/.test(l)).slice(0, 12);
-    out.push({ id, name, lv, icon, effects: eff });
+    const effOf = (b) => lines(b.replace(/<hr[^>]*>/g, '<br>').replace(/Level \d+/g, '')).filter((l) => !/^Require lv/.test(l) && !/\$\(|function\s*\(/.test(l)).map((l) => l.replace(/\s*Skill Shop\s*\/.*$/, '').trim()).filter(Boolean).slice(0, 12);
+    // effects : le palier le plus haut (ce que lisent les anciens écrans) ; tiers : chaque palier, du niveau 1 au dernier.
+    const byTier = tiers.map((t) => effOf(t[2]));
+    const eff = tiers.length ? byTier[byTier.length - 1] : effOf(body.slice(body.indexOf('<hr')));
+    out.push({ id, name, lv, icon, effects: eff, ...(byTier.length > 1 ? { tiers: byTier } : {}) });
   }
   return out;
 }
@@ -114,7 +116,20 @@ if (process.argv[2] === '--link') {
   console.log('relié', out.skills.filter((x) => x.itemId).length, '/', out.skills.length);
   process.exit(0);
 }
-(async () => {
+// --heroes : relit seulement les pages des héros (traits, icônes, effets) et garde le reste de builddata.json.
+if (process.argv[2] === '--heroes') {
+  (async () => {
+    const file = path.join(__dirname, '..', 'data', 'builddata.json');
+    const out = JSON.parse(fs.readFileSync(file, 'utf8'));
+    for (const h of out.heroes) {
+      h.traits = parseTraits(await get(h.slug));
+      console.log(`${(h.hero + ' | ' + h.name).padEnd(40)} ${h.traits.length} traits, ${h.traits.filter((t) => !/^https?:/.test(t.icon)).length} sans icône`);
+    }
+    const json = JSON.stringify(out);
+    for (const f of [file, path.join(__dirname, '..', 'server', 'public', 'builddata.json')]) fs.writeFileSync(f, json);
+    console.log('écrit builddata.json');
+  })().catch((e) => { console.error(e.message); process.exit(1); });
+} else (async () => {
   const out = { source: 'tlidb.com', fetchedAt: new Date().toISOString(), heroes: [], trees: [], skills: [] };
 
   // Arbres : 6 dieux puis les professions.

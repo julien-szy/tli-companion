@@ -1115,6 +1115,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       if (p === '/api/data/v1') body = index(langOf(url.searchParams));
       else if (p === '/api/data/v1/search') body = search(url.searchParams);
       else if (p === '/api/data/v1/entities') body = Entities.kinds(langOf(url.searchParams));
+      else if (p === '/api/data/v1/hero-trees') body = Entities.heroTrees(langOf(url.searchParams));
       else if (p === '/api/data/v1/entities/search') body = Entities.search(url.searchParams, langOf(url.searchParams));
       else if ((m = /^\/api\/data\/v1\/entities\/([a-z-]{1,20})$/.exec(p))) body = Entities.list(m[1], url.searchParams, langOf(url.searchParams));
       else if ((m = /^\/api\/data\/v1\/entities\/([a-z-]{1,20})\/([^/]{1,80})$/.exec(p))) {

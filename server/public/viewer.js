@@ -549,7 +549,7 @@ function heroHtml(v, b) {
   const tr = v.traits || {};
   const h = heroOf(v);
   const traitIcon = (n) => (ICONS.trait && ICONS.trait[n]) || (h && (h.traits.find((x) => x.name === n) || {}).icon) || '';
-  const traitFx = (n) => (h && (h.traits.find((x) => x.name === n) || {}).effects) || [];
+  const traitFx = (n) => ((h && (h.traits.find((x) => x.name === n) || {}).effects) || []).filter((l) => !/\$\(|function\s*\(/.test(l)).map((l) => l.replace(/\s*Skill Shop\s*\/.*$/, '').trim()).filter(Boolean);
   const nodes = Array.isArray(tr.nodes) && tr.nodes.length ? tr.nodes : [tr.tree ? { name: slugName(tr.tree), level: 1 } : null, ...(tr.picks || []).filter(Boolean).map((n) => ({ name: n }))].filter(Boolean);
   const mems = (Array.isArray(v.hero_memories) ? v.hero_memories : []).filter(Boolean);
   const worn = new Set(Object.values(v.memory_equipped || {}));
