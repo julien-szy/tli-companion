@@ -141,6 +141,7 @@ Content-Type: application/json
     <tr><td><code>league</code></td><td>Required: <code>ss14</code>, <code>ss14-hc</code>… (same ids as <code>/api/leagues</code>).</td></tr>
     <tr><td><code>observedAt</code></td><td>When the price was seen: ISO date or milliseconds. Not in the future, not older than 7 days.</td></tr>
     <tr><td><code>rarity</code>, <code>affixes</code></td><td>Optional, for items that have them. An item with affixes is kept but not counted in the shared price (one item, one price).</td></tr>
+    <tr><td><code>player</code></td><td>Optional: an opaque id of the player who saw the price on your side (64 characters at most; never an account name or anything personal). We keep only a hash of it, never the value. It is used only for keys an admin has made unlimited: each player then counts as one voice. Otherwise it is ignored.</td></tr>
   </table></div>
   <p>Any other field is rejected. At most 500 observations per request, 60 requests per hour per key. The answer says what was taken and why the rest was not:</p>
   <pre><code>{ "accepted": 2, "counted": 1, "stored": 1,
@@ -160,7 +161,7 @@ const { accepted, rejected } = await r.json();</code></pre>
   <ul>
     <li><b>One key, one voice</b>: for each item, only the latest price of a key counts, like one player.</li>
     <li><b>Limited weight</b>: all tools together count for at most half as many voices as app players on that item (at least one), unless an admin gave a tool more weight (see below). Tools alone never reach the 3 players needed to be listed.</li>
-    <li><b>Trusted tools</b>: an admin can give more weight to a trusted tool that gathers prices from many players, so its price counts as several voices. The overall limit on tools still applies, and tools alone are still never listed.</li>
+    <li><b>Trusted tools</b>: an admin can give more weight to a trusted tool that gathers prices from many players, so its price counts as several voices. The overall limit on tools still applies, and tools alone are still never listed. For a trusted tool with many players, an admin can also lift the limit: its prices then count one voice per player it sends (<code>player</code> field) and can be listed on their own.</li>
     <li><b>Far-off prices are rejected</b>: more than 4 times above or below the current median (when it rests on 3 prices or more). They are kept aside, not counted.</li>
     <li><b>History stays app-only</b>: daily history and the 24 h / 7 d changes come from app players.</li>
     <li>An admin can revoke a key, and set aside every price a key ever sent, at once.</li>
@@ -488,6 +489,7 @@ Content-Type: application/json
     <tr><td><code>league</code></td><td>Obligatoire : <code>ss14</code>, <code>ss14-hc</code>… (les mêmes que <code>/api/leagues</code>).</td></tr>
     <tr><td><code>observedAt</code></td><td>Quand le prix a été vu : date ISO ou millisecondes. Pas dans le futur, pas plus vieux que 7 jours.</td></tr>
     <tr><td><code>rarity</code>, <code>affixes</code></td><td>Facultatifs, pour les objets qui en ont. Un objet avec affixes est gardé mais ne compte pas dans le prix commun (un objet, un prix).</td></tr>
+    <tr><td><code>player</code></td><td>Facultatif : identifiant opaque du joueur qui a vu le prix de ton côté (64 caractères au plus ; jamais un nom de compte ni rien de personnel). On n'en garde qu'une empreinte, jamais la valeur. Il ne sert que pour les clés qu'un admin a rendues illimitées : chaque joueur compte alors pour une voix. Sinon il est ignoré.</td></tr>
   </table></div>
   <p>Tout autre champ est refusé. Au plus 500 observations par requête, 60 requêtes par heure et par clé. La réponse dit ce qui a été pris et pourquoi le reste ne l'a pas été (<code>accepted</code>, <code>counted</code>, <code>stored</code>, <code>rejected</code> avec <code>index</code> et <code>reason</code>). <code>401</code> : clé absente, fausse ou révoquée. <code>413</code> : trop d'observations. <code>429</code> : trop de requêtes. Des exemples curl et JavaScript sont dans la version anglaise de cette page.</p>
 
@@ -495,7 +497,7 @@ Content-Type: application/json
   <ul>
     <li><b>Une clé, une voix</b> : pour chaque objet, seul le dernier prix d'une clé compte, comme un joueur.</li>
     <li><b>Poids limité</b> : tous les outils ensemble comptent au plus pour moitié autant de voix que les joueurs de l'app sur cet objet (au moins une), sauf si un admin a donné plus de poids à un outil (voir dessous). Des outils seuls n'atteignent jamais les 3 joueurs nécessaires pour apparaître.</li>
-    <li><b>Outils de confiance</b> : un admin peut donner plus de poids à un outil de confiance qui rassemble les prix de beaucoup de joueurs, pour que son prix compte comme plusieurs voix. La limite globale des outils s'applique toujours, et des outils seuls n'apparaissent toujours pas.</li>
+    <li><b>Outils de confiance</b> : un admin peut donner plus de poids à un outil de confiance qui rassemble les prix de beaucoup de joueurs, pour que son prix compte comme plusieurs voix. La limite globale des outils s'applique toujours, et des outils seuls n'apparaissent toujours pas. Pour un outil de confiance qui a beaucoup de joueurs, un admin peut aussi lever la limite : ses prix comptent alors une voix par joueur envoyé (champ <code>player</code>) et peuvent apparaître seuls.</li>
     <li><b>Prix aberrants refusés</b> : plus de 4 fois au-dessus ou en dessous de la médiane actuelle (quand elle repose sur au moins 3 prix). Ils sont gardés de côté, pas comptés.</li>
     <li><b>L'historique reste celui de l'app</b> : l'historique par jour et les variations 24 h / 7 j viennent des joueurs de l'app.</li>
     <li>Un admin peut révoquer une clé, et mettre de côté d'un coup tous les prix qu'une clé a envoyés.</li>

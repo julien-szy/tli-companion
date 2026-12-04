@@ -3,7 +3,7 @@
 // site), règle des 3 joueurs (liste, objet, jours de l'historique), limite de 60 requêtes par minute et par IP, page
 // /api servie. Écriture par les outils : demande de clé, admin (accepter, révoquer, mettre de côté), clé requise,
 // validation de chaque observation, limite par clé, valeur aberrante, une clé = un joueur, poids limité des outils,
-// poids par clé réglé par l'admin (médiane, plafond, clé ignorée, bornes).
+// poids par clé réglé par l'admin (médiane, plafond, clé ignorée, bornes), poids 0 = illimité (une voix par player).
 // Une clé pour les deux API : portée (prices, data, both), données du jeu sans clé ou avec (401, 403, limite plus haute,
 // usage compté) ; page /api (menu fixe des API, doc des données), lien API du menu Dev vers /api.
 // Serveur lancé sur une base vide. Lancé par npm test.
@@ -57,6 +57,9 @@ for (let n = 0; n < 40; n++) assert.ok(toolCap(n + 1, 10) >= toolCap(n, 10), 'le
     const G = 990007;
     db.prepare('INSERT INTO item_names (id, name, img) VALUES (?, ?, ?)').run(G, 'Weighted Thing', null);
     [10, 11, 12, 13, 14, 15].forEach((p, k) => { obs.run('g' + k, G, p, now - 4000); hist.run(G, 'g' + k, p, now - 4000); });
+    // Objet H : aucun joueur de l'app, pour les clés illimitées.
+    const H = 990008;
+    db.prepare('INSERT INTO item_names (id, name, img) VALUES (?, ?, ?)').run(H, 'Toolkit Only', null);
     // Objet E : vu par 3 joueurs il y a 10 jours, plus rien depuis (dernier prix connu). Objet F : vu il y a 90 jours (trop vieux).
     const E = 990005, F = 990006;
     db.prepare('INSERT INTO item_names (id, name, img) VALUES (?, ?, ?)').run(E, 'Iron Test Nest', null);
@@ -313,7 +316,7 @@ for (let n = 0; n < 40; n++) assert.ok(toolCap(n + 1, 10) >= toolCap(n, 10), 'le
     x = await item(G);
     assert.strictEqual(x.price, 13, 'poids 1 : une voix (10 11 12 13 14 15 15)');
     assert.deepStrictEqual(x.sources, { app: 6, tools: 1 });
-    for (const v of [0, 11, 2.5, '3', null, -1]) assert.strictEqual((await weight(k2id, v)).status, 400, `poids hors bornes refusé : ${v}`);
+    for (const v of [11, 2.5, '3', null, -1, '0']) assert.strictEqual((await weight(k2id, v)).status, 400, `poids hors bornes refusé : ${v}`);
     assert.strictEqual((await call('POST', `/api/admin/apikeys/${k2id}`, { user: 'dev', body: { action: 'weight', value: 3 } })).status, 403, 'admin seulement');
     r = await weight(k2id, 3);
     assert.strictEqual(r.status, 200, r.text);
@@ -339,6 +342,53 @@ for (let n = 0; n < 40; n++) assert.ok(toolCap(n + 1, 10) >= toolCap(n, 10), 'le
     r = await get(`/api/public/v1/prices/${G}`, { 'X-Forwarded-For': '10.5.0.3' });
     assert.ok(r.json.history.every((h) => h.players <= 6), 'historique sans les outils');
     await weight(k2id, 1);
+    assert.deepStrictEqual((await item(G)).sources, { app: 6, tools: 1 });
+
+    // Poids 0 = illimité : une voix par joueur de l'outil (champ player, gardé haché), hors plafond.
+    const P = (n) => 'toolkit-player-' + n;
+    const sendH = (price, player) => send(k2, [{ itemId: H, price, league: 'ss14', observedAt: iso(), ...(player ? { player } : {}) }]);
+    r = await send(k2, [{ itemId: H, price: 7, league: 'ss14', observedAt: iso(), player: 'x'.repeat(65) }, { itemId: H, price: 7, league: 'ss14', observedAt: iso(), player: 42 },
+      { itemId: H, price: 7, league: 'ss14', observedAt: iso(), player: '  ' }]);
+    assert.deepStrictEqual(r.json.rejected.map((x) => x.index), [0, 1, 2], 'player : texte de 1 à 64 caractères');
+    assert.match(r.json.rejected[0].reason, /player/);
+    for (const n of [1, 2, 3]) assert.strictEqual((await sendH(6 + n, P(n))).json.counted, 1);
+    assert.strictEqual(await item(H), undefined, 'poids 1 : player ignoré, une seule voix, objet absent');
+    r = await weight(k2id, 0);
+    assert.strictEqual(r.status, 200, r.text);
+    assert.strictEqual(r.json.keys.find((k) => k.id === k2id).weight, 0);
+    x = await item(H);
+    assert.ok(x, 'clé illimitée avec 3 joueurs : prix publié sans joueur de l app');
+    assert.deepStrictEqual(x.sources, { app: 0, tools: 3 });
+    assert.strictEqual(x.price, 8);
+    await sendH(10, P(1));
+    await sendH(11, P(1));
+    x = await item(H);
+    assert.deepStrictEqual(x.sources, { app: 0, tools: 3 }, 'le même player : une seule voix (son dernier prix)');
+    assert.strictEqual(x.price, 9, '8 9 11');
+    await sendH(7);
+    await sendH(7.5);
+    x = await item(H);
+    assert.deepStrictEqual(x.sources, { app: 0, tools: 4 }, 'sans player : une seule voix pour la clé');
+    assert.strictEqual((await sendH(200, P(4))).json.rejected.length, 1, 'prix aberrant toujours refusé');
+    assert.deepStrictEqual((await item(G)).sources, { app: 6, tools: 1 }, 'G : clé sans player, une voix');
+    await call('POST', `/api/admin/apikeys/${k2id}`, { user: 'admin', body: { action: 'ignore' } });
+    assert.strictEqual(await item(H), undefined, 'clé illimitée ignorée : toutes ses lignes retirées');
+    assert.deepStrictEqual((await item(G)).sources, { app: 6, tools: 0 });
+    await call('POST', `/api/admin/apikeys/${k2id}`, { user: 'admin', body: { action: 'unignore' } });
+    assert.deepStrictEqual((await item(H)).sources, { app: 0, tools: 4 }, 'remise : les joueurs reviennent');
+    r = await get(`/api/public/v1/prices/${H}`, { 'X-Forwarded-For': '10.5.0.4' });
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.json.history.length, 0, 'historique : pas d outils');
+    {
+      const { DatabaseSync } = require('node:sqlite');
+      const rdb = new DatabaseSync(path.join(dir, 'tli.db'), { readOnly: true });
+      const dump = JSON.stringify([rdb.prepare('SELECT * FROM price_obs_tool').all(), rdb.prepare('SELECT * FROM price_obs_anon').all()]);
+      rdb.close();
+      assert.ok(!dump.includes('toolkit-player'), 'player jamais gardé en clair');
+    }
+    assert.ok(!log.includes('toolkit-player'), 'ni dans les logs');
+    await weight(k2id, 1);
+    assert.strictEqual(await item(H), undefined, 'retour au poids 1 : une seule voix');
     assert.deepStrictEqual((await item(G)).sources, { app: 6, tools: 1 });
 
     // Limite par clé : 60 envois par heure (chaque requête vient d'une adresse différente).
