@@ -168,7 +168,16 @@ module.exports = function entities(ctx) {
       return new Map((j.heroes || []).filter((h) => h.trait && h.portrait).map((h) => [h.trait.toLowerCase(), String(h.portrait).replace('https://cdn.tlidb.com/', '/tlidb/')]));
     } catch { return new Map(); }
   })();
-  const iconFor = (kind, n) => (kind === 'hero-trait' && n && n.en && PORTRAIT.get(String(n.en).toLowerCase())) || (n && n.icon) || null;
+  // Adresse d'une icône servie par nous : cdn.tlidb.com -> /tlidb/ (notre copie, sinon renvoi vers tlidb), le site lui-même
+  // -> chemin relatif, et chemin tlidb déplacé -> le nouveau (server/tlidb-icons.json, scripts/tlidb-icon-map.js).
+  const MOVED = (() => { try { return JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'tlidb-icons.json'), 'utf8')); } catch { return {}; } })();
+  const iconUrl = (u) => {
+    if (!u) return null;
+    let s = String(u).replace(/^https:\/\/tlicompanion\.com\//, '/').replace(/^https:\/\/cdn\.tlidb\.com\//, '/tlidb/');
+    if (s.startsWith('/tlidb/')) { let k = s.slice(7); try { k = decodeURIComponent(k); } catch { /* tel quel */ } if (Object.prototype.hasOwnProperty.call(MOVED, k)) s = '/tlidb/' + MOVED[k]; }
+    return s;
+  };
+  const iconFor = (kind, n) => iconUrl((kind === 'hero-trait' && n && n.en && PORTRAIT.get(String(n.en).toLowerCase())) || (n && n.icon) || null);
   const { db, HttpError, names, LABELS, nameIn, namesOut, idName, statOf, commIn, skillSheet, tableRow, rowHistory, versionKey, kindLabel, NAME_LANGS } = ctx;
   const KINDS = [
     { id: 'skill', tables: ['skill-stones', 'supports'], icon: '✨' },
@@ -617,7 +626,7 @@ module.exports = function entities(ctx) {
     const descBlocks = nk && nk.blocks.length ? nk.blocks : desc.map((b) => b.lines.join('\n')).filter((b) => !(nk && /^\(Max Active Divinity Slate/.test(b)));
     const names = { en: x.name_en, ...(x.name_cn ? { zh: x.name_cn } : {}) };
     return {
-      kind: 'goods', kindTitle: tx('goodsOne', lang), id: String(x.id), table: null, name: x.name_en, names, ...(c && c.n.icon ? { icon: c.n.icon } : {}),
+      kind: 'goods', kindTitle: tx('goodsOne', lang), id: String(x.id), table: null, name: x.name_en, names, ...(c && c.n.icon ? { icon: iconFor('goods', c.n) } : {}),
       type: c ? c.facet : null, facts, ...(slate && slate.shapes.length ? { shapes: { title: tx('slateShapes', lang), list: slate.shapes } } : {}),
       description: descBlocks.length ? { blocks: descBlocks, source: 'tlidb', editable: null } : null,
       ...(G.priced[x.id] ? { price: { url: `/prices/${encodeURIComponent(x.id)}`, label: tx('priceSee', lang), title: tx('price', lang) } } : {}),
@@ -695,7 +704,7 @@ module.exports = function entities(ctx) {
       .map((c) => cardOut('goods', c, lang));
     return {
       kind: 'system', kindTitle: tx('systemOne', lang), id: x.slug, table: null, name: x.title, names: { en: x.title },
-      ...(S.extra[x.slug].icon ? { icon: S.extra[x.slug].icon } : {}),
+      ...(S.extra[x.slug].icon ? { icon: iconUrl(S.extra[x.slug].icon) } : {}),
       facts: [{ key: 'tabs', label: tx('systemTabs', lang), value: String(x.tabs.length) }, { key: 'rows', label: tx('systemRows', lang), value: total.toLocaleString('en') }],
       description: help.length ? { blocks: help.slice(0, 6).flatMap((h) => guideBlocks(h, x.title)), source: 'tlidb', editable: null } : null,
       system: { file: `/tlidb-sections/${encodeURIComponent(x.slug)}.json`, tabs: x.tabs, goodsLinks, ...(items.length ? { items, itemsTitle: tx('sysItems', lang) } : {}) },

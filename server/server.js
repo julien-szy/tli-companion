@@ -1160,6 +1160,8 @@ function currentPrices(league = L.DEFAULT) {
 // Données du site qui citent des images de tlidb : envoyées avec notre copie (/tlidb/, voir ../tli-pob
 // companion/scripts/mirror-tlidb.ts) à la place de cdn.tlidb.com. Les fichiers eux-mêmes ne changent pas (l'app
 // de bureau a les siens) ; le résultat est gardé tant que le fichier ne change pas.
+// Chemins d'images tlidb déplacés (ancien -> nouveau), faits par scripts/tlidb-icon-map.js.
+const TLIDB_MOVED = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'tlidb-icons.json'), 'utf8')); } catch { return {}; } })();
 const TLIDB_JSON = new Set(['/builddata.json', '/geardata.json', '/heroes.json', '/voidchart.json', '/tob-icons.json']);
 const tlidbCache = new Map();
 function tlidbJson(pathname, data) {
@@ -1347,6 +1349,8 @@ function serveStatic(req, res, pathname) {
   else if (/^\/prices\/\d+$/.test(pathname)) pathname = '/price.html';
   // Les noms d'icônes contiennent des caractères encodés (%27, %28…).
   try { pathname = decodeURIComponent(pathname); } catch { return send(res, 400, 'bad path'); }
+  // Ancien chemin tlidb (l'image a changé de dossier chez eux, voir scripts/tlidb-icon-map.js) : servi sous le nouveau.
+  if (pathname.startsWith('/tlidb/') && Object.prototype.hasOwnProperty.call(TLIDB_MOVED, pathname.slice(7))) pathname = '/tlidb/' + TLIDB_MOVED[pathname.slice(7)];
   const file = path.normalize(path.join(PUBLIC_DIR, pathname));
   if (!file.startsWith(PUBLIC_DIR + path.sep)) return send(res, 404, 'not found');
   const isIcon = pathname.startsWith('/icons/') || pathname.startsWith('/img/');
