@@ -305,7 +305,7 @@ const DX = {
     statEntries: 'Entries', statKinds: 'Categories', statPatch: 'Game patch', statLicence: 'Licence', browse: 'Browse the data', heroTitle: 'Torchlight: Infinite game data', heroSub: 'Every skill, legendary, item base, talent and pactspirit with its real numbers, level by level. Checked by players, free to reuse, open to developers.',
     searchPh: 'Search a skill, a legendary, a talent… e.g. Chain Lightning', tryL: 'Try', entries: '{n} entries', patch: 'Patch {p}', cc0: 'Values free to reuse (CC0)',
     results: '{n} results', noResults: 'Nothing found for “{q}”.', loadMore: 'Show more', all: 'All', tags: 'Tags', moreTags: 'More tags', lessTags: 'Fewer tags',
-    catAll: 'All categories', catPick: 'Pick a category, or search every item above.', catN: '{n} items', shown: '{a} of {n}', sysMore: 'Show {n} more', sysNone: 'Nothing matches.', sysLoading: 'Loading the tables…', filterIn: 'Search in {t}…', home: 'Game data', level: 'Level', atLevel: 'Level {n}', details: 'Details', description: 'Description',
+    catAll: 'All categories', catPick: 'Pick a category, or search every item above.', catN: '{n} items', catPickAffix: 'Pick a category, or search every affix above. Prefix / suffix filters combine with a category.', catNAffix: '{n} affixes', posAll: 'Prefix & suffix', shown: '{a} of {n}', sysMore: 'Show {n} more', sysNone: 'Nothing matches.', sysLoading: 'Loading the tables…', filterIn: 'Search in {t}…', home: 'Game data', level: 'Level', atLevel: 'Level {n}', details: 'Details', description: 'Description',
     byLevel: 'Level by level', showTable: 'Show every level', hideTable: 'Hide the table', lv: 'Lv',
     sources: 'Where the numbers come from', sourcesSub: 'Each block of data, the table it comes from and how it was obtained.', corrected: 'corrected by players', waiting: '{n} correction(s) waiting for a check',
     history: 'Accepted corrections', suggest: 'Suggest a correction', suggestSub: 'Something wrong or missing on this page? Tell us: a validator checks it before anything changes.',
@@ -326,7 +326,7 @@ const DX = {
     statEntries: 'Entrées', statKinds: 'Catégories', statPatch: 'Patch du jeu', statLicence: 'Licence', browse: 'Parcourir les données', heroTitle: 'Données du jeu Torchlight: Infinite', heroSub: 'Chaque compétence, légendaire, base d’objet, talent et pacte avec ses vrais chiffres, niveau par niveau. Vérifié par des joueurs, libre de réutilisation, ouvert aux développeurs.',
     searchPh: 'Cherche une compétence, un légendaire, un talent… ex. Chain Lightning', tryL: 'Essaie', entries: '{n} entrées', patch: 'Patch {p}', cc0: 'Valeurs libres de réutilisation (CC0)',
     results: '{n} résultats', noResults: 'Rien trouvé pour « {q} ».', loadMore: 'Afficher plus', all: 'Tout', tags: 'Tags', moreTags: 'Plus de tags', lessTags: 'Moins de tags',
-    catAll: 'Toutes les catégories', catPick: 'Choisis une catégorie, ou cherche dans tous les objets ci-dessus.', catN: '{n} objets', shown: '{a} sur {n}', sysMore: 'En montrer {n} de plus', sysNone: 'Rien ne correspond.', sysLoading: 'Chargement des tables…', filterIn: 'Chercher dans {t}…', home: 'Données du jeu', level: 'Niveau', atLevel: 'Niveau {n}', details: 'Détails', description: 'Description',
+    catAll: 'Toutes les catégories', catPick: 'Choisis une catégorie, ou cherche dans tous les objets ci-dessus.', catN: '{n} objets', catPickAffix: 'Choisis une catégorie, ou cherche dans tous les affixes ci-dessus. Le filtre préfixe / suffixe se combine avec une catégorie.', catNAffix: '{n} affixes', posAll: 'Préfixe et suffixe', shown: '{a} sur {n}', sysMore: 'En montrer {n} de plus', sysNone: 'Rien ne correspond.', sysLoading: 'Chargement des tables…', filterIn: 'Chercher dans {t}…', home: 'Données du jeu', level: 'Niveau', atLevel: 'Niveau {n}', details: 'Détails', description: 'Description',
     byLevel: 'Niveau par niveau', showTable: 'Voir chaque niveau', hideTable: 'Masquer le tableau', lv: 'Niv.',
     sources: 'D’où viennent les chiffres', sourcesSub: 'Chaque bloc de données, la table d’où il vient et comment il a été obtenu.', corrected: 'corrigé par des joueurs', waiting: '{n} correction(s) en attente de vérification',
     history: 'Corrections acceptées', suggest: 'Proposer une correction', suggestSub: 'Quelque chose de faux ou qui manque sur cette page ? Dis-le-nous : un validateur vérifie avant que rien ne change.',
@@ -346,7 +346,7 @@ const DX = {
     statEntries: 'Записей', statKinds: 'Категорий', statPatch: 'Патч игры', statLicence: 'Лицензия', browse: 'Разделы', heroTitle: 'Игровые данные Torchlight: Infinite', heroSub: 'Каждое умение, легендарный предмет, базовый предмет, талант и дух договора с реальными цифрами по уровням. Проверено игроками, свободно для использования, открыто для разработчиков.',
     searchPh: 'Найти умение, легендарку, талант… например Chain Lightning', tryL: 'Попробуйте', entries: '{n} записей', patch: 'Патч {p}', cc0: 'Значения свободны (CC0)',
     results: '{n} результатов', noResults: 'Ничего не найдено по «{q}».', loadMore: 'Показать ещё', all: 'Все', tags: 'Теги', moreTags: 'Больше тегов', lessTags: 'Меньше тегов',
-    catAll: 'Все категории', catPick: 'Выберите категорию или ищите по всем предметам выше.', catN: '{n} предм.', shown: '{a} из {n}', sysMore: 'Показать ещё {n}', sysNone: 'Ничего не найдено.', sysLoading: 'Загрузка таблиц…', filterIn: 'Поиск: {t}…', home: 'Игровые данные', level: 'Уровень', atLevel: 'Уровень {n}', details: 'Подробности', description: 'Описание',
+    catAll: 'Все категории', catPick: 'Выберите категорию или ищите по всем предметам выше.', catN: '{n} предм.', catPickAffix: 'Выберите категорию или ищите по всем аффиксам выше. Фильтр префикс / суффикс сочетается с категорией.', catNAffix: '{n} аффикс.', posAll: 'Префикс и суффикс', shown: '{a} из {n}', sysMore: 'Показать ещё {n}', sysNone: 'Ничего не найдено.', sysLoading: 'Загрузка таблиц…', filterIn: 'Поиск: {t}…', home: 'Игровые данные', level: 'Уровень', atLevel: 'Уровень {n}', details: 'Подробности', description: 'Описание',
     byLevel: 'По уровням', showTable: 'Показать все уровни', hideTable: 'Скрыть таблицу', lv: 'Ур.',
     sources: 'Откуда цифры', sourcesSub: 'Каждый блок данных, его таблица и способ получения.', corrected: 'исправлено игроками', waiting: 'Ожидают проверки: {n}',
     history: 'Принятые исправления', suggest: 'Предложить исправление', suggestSub: 'Что-то неверно или отсутствует? Сообщите нам: валидатор проверит, прежде чем что-то изменится.',
@@ -365,7 +365,7 @@ const DX = {
     statEntries: '条目', statKinds: '分类', statPatch: '游戏版本', statLicence: '许可', browse: '浏览数据', heroTitle: '火炬之光：无限 游戏数据', heroSub: '每个技能、传奇、装备基底、天赋和契灵的真实数值，逐级展示。由玩家核对，可自由使用，向开发者开放。',
     searchPh: '搜索技能、传奇、天赋…… 例如 Chain Lightning', tryL: '试试', entries: '{n} 条', patch: '版本 {p}', cc0: '数值可自由使用（CC0）',
     results: '{n} 个结果', noResults: '没有找到“{q}”。', loadMore: '显示更多', all: '全部', tags: '标签', moreTags: '更多标签', lessTags: '收起标签',
-    catAll: '全部分类', catPick: '选择一个分类，或在上方搜索全部道具。', catN: '{n} 个道具', shown: '{a} / {n}', sysMore: '再显示 {n} 条', sysNone: '没有匹配项。', sysLoading: '正在加载数据表…', filterIn: '在{t}中搜索…', home: '游戏数据', level: '等级', atLevel: '{n} 级', details: '详情', description: '描述',
+    catAll: '全部分类', catPick: '选择一个分类，或在上方搜索全部道具。', catN: '{n} 个道具', catPickAffix: '选择一个分类，或在上方搜索全部词缀。前缀 / 后缀筛选可与分类组合。', catNAffix: '{n} 个词缀', posAll: '前缀与后缀', shown: '{a} / {n}', sysMore: '再显示 {n} 条', sysNone: '没有匹配项。', sysLoading: '正在加载数据表…', filterIn: '在{t}中搜索…', home: '游戏数据', level: '等级', atLevel: '{n} 级', details: '详情', description: '描述',
     byLevel: '逐级数值', showTable: '显示每一级', hideTable: '隐藏表格', lv: '级',
     sources: '数值来源', sourcesSub: '每块数据、其来源表以及获取方式。', corrected: '已由玩家修正', waiting: '{n} 个修正等待审核',
     history: '已接受的修正', suggest: '提出修正', suggestSub: '页面上有错误或缺失？告诉我们：验证者审核后才会修改。',
@@ -472,19 +472,20 @@ async function pageHome() {
 document.addEventListener('keydown', (e) => { if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && $('dxQ')) { e.preventDefault(); $('dxQ').focus(); } });
 
 // ---------------- /data?k=<genre> : liste en cartes, recherche et filtres ----------------
-const bst = { q: '', cat: '', type: '', tag: '', missing: '', offset: 0, moreTags: false };
+const bst = { q: '', cat: '', type: '', pos: '', tag: '', missing: '', offset: 0, moreTags: false };
 async function pageBrowse(kind, append = false) {
   const p = new URLSearchParams({ offset: bst.offset, limit: 48 });
-  for (const k of ['q', 'cat', 'type', 'tag', 'missing']) if (bst[k]) p.set(k, bst[k]);
+  for (const k of ['q', 'cat', 'type', 'pos', 'tag', 'missing']) if (bst[k]) p.set(k, bst[k]);
   const r = await call('GET', withLang(`/api/data/v1/entities/${encodeURIComponent(kind)}?${p}`));
-  if (r.cats) bst.cat = r.cat || ''; // un ancien lien ?type= ouvre la catégorie de ce type
+  if (r.cats) bst.cat = r.cat || '';
+  if (r.positions) bst.pos = r.pos || ''; // un ancien lien ?type= ouvre la catégorie de ce type
   const url = new URLSearchParams({ k: kind });
-  for (const k of ['q', 'cat', 'type', 'tag', 'missing']) if (bst[k]) url.set(k, bst[k]);
+  for (const k of ['q', 'cat', 'type', 'pos', 'tag', 'missing']) if (bst[k]) url.set(k, bst[k]);
   history.replaceState(null, '', `/data?${url}`);
   if (!$('dxGrid')) {
     root.innerHTML = `<div id="dxCrumbs"></div>
       <section class="pagehead dx-listhead"><h1>${esc(kindInfo(kind).icon)} ${esc(r.title)}</h1><p>${esc(r.description || '')}</p></section>
-      <div class="dx-toolbar"><label class="dx-search small"><span class="dx-search-ic" aria-hidden="true">⌕</span><input id="dxQ" type="search" value="${esc(bst.q)}" placeholder="${esc(xt('filterIn', { t: r.title.toLowerCase() }))}" autocomplete="off"></label><div id="dxMiss" class="dx-pills"></div></div>
+      <div class="dx-toolbar"><label class="dx-search small"><span class="dx-search-ic" aria-hidden="true">⌕</span><input id="dxQ" type="search" value="${esc(bst.q)}" placeholder="${esc(xt('filterIn', { t: r.title.toLowerCase() }))}" autocomplete="off"></label><div id="dxPos" class="dx-pills"></div><div id="dxMiss" class="dx-pills"></div></div>
       <div id="dxCats"></div><div id="dxTypes" class="dx-pills dx-subtypes"></div>
       <div id="dxMissBar" class="dx-missbar"></div><div id="dxTags" class="dx-tagbar"></div><p class="muted small" id="dxCount"></p><div class="dx-grid" id="dxGrid"></div><div class="dx-more" id="dxMore"></div>`;
     let timer;
@@ -495,12 +496,17 @@ async function pageBrowse(kind, append = false) {
   const C = r.cats;
   const cur = C && C.find((g) => g.id === bst.cat);
   $('dxCrumbs').innerHTML = crumbs(cur ? [{ label: r.title, href: `/data?k=${kind}` }, { label: cur.label }] : [{ label: r.title }]);
-  const landing = C && !bst.cat && !bst.q && !bst.missing;
+  const landing = C && !bst.cat && !bst.q && !bst.missing && !bst.pos;
+  // Affixes : préfixe / suffixe / base (pos=), combiné avec la catégorie et son sous-filtre.
+  const P = r.positions;
+  $('dxPos').innerHTML = P ? pill('data-pos', '', xt('posAll'), null, !bst.pos) + P.map((x) => pill('data-pos', x.id, x.label, x.count, bst.pos === x.id)).join('') : '';
+  $('dxPos').querySelectorAll('[data-pos]').forEach((b) => (b.onclick = () => { bst.pos = b.dataset.pos; bst.offset = 0; pageBrowse(kind); }));
+  const isAffix = kind === 'affix';
   for (const id of ['dxGrid', 'dxCount', 'dxMore', 'dxTags']) $(id).hidden = !!landing;
   if (C) {
     const catPic = (g) => (g.icon ? `<img class="dx-catimg" src="${esc(g.icon)}" loading="lazy" alt="">` : `<span class="dx-catimg dx-nopic">${esc(g.emoji)}</span>`);
     $('dxCats').innerHTML = landing
-      ? `<p class="muted small">${esc(xt('catPick'))}</p><div class="dx-catgrid">${C.map((g) => `<a class="dx-cattile" href="/data?k=${kind}&cat=${esc(g.id)}" data-cat="${esc(g.id)}">${catPic(g)}<b>${esc(g.label)}</b><span class="muted small">${esc(xt('catN', { n: nf0.format(g.count) }))}</span></a>`).join('')}</div>`
+      ? `<p class="muted small">${esc(xt(isAffix ? 'catPickAffix' : 'catPick'))}</p><div class="dx-catgrid">${C.map((g) => `<a class="dx-cattile" href="/data?k=${kind}&cat=${esc(g.id)}" data-cat="${esc(g.id)}">${catPic(g)}<b>${esc(g.label)}</b><span class="muted small">${esc(xt(isAffix ? 'catNAffix' : 'catN', { n: nf0.format(g.count) }))}</span></a>`).join('')}</div>`
       : `<div class="dx-pills dx-catpills">${pill('data-cat', '', xt('catAll'), null, !bst.cat)}${C.filter((g) => g.count || g.id === bst.cat).map((g) => pill('data-cat', g.id, `${g.emoji} ${g.label}`, g.count, g.id === bst.cat)).join('')}</div>`;
     $('dxCats').querySelectorAll('[data-cat]').forEach((b) => (b.onclick = (e) => { e.preventDefault(); bst.cat = b.dataset.cat; bst.type = ''; bst.offset = 0; pageBrowse(kind); }));
   }
@@ -1479,7 +1485,7 @@ function skeleton() {
       else if (k === 'hero-trait' && !q.get('missing')) await pageHeroes(q.get('q') || '');
       else if (k === 'talent' && q.get('tree')) await pageTalentTree(q.get('tree'));
       else if (k === 'talent' && !q.get('all') && !q.get('type') && !q.get('tag') && !q.get('missing')) await pageTalents(q.get('q') || '');
-      else { bst.q = q.get('q') || ''; bst.cat = q.get('cat') || ''; bst.type = q.get('type') || ''; bst.tag = q.get('tag') || ''; bst.missing = q.get('missing') || ''; await pageBrowse(k); }
+      else { bst.q = q.get('q') || ''; bst.cat = q.get('cat') || ''; bst.type = q.get('type') || ''; bst.pos = q.get('pos') || ''; bst.tag = q.get('tag') || ''; bst.missing = q.get('missing') || ''; await pageBrowse(k); }
     } else if (t && IDX.tables.some((x) => x.id === t)) await (q.get('r') ? pageRow(t, q.get('r')) : pageTable(t));
     else await pageHome();
   } catch (e) { root.innerHTML = `<div class="card"><p class="muted">${esc(e.message)}</p><p><a href="/data">${esc(dt('back'))}</a></p></div>`; }

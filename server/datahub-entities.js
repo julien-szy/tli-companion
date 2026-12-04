@@ -783,6 +783,8 @@ module.exports = function entities(ctx) {
       const byMod = craftSrc().byMod;
       cards.affix = [...fam.values()].map((list) => list.find((c) => byMod.has(c.id)) || list.reduce((a, b) => (+b.id < +a.id ? b : a)));
       CAT.affixFam = new Map([...fam].map(([k, list]) => [k, list.map((c) => c.id)]));
+      // Catégorie, sous-filtre et préfixe / suffixe de chaque carte, d'après toutes les lignes de son affixe.
+      for (const c of cards.affix) c.ax = affixEntries(fam.get(affixTpl(c.n.en)) || [c], byMod);
     }
     // Légendaires par base (fiche d'une base : « Légendaires sur cette base »).
     const byBase = {};
@@ -818,7 +820,8 @@ module.exports = function entities(ctx) {
     }
     if (kind === 'hero-trait' && !G.fx.has(String(c.id))) g.push('effects');
     if (kind === 'goods') { const pg = goodsSrc().pages[c.id]; const x = goodsSrc().byId.get(c.id); if ((!pg || !(pg.blocks || []).length) && !(x && slateExtra(x, 'en')) && !(x && goodsMentions(x).own.some((e) => e.text)) && !(x && (netherKingInfo(x.name_en) || {blocks:[]}).blocks.length)) g.push('desc'); }
-    if (!iconFor(kind, c.n)) g.push('icon');
+    // Les affixes n'ont pas d'image dans le jeu (ni chez tlidb) : pas d'icône n'est pas un manque pour eux.
+    if (kind !== 'affix' && !iconFor(kind, c.n)) g.push('icon');
     c.gaps = g;
     return g;
   }
@@ -834,6 +837,8 @@ module.exports = function entities(ctx) {
       if (!(hk in CAT.heads)) CAT.heads[hk] = headline(skillSeries(c.sk, c.id, c.n.en, lang), lang);
       if (CAT.heads[hk]) o.stat = CAT.heads[hk];
     } else if (c.facet) o.type = c.facet;
+    // Affixe : préfixe / suffixe / base sur la carte (les genres de toutes ses lignes de craft).
+    if (kind === 'affix' && c.ax) { const P = AFFIX_POS.filter((p) => p.id !== 'other' && c.ax.some((e) => e.pos === p.id)); if (P.length) o.type = P.map((p) => p.n[lang] || p.n.en).join(' / '); }
     const g = gapsOf(kind, c);
     if (g.length) o.gaps = gapOut(g, lang);
     return o;
@@ -892,8 +897,59 @@ module.exports = function entities(ctx) {
     { id: 'season', icon: '🎪', sample: 'Edict: Doom', types: [],
       n: { en: 'Season & events', fr: 'Saison et événements', ru: 'Сезон и события', zh: '赛季与活动' } },
   ];
+  // Affixes : catégories de joueur d'après les tables de tlidb où chaque affixe roule (Craft, Graft, Corrosion, Ethereal
+  // Prism, Memory Revival, TOWER Sequence) : la source d'abord (greffe, prisme, mémoire, bougie / rituel / divinité,
+  // TOWER, corrosion), puis pour le craft d'équipement l'emplacement (arme, armure, bijou) ; un type de la table Craft qui
+  // n'est pas un genre d'affixe est un légendaire. Un affixe peut être dans plusieurs catégories (même texte sur une arme
+  // et un casque). Sous-filtre (type=) : l'emplacement, ou le genre pour prismes et mémoires. pos= : préfixe, suffixe, base.
+  const AFFIX_CATS = [
+    { id: 'weapon', icon: '⚔️', sample: ['item', 'One Handed Sword'], n: { en: 'Weapons', fr: 'Armes', ru: 'Оружие', zh: '武器' } },
+    { id: 'armor', icon: '🛡️', sample: ['item', 'Str Helmet'], n: { en: 'Armor (helmet, chest, gloves, boots, shield)', fr: 'Armures (casque, torse, gants, bottes, bouclier)', ru: 'Броня (шлем, нагрудник, перчатки, сапоги, щит)', zh: '防具（头盔、胸甲、手套、鞋子、盾牌）' } },
+    { id: 'jewelry', icon: '💍', sample: ['item', 'Ring'], n: { en: 'Jewelry (belt, necklace, rings)', fr: 'Bijoux (ceinture, collier, anneaux)', ru: 'Украшения (пояс, ожерелье, кольца)', zh: '饰品（腰带、项链、戒指）' } },
+    { id: 'legendary', icon: '🌟', sample: ['legendary', 'Hammer of Ash'], n: { en: 'Legendary gear', fr: 'Équipement légendaire', ru: 'Легендарные предметы', zh: '传奇装备' } },
+    { id: 'corrosion', icon: '🧪', sample: ['goods', 'TOWER Token - Corrosion'], n: { en: 'Corrosion', fr: 'Corrosion', ru: 'Коррозия', zh: '腐化' } },
+    { id: 'tower', icon: '🗼', sample: ['goods', 'TOWER Token - Affix'], n: { en: 'TOWER Sequence', fr: 'Séquence TOWER', ru: 'Последовательность TOWER', zh: 'TOWER 序列' } },
+    { id: 'graft', icon: '🫀', sample: ['goods', 'Organ: Aeterna Martyr'], n: { en: 'Graft (Vorax limbs)', fr: 'Greffe (membres Vorax)', ru: 'Пересадка (конечности Vorax)', zh: '移植（Vorax 肢体）' } },
+    { id: 'prism', icon: '💎', sample: ['goods', 'Ethereal Prism: Haze'], n: { en: 'Ethereal Prisms', fr: 'Prismes éthérés', ru: 'Эфирные призмы', zh: '虚灵棱镜' } },
+    { id: 'memory', icon: '💠', sample: ['goods', 'Memory of Origin'], n: { en: 'Memories & Memory Revival', fr: 'Mémoires et Memory Revival', ru: 'Воспоминания и их возрождение', zh: '记忆与记忆复苏' } },
+    { id: 'special', icon: '🕯️', sample: ['goods', "God of Machines' Divinity"], n: { en: 'Soul Candle, Blending & Divinity', fr: 'Bougie d’âme, rituels de mélange et divinité', ru: 'Свеча души, смешение и божественность', zh: '灵魂蜡烛、融合仪式与神格' } },
+    { id: 'other', icon: '📜', sample: null, n: { en: 'Other (in no crafting table)', fr: 'Autres (dans aucune table de craft)', ru: 'Прочие (нет в таблицах крафта)', zh: '其他（不在制作表中）' } },
+  ];
+  const AFFIX_POS = [
+    { id: 'prefix', n: { en: 'Prefix', fr: 'Préfixe', ru: 'Префикс', zh: '前缀' } },
+    { id: 'suffix', n: { en: 'Suffix', fr: 'Suffixe', ru: 'Суффикс', zh: '后缀' } },
+    { id: 'base', n: { en: 'Base affix', fr: 'Affixe de base', ru: 'Базовый аффикс', zh: '基础词缀' } },
+    { id: 'other', n: { en: 'Other', fr: 'Autre', ru: 'Другое', zh: '其他' } },
+  ];
+  const GEAR_TYPES = /^(Base Affix|Base Stats|(Basic|Advanced|Ultimate) (Pre-fix|Suffix))$/;
+  const WEAPON = /^(Claw|Cane|Dagger|Pistol|Bow|Cudgel|Musket|Fire Cannon|Crossbow|Wand|Tin Staff|Scepter|Rod|(One|Two)-Handed (Hammer|Sword|Axe))$/;
+  const ARMOR = /(Helmet|Chest Armor|Gloves|Boots|Shield)$/;
+  const JEWEL = /^(Belt|Necklace|Ring|Spirit Ring)$/;
+  const posOf = (type, sys) => (/Pre-fix/.test(type) ? 'prefix' : /Suffix/.test(type) ? 'suffix' : (/^(Base Affix|Base Stats|Corrosion Base)$/.test(type) || sys === 'Corrosion') ? 'base' : 'other');
+  function affixEntries(list, byMod) {
+    const out = new Map();
+    const put = (cat, sub, pos) => out.set(`${cat}\u0000${sub || ''}\u0000${pos}`, { cat, sub: sub || null, pos });
+    for (const c of list) for (const e of byMod.get(c.id) || []) {
+      // Corrosion (onglet « Corrosion Base Affix ») : la 2e colonne est le texte, la 3e l'emplacement.
+      if (e.sys === 'Corrosion') { put('corrosion', e.type, 'base'); continue; }
+      const type = e.type.replace(/ Corroded$/, '');
+      const pos = posOf(type, e.sys);
+      for (const src of (e.src || '').split(',').map((x) => x.trim())) {
+        if (/^Vorax/.test(src)) put('graft', src, pos);
+        else if (src === 'Ethereal Prism') put('prism', type, pos);
+        else if (/Memory/.test(src)) put('memory', src, pos);
+        else if (src === 'Soul Candle' || /Divinity Slate/.test(src) || /^(Blending Rituals|Nether King|New God)$/.test(type)) put('special', src === 'Soul Candle' || /Divinity Slate/.test(src) ? src : type, pos);
+        else if (e.sys === 'TOWER_Sequence') put('tower', src, 'other');
+        else if (type === 'Corrosion Base') put('corrosion', src, 'base');
+        else if (GEAR_TYPES.test(type)) put(WEAPON.test(src) ? 'weapon' : ARMOR.test(src) ? 'armor' : JEWEL.test(src) ? 'jewelry' : 'other', src, pos);
+        else put('legendary', src, pos);
+      }
+    }
+    if (!out.size) put('other', null, 'other');
+    return [...out.values()];
+  }
   const goodsCatOf = (facet) => (GOODS_CATS.find((g) => g.types.some((t) => (t instanceof RegExp ? t.test(String(facet)) : t === facet))) || GOODS_CATS[GOODS_CATS.length - 1]).id;
-  // GET /api/data/v1/entities/<kind>?q=&cat=&type=&tag=&offset=&limit= (cat= : goods seulement) : cartes, filtres (type, tags) avec leur nombre.
+  // GET /api/data/v1/entities/<kind>?q=&cat=&type=&pos=&tag=&offset=&limit= (cat= : goods et affix ; pos= : affix) : cartes, filtres (type, tags) avec leur nombre.
   function list(kind, q, lang) {
     needKind(kind);
     const C = catalog();
@@ -907,6 +963,40 @@ module.exports = function entities(ctx) {
     // Catégories (goods) : leur nombre selon la recherche, puis le filtre ; les types listés sont ceux de la catégorie.
     let cats = null;
     let cat = kind === 'goods' ? String(q.get('cat') || '') : '';
+    // Affixes : catégorie, sous-filtre (type=) et position (pos=) jugés ensemble sur chaque ligne d'où vient l'affixe.
+    let pos = '';
+    let positions = null;
+    let affixTypes = null;
+    if (kind === 'affix') {
+      cat = String(q.get('cat') || '');
+      if (!AFFIX_CATS.some((g) => g.id === cat)) cat = '';
+      // type= seul (Claw, STR Helmet…) : la catégorie où cet emplacement a le plus d'affixes.
+      if (!cat && type) {
+        const n = new Map();
+        for (const c of all) for (const g of new Set(c.ax.filter((e) => e.sub === type).map((e) => e.cat))) n.set(g, (n.get(g) || 0) + 1);
+        cat = ([...n].sort((a, b) => b[1] - a[1])[0] || [''])[0];
+      }
+      pos = String(q.get('pos') || '');
+      if (!AFFIX_POS.some((p) => p.id === pos)) pos = '';
+      const ok = (c, f) => c.ax.some((e) => (!f.cat || e.cat === f.cat) && (!f.pos || e.pos === f.pos) && (!f.type || e.sub === f.type));
+      const typ = cat ? type : '';
+      const cc = new Map();
+      for (const c of hits) for (const g of new Set(c.ax.filter((e) => (!pos || e.pos === pos)).map((e) => e.cat))) cc.set(g, (cc.get(g) || 0) + 1);
+      cats = AFFIX_CATS.map((g) => {
+        const pool = g.sample ? (C.cards[g.sample[0]] || []).filter((c) => iconFor(g.sample[0], c.n)) : [];
+        const pic = pool.find((c) => c.n.en === g.sample[1] || c.facet === g.sample[1]) || pool[0];
+        return { id: g.id, label: g.n[lang] || g.n.en, emoji: g.icon, icon: pic ? iconFor(g.sample[0], pic.n) : null, count: cc.get(g.id) || 0 };
+      });
+      const pc = new Map();
+      for (const c of hits) for (const p of new Set(c.ax.filter((e) => (!cat || e.cat === cat) && (!typ || e.sub === typ)).map((e) => e.pos))) pc.set(p, (pc.get(p) || 0) + 1);
+      positions = AFFIX_POS.map((p) => ({ id: p.id, label: p.n[lang] || p.n.en, count: pc.get(p.id) || 0 })).filter((p) => p.count || p.id === pos);
+      if (cat) {
+        const tc = new Map();
+        for (const c of hits) for (const t of new Set(c.ax.filter((e) => e.cat === cat && (!pos || e.pos === pos) && e.sub).map((e) => e.sub))) tc.set(t, (tc.get(t) || 0) + 1);
+        affixTypes = [...tc].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([id, n]) => ({ id, label: id, count: n }));
+      }
+      hits = hits.filter((c) => ok(c, { cat, pos, type: typ }));
+    }
     if (kind === 'goods') {
       if (!cat && type) cat = goodsCatOf(type);
       if (cat && !GOODS_CATS.some((g) => g.id === cat)) cat = '';
@@ -920,7 +1010,7 @@ module.exports = function entities(ctx) {
     }
     const facetCount = new Map();
     for (const c of hits) if (c.facet != null) facetCount.set(c.facet, (facetCount.get(c.facet) || 0) + 1);
-    if (type) hits = hits.filter((c) => String(c.facet) === type);
+    if (type && kind !== 'affix') hits = hits.filter((c) => String(c.facet) === type);
     const tagCount = new Map();
     if (kind === 'skill') for (const c of hits) for (const t of c.tags) tagCount.set(t, (tagCount.get(t) || 0) + 1);
     if (tag && kind === 'skill') hits = hits.filter((c) => c.tags.includes(String(tag)));
@@ -935,8 +1025,9 @@ module.exports = function entities(ctx) {
     const facetLabel = (f) => (kind === 'skill' ? tx(f, lang) : String(f));
     return {
       kind, title: tx(kind, lang), one: tx(kind + 'One', lang), description: tx(kind + 'Desc', lang), lang, q: s, total: hits.length, offset, limit,
-      types: [...facetCount].sort((a, b) => b[1] - a[1]).map(([id, n]) => ({ id: String(id), label: facetLabel(id), count: n })),
+      types: affixTypes || [...facetCount].sort((a, b) => b[1] - a[1]).map(([id, n]) => ({ id: String(id), label: facetLabel(id), count: n })),
       ...(cats ? { cats, cat: cat || null } : {}),
+      ...(positions ? { positions, pos: pos || null } : {}),
       ...(kind === 'skill' ? { tags: [...tagCount].map(([id, n]) => ({ id, name: tagName(id, lang), count: n })).filter((t) => t.name).sort((a, b) => b.count - a.count) } : {}),
       missing: { total: missingAll, kinds: [...gapCount].map(([id, n]) => ({ id, label: tx(GAP_KEY[id], lang), count: n })) },
       items: hits.slice(offset, offset + limit).map((c) => cardOut(kind, c, lang)),

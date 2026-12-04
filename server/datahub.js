@@ -1191,15 +1191,16 @@ ${(e.links || []).map((l) => `<section class="dx-linkgroup"><h2>${h(l.title)}</h
     if (k && !['hero-trait', 'talent'].includes(k) || (k && q.get('all'))) {
       // Mêmes filtres que la page (catégorie, type, recherche) : le HTML montre déjà ce que data.js va afficher.
       const lq = new URLSearchParams({ limit: '60' });
-      for (const p of ['q', 'cat', 'type', 'tag', 'missing']) if (q.get(p)) lq.set(p, q.get(p));
+      for (const p of ['q', 'cat', 'type', 'pos', 'tag', 'missing']) if (q.get(p)) lq.set(p, q.get(p));
       const r = Entities.list(k, lq, lang);
       const C = r.cats;
       const cur = C && C.find((g) => g.id === r.cat);
       const title = `${cur ? `${cur.label} — ` : ''}${r.title} — Torchlight: Infinite game data · TLI Companion`;
       // Objets et monnaies sans catégorie ni recherche : les tuiles des catégories, pas la liste à plat.
-      const landing = C && !r.cat && !q.get('q') && !q.get('missing');
+      const landing = C && !r.cat && !q.get('q') && !q.get('missing') && !r.pos;
+      const unit = k === 'affix' ? 'affixes' : 'items';
       const body = landing
-        ? `<p class="muted small">Pick a category, or search every item.</p><div class="dx-catgrid">${C.map((g) => `<a class="dx-cattile" href="${h(dataHref(k))}&amp;cat=${h(encodeURIComponent(g.id))}">${g.icon ? `<img class="dx-catimg" src="${h(g.icon)}" loading="lazy" alt="">` : `<span class="dx-catimg dx-nopic">${h(g.emoji)}</span>`}<b>${h(g.label)}</b><span class="muted small">${h(g.count)} items</span></a>`).join('')}</div>`
+        ? `<p class="muted small">Pick a category, or search every ${k === 'affix' ? 'affix' : 'item'}.</p><div class="dx-catgrid">${C.map((g) => `<a class="dx-cattile" href="${h(dataHref(k))}&amp;cat=${h(encodeURIComponent(g.id))}">${g.icon ? `<img class="dx-catimg" src="${h(g.icon)}" loading="lazy" alt="">` : `<span class="dx-catimg dx-nopic">${h(g.emoji)}</span>`}<b>${h(g.label)}</b><span class="muted small">${h(g.count)} ${unit}</span></a>`).join('')}</div>`
         : `<p class="muted small">${h(r.total)} entries</p><div class="dx-grid">${r.items.map(cardA).join('')}</div>`;
       const html = `${home} <span>›</span> ${cur ? `<a href="${h(dataHref(k))}">${h(r.title)}</a> <span>›</span> <span class="dx-here">${h(cur.label)}</span>` : `<span class="dx-here">${h(r.title)}</span>`}</nav>
 <section class="pagehead dx-listhead"><h1>${h(r.title)}</h1><p>${h(r.description || '')}</p></section>
