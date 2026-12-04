@@ -137,7 +137,6 @@ const Stats = (() => {
     const lv = d.level;
     const tile = (label, value, cls = '', sub = '') => `<div class="st-tile"><small>${esc(label)}</small><b class="${cls}">${value}</b>${sub ? `<i>${sub}</i>` : ''}</div>`;
     v.innerHTML = `
-      <div class="st-beta"><span class="tag beta">BETA</span> ${esc(t('st.beta'))}</div>
       <div class="st-head">
         <div class="st-periods">${['session', 'today', 'week'].map((k) => `<button class="${k === period ? 'on' : ''}" data-p="${k}">${esc(t('st.p.' + k))}</button>`).join('')}</div>
         ${lv ? `<span class="st-lv">${esc(d.heroName || '')} · ${esc(t('st.level', { n: lv.level }))}${lv.max ? ` · ${Math.floor((lv.xp / lv.max) * 100)} %` : ''}</span>` : ''}

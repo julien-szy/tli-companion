@@ -1,0 +1,36 @@
+/* Admin › Stats : chiffres clés, barres par jour, tableaux. */
+.as-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 8px 0 18px; }
+.as-head h1 { font-size: 26px; margin: 0; }
+.as-head .muted { font-size: 13px; }
+.as-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.as-kpi { background: var(--panel); border: 1px solid var(--line2, var(--line)); border-radius: 10px; padding: 12px 14px; }
+.as-kpi .k { color: var(--muted); font-size: 12px; }
+.as-kpi .v { font-size: 26px; font-weight: 650; letter-spacing: -.01em; margin-top: 2px; }
+.as-kpi .s { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.as-kpi.warn .v { color: var(--neg); }
+.as-gauge { height: 6px; border-radius: 3px; background: var(--line); margin-top: 8px; overflow: hidden; }
+.as-gauge i { display: block; height: 100%; background: var(--accent); }
+.as-kpi.warn .as-gauge i { background: var(--neg); }
+.as-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 14px; margin-top: 14px; }
+@media (max-width: 700px) { .as-grid { grid-template-columns: 1fr; } }
+.as-card { background: var(--panel); border: 1px solid var(--line2, var(--line)); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+.as-card h2 { font-size: 15px; margin: 0 0 10px; display: flex; gap: 8px; align-items: baseline; }
+.as-card h2 small { color: var(--muted); font-weight: 400; font-size: 12px; }
+.as-bars { display: flex; align-items: flex-end; gap: 3px; height: 130px; padding-bottom: 18px; position: relative; }
+.as-bars div { flex: 1; min-width: 6px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; position: relative; }
+.as-bars i { display: block; background: var(--accent); border-radius: 3px 3px 0 0; min-height: 2px; opacity: .85; }
+.as-bars div:hover i { opacity: 1; }
+.as-bars div:last-child i { background: var(--pos); }
+.as-bars span { position: absolute; bottom: -17px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--muted); white-space: nowrap; }
+.as-tip { position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); background: var(--panel2, #222); border: 1px solid var(--line); border-radius: 6px; padding: 3px 7px; font-size: 11px; white-space: nowrap; display: none; z-index: 2; }
+.as-bars div:hover .as-tip { display: block; }
+.as-t { width: 100%; border-collapse: collapse; font-size: 13px; }
+.as-t th, .as-t td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line2, var(--line)); }
+.as-t td.r, .as-t th.r { text-align: right; font-variant-numeric: tabular-nums; }
+.as-t .bar { position: relative; }
+.as-t .bar b { position: absolute; left: 0; top: 4px; bottom: 4px; background: rgba(92, 207, 230, .14); border-radius: 3px; }
+.as-t .bar span { position: relative; }
+.as-wrap { overflow-x: auto; max-height: 420px; overflow-y: auto; }
+.as-fb td { vertical-align: top; }
+.as-fb .msg { white-space: pre-wrap; max-width: 560px; }
+.as-note { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.6; }

@@ -996,6 +996,8 @@ route('POST', /^\/api\/apikeys\/(\d+)\/key$/, (req, url, m) => {
   rateLimit('apikey-new:' + u.id, 10, 3600000);
   return PriceTools.newKey(u.id, +m[1]);
 });
+// Admin › Stats : joueurs actifs, trafic du site, usage de l'API publique, bande passante (server/local).
+route('GET', /^\/api\/admin\/stats$/, (req) => { adminOnly(req); if (!ext.adminStats) throw new HttpError(501, 'stats module missing'); return ext.adminStats(); });
 route('GET', /^\/api\/admin\/apikeys$/, (req) => { adminOnly(req); return { keys: PriceTools.adminList() }; });
 route('POST', /^\/api\/admin\/apikeys\/(\d+)$/, async (req, url, m) => { adminOnly(req); return PriceTools.adminAct(+m[1], (await readJson(req)).action); });
 // API publique des prix pour les autres sites (lecture sans clé, CORS *, documentée sur /api ; écriture avec une clé
@@ -1235,7 +1237,7 @@ function serveDownload(req, res, name) {
 
 const PAGES = {
   '/': '/home.html', '/strategies': '/strategies.html', '/meta': '/meta.html',
-  '/download': '/download.html', '/prices': '/prices.html', '/pacts': '/pacts.html', '/guide': '/guide.html', '/account': '/account.html', '/planner': '/planner.html', '/privacy': '/privacy.html', '/api': '/api.html', '/beta': '/beta.html', '/login': '/login.html', '/admin/beta': '/admin-beta.html', '/admin/api-keys': '/admin-api-keys.html', '/terms': '/terms.html', '/league': '/league.html', '/why': '/why.html', '/data': '/data.html', '/data/review': '/data.html',
+  '/download': '/download.html', '/prices': '/prices.html', '/pacts': '/pacts.html', '/guide': '/guide.html', '/account': '/account.html', '/planner': '/planner.html', '/privacy': '/privacy.html', '/api': '/api.html', '/beta': '/beta.html', '/login': '/login.html', '/admin/beta': '/admin-beta.html', '/admin/api-keys': '/admin-api-keys.html', '/admin/stats': '/admin-stats.html', '/terms': '/terms.html', '/league': '/league.html', '/why': '/why.html', '/data': '/data.html', '/data/review': '/data.html',
 };
 // TOB, le planificateur façon POB (alpha publique, application d'une seule page) : servi sous /builds/, ses
 // propres routes renvoient vers son index.html ; les fichiers de assets/ ont un nom unique, donc gardés en
@@ -1244,6 +1246,9 @@ const POB_DIRS = ['builds'];
 // Interrupteur : true = TOB (/builds/), guides (/guides) et guide de l'app (/guide) désactivés pour tout le monde,
 // admins compris, et retirés du menu. Mettre false (ici et dans public/layout.js) pour les rallumer.
 const PAGES_OFF = true;
+// Programme bêta fermé le 3/12/2026 (plus de TOB) : pages /beta et /admin/beta, inscriptions et envois coupés.
+// BETA_OPEN=1 le rouvre (tests de server/beta.js).
+const BETA_CLOSED = process.env.BETA_OPEN !== '1';
 const pagesOffFor = () => PAGES_OFF;
 function servePob(res, dir, pathname) {
   const root = path.join(PUBLIC_DIR, dir);
@@ -1281,7 +1286,8 @@ function serveStatic(req, res, pathname) {
     if (!Accounts.tobAllowed(req)) { res.writeHead(302, { Location: '/', 'Cache-Control': 'no-store' }); return res.end(); }
   }
   if (pathname === '/pob-test' || pathname.startsWith('/pob-test/')) { res.writeHead(301, { Location: '/builds/' }); return res.end(); }
-  // Ancienne page de candidature bêta : la bêta est ouverte, tout se fait sur /beta.
+  // Bêta fermée (3/12/2026) : ses pages renvoient vers l'accueil.
+  if (BETA_CLOSED && /^\/(beta|admin\/beta)(\/|$)/.test(pathname)) { res.writeHead(302, { Location: '/' }); return res.end(); }
   if (pathname === '/beta/apply' || pathname === '/beta/apply/') { res.writeHead(301, { Location: '/beta' }); return res.end(); }
   for (const dir of POB_DIRS) {
     if (pathname === '/' + dir) { res.writeHead(301, { Location: '/' + dir + '/' }); return res.end(); }
@@ -1323,6 +1329,7 @@ function serveStatic(req, res, pathname) {
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
+  if (ext.onRequest) ext.onRequest(req, url.pathname); // trafic et usage de l'API publique (Admin › Stats), jamais bloquant
   try {
     // API publique : pas de contrôle de version de l'app, ouverte aux autres sites (CORS).
     // Liens de builds (buildView.js) : code TOB1 brut (/b/<id>.tob1, alias /api/public/v1/builds/<id>/tob1),
@@ -1345,6 +1352,8 @@ const server = http.createServer(async (req, res) => {
     }
     if (Datahub.handle(req, res, url)) return;
     if (url.pathname.startsWith('/api/')) {
+      // Bêta fermée : plus d'inscription ni de mesures (anciennes apps) ; on peut toujours voir et effacer les siennes.
+      if (BETA_CLOSED && /^\/api\/beta\//.test(url.pathname)) throw new HttpError(410, 'the beta program is closed');
       rateLimit('ip:' + clientIp(req), 600, 60000);
       if (ext.onApiRequest) ext.onApiRequest(req); // avant le contrôle : le compteur voit aussi les demandes refusées
       checkClientVersion(req, url.pathname);

@@ -49,7 +49,7 @@ assert.strictEqual(cleanData('nope', {}), null);
   fs.writeFileSync(path.join(dir, 'auth.local.json'), JSON.stringify(authCfg));
   const start = async () => {
     const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'server.js')], {
-      env: { ...process.env, PORT: String(port), DATA_DIR: dir, HOST: '127.0.0.1', DISCORD_API: mockUrl + '/api', BETA_NOTIFY_GAP_MS: '700' }, stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...process.env, PORT: String(port), DATA_DIR: dir, HOST: '127.0.0.1', DISCORD_API: mockUrl + '/api', BETA_NOTIFY_GAP_MS: '700', BETA_OPEN: '1' }, stdio: ['ignore', 'pipe', 'pipe'],
     });
     let log = '';
     srv.stdout.on('data', (d) => (log += d));

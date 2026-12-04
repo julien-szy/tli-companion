@@ -124,11 +124,9 @@ const DC = {
     steamIn: '使用 Steam 登录', linkedSteam: '你的 Steam 已关联到账号。', steam: 'Steam 登录失败，请重试。' },
 };
 const dt2 = (k, v) => String((DC[LANG] || DC.en)[k] || DC.en[k]).replace('{p}', v || '');
-// Programme bêta (page /beta) : lien affiché aux bêta-testeurs.
-const BETA_LINK = { en: 'Beta program', fr: 'Programme bêta', ru: 'Бета-программа', zh: '测试计划' };
 
 function signedOut(msg) {
-  $('content').innerHTML = `<div class="pagehead"><h1>${esc(tt('title'))} <span class="soon">BETA</span></h1></div>
+  $('content').innerHTML = `<div class="pagehead"><h1>${esc(tt('title'))}</h1></div>
     ${msg ? `<div class="card acc-msg">${esc(msg)}</div>` : ''}
     <div class="card acc-in"><p>${esc(tt('intro'))}</p>
       <ul><li>${esc(tt('li1'))}</li><li>${esc(tt('li2'))}</li><li>${esc(tt('li3'))}</li></ul>
@@ -147,7 +145,7 @@ async function signedIn(me, msg) {
   const [content, hs] = await Promise.all([call('GET', '/api/me/content'), heroes()]);
   const hero = hs.find((h) => h.key === me.avatar);
   const date = (ts) => new Date(ts).toLocaleDateString(LOCALE);
-  $('content').innerHTML = `<div class="pagehead"><h1>${esc(tt('title'))} <span class="soon">BETA</span></h1></div>
+  $('content').innerHTML = `<div class="pagehead"><h1>${esc(tt('title'))}</h1></div>
     ${msg ? `<div class="card acc-msg">${esc(msg)}</div>` : ''}
     ${!me.named ? `<div class="card acc-msg">${esc(tt('welcome'))}</div>` : ''}
     <div class="card acc-prof">
@@ -170,7 +168,7 @@ async function signedIn(me, msg) {
       <div class="card"><h2>${esc(tt('likedBuilds'))}</h2>${list(content.likedBuilds, (r) => '/b/' + r.id, (r) => r.author)}</div>
       <div class="card"><h2>${esc(tt('likedRoutes'))}</h2>${list(content.likedReports, (r) => '/s/' + r.id, (r) => r.author)}</div>
     </div>
-    ${me.beta || me.admin ? `<div class="acc-row" style="margin-top:8px">${me.beta ? `<a class="btn" href="/beta">${esc(BETA_LINK[LANG] || BETA_LINK.en)}</a>` : ''}${me.admin ? '<a class="btn" href="/admin/beta">Admin bêta</a> <a class="btn" href="/admin/api-keys">Admin API</a>' : ''}</div>` : ''}
+    ${me.admin ? '<div class="acc-row" style="margin-top:8px"><a class="btn" href="/admin/stats">Admin stats</a> <a class="btn" href="/admin/api-keys">Admin API</a></div>' : ''}
     <div class="acc-row" style="margin-top:8px"><button class="btn" id="aOut">${esc(tt('logout'))}</button><button class="btn danger" id="aDel">${esc(tt('del'))}</button></div>`;
   $('aSave').onclick = async () => {
     try { await call('PATCH', '/api/me', { name: $('aName').value, bio: $('aBio').value, avatar: $('aAvatar').value }); $('aMsg').textContent = tt('saved'); setTimeout(load, 600); }
