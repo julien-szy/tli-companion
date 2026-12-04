@@ -870,7 +870,30 @@ module.exports = function entities(ctx) {
     if (!KIND[kind]) throw new HttpError(404, `unknown kind "${String(kind).slice(0, 30)}": one of ${KINDS.map((k) => k.id).join(', ')}`);
     return KIND[kind];
   }
-  // GET /api/data/v1/entities/<kind>?q=&type=&tag=&offset=&limit= : cartes, filtres (type, tags) avec leur nombre.
+  // Objets et monnaies (goods) : les types du jeu regroupés en catégories de joueur (/data?k=goods&cat=<id>, API &cat=).
+  // Un type absent de la liste tombe dans « Saison et événements ». Le paramètre type= reste valable seul.
+  const GOODS_CATS = [
+    { id: 'currency', icon: '💰', sample: 'Flame Elementium', types: ['Fuel', 'Ember', 'Item', 'Inheritance Axis'],
+      n: { en: 'Currencies & base materials', fr: 'Monnaies et matériaux de base', ru: 'Валюта и базовые материалы', zh: '货币与基础材料' } },
+    { id: 'craft', icon: '⚒️', sample: 'Aemberon Core', types: ['Fossil', 'Imprint Material', 'Gear Imprint Material', 'Gear Blueprint', 'Corrosion Item', 'TOWER Token', /^Proof of Reaching Level/, /Tartarus Skill Tempering Material$/],
+      n: { en: 'Craft, Corrosion & TOWER', fr: 'Craft, corrosion et TOWER', ru: 'Крафт, коррозия и TOWER', zh: '制作、腐化与 TOWER' } },
+    { id: 'graft', icon: '🫀', sample: 'Organ: Aeterna Martyr', types: ['Core Organ', 'Special Organ - Pre-fix', 'Special Organ - Suffix', 'Normal Organ', 'Suture', 'Cutting Instrument', 'Vorax Amputated Limb', 'Aromatic Material'],
+      n: { en: 'Graft (organs, sutures, instruments)', fr: 'Greffe (organes, sutures, instruments)', ru: 'Пересадка (органы, швы, инструменты)', zh: '移植（器官、缝合、器械）' } },
+    { id: 'divinity', icon: '🗿', sample: "God of Machines' Divinity", types: ['Statue of The New God', 'Divinity Slate', 'Divinity Emblems', 'Divinity Stone', 'Divine Remnant', "Nether King's Divinity", 'Soul Nail'],
+      n: { en: 'Divinity (slates, Nether King, remnants)', fr: 'Divinité (tablettes, Nether King, restes divins)', ru: 'Божественность (скрижали, Король Преисподней)', zh: '神格（石板、冥王、神之遗骸）' } },
+    { id: 'destiny', icon: '🔮', sample: 'Dual Kismet: Banshee', types: ['Destiny'],
+      n: { en: 'Destiny', fr: 'Destin', ru: 'Судьба', zh: '命运' } },
+    { id: 'compass', icon: '🧭', sample: 'Aeterna Compass', types: ['Compass', 'Season Compass', 'Probe', 'Beacon', 'Netherrealm Item'],
+      n: { en: 'Compasses, probes & beacons', fr: 'Boussoles, sondes et balises', ru: 'Компасы, зонды и маяки', zh: '罗盘、探针与信标' } },
+    { id: 'memory', icon: '💠', sample: 'A Terrible Price', types: ['Fluorescent Memory', 'Hero Memories', 'Memory enhancement item', 'Memory Revival Material', 'Memory Revival Material - Lunar Phase'],
+      n: { en: 'Memories & Memory Revival', fr: 'Mémoires et Memory Revival', ru: 'Воспоминания и их возрождение', zh: '记忆与记忆复苏' } },
+    { id: 'prism', icon: '💎', sample: 'Ethereal Prism: Haze', types: ['Prism', 'Prism Level', 'Prism Gauge', 'Prism Repairer'],
+      n: { en: 'Ethereal Prisms', fr: 'Prismes éthérés', ru: 'Эфирные призмы', zh: '虚灵棱镜' } },
+    { id: 'season', icon: '🎪', sample: 'Edict: Doom', types: [],
+      n: { en: 'Season & events', fr: 'Saison et événements', ru: 'Сезон и события', zh: '赛季与活动' } },
+  ];
+  const goodsCatOf = (facet) => (GOODS_CATS.find((g) => g.types.some((t) => (t instanceof RegExp ? t.test(String(facet)) : t === facet))) || GOODS_CATS[GOODS_CATS.length - 1]).id;
+  // GET /api/data/v1/entities/<kind>?q=&cat=&type=&tag=&offset=&limit= (cat= : goods seulement) : cartes, filtres (type, tags) avec leur nombre.
   function list(kind, q, lang) {
     needKind(kind);
     const C = catalog();
@@ -881,6 +904,20 @@ module.exports = function entities(ctx) {
     const limit = Math.min(200, Math.max(1, +q.get('limit') || 48));
     const offset = Math.max(0, +q.get('offset') || 0);
     let hits = s ? all.filter((c) => c.low.includes(s)) : all;
+    // Catégories (goods) : leur nombre selon la recherche, puis le filtre ; les types listés sont ceux de la catégorie.
+    let cats = null;
+    let cat = kind === 'goods' ? String(q.get('cat') || '') : '';
+    if (kind === 'goods') {
+      if (!cat && type) cat = goodsCatOf(type);
+      if (cat && !GOODS_CATS.some((g) => g.id === cat)) cat = '';
+      const cc = new Map();
+      for (const c of hits) { const g = goodsCatOf(c.facet); cc.set(g, (cc.get(g) || 0) + 1); }
+      cats = GOODS_CATS.map((g) => {
+        const pic = all.find((c) => c.n.en === g.sample && c.n.icon) || all.find((c) => goodsCatOf(c.facet) === g.id && c.n.icon);
+        return { id: g.id, label: g.n[lang] || g.n.en, emoji: g.icon, icon: pic ? iconUrl(pic.n.icon) : null, count: cc.get(g.id) || 0 };
+      });
+      if (cat) hits = hits.filter((c) => goodsCatOf(c.facet) === cat);
+    }
     const facetCount = new Map();
     for (const c of hits) if (c.facet != null) facetCount.set(c.facet, (facetCount.get(c.facet) || 0) + 1);
     if (type) hits = hits.filter((c) => String(c.facet) === type);
@@ -899,6 +936,7 @@ module.exports = function entities(ctx) {
     return {
       kind, title: tx(kind, lang), one: tx(kind + 'One', lang), description: tx(kind + 'Desc', lang), lang, q: s, total: hits.length, offset, limit,
       types: [...facetCount].sort((a, b) => b[1] - a[1]).map(([id, n]) => ({ id: String(id), label: facetLabel(id), count: n })),
+      ...(cats ? { cats, cat: cat || null } : {}),
       ...(kind === 'skill' ? { tags: [...tagCount].map(([id, n]) => ({ id, name: tagName(id, lang), count: n })).filter((t) => t.name).sort((a, b) => b.count - a.count) } : {}),
       missing: { total: missingAll, kinds: [...gapCount].map(([id, n]) => ({ id, label: tx(GAP_KEY[id], lang), count: n })) },
       items: hits.slice(offset, offset + limit).map((c) => cardOut(kind, c, lang)),

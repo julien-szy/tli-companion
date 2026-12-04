@@ -601,3 +601,15 @@ html:has(link[data-light]) .px-num { color: #3c8a1c; }
 .px-badge { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 8px; background: rgba(var(--acc-rgb, 255, 138, 61), .16); color: var(--accent2, #ffb07a); font-size: .78em; font-weight: 600; vertical-align: 1px; }
 .px-tiers .hxe-tier p { margin: 3px 0; font-size: 13.5px; }
 .px-tiers .hxe-tier { cursor: pointer; }
+
+/* Objets et monnaies : catégories (accueil en tuiles, puis rangée de pastilles) et types de la catégorie en sous-filtres */
+#dxCats:not(:empty) { margin: 4px 0 10px; }
+.dx-catgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin-top: 8px; }
+.dx-cattile { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); text-decoration: none; }
+.dx-cattile:hover { border-color: var(--accent, var(--text)); }
+.dx-cattile b { font-size: 15px; line-height: 1.25; }
+.dx-catimg { width: 48px; height: 48px; object-fit: contain; display: inline-flex; align-items: center; justify-content: center; font-size: 30px; }
+.dx-catpills { margin-bottom: 6px; }
+#dxCats:not(:empty) + .dx-subtypes:not(:empty) { margin: 0 0 10px; padding-left: 12px; border-left: 2px solid var(--line); }
+#dxCats:not(:empty) + .dx-subtypes .dx-pill { font-size: 12px; padding: 4px 10px; }
+.dx-subtypes:not(:empty) { margin-bottom: 10px; }
