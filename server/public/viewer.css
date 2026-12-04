@@ -323,7 +323,9 @@ button.sk2-slot:hover .sk2-hx, .sk2-slot.on .sk2-hx { background: var(--accent);
 }
 
 /* Liens discrets vers les fiches /data (↗), posés au survol ou au toucher quand la fiche existe. */
-.bv .dxl, .bv-tip .dxl { margin-left: 5px; font-size: .8em; font-weight: 400; color: var(--muted); text-decoration: none; opacity: .75; vertical-align: baseline; }
+.bv .dxl, .bv-tip .dxl { margin-left: 5px; font-size: .8em; font-weight: 400; color: var(--muted); text-decoration: none; opacity: .45; vertical-align: baseline; transition: opacity .12s; }
+/* Toujours là, discret ; plus net quand on survole le nom ou la ligne. */
+.bv [data-dx]:hover > .dxl, .bv [data-dxa]:hover > .dxl, .bv-tip .dxl { opacity: .8; }
 .bv .dxl:hover, .bv .dxl:focus-visible, .bv-tip .dxl:hover { color: var(--accent); opacity: 1; text-decoration: underline; }
 .bv [data-dxc] { position: relative; }
 .bv .dxl.corner { position: absolute; top: 6px; right: 8px; margin: 0; font-size: 11px; z-index: 2; }

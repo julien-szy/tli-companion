@@ -1099,6 +1099,16 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
         });
         return true;
       }
+      // Résolution groupée (noms, lignes d'affixe -> fiches) : POST en lecture seule, sans clé, même limite par IP.
+      if (pw === '/api/data/v1/resolve' && req.method === 'POST') {
+        rateLimit('data:' + clientIp(req), 120, 60000);
+        const out = (status, body) => { res.writeHead(status, { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(body)); };
+        readJson(req, 256 * 1024).then((b) => out(200, Entities.resolve(b))).catch((e) => {
+          if (!e.status) console.error(new Date().toISOString(), 'data api resolve', e);
+          out(e.status || 500, { error: e.status ? e.message : 'server error' });
+        });
+        return true;
+      }
       if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'read-only API: propose changes on https://tlicompanion.com/data');
       let m;
       const p = url.pathname.replace(/\/+$/, '');

@@ -250,7 +250,7 @@ const heroOf = (b) => BD.heroes.find((h) => b.traits && h.slug === b.traits.tree
 const treeOf = (slug) => BD.trees.find((t) => t.slug === slug) || null;
 const slugName = (s) => String(s || '').replace(/_/g, ' ');
 const lineText = (l) => (typeof l === 'string' ? l : l && typeof l.text === 'string' ? l.text + (l.uptime != null ? ` (${Math.round(l.uptime * 100)}% uptime)` : '') : '');
-// dx : lignes d'affixes (équipement, mémoires, prismes, tablettes) reliées à leur fiche /data au survol (voir dxWire).
+// dx : lignes d'affixes (équipement, mémoires, prismes, tablettes) reliées à leur fiche /data (voir dxScan).
 const linesHtml = (arr, cls = 'lines', dx = false) => {
   const a = (Array.isArray(arr) ? arr : []).map(lineText).filter(Boolean);
   return a.length ? `<ul class="${cls}">${a.map((l) => `<li${dx ? ' data-dxa' : ''}>${esc(l)}</li>`).join('')}</ul>` : '';
@@ -1161,91 +1161,80 @@ function shareBox() {
 }
 
 // ---------------- Liens discrets vers les fiches /data ----------------
-// Un nom (data-dx, types data-dxk) ou une ligne d'affixe (data-dxa) reçoit un petit « ↗ » vers sa fiche quand on le
-// survole ou le touche : rien n'est demandé au chargement. Recherche par nom (/api/data/v1/entities/search, nom exact)
-// ou, pour un affixe, par son texte sans les nombres comparé aux modèles « +(15–20) Dexterity » de /entities/affix.
-// Une réponse par nom ou par modèle, gardée pour la page. Pas de fiche trouvée : pas de lien.
-const DXC = new Map();
+// Un nom (data-dx, types data-dxk) ou une ligne d'affixe (data-dxa) reçoit un petit « ↗ » gris vers sa fiche, visible
+// tout de suite. Dès qu'un bout de page apparaît (rendu, infobulle, fiche épinglée), tout ce qui n'est pas encore connu
+// est demandé en une fois à POST /api/data/v1/resolve (paquets de 400) : nom exact, ou ligne d'affixe sans ses nombres
+// comparée aux modèles « +(15–20) Dexterity ». Les fiches des infobulles d'objets (st.cards) sont demandées en même
+// temps, pour que leurs liens soient prêts au survol. Pas de fiche trouvée : pas de lien.
 // Réponses déjà connues (href, ou '' : pas de fiche), gardées pour l'onglet : un retour sur le build ne redemande rien.
 let DXS = {};
 try { DXS = JSON.parse(sessionStorage.getItem('tlic.dx') || '{}') || {}; } catch { DXS = {}; }
-const dxKeep = (key, href) => { DXS[key] = href || ''; try { sessionStorage.setItem('tlic.dx', JSON.stringify(DXS)); } catch { /* plein : tant pis */ } };
-// File de 2 requêtes à la fois (l'API /data limite le débit par IP) ; une erreur (429…) n'est pas gardée.
-const dxQ = [];
-let dxRun = 0;
-function dxPump() {
-  while (dxRun < 2 && dxQ.length) {
-    const t = dxQ.shift();
-    dxRun++;
-    fetch(t.url).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }).then(t.res, t.rej).finally(() => { dxRun--; dxPump(); });
-  }
-}
-const dxGet = (url) => new Promise((res, rej) => { dxQ.push({ url, res, rej }); dxPump(); });
+const dxSave = () => { try { sessionStorage.setItem('tlic.dx', JSON.stringify(DXS)); } catch { /* plein : tant pis */ } };
 const dxNorm = (s) => String(s || '').toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
 const dxHref = (kind, id) => `/data?k=${encodeURIComponent(kind)}&id=${encodeURIComponent(id)}`;
-const dxSearch = (q) => dxGet(`/api/data/v1/entities/search?q=${encodeURIComponent(q)}&limit=20`).then((j) => j.results || []);
-function dxMemo(key, fn) {
-  if (Object.prototype.hasOwnProperty.call(DXS, key)) return Promise.resolve(DXS[key] || null);
-  if (!DXC.has(key)) DXC.set(key, fn().then((h) => { dxKeep(key, h); return h; }, (e) => { DXC.delete(key); throw e; }));
-  return DXC.get(key);
-}
-function dxName(name, kinds) {
-  return dxMemo(`n|${kinds}|${name}`, async () => {
-    const ks = kinds ? kinds.split(',') : [];
-    const find = async (n) => {
-      const want = dxNorm(n);
-      const hit = (await dxSearch(n)).filter((x) => dxNorm(x.name) === want && (!ks.length || ks.includes(x.kind))).sort((a, b) => ks.indexOf(a.kind) - ks.indexOf(b.kind))[0];
-      return hit ? dxHref(hit.kind, hit.id) : null;
-    };
-    let h = await find(name);
-    // « Fallen Starlight (Lv86) », « Nether King's Divinity (Banishment) » : sans la précision entre parenthèses.
-    const bare = name.replace(/\s*\([^)]*\)\s*$/, '');
-    if (!h && bare !== name) h = await find(bare);
-    // Pièce Vorax : pas de fiche à elle, la page système de la greffe (Graft) les présente.
-    if (!h && /^vorax /i.test(name)) { const g = (await dxSearch('Graft')).find((x) => x.kind === 'system'); if (g) h = dxHref('system', g.id); }
-    return h;
-  });
-}
 // Modèle d'un affixe : nombres et fourchettes « +(15–20) » remplacés par # (signe compris).
 const dxTpl = (s) => dxNorm(s).replace(/[+-]?\(\s*[+-]?\d+(?:\.\d+)?\s*[–—-]\s*[+-]?\d+(?:\.\d+)?\s*\)/g, '#').replace(/[+-]?\d+(?:\.\d+)?/g, '#');
-const DXA = new Map(); // recherche d'affixes par mot-clé, partagée par toutes les lignes qui l'utilisent
-function dxAffix(line) {
-  const tpl = dxTpl(line);
-  return dxMemo(`a|${tpl}`, async () => {
-    // Le plus long morceau de texte sans nombre sert de recherche (« mana regeneration speed »).
-    const q = dxNorm(line).split(/[\d#+%().,:;–—]+/).map((x) => x.trim()).filter((x) => x.length >= 3).sort((a, b) => b.length - a.length)[0];
-    if (!q) return null;
-    if (!DXA.has(q)) DXA.set(q, dxGet(`/api/data/v1/entities/affix?q=${encodeURIComponent(q)}&limit=100`).then((j) => j.items || [], (e) => { DXA.delete(q); throw e; }));
-    const hit = (await DXA.get(q)).find((x) => dxTpl(x.name) === tpl);
-    return hit ? dxHref('affix', hit.id) : null;
-  });
+// Texte d'une ligne sans sa pastille de niveau (B, A, U) ni son lien.
+const dxText = (el) => [...el.childNodes].filter((n) => !(n.nodeType === 1 && n.matches('.lvb,.dxl'))).map((n) => n.textContent).join('');
+// Clé de cache et question pour l'API.
+function dxItem(el) {
+  if (el.hasAttribute('data-dxa')) { const t = dxText(el); const tpl = dxTpl(t); return tpl.replace(/[#\s]/g, '') ? { key: `a|${tpl}`, q: { text: t, type: 'affix' } } : null; }
+  const n = el.dataset.dx, k = el.dataset.dxk || '';
+  return n ? { key: `n|${k}|${n}`, q: { text: n, type: 'name', kinds: k ? k.split(',') : [] } } : null;
 }
-function dxWire(el) {
-  if (el.dataset.dxs) return;
+function dxPlace(el, href) {
   el.dataset.dxs = '1';
-  const p = el.hasAttribute('data-dxa') ? dxAffix(el.textContent) : dxName(el.dataset.dx, el.dataset.dxk || '');
-  p.then((href) => {
-    if (!href || !el.isConnected) return;
-    const a = document.createElement('a');
-    a.className = el.hasAttribute('data-dxc') ? 'dxl corner' : 'dxl';
-    a.href = href;
-    a.textContent = el.hasAttribute('data-dxc') ? '↗ /data' : '↗';
-    a.title = vs('dxOpen');
-    a.setAttribute('aria-label', vs('dxOpen'));
-    el.appendChild(a);
-  }, () => { delete el.dataset.dxs; }); // erreur réseau ou limite : nouvel essai au prochain survol
+  if (!href || el.querySelector(':scope > .dxl')) return;
+  const a = document.createElement('a');
+  a.className = el.hasAttribute('data-dxc') ? 'dxl corner' : 'dxl';
+  a.href = href;
+  a.textContent = el.hasAttribute('data-dxc') ? '↗ /data' : '↗';
+  a.title = vs('dxOpen');
+  a.setAttribute('aria-label', vs('dxOpen'));
+  el.appendChild(a);
 }
-// Souris : après un court arrêt sur l'élément (pas en le traversant) ; toucher et focus clavier : tout de suite.
-const dxOf = (t) => t && t.closest && t.closest('[data-dx],[data-dxa]');
-document.addEventListener('pointerover', (e) => {
-  const el = dxOf(e.target);
-  if (!el || el.dataset.dxs) return;
-  if (e.pointerType !== 'mouse') { dxWire(el); return; }
-  clearTimeout(el._dxT);
-  el._dxT = setTimeout(() => dxWire(el), 200);
-}, { passive: true });
-document.addEventListener('pointerout', (e) => { const el = dxOf(e.target); if (el && !el.contains(e.relatedTarget)) clearTimeout(el._dxT); }, { passive: true });
-document.addEventListener('focusin', (e) => { const el = dxOf(e.target); if (el) dxWire(el); });
+const dxWait = new Map(); // clé -> question, en attente du prochain envoi
+const dxSent = new Set(); // clés en route
+let dxTimer = 0;
+let dxPause = 0, dxBack = 0; // après une erreur (réseau, 429) : attente croissante avant le nouvel essai
+function dxScan(root) {
+  root.querySelectorAll('[data-dx]:not([data-dxs]),[data-dxa]:not([data-dxs])').forEach((el) => {
+    const it = dxItem(el);
+    if (!it) { el.dataset.dxs = '1'; return; }
+    if (Object.prototype.hasOwnProperty.call(DXS, it.key)) dxPlace(el, DXS[it.key]);
+    else if (!dxSent.has(it.key)) dxWait.set(it.key, it.q);
+  });
+  if (dxWait.size && !dxTimer) dxTimer = setTimeout(dxFlush, Math.max(30, dxPause - Date.now()));
+}
+function dxFlush() {
+  dxTimer = 0;
+  const all = [...dxWait];
+  dxWait.clear();
+  for (let i = 0; i < all.length; i += 400) {
+    const part = all.slice(i, i + 400);
+    part.forEach(([k]) => dxSent.add(k));
+    fetch('/api/data/v1/resolve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: part.map(([, q]) => q) }) })
+      .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+      .then((j) => {
+        part.forEach(([k], n) => { const x = j.results && j.results[n]; DXS[k] = x ? dxHref(x.kind, x.id) : ''; });
+        dxSave();
+        dxBack = 0;
+      }, () => { dxBack = Math.min(dxBack ? dxBack * 2 : 5000, 120000); dxPause = Date.now() + dxBack; })
+      .finally(() => { part.forEach(([k]) => dxSent.delete(k)); dxScan(document); });
+  }
+}
+// Fiches d'objets des infobulles (pas encore dans la page) : demandées avec le reste.
+let dxCardsSeen = null;
+function dxCards() {
+  if (typeof st === 'undefined' || !st.cards || st.cards === dxCardsSeen) return;
+  dxCardsSeen = st.cards;
+  const box = document.createElement('div');
+  box.innerHTML = Object.values(st.cards).join('');
+  box.querySelectorAll('[data-dx],[data-dxa]').forEach((el) => { const it = dxItem(el); if (it && !Object.prototype.hasOwnProperty.call(DXS, it.key) && !dxSent.has(it.key)) dxWait.set(it.key, it.q); });
+}
+const dxRun = () => { dxCards(); dxScan(document); };
+new MutationObserver(dxRun).observe(document.body, { childList: true, subtree: true });
+dxRun();
 
 // Retour au build depuis une fiche /data : au clic sur un lien vers /data, on garde dans sessionStorage (cet onglet)
 // l'adresse du build, le défilement, la variante, la compétence et l'élément choisis, l'objet épinglé, et la fiche

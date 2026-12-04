@@ -1365,8 +1365,65 @@ module.exports = function entities(ctx) {
     return { ...e, lang, ...(gaps.length ? { gaps } : {}), pendingChanges: pending, api: { self: `/api/data/v1/entities/${kind}/${encodeURIComponent(e.id)}`, rows: e.rows.map((r) => r.api) },
       namesNotice: (names().notice) || null };
   }
+  // POST /api/data/v1/resolve : beaucoup de noms et de lignes d'affixe -> leur fiche, en une fois (liens de /b, /v).
+  // Nom : égal au nom anglais de la fiche (casse, espaces et apostrophes ignorés), genres préférés d'abord ; sans la
+  // précision finale entre parenthèses s'il le faut (« Fallen Starlight (Lv86) ») ; une pièce Vorax renvoie à la page
+  // système de la greffe. Ligne d'affixe : son texte, nombres et fourchettes remplacés par #, égal au modèle d'un affixe
+  // (« +(15–20) Dexterity »). Index refaits avec le catalogue.
+  const RES_MAX = 400;
+  const rNorm = (s) => String(s || '').toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
+  const rTpl = (s) => rNorm(s).replace(/[+-]?\(\s*[+-]?\d+(?:\.\d+)?\s*[–—-]\s*[+-]?\d+(?:\.\d+)?\s*\)/g, '#').replace(/[+-]?\d+(?:\.\d+)?/g, '#');
+  function resolveIndex() {
+    const C = catalog();
+    if (C.res && C.res.key === C.key) return C.res; // CAT est recopié à chaque nouvelle version : clé à vérifier
+    const byName = new Map();
+    KINDS.forEach((k, ki) => {
+      for (const c of C.cards[k.id] || []) {
+        if (k.id === 'affix') continue;
+        const key = rNorm(nm(c.n, 'en'));
+        if (!key) continue;
+        if (!byName.has(key)) byName.set(key, []);
+        byName.get(key).push({ kind: k.id, id: c.id, ki, len: String(c.n.en || '').length });
+      }
+    });
+    for (const l of byName.values()) l.sort((a, b) => a.ki - b.ki || a.len - b.len);
+    const byTpl = new Map();
+    for (const c of [...(C.cards.affix || [])].sort((a, b) => String(a.n.en || '').localeCompare(String(b.n.en || '')))) {
+      const t = rTpl(nm(c.n, 'en'));
+      if (t && !byTpl.has(t)) byTpl.set(t, { kind: 'affix', id: c.id });
+    }
+    const sys = (C.cards.system || []).filter((c) => c.low.includes('graft'));
+    const g = sys.find((c) => rNorm(c.n.en) === 'graft') || sys[0];
+    C.res = { key: C.key, byName, byTpl, graft: g ? { kind: 'system', id: g.id } : null };
+    return C.res;
+  }
+  function resolve(body) {
+    const items = Array.isArray(body) ? body : body && Array.isArray(body.items) ? body.items : null;
+    if (!items) throw new HttpError(400, 'items: an array of { text, type, kinds }');
+    if (items.length > RES_MAX) throw new HttpError(413, `at most ${RES_MAX} items per request`);
+    const R = resolveIndex();
+    const named = (text, ks) => {
+      const l = R.byName.get(rNorm(text));
+      if (!l) return null;
+      const hit = ks.length ? l.filter((x) => ks.includes(x.kind)).sort((a, b) => ks.indexOf(a.kind) - ks.indexOf(b.kind))[0] : l[0];
+      return hit ? { kind: hit.kind, id: hit.id } : null;
+    };
+    const results = items.map((it) => {
+      const o = typeof it === 'string' ? { text: it } : it || {};
+      const text = String(o.text == null ? '' : o.text).slice(0, 300);
+      if (!text.trim()) return null;
+      if (o.type === 'affix') return R.byTpl.get(rTpl(text)) || null;
+      const ks = (Array.isArray(o.kinds) ? o.kinds : String(o.kinds || '').split(',')).map((k) => String(k).trim()).filter((k) => KIND[k]);
+      let hit = named(text, ks);
+      const bare = text.replace(/\s*\([^)]*\)\s*$/, '');
+      if (!hit && bare !== text) hit = named(bare, ks);
+      if (!hit && /^\s*vorax /i.test(text)) hit = R.graft;
+      return hit;
+    });
+    return { total: results.length, found: results.filter(Boolean).length, results };
+  }
   // Toutes les fiches (plan du site).
-  const allIds = () => { const C = catalog(); return KINDS.flatMap((k) => (C.cards[k.id] || []).map((c) => ({ kind: k.id, id: c.id }))); };
-  return { kinds, list, search, entity, entityOf, heroTrees, allIds, KINDS: KINDS.map((k) => k.id) };
+  const allIds =() => { const C = catalog(); return KINDS.flatMap((k) => (C.cards[k.id] || []).map((c) => ({ kind: k.id, id: c.id }))); };
+  return { kinds, list, search, resolve, entity, entityOf, heroTrees, allIds, KINDS: KINDS.map((k) => k.id) };
 };
 module.exports.MAX_LV = MAX_LV;
