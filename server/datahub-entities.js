@@ -36,6 +36,7 @@ const T = {
   systemDesc: { en: 'Craft, corrosion, blending rituals, grafts, TOWER sequence, destiny, compasses, Netherrealm, Void Chart… every table of each system.', fr: 'Craft, corrosion, rituels de mélange, greffes, séquence TOWER, destin, boussoles, Netherrealm, Void Chart… toutes les tables de chaque système.', ru: 'Крафт, коррозия, ритуалы, прививки, TOWER, судьба, компасы, Netherrealm…', zh: '制作、腐化、调和仪式、嫁接、TOWER 序列、命运、罗盘、深空、虚空星图……每个系统的全部数据表。' },
   systemTabs: { en: 'Tables', fr: 'Tables', ru: 'Таблицы', zh: '数据表' },
   systemRows: { en: 'Entries', fr: 'Entrées', ru: 'Записи', zh: '条目' },
+  goodsBound: { en: 'Bound (can’t be traded), same as', fr: 'Lié (non échangeable), identique à', ru: 'Привязан (нельзя обменять), как', zh: '绑定（不可交易），同' },
   goodsDrops: { en: 'Where to get it', fr: 'Où l’obtenir', ru: 'Где получить', zh: '获取途径' },
   goodsEffects: { en: 'Effects', fr: 'Effets', ru: 'Эффекты', zh: '效果' },
   goodsAbout: { en: 'Description', fr: 'Description', ru: 'Описание', zh: '描述' },
@@ -312,6 +313,18 @@ module.exports = function entities(ctx) {
     const seed = ((read(path.join(__dirname, 'goods_seed.json')) || read(path.join(__dirname, '..', 'data', 'items_seed_en.json')) || {}).items || []).filter((x) => x.name_en && !GOODS_SKIP.has(x.type_cn));
     const pages = read(path.join(__dirname, 'public', 'goods.json')) || {};
     const priced = read(path.join(__dirname, 'item_names_seed.json')) || {};
+    // Objets « Bound X » : le même objet que « X », seulement impossible à échanger. Sans fiche à eux, ils prennent le
+    // texte de « X » (description, effets, catégorie) ; pas ses sources d'obtention, qui ne sont pas les mêmes.
+    const byName = new Map(seed.map((x) => [x.name_en, x]));
+    for (const x of seed) {
+      const m = /^Bound (.+)$/.exec(x.name_en);
+      const own = pages[x.id];
+      if (!m || (own && (own.blocks || []).length)) continue;
+      const u = byName.get(m[1]);
+      const up = u && pages[u.id];
+      if (!up || !(up.blocks || []).length) continue;
+      pages[x.id] = { ...(own || {}), slug: (own && own.slug) || up.slug, tags: up.tags, blocks: up.blocks, ver: up.ver, drops: (own && own.drops) || [], extra: [], boundOf: String(u.id) };
+    }
     GOODS = { seed, pages, priced, byId: new Map(seed.map((x) => [String(x.id), x])) };
     return GOODS;
   }
@@ -340,6 +353,7 @@ module.exports = function entities(ctx) {
     const facts = [];
     if (c && c.facet) facts.push({ key: 'type', label: tx('type', lang), value: c.facet });
     if (pg.ver) facts.push({ key: 'season', label: tx('season', lang), value: pg.ver.replace(/Season$/, '') });
+    if (pg.boundOf) { const u = G.byId.get(pg.boundOf); facts.push({ key: 'bound', label: tx('goodsBound', lang), value: u ? u.name_en : pg.boundOf, link: { kind: 'goods', id: pg.boundOf } }); }
     const names = { en: x.name_en, ...(x.name_cn ? { zh: x.name_cn } : {}) };
     return {
       kind: 'goods', kindTitle: tx('goodsOne', lang), id: String(x.id), table: null, name: x.name_en, names, ...(c && c.n.icon ? { icon: c.n.icon } : {}),
