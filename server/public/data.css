@@ -628,3 +628,26 @@ html:has(link[data-light]) .px-num { color: #3c8a1c; }
 .px-ttab .px-none { color: var(--muted); }
 .px-slot { color: var(--accent2, #ffb07a); }
 html:has(link[data-light]) .px-slot, html:has(link[data-light]) .px-ttab th.on { color: #c2530f; }
+
+/* Aperçu d'une fiche (survol d'un lien) : coin fixe de l'écran, jamais sur le lien survolé, ne capte pas la souris */
+.dx-pv { position: fixed; z-index: 60; width: 340px; max-width: calc(100vw - 24px); max-height: min(60vh, 460px); overflow: hidden; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel, #15171c); color: var(--text); box-shadow: 0 10px 30px rgba(0, 0, 0, .35); pointer-events: none; font-size: 13px; line-height: 1.4; }
+.dx-pv[data-pos='br'] { right: 12px; bottom: 12px; }
+.dx-pv[data-pos='bl'] { left: 12px; bottom: 12px; }
+.dx-pv[data-pos='tr'] { right: 12px; top: 96px; }
+.dx-pv[data-pos='tl'] { left: 12px; top: 96px; }
+.dx-pv.touch { pointer-events: auto; overflow-y: auto; }
+.dx-pv-h { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; }
+.dx-pv-h b { display: block; font-size: 14.5px; line-height: 1.25; }
+.dx-pv-h span { display: block; color: var(--muted); font-size: 12px; }
+.dx-pv-ic { width: 40px; height: 40px; flex: 0 0 40px; object-fit: contain; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 22px; }
+.dx-pv-f { margin: 0 0 6px; color: var(--muted); font-size: 12px; }
+.dx-pv-f b { color: var(--text); font-weight: 600; }
+.dx-pv h4 { margin: 8px 0 2px; font-size: 12px; color: var(--muted); font-weight: 600; }
+.dx-pv-l { margin: 0; padding: 0; list-style: none; }
+.dx-pv-l li { margin: 3px 0; padding-left: 8px; border-left: 2px solid var(--line); }
+.dx-pv-l li.hot { border-left-color: #e8c27a; }
+.dx-pv-n { display: block; font-size: 11px; color: var(--muted); }
+.dx-pv-more, .dx-pv-tap { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+.dx-pv-go { margin-left: auto; flex: 0 0 auto; white-space: nowrap; }
+.dx-pv-h > div { min-width: 0; }
+@media (max-width: 560px) { .dx-pv[data-pos] { left: 8px; right: 8px; width: auto; max-width: none; bottom: 8px; top: auto; max-height: 45vh; } }
