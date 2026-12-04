@@ -19,7 +19,26 @@ const idUrl = (n) => `https://steamcommunity.com/openid/id/${sid(n)}`;
 (async () => {
   // ---- Faux Steam : check_authentication → is_valid selon la signature reçue ----
   const checks = [];
+  // Faux Steam Web API (STEAM_API) : GetPlayerSummaries répond selon le SteamID demandé (voir PROFILES).
+  const KEY = '0123456789ABCDEF0123456789ABCDEF';
+  const summaries = [];
+  const PROFILES = {
+    [sid(20)]: { personaname: '  <b>Ｇａｌｅ</b>Runner\u0007 with a very long Steam name  ', avatarfull: 'https://avatars.steamstatic.com/abc123_full.jpg' },
+    [sid(21)]: { personaname: 'Alice On Steam', avatarfull: 'https://avatars.steamstatic.com/alice_full.jpg' },
+    [sid(22)]: { personaname: 'Evil', avatarfull: 'javascript:alert(1)' },
+    [sid(23)]: { personaname: 'X', avatarfull: 'https://evil.example/a.jpg' },
+  };
   const fake = http.createServer((req, res) => {
+    if (req.url.startsWith('/ISteamUser/GetPlayerSummaries/v2/')) {
+      const q = new URL(req.url, 'http://x').searchParams;
+      summaries.push(q);
+      const id = q.get('steamids');
+      if (id === sid(24)) { res.writeHead(500); return res.end('down'); }
+      if (id === sid(25)) return req.socket.destroy();
+      if (id === sid(26)) { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end('not json'); }
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ response: { players: PROFILES[id] ? [{ steamid: id, ...PROFILES[id] }] : [] } }));
+    }
     let body = '';
     req.on('data', (d) => (body += d));
     req.on('end', () => {
@@ -37,7 +56,7 @@ const idUrl = (n) => `https://steamcommunity.com/openid/id/${sid(n)}`;
   // Port libre donné par le système (un port au hasard peut tomber dans une plage réservée par Windows : EACCES).
   const port = await new Promise((r) => { const t = require('http').createServer(); t.listen(0, '127.0.0.1', () => { const p = t.address().port; t.close(() => r(p)); }); });
   const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'server.js')], {
-    env: { ...process.env, PORT: String(port), DATA_DIR: dir, HOST: '127.0.0.1', STEAM_OPENID: OP }, stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, PORT: String(port), DATA_DIR: dir, HOST: '127.0.0.1', STEAM_OPENID: OP, STEAM_API: `http://127.0.0.1:${fake.address().port}`, STEAM_API_KEY: KEY }, stdio: ['ignore', 'pipe', 'pipe'],
   });
   let log = '';
   srv.stdout.on('data', (d) => (log += d));
@@ -219,6 +238,53 @@ const idUrl = (n) => `https://steamcommunity.com/openid/id/${sid(n)}`;
     r = await callback(s3, q2);
     assert.deepStrictEqual([r.headers.get('location'), checks.length - c0], ['/account?error=steam', 0], 'nonce déjà vu : refusé sans interroger Steam');
     assert.strictEqual(before(), n0, 'pas de compte créé par un rejeu');
+
+    // ---- Nom et avatar Steam (clé Steam Web API) ----
+    assert.ok(summaries.length > 0 && summaries.every((q) => q.get('key') === KEY), 'clé envoyée à GetPlayerSummaries');
+    // Nouveau compte : nom Steam nettoyé (NFKC, sans < >, 24 caractères) comme pseudo de départ, avatar gardé à part.
+    s = await start();
+    r = await callback(s, answer(s, 20));
+    let pr = await me(cookieVal(r, 'tlic_s'));
+    assert.deepStrictEqual([pr.name, pr.named, pr.steamName, pr.steamAvatar, pr.avatar],
+      ['bGale/bRunner with a ver', false, 'bGale/bRunner with a ver', 'https://avatars.steamstatic.com/abc123_full.jpg', null], 'nom et avatar Steam');
+    // Le joueur choisit son pseudo : une connexion Steam suivante ne l'écrase pas.
+    db.prepare('UPDATE users SET name = ?, named = 1 WHERE id = ?').run('Mon pseudo', pr.userId);
+    PROFILES[sid(20)].personaname = 'Renamed On Steam';
+    s = await start();
+    r = await callback(s, answer(s, 20));
+    pr = await me(cookieVal(r, 'tlic_s'));
+    assert.deepStrictEqual([pr.name, pr.steamName], ['Mon pseudo', 'Renamed On Steam'], 'pseudo choisi gardé, nom Steam à jour');
+    // Compte connecté sans pseudo choisi (Player-…) qui lie Steam : prend le nom Steam ; avec un pseudo choisi : le garde.
+    const dave = newUser('dave');
+    db.prepare('UPDATE users SET named = 0, name = ? WHERE id = ?').run('Player-ABCD', dave.id);
+    s = await start('next=/account', dave.web);
+    await callback(s, answer(s, 21), dave.web);
+    pr = await me(dave.web);
+    assert.deepStrictEqual([pr.name, pr.steamName, pr.steamAvatar], ['Alice On Steam', 'Alice On Steam', 'https://avatars.steamstatic.com/alice_full.jpg'], 'liaison : nom Steam');
+    // Avatar qui n'est pas une image de Steam : ignoré. Nom trop court : pseudo par défaut.
+    s = await start();
+    r = await callback(s, answer(s, 22));
+    pr = await me(cookieVal(r, 'tlic_s'));
+    assert.deepStrictEqual([pr.name, pr.steamAvatar], ['Evil', null], 'avatar javascript: refusé');
+    s = await start();
+    r = await callback(s, answer(s, 23));
+    pr = await me(cookieVal(r, 'tlic_s'));
+    assert.ok(/^Player-/.test(pr.name) && pr.steamName === null && pr.steamAvatar === null, "nom d'un caractère et avatar d'un autre site ignorés");
+    // Steam Web API en panne (500, connexion coupée, réponse illisible) : connexion quand même, sans nom.
+    for (const n of [24, 25, 26]) {
+      s = await start();
+      r = await callback(s, answer(s, n));
+      assert.strictEqual(r.headers.get('location'), '/account', `Steam API en panne (${n}) : connexion quand même`);
+      pr = await me(cookieVal(r, 'tlic_s'));
+      assert.ok(pr.steam && /^Player-/.test(pr.name) && pr.steamName === null, `Steam API en panne (${n}) : pas de nom`);
+    }
+    // Fusion : le nom et l'avatar Steam suivent le SteamID.
+    const erin = newUser('erin');
+    s = await start('next=/account', erin.web);
+    await callback(s, answer(s, 22), erin.web);
+    pr = await me(erin.web);
+    assert.deepStrictEqual([pr.name, pr.steam, pr.steamName], ['erin', true, 'Evil'], 'fusion : pseudo choisi gardé, nom Steam repris');
+    assert.ok(!log.includes(KEY), "la clé n'apparaît jamais dans le journal du serveur");
 
     console.log('steam-login: OK');
   } finally {
