@@ -256,7 +256,8 @@ if (process.argv[2] === '--goods') {
     const seed = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'items_seed_en.json'), 'utf8')).items;
     const SKIP = new Set(['主动技能', '辅助技能', '崇高辅助技能', '华贵辅助技能', '被动技能', '触媒技能', '塔罗斯技能', '始源塔罗斯技能', '传奇装备']);
     const file = path.join(__dirname, '..', 'server', 'public', 'goods.json');
-    const out = fs.existsSync(file) && process.argv.includes('--resume') ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
+    const prev = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
+    const out = process.argv.includes('--resume') ? { ...prev } : {};
     let ok = 0, miss = 0;
     for (const it of seed) {
       if (SKIP.has(it.type_cn) || !it.name_en || out[it.id]) continue;
@@ -275,7 +276,7 @@ if (process.argv[2] === '--goods') {
           if (g) { used = sl; break; }
         } catch { await sleep(2000); }
       }
-      if (!g) { miss++; console.log('introuvable', it.id, it.name_en); continue; }
+      if (!g) { miss++; console.log('introuvable', it.id, it.name_en); if (prev[it.id]) out[it.id] = prev[it.id]; continue; }
       out[it.id] = { slug: used, ...g };
       ok++;
       if (ok % 50 === 0) { fs.writeFileSync(file, JSON.stringify(out)); console.log(ok, 'objets'); }
