@@ -692,6 +692,89 @@ async function pageHero(key) {
   return pageTree(id);
 }
 
+// ---------------- /data?k=talent : les dieux et leurs classes, puis l'arbre de chacun (&tree=<slug>) ----------------
+const TLX = {
+  en: { sub: 'Each god and class, then its whole talent tree.', gods: 'Gods', classes: 'Classes of {g}', search: 'Search a god, a class or a talent…', core: 'Core talents', coreAt: 'at {n} points', pts: '{n} pts', max: 'up to {n} points', src: 'Talent trees: tlidb.com (English).', allNodes: 'Every talent node (list)', micro: 'Micro talent', medium: 'Medium talent', legendary: 'Legendary talent', from: 'Needs the linked talent' },
+  fr: { sub: 'Chaque dieu et chaque classe, puis tout son arbre de talents.', gods: 'Dieux', classes: 'Classes de {g}', search: 'Chercher un dieu, une classe ou un talent…', core: 'Talents principaux', coreAt: 'à {n} points', pts: '{n} pts', max: 'jusqu’à {n} points', src: 'Arbres de talents : tlidb.com (en anglais).', allNodes: 'Tous les nœuds de talents (liste)', micro: 'Petit talent', medium: 'Talent moyen', legendary: 'Talent légendaire', from: 'Demande le talent relié' },
+  ru: { sub: 'Каждый бог и класс, затем всё его дерево талантов.', gods: 'Боги', classes: 'Классы: {g}', search: 'Найти бога, класс или талант…', core: 'Главные таланты', coreAt: 'при {n} очках', pts: '{n} оч.', max: 'до {n} очков', src: 'Деревья талантов: tlidb.com (на английском).', allNodes: 'Все узлы талантов (список)', micro: 'Малый талант', medium: 'Средний талант', legendary: 'Легендарный талант', from: 'Требует связанный талант' },
+  zh: { sub: '每个神与职业，以及完整的天赋树。', gods: '神', classes: '{g}的职业', search: '搜索神、职业或天赋…', core: '核心天赋', coreAt: '{n} 点', pts: '{n} 点', max: '最多 {n} 点', src: '天赋树：tlidb.com（英文）。', allNodes: '全部天赋节点（列表）', micro: '小天赋', medium: '中天赋', legendary: '传奇天赋', from: '需要相连的天赋' },
+};
+const tx2 = (k, v) => String((TLX[LANG] || TLX.en)[k] ?? TLX.en[k]).replace(/\{(\w+)\}/g, (m, n) => (v && v[n] != null ? v[n] : m));
+let BD_TREES = null;
+const tdb = (u) => String(u || '').replace('https://cdn.tlidb.com/', '/tlidb/');
+async function talentTrees() {
+  if (!BD_TREES) { const bd = await fetch('/builddata.json').then((r) => (r.ok ? r.json() : null)).catch(() => null); BD_TREES = (bd && bd.trees) || []; }
+  return BD_TREES;
+}
+const talentHref = (slug) => `/data?k=talent&tree=${encodeURIComponent(slug)}`;
+function talentCard(t, big) {
+  return `<a class="tx-card${big ? ' tx-god' : ''}" href="${talentHref(t.slug)}"><span class="tx-ic">${pic(tdb(t.icon), 'tx-icimg', '🌟')}</span>
+    <span class="tx-body"><b>${esc(t.name)}</b>${(t.about || []).map((l, i) => `<span class="${i === (t.about.length - 1) ? 'tx-tag-line' : 'tx-about'}">${esc(l)}</span>`).join('')}
+    ${(t.tags || []).length ? `<span class="tx-tags">${t.tags.map((x) => `<span class="dx-tag">${esc(x)}</span>`).join('')}</span>` : ''}</span></a>`;
+}
+async function pageTalents(q0 = '') {
+  const trees = await talentTrees();
+  const title = kindInfo('talent').title;
+  root.innerHTML = `${crumbs([{ label: title }])}
+    <section class="pagehead dx-listhead"><h1>${esc(kindInfo('talent').icon)} ${esc(title)}</h1><p>${esc(tx2('sub'))}</p></section>
+    <div class="dx-toolbar"><label class="dx-search small"><span class="dx-search-ic" aria-hidden="true">⌕</span><input id="dxQ" type="search" value="${esc(q0)}" placeholder="${esc(tx2('search'))}" autocomplete="off"></label>
+      <a class="btn small" href="/data?k=talent&all=1">${esc(tx2('allNodes'))}</a></div>
+    <div id="txList"></div>`;
+  const norm = (x) => String(x || '').toLowerCase();
+  const draw = () => {
+    const raw = $('dxQ').value.trim();
+    const q = norm(raw);
+    history.replaceState(null, '', q ? `/data?k=talent&q=${encodeURIComponent(raw)}` : '/data?k=talent');
+    const hit = (t) => !q || norm(t.name).includes(q) || (t.about || []).some((l) => norm(l).includes(q)) || (t.tags || []).some((x) => norm(x).includes(q))
+      || t.nodes.some((n) => (n.effects || []).some((e) => norm(e).includes(q))) || t.core.some((c) => norm(c.name).includes(q));
+    const gods = trees.filter((t) => t.god);
+    const html = gods.map((g) => {
+      const kids = trees.filter((t) => t.parent === g.name && hit(t));
+      if (!hit(g) && !kids.length) return '';
+      return `<section class="tx-family"><div class="tx-famhead">${talentCard(g, true)}</div>
+        ${kids.length ? `<div class="tx-kids">${kids.map((t) => talentCard(t)).join('')}</div>` : ''}</section>`;
+    }).join('');
+    $('txList').innerHTML = html || `<p class="dx-empty">${esc(xt('noResults', { q: raw }))}</p>`;
+  };
+  $('dxQ').oninput = draw;
+  draw();
+}
+function talentTip(n, extra) {
+  return `<span class="hx-tipsrc" hidden><b>${esc(n.name)}</b><span class="hx-tiplv">${esc(extra)}</span>
+    <ul class="hx-fx">${(n.effects || []).filter((l) => l !== n.name).map((l) => `<li>${esc(l)}</li>`).join('')}</ul></span>`;
+}
+async function pageTalentTree(slug) {
+  const trees = await talentTrees();
+  const t = trees.find((x) => x.slug === slug);
+  if (!t) return pageTalents();
+  const title = kindInfo('talent').title;
+  const god = t.god ? null : trees.find((x) => x.name === t.parent);
+  const sibs = trees.filter((x) => (t.god ? x.parent === t.name : x.parent === t.parent));
+  const cols = Math.max(7, ...t.nodes.map((n) => n.col + 1));
+  const rows = Math.max(5, ...t.nodes.map((n) => n.row + 1));
+  const colPts = Array.from({ length: cols }, (_, c) => (t.nodes.find((n) => n.col === c) || { pts: c * 3 }).pts);
+  const coreGroups = [...new Set(t.core.map((c) => c.pts))].sort((a, b) => a - b).map((p) => ({ p, list: t.core.filter((c) => c.pts === p) }));
+  const byId = new Map(t.nodes.map((n) => [n.id, n]));
+  // Liaisons : un calque SVG aux dimensions de la grille (colonnes de 92, en-tête de 44, lignes de 84), diagonales comprises.
+  const W = cols * 92, H = 44 + rows * 84;
+  const cx = (c) => c * 92 + 46, cy = (r) => 44 + r * 84 + 42;
+  const links = `<svg class="tx-links" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${t.nodes.filter((n) => n.req && byId.has(n.req)).map((n) => { const r = byId.get(n.req); return `<line x1="${cx(r.col)}" y1="${cy(r.row)}" x2="${cx(n.col)}" y2="${cy(n.row)}"/>`; }).join('')}</svg>`;
+  const nodes = t.nodes.map((n) => `<span class="tx-node k-${esc(n.kind)} hx-n" tabindex="0" style="grid-row:${n.row + 2};grid-column:${n.col + 1}" aria-label="${esc(n.name)}">${pic(tdb(n.icon), 'tx-nodeimg', '◆')}<span class="tx-max">${esc(String(n.max))}</span>
+    ${talentTip(n, `${tx2(n.kind)} · ${tx2('pts', { n: n.pts })} · ${tx2('max', { n: n.max })}${n.req ? ` · ${tx2('from')}` : ''}`)}</span>`).join('');
+  root.innerHTML = `${crumbs([{ label: title, href: '/data?k=talent' }, ...(god ? [{ label: god.name, href: talentHref(god.slug) }] : []), { label: t.name }])}
+    <section class="pagehead tx-head"><span class="tx-ic tx-ic-big">${pic(tdb(t.icon), 'tx-icimg', '🌟')}</span><div>
+      <h1>${esc(t.name)}</h1>${(t.about || []).map((l) => `<p class="tx-about">${esc(l)}</p>`).join('')}
+      ${(t.tags || []).length ? `<p class="tx-tags">${t.tags.map((x) => `<span class="dx-tag">${esc(x)}</span>`).join('')}</p>` : ''}
+      ${sibs.length ? `<nav class="hx-jump">${(god ? [god] : []).concat(sibs).map((x) => `<a class="hx-chip${x === t ? ' on' : ''}" href="${talentHref(x.slug)}">${pic(tdb(x.icon), 'hx-mini', '◆')}${esc(x.name)}</a>`).join('')}</nav>` : ''}</div></section>
+    ${t.core.length ? `<section class="card tx-core"><h2>${esc(tx2('core'))}</h2><div class="tx-coregroups">${coreGroups.map((g) => `<div class="tx-coregroup"><span class="tx-coreat">${esc(tx2('coreAt', { n: g.p }))}</span>
+      <div class="tx-corelist">${g.list.map((c) => `<span class="tx-corenode hx-n" tabindex="0" aria-label="${esc(c.name)}">${pic(tdb(c.icon), 'tx-coreimg', '✦')}<span class="tx-corename">${esc(c.name)}</span>${talentTip(c, tx2('coreAt', { n: c.pts }))}</span>`).join('')}</div></div>`).join('')}</div></section>` : ''}
+    <section class="card tx-treecard"><div class="tx-scroll"><div class="tx-grid" style="--cols:${cols};--rows:${rows}">
+      ${colPts.map((p, c) => `<span class="tx-colhead" style="grid-row:1;grid-column:${c + 1}">${esc(String(p))}</span>`).join('')}
+      ${links}${nodes}</div></div></section>
+    <p class="muted small">${esc(tx2('src'))}</p>`;
+  hxTipEvents(root);
+}
+
 // La barre de niveau et la colonne de droite collent sous l'en-tête du site (collant lui aussi, hauteur variable).
 const setTop = () => { const h = document.querySelector('header.site'); document.documentElement.style.setProperty('--dx-top', `${h && getComputedStyle(h).position === 'sticky' ? h.offsetHeight : 0}px`); };
 window.addEventListener('resize', setTop);
@@ -1205,6 +1288,8 @@ async function renderAdmin() {
       else if (k === 'hero-trait' && q.get('tree')) await pageTree(q.get('tree'));
       else if (k === 'hero-trait' && q.get('hero')) await pageHero(q.get('hero'));
       else if (k === 'hero-trait') await pageHeroes(q.get('q') || '');
+      else if (k === 'talent' && q.get('tree')) await pageTalentTree(q.get('tree'));
+      else if (k === 'talent' && !q.get('all') && !q.get('type') && !q.get('tag')) await pageTalents(q.get('q') || '');
       else { bst.q = q.get('q') || ''; bst.type = q.get('type') || ''; bst.tag = q.get('tag') || ''; await pageBrowse(k); }
     } else if (t && IDX.tables.some((x) => x.id === t)) await (q.get('r') ? pageRow(t, q.get('r')) : pageTable(t));
     else await pageHome();

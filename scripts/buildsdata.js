@@ -97,6 +97,28 @@ function parseTraits(html) {
   return out;
 }
 
+// Lignes de présentation d'un arbre de talents (sans les tags) : « Main Stats: … », « Servant of … », la phrase d'accroche.
+const aboutOf = (info) => info.split('|').map((x) => x.trim()).filter((x) => x && !/^Tags:/.test(x));
+const TALENT_RE = /<img src="([^"]+)"[^>]*\/><\/div><div class="flex-grow-1 mx-2 my-1"><a href="([A-Za-z_]+)">([^<]+)<\/a><br\/>([\s\S]*?)<\/div><\/div><\/div>/g;
+// --talent-info : relit seulement la liste des arbres (lignes de présentation), sans refaire les arbres.
+if (process.argv[2] === '--talent-info') {
+  (async () => {
+    const file = path.join(__dirname, '..', 'data', 'builddata.json');
+    const out = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const talent = await get('Talent');
+    const from = talent.indexOf('filterClick', talent.indexOf('rightside_banner'));
+    const blk = talent.slice(from, talent.indexOf('Core Talent Node /', from));
+    let n = 0;
+    for (const m of blk.matchAll(TALENT_RE)) {
+      const t = out.trees.find((x) => x.slug === m[2]);
+      if (t) { t.about = aboutOf(text(m[4].replace(/<br\/>/g, ' | '))); n++; }
+    }
+    const json = JSON.stringify(out);
+    for (const f of [file, path.join(__dirname, '..', 'server', 'public', 'builddata.json')]) fs.writeFileSync(f, json);
+    console.log('présentations', n, '/', out.trees.length);
+  })().catch((e) => { console.error(e.message); process.exit(1); });
+}
+
 // Texte de présentation de chaque variante (page « Hero ») : slug -> texte.
 function heroDescs(html) {
   const out = {};
@@ -138,7 +160,7 @@ if (process.argv[2] === '--link') {
   process.exit(0);
 }
 // --heroes : relit seulement les pages des héros (traits, icônes, effets) et garde le reste de builddata.json.
-if (process.argv[2] === '--heroes') {
+if (process.argv[2] === '--talent-info') { /* plus haut */ } else if (process.argv[2] === '--heroes') {
   (async () => {
     const file = path.join(__dirname, '..', 'data', 'builddata.json');
     const out = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -165,7 +187,7 @@ if (process.argv[2] === '--heroes') {
     const god = /Main Stats/.test(info);
     const tags = ((/Tags:\s*([^|]+)/.exec(info) || [])[1] || '').split(',').map((x) => x.trim()).filter(Boolean);
     const parent = god ? null : ((/(?:Servant of|^)\s*((?:God|Goddess) of \w+)/.exec(info) || [])[1] || null);
-    const tree = { slug: m[2], name: decode(m[3]).trim(), god, parent, tags, icon: m[1], ...parseTree(m[2], await get(m[2])) };
+    const tree = { slug: m[2], name: decode(m[3]).trim(), god, parent, tags, about: aboutOf(info), icon: m[1], ...parseTree(m[2], await get(m[2])) };
     out.trees.push(tree);
     console.log(`${tree.name.padEnd(22)} ${tree.nodes.length} nœuds, ${tree.core.length} principaux${parent ? ' (' + parent + ')' : ''}`);
   }
