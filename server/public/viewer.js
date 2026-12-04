@@ -639,7 +639,7 @@ function talentPage(p, i) {
     const pTip = p.prism ? `<b>${esc(p.prism.name || vs('prism'))}</b>${p.prism.area ? `<span class="hx-tiplv">${esc(p.prism.area)}</span>` : ''}<ul class="hx-fx">${[p.prism.base_text, ...(p.prism.lines || []), p.prism.slot2, p.prism.slot3].filter(Boolean).flatMap((l) => String(l).split(' | ')).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : '';
     const iTip = p.inverse ? `<b>${esc(p.inverse.name || vs('inverse'))}</b><ul class="hx-fx">${['micro', 'medium', 'legendary'].filter((k) => p.inverse[k] != null).map((k) => `<li>${esc(k)} ${p.inverse[k] > 0 ? '+' : ''}${esc(p.inverse[k])}%</li>`).join('')}</ul>` : '';
     grid = talentBoardHtml(tree, { points: pts, prism: prismAt || null, inverse: invAt || null, prismName: p.prism && p.prism.name, prismInfo: p.prism || null, inverseName: p.inverse && p.inverse.name,
-      prismIcon: p.prism ? prismIcon(p.prism) : null, prismTip: pTip, inverseIcon: INVERSE_ICON, inverseTip: iTip });
+      prismIcon: p.prism ? prismIcon(p.prism) : null, prismTip: pTip, inverseIcon: INVERSE_ICON, inverseTip: iTip, inverseInfo: p.inverse || null });
   }
   const pr = p.prism;
   return `<div class="bv-tpage">

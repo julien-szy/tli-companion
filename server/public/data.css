@@ -568,3 +568,4 @@ html:has(link[data-light]) .tx-colhead { background: #fff; }
 .hx-fx li.tx-addfx { color: #8fb6ff; }
 .tx-tipnote { display: block; margin-top: 6px; font-size: 12px; color: var(--muted, #9aa3b2); }
 .tx-node.tx-special .tx-nodeimg { width: 80%; height: 80%; object-fit: contain; }
+.tx-node.tx-mirror { border-style: dashed; }
