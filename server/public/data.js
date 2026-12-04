@@ -581,12 +581,16 @@ function treeHtml(t) {
 }
 // Arbres en éventail (base en bas, branches vers le haut, comme en jeu) ; les autres arbres en branches font un cercle.
 const FAN_TREES = new Map([[7001, 'up'], [17002, 'down']]);
+// Ordre des branches de gauche à droite quand il diffère de l'ordre des ids (ids des traits de niveau 45).
+const BRANCH_ORDER = { 17002: ['1710031', '1710011', '1710041', '1710021'] };
 function radialHtml(t, rootNode, tip, icon) {
   const fan = FAN_TREES.get(+t.id) || null;
   const down = fan === 'down';
   const y0 = down ? 15 : 85;
   const kids = new Map();
   for (const n of t.nodes) if (n !== rootNode) { const p = n.requires[0] || rootNode.id; if (!kids.has(p)) kids.set(p, []); kids.get(p).push(n); }
+  const order = BRANCH_ORDER[+t.id];
+  if (order && kids.has(rootNode.id)) kids.get(rootNode.id).sort((x, y) => order.indexOf(x.id) - order.indexOf(y.id));
   // Angles : chaque feuille a sa part du cercle, un parent se place au milieu de ses enfants.
   const pos = new Map();
   let leaf = 0;
