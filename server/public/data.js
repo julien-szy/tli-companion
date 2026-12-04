@@ -644,6 +644,7 @@ function hxTipEvents(box) {
   if (!tipEl) { tipEl = document.createElement('div'); tipEl.id = 'hxTip'; tipEl.className = 'hx-tip'; document.body.appendChild(tipEl); }
   const show = (n) => {
     tipEl.innerHTML = n.querySelector('.hx-tipsrc').innerHTML;
+    tipEl.className = `hx-tip${['k-micro', 'k-medium', 'k-legendary'].filter((k) => n.classList.contains(k)).map((k) => ` ${k}`).join('')}`;
     tipEl.style.display = 'block';
     const r = n.getBoundingClientRect();
     const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
@@ -694,10 +695,10 @@ async function pageHero(key) {
 
 // ---------------- /data?k=talent : les dieux et leurs classes, puis l'arbre de chacun (&tree=<slug>) ----------------
 const TLX = {
-  en: { sub: 'Each god and class, then its whole talent tree.', gods: 'Gods', classes: 'Classes of {g}', search: 'Search a god, a class or a talent…', core: 'Core talents', coreAt: 'at {n} points', pts: '{n} pts', max: 'up to {n} points', src: 'Talent trees: tlidb.com (English).', allNodes: 'Every talent node (list)', micro: 'Micro talent', medium: 'Medium talent', legendary: 'Legendary talent', from: 'Needs the linked talent' },
-  fr: { sub: 'Chaque dieu et chaque classe, puis tout son arbre de talents.', gods: 'Dieux', classes: 'Classes de {g}', search: 'Chercher un dieu, une classe ou un talent…', core: 'Talents principaux', coreAt: 'à {n} points', pts: '{n} pts', max: 'jusqu’à {n} points', src: 'Arbres de talents : tlidb.com (en anglais).', allNodes: 'Tous les nœuds de talents (liste)', micro: 'Petit talent', medium: 'Talent moyen', legendary: 'Talent légendaire', from: 'Demande le talent relié' },
-  ru: { sub: 'Каждый бог и класс, затем всё его дерево талантов.', gods: 'Боги', classes: 'Классы: {g}', search: 'Найти бога, класс или талант…', core: 'Главные таланты', coreAt: 'при {n} очках', pts: '{n} оч.', max: 'до {n} очков', src: 'Деревья талантов: tlidb.com (на английском).', allNodes: 'Все узлы талантов (список)', micro: 'Малый талант', medium: 'Средний талант', legendary: 'Легендарный талант', from: 'Требует связанный талант' },
-  zh: { sub: '每个神与职业，以及完整的天赋树。', gods: '神', classes: '{g}的职业', search: '搜索神、职业或天赋…', core: '核心天赋', coreAt: '{n} 点', pts: '{n} 点', max: '最多 {n} 点', src: '天赋树：tlidb.com（英文）。', allNodes: '全部天赋节点（列表）', micro: '小天赋', medium: '中天赋', legendary: '传奇天赋', from: '需要相连的天赋' },
+  en: { needPts: 'unlocks at {n} points in the tree', per1: 'With 1 point', atMax: 'At max ({n} points)', sub: 'Each god and class, then its whole talent tree.', gods: 'Gods', classes: 'Classes of {g}', search: 'Search a god, a class or a talent…', core: 'Core talents', coreAt: 'at {n} points', pts: '{n} pts', max: 'up to {n} points', src: 'Talent trees: tlidb.com (English).', allNodes: 'Every talent node (list)', micro: 'Micro talent', medium: 'Medium talent', legendary: 'Legendary talent', from: 'Needs the linked talent' },
+  fr: { needPts: 's’ouvre à {n} points dans l’arbre', per1: 'Avec 1 point', atMax: 'Au maximum ({n} points)', sub: 'Chaque dieu et chaque classe, puis tout son arbre de talents.', gods: 'Dieux', classes: 'Classes de {g}', search: 'Chercher un dieu, une classe ou un talent…', core: 'Talents principaux', coreAt: 'à {n} points', pts: '{n} pts', max: 'jusqu’à {n} points', src: 'Arbres de talents : tlidb.com (en anglais).', allNodes: 'Tous les nœuds de talents (liste)', micro: 'Petit talent', medium: 'Talent moyen', legendary: 'Talent légendaire', from: 'Demande le talent relié' },
+  ru: { needPts: 'открывается при {n} очках в дереве', per1: 'За 1 очко', atMax: 'На максимуме ({n} очк.)', sub: 'Каждый бог и класс, затем всё его дерево талантов.', gods: 'Боги', classes: 'Классы: {g}', search: 'Найти бога, класс или талант…', core: 'Главные таланты', coreAt: 'при {n} очках', pts: '{n} оч.', max: 'до {n} очков', src: 'Деревья талантов: tlidb.com (на английском).', allNodes: 'Все узлы талантов (список)', micro: 'Малый талант', medium: 'Средний талант', legendary: 'Легендарный талант', from: 'Требует связанный талант' },
+  zh: { needPts: '树中投入 {n} 点解锁', per1: '1 点', atMax: '满级（{n} 点）', sub: '每个神与职业，以及完整的天赋树。', gods: '神', classes: '{g}的职业', search: '搜索神、职业或天赋…', core: '核心天赋', coreAt: '{n} 点', pts: '{n} 点', max: '最多 {n} 点', src: '天赋树：tlidb.com（英文）。', allNodes: '全部天赋节点（列表）', micro: '小天赋', medium: '中天赋', legendary: '传奇天赋', from: '需要相连的天赋' },
 };
 const tx2 = (k, v) => String((TLX[LANG] || TLX.en)[k] ?? TLX.en[k]).replace(/\{(\w+)\}/g, (m, n) => (v && v[n] != null ? v[n] : m));
 let BD_TREES = null;
@@ -739,9 +740,20 @@ async function pageTalents(q0 = '') {
   $('dxQ').oninput = draw;
   draw();
 }
+// Valeur d'une ligne d'effet pour k points : le premier nombre multiplié (les deux pour « Adds X - Y »).
+const nfx = (v) => String(Math.round(v * 100) / 100);
+function effAt(line, k) {
+  if (k === 1) return line;
+  const m = /^Adds ([\d.]+) - ([\d.]+)/.exec(line);
+  if (m) return line.replace(m[0], `Adds ${nfx(+m[1] * k)} - ${nfx(+m[2] * k)}`);
+  return line.replace(/[\d.]*\d/, (x) => nfx(+x * k));
+}
+const hiNum = (l) => esc(l).replace(/[+-]?\d+(?:\.\d+)?%?/g, '<b class="hx-var">$&</b>');
 function talentTip(n, extra) {
+  const fx = (n.effects || []).filter((l) => l !== n.name);
+  const block = (title, k) => `<span class="tx-tipsec">${esc(title)}</span><ul class="hx-fx">${fx.map((l) => `<li>${hiNum(effAt(l, k))}</li>`).join('')}</ul>`;
   return `<span class="hx-tipsrc" hidden><b>${esc(n.name)}</b><span class="hx-tiplv">${esc(extra)}</span>
-    <ul class="hx-fx">${(n.effects || []).filter((l) => l !== n.name).map((l) => `<li>${esc(l)}</li>`).join('')}</ul></span>`;
+    ${n.max > 1 ? block(tx2('per1'), 1) + block(tx2('atMax', { n: n.max }), n.max) : `<ul class="hx-fx">${fx.map((l) => `<li>${hiNum(l)}</li>`).join('')}</ul>`}</span>`;
 }
 async function pageTalentTree(slug) {
   const trees = await talentTrees();
@@ -760,19 +772,30 @@ async function pageTalentTree(slug) {
   const cx = (c) => c * 92 + 46, cy = (r) => 44 + r * 84 + 42;
   const links = `<svg class="tx-links" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${t.nodes.filter((n) => n.req && byId.has(n.req)).map((n) => { const r = byId.get(n.req); return `<line x1="${cx(r.col)}" y1="${cy(r.row)}" x2="${cx(n.col)}" y2="${cy(n.row)}"/>`; }).join('')}</svg>`;
   const nodes = t.nodes.map((n) => `<span class="tx-node k-${esc(n.kind)} hx-n" tabindex="0" style="grid-row:${n.row + 2};grid-column:${n.col + 1}" aria-label="${esc(n.name)}">${pic(tdb(n.icon), 'tx-nodeimg', '◆')}<span class="tx-max">${esc(String(n.max))}</span>
-    ${talentTip(n, `${tx2(n.kind)} · ${tx2('pts', { n: n.pts })} · ${tx2('max', { n: n.max })}${n.req ? ` · ${tx2('from')}` : ''}`)}</span>`).join('');
+    ${talentTip(n, `${tx2(n.kind)} · ${tx2('needPts', { n: n.pts })}${n.req ? ` · ${tx2('from')}` : ''}`)}</span>`).join('');
   root.innerHTML = `${crumbs([{ label: title, href: '/data?k=talent' }, ...(god ? [{ label: god.name, href: talentHref(god.slug) }] : []), { label: t.name }])}
     <section class="pagehead tx-head"><span class="tx-ic tx-ic-big">${pic(tdb(t.icon), 'tx-icimg', '🌟')}</span><div>
       <h1>${esc(t.name)}</h1>${(t.about || []).map((l) => `<p class="tx-about">${esc(l)}</p>`).join('')}
       ${(t.tags || []).length ? `<p class="tx-tags">${t.tags.map((x) => `<span class="dx-tag">${esc(x)}</span>`).join('')}</p>` : ''}
       ${sibs.length ? `<nav class="hx-jump">${(god ? [god] : []).concat(sibs).map((x) => `<a class="hx-chip${x === t ? ' on' : ''}" href="${talentHref(x.slug)}">${pic(tdb(x.icon), 'hx-mini', '◆')}${esc(x.name)}</a>`).join('')}</nav>` : ''}</div></section>
-    ${t.core.length ? `<section class="card tx-core"><h2>${esc(tx2('core'))}</h2><div class="tx-coregroups">${coreGroups.map((g) => `<div class="tx-coregroup"><span class="tx-coreat">${esc(tx2('coreAt', { n: g.p }))}</span>
-      <div class="tx-corelist">${g.list.map((c) => `<span class="tx-corenode hx-n" tabindex="0" aria-label="${esc(c.name)}">${pic(tdb(c.icon), 'tx-coreimg', '✦')}<span class="tx-corename">${esc(c.name)}</span>${talentTip(c, tx2('coreAt', { n: c.pts }))}</span>`).join('')}</div></div>`).join('')}</div></section>` : ''}
+    ${t.core.length ? `<section class="card tx-core"><h2>${esc(tx2('core'))}</h2><div class="tx-corewrap"><div class="tx-coregroups">${coreGroups.map((g) => `<div class="tx-coregroup"><span class="tx-coreat">${esc(tx2('coreAt', { n: g.p }))}</span>
+      <div class="tx-corelist">${g.list.map((c) => `<button type="button" class="tx-corenode" data-core="${esc(c.id)}" aria-label="${esc(c.name)}">${pic(tdb(c.icon), 'tx-coreimg', '✦')}<span class="tx-corename">${esc(c.name)}</span></button>`).join('')}</div></div>`).join('')}</div>
+      <div class="tx-coredetail" id="txCoreDetail"></div></div></section>` : ''}
     <section class="card tx-treecard"><div class="tx-scroll"><div class="tx-grid" style="--cols:${cols};--rows:${rows}">
       ${colPts.map((p, c) => `<span class="tx-colhead" style="grid-row:1;grid-column:${c + 1}">${esc(String(p))}</span>`).join('')}
       ${links}${nodes}</div></div></section>
     <p class="muted small">${esc(tx2('src'))}</p>`;
   hxTipEvents(root);
+  // Talents principaux : l'encadré de droite suit l'icône survolée (ou touchée).
+  const showCore = (id) => {
+    const c = t.core.find((x) => x.id === id);
+    if (!c || !$('txCoreDetail')) return;
+    root.querySelectorAll('[data-core]').forEach((b) => b.classList.toggle('on', b.dataset.core === id));
+    $('txCoreDetail').innerHTML = `<div class="tx-cdhead">${pic(tdb(c.icon), 'tx-cdimg', '✦')}<div><b>${esc(c.name)}</b><span class="tx-coreat">${esc(tx2('coreAt', { n: c.pts }))}</span></div></div>
+      <ul class="hx-fx">${(c.effects || []).map((l) => `<li>${hiNum(l)}</li>`).join('')}</ul>`;
+  };
+  root.querySelectorAll('[data-core]').forEach((b) => { b.onmouseenter = () => showCore(b.dataset.core); b.onfocus = () => showCore(b.dataset.core); b.onclick = () => showCore(b.dataset.core); });
+  if (t.core.length) showCore(t.core[0].id);
 }
 
 // La barre de niveau et la colonne de droite collent sous l'en-tête du site (collant lui aussi, hauteur variable).
