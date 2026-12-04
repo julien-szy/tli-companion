@@ -938,7 +938,9 @@ function descHtml(i) {
     const norm = (l) => String(l).replace(/[-+−–\d.,()%{}\s]+/g, ' ').trim().toLowerCase();
     const tierLines = new Set((PROG.tpl || []).flat().map(norm));
     const seen = new Set();
-    const base = ((ENT.description && ENT.description.blocks) || []).map((b) => b.split('\n').filter((l) => l.trim() && !tierLines.has(norm(l)) && !seen.has(norm(l)) && seen.add(norm(l))))
+    // Le premier bloc (texte de base du jeu) reste entier ; les suivants perdent ce qui y est déjà (texte identique)
+    // et la ligne du palier (montrée dans les paliers juste dessous).
+    const base = ((ENT.description && ENT.description.blocks) || []).map((b, bi) => b.split('\n').filter((l) => l.trim() && (bi === 0 || (!tierLines.has(norm(l)) && !seen.has(l.trim()))) && seen.add(l.trim())))
       .filter((b) => b.length).map((b, bi) => `<div class="dx-dblock${bi === 0 ? ' lead' : ''}">${b.map((l) => `<p>${esc(l)}</p>`).join('')}</div>`).join('');
     return base + tiersHtml();
   }
@@ -1053,7 +1055,7 @@ async function pageEntity(kind, id) {
           <p class="small muted">${esc(PROG ? (PROG.tier ? xt('tierSrc') : xt('progSrc', { n: PROG.n })) : e.description.source === 'community' ? xt('community') : xt('gameText'))}${n > 1 ? ` · ${esc(xt('levelNote'))}` : ''}</p></section>` : ''}
         ${n > 1 && ps.some(varies) ? `<section class="card"><div class="dx-sechead"><h2>${esc(xt('byLevel'))}</h2>${lvHasHub ? `<button class="dx-linkbtn" type="button" data-suggest="level">✎ ${esc(xt('suggest'))}</button>` : ''}</div>
           <div class="dx-charts" id="dxCharts"></div><details class="dx-tbl"><summary class="btn small">${esc(xt('showTable'))}</summary>${levelTableHtml()}</details></section>` : ''}
-        ${(e.sections || []).map(sectionHtml).join('')}
+        ${(e.sections || []).filter((sec) => !(tierMode && sec.id === 'fixed')).map(sectionHtml).join('')}
         ${(HT && HT.links.length ? HT.links : e.links || []).map((l) => `<section class="dx-linkgroup"><h2>${esc(l.title)}</h2><div class="dx-grid">${l.items.map(card).join('')}</div></section>`).join('')}
       </div>
       <aside class="dx-side">
