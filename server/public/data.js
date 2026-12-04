@@ -908,6 +908,9 @@ async function systemMount(e) {
   box.innerHTML = `<p class="small muted">${esc(xt('sysLoading'))}</p>`;
   let data;
   try { data = await fetch(e.system.file).then((r) => r.json()); } catch (_) { box.innerHTML = ''; return; }
+  // Onglets de texte seul (guide) : déjà montrés en description au-dessus, donc retirés (s'il reste d'autres onglets).
+  const tables = data.tabs.filter((t) => !t.parts.every((pt) => pt.type === 'text'));
+  if (e.description && e.description.blocks.length && tables.length) data.tabs = tables;
   const u = new URL(location.href);
   let tab = u.searchParams.get('tab') || (data.tabs[0] && data.tabs[0].id);
   let q = '';

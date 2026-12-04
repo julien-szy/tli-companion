@@ -42,6 +42,10 @@ const T = {
   slateAny: { en: 'Craftable affixes — no god given (tlidb)', fr: 'Affixes craftables — sans dieu indiqué (tlidb)', ru: 'Создаваемые аффиксы — без бога (tlidb)', zh: '可制作词缀 — 未注明神（tlidb）' },
   goodsBound: { en: 'Bound (can’t be traded), same as', fr: 'Lié (non échangeable), identique à', ru: 'Привязан (нельзя обменять), как', zh: '绑定（不可交易），同' },
   goodsDrops: { en: 'Where to get it', fr: 'Où l’obtenir', ru: 'Где получить', zh: '获取途径' },
+  nkSockets: { en: 'Brand slots', fr: 'Emplacements de marque', ru: 'Ячейки клейма', zh: '烙印槽位' },
+  nkMax: { en: 'Max active', fr: 'Actives au maximum', ru: 'Макс. активных', zh: '最多生效' },
+  nkGuide: { en: 'How it works', fr: 'Fonctionnement', ru: 'Как это работает', zh: '玩法说明' },
+  nkNodes: { en: 'Brand talent nodes only for {t}', fr: 'Nœuds de marque propres à {t}', ru: 'Узлы клейма только для {t}', zh: '仅限{t}的烙印天赋' },
   goodsEffects: { en: 'Effects', fr: 'Effets', ru: 'Эффекты', zh: '效果' },
   goodsAbout: { en: 'Description', fr: 'Description', ru: 'Описание', zh: '描述' },
   season: { en: 'Season', fr: 'Saison', ru: 'Сезон', zh: '赛季' },
@@ -337,7 +341,7 @@ module.exports = function entities(ctx) {
     return G.seed.map((x) => {
       const pg = G.pages[x.id] || {};
       const pr = G.priced[x.id];
-      const icon = ((pr && pr[1]) || x.img) ? String((pr && pr[1]) || x.img).replace(/^https:\/\/tlicompanion\.com\//, '/').replace('https://cdn.tlidb.com/', '/tlidb/') : null;
+      const icon = ((pr && pr[1]) || x.img) ? String((pr && pr[1]) || x.img).replace(/^https:\/\/tlicompanion\.com\//, '/').replace('https://cdn.tlidb.com/UI/Textures/Common/Icon/UI/Textures/', '/tlidb/UIV2/Common/Icon/UI/Textures/').replace('https://cdn.tlidb.com/', '/tlidb/') : null;
       const facet = (pg.tags && pg.tags[0]) || 'Item';
       return { id: String(x.id), table: null, n: { en: x.name_en, zh: x.name_cn || undefined, icon, sub: facet }, facet };
     });
@@ -381,6 +385,43 @@ module.exports = function entities(ctx) {
     if (any.length) sections.push({ id: 'slate-any', title: tx('slateAny', lang), items: any, cls: 'dx-slate' });
     return { shapes, sections };
   }
+  // Divinités du Nether King : la fiche tlidb de l'objet ne dit que « (Max Active Divinity Slate: 1) » ; l'effet de
+  // chaque type est dans le guide de la page système (tlidb-sections/Nether_Kings_Divinity.json), les nœuds aussi.
+  let NK = null;
+  function netherKingSrc() {
+    if (NK) return NK;
+    let j = null;
+    try { j = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'public', 'tlidb-sections', 'Nether_Kings_Divinity.json'), 'utf8')); } catch { j = null; }
+    const parts = ((j && j.tabs) || []).flatMap((t) => t.parts);
+    const guide = (parts.find((pt) => pt.type === 'text') || {}).text || '';
+    const nodes = parts.filter((pt) => pt.type === 'cards').flatMap((pt) => pt.items).filter((r) => !r.name && /Talent Node\d+\/\d+/.test(r.text || ''));
+    NK = { lines: guide.split('\n').map((l) => l.trim()).filter(Boolean), nodes };
+    return NK;
+  }
+  // -> { type, broken, blocks: ['Titre:\nlignes'], nodes: [texte] } pour « Nether King's (Broken) Divinity: <Type> ».
+  function netherKingInfo(name) {
+    const m = /^Nether King's (Broken )?Divinity: (\w+)$/.exec(name || '');
+    if (!m) return null;
+    const type = m[2];
+    const L = netherKingSrc().lines;
+    const head = (l) => /^Nether King's Divinity: (Judgment|Contamination|Banishment)$/.test(l);
+    const three = L.findIndex((x) => /^Three types/i.test(x));
+    const start = L.findIndex((l, i) => i > three && l === `Nether King's Divinity: ${type}`);
+    const blocks = [];
+    if (three >= 0 && start >= 0) {
+      let cur = null;
+      for (let i = start + 1; i < L.length && !head(L[i]); i++) {
+        const q = /^["“「](.+?)["”」]$/.exec(L[i]);
+        if (q) { cur = [`${q[1].replace(/^\w+:\s*/, '')}:`]; blocks.push(cur); continue; }
+        if (!cur) { cur = []; blocks.push(cur); }
+        cur.push(L[i]);
+      }
+    }
+    const re = new RegExp(`\\b${type}\\b`);
+    const nodes = netherKingSrc().nodes.filter((r) => re.test(r.text) || r.link === type)
+      .map((r) => r.text.replace(/^.*?Talent Node\d+\/\d+/, '').trim());
+    return { type, broken: !!m[1], blocks: blocks.map((b) => b.join('\n')), nodes };
+  }
   function goodsEntity(id, lang) {
     const G = goodsSrc();
     const x = G.byId.get(String(id));
@@ -399,11 +440,18 @@ module.exports = function entities(ctx) {
     if (c && c.facet) facts.push({ key: 'type', label: tx('type', lang), value: c.facet });
     if (pg.ver) facts.push({ key: 'season', label: tx('season', lang), value: pg.ver.replace(/Season$/, '') });
     if (pg.boundOf) { const u = G.byId.get(pg.boundOf); facts.push({ key: 'bound', label: tx('goodsBound', lang), value: u ? u.name_en : pg.boundOf, link: { kind: 'goods', id: pg.boundOf } }); }
+    const nk = netherKingInfo(x.name_en);
+    if (nk) {
+      facts.push({ key: 'sockets', label: tx('nkSockets', lang), value: nk.broken ? '2' : '3' }, { key: 'maxActive', label: tx('nkMax', lang), value: '1' },
+        { key: 'guide', label: tx('nkGuide', lang), value: 'Nether Kings Divinity', link: { kind: 'system', id: 'Nether_Kings_Divinity' } });
+      if (nk.nodes.length) sections.unshift({ id: 'nk-nodes', title: tx('nkNodes', lang).replace('{t}', nk.type), items: nk.nodes.map((t) => ({ text: t })) });
+    }
+    const descBlocks = nk && nk.blocks.length ? nk.blocks : desc.map((b) => b.lines.join('\n')).filter((b) => !(nk && /^\(Max Active Divinity Slate/.test(b)));
     const names = { en: x.name_en, ...(x.name_cn ? { zh: x.name_cn } : {}) };
     return {
       kind: 'goods', kindTitle: tx('goodsOne', lang), id: String(x.id), table: null, name: x.name_en, names, ...(c && c.n.icon ? { icon: c.n.icon } : {}),
       type: c ? c.facet : null, facts, ...(slate && slate.shapes.length ? { shapes: { title: tx('slateShapes', lang), list: slate.shapes } } : {}),
-      description: desc.length ? { blocks: desc.map((b) => b.lines.join('\n')), source: 'tlidb', editable: null } : null,
+      description: descBlocks.length ? { blocks: descBlocks, source: 'tlidb', editable: null } : null,
       ...(G.priced[x.id] ? { price: { url: `/prices/${encodeURIComponent(x.id)}`, label: tx('priceSee', lang), title: tx('price', lang) } } : {}),
       sections, links: [], rows: [],
       source: pg.slug ? { name: 'tlidb.com', url: `https://tlidb.com/en/${encodeURIComponent(pg.slug)}` } : null,
@@ -557,7 +605,7 @@ module.exports = function entities(ctx) {
       if (!prog && !desc) g.push('desc');
     }
     if (kind === 'hero-trait' && !G.fx.has(String(c.id))) g.push('effects');
-    if (kind === 'goods') { const pg = goodsSrc().pages[c.id]; const x = goodsSrc().byId.get(c.id); if ((!pg || !(pg.blocks || []).length) && !(x && slateExtra(x, 'en'))) g.push('desc'); }
+    if (kind === 'goods') { const pg = goodsSrc().pages[c.id]; const x = goodsSrc().byId.get(c.id); if ((!pg || !(pg.blocks || []).length) && !(x && slateExtra(x, 'en')) && !(x && (netherKingInfo(x.name_en) || {blocks:[]}).blocks.length)) g.push('desc'); }
     if (!iconFor(kind, c.n)) g.push('icon');
     c.gaps = g;
     return g;
