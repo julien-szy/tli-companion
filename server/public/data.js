@@ -997,6 +997,8 @@ function pactMount() {
 async function pageEntity(kind, id) {
   ENT = await call('GET', withLang(`/api/data/v1/entities/${encodeURIComponent(kind)}/${encodeURIComponent(id)}`));
   const e = ENT;
+  // Fiche fondue dans une autre page (nœud « Micro Talent » -> son arbre) : on y va, sauf avec &raw=1 (la fiche seule).
+  if (e.pageRedirect && !new URLSearchParams(location.search).get('raw')) { location.replace(e.pageRedirect); return; }
   let HT = null;
   if (kind === 'hero-trait') { try { await heroData(); HT = heroTraitInfo(e); } catch (_) { HT = null; } }
   document.title = `${e.name} — ${e.kindTitle} · TLI Companion`;
@@ -1044,7 +1046,7 @@ async function pageEntity(kind, id) {
       </div>
       <aside class="dx-side">
         ${HT ? HT.facts.length ? `<section class="card"><h2>${esc(xt('details'))}</h2><dl class="dx-facts-dl">${HT.facts.concat((e.facts || []).filter((f) => f.key !== 'trait')).map((f) => `<dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd>`).join('')}</dl></section>` : '' : ''}
-        ${!(HT && HT.facts.length) && e.facts && e.facts.length ? `<section class="card"><h2>${esc(xt('details'))}</h2><dl class="dx-facts-dl">${e.facts.map((f) => `<dt>${esc(f.label)}</dt><dd>${f.link ? `<a href="${entHref(f.link.kind, f.link.id)}">${esc(f.value)}</a>` : f.chips ? f.chips.map((c) => `<span class="dx-chipg">${esc(c)}</span>`).join('') : esc(f.value)}</dd>`).join('')}</dl></section>` : ''}
+        ${!(HT && HT.facts.length) && e.facts && e.facts.length ? `<section class="card"><h2>${esc(xt('details'))}</h2><dl class="dx-facts-dl">${e.facts.map((f) => `<dt>${esc(f.label)}</dt><dd>${f.link ? `<a href="${f.link.href ? esc(f.link.href) : entHref(f.link.kind, f.link.id)}">${esc(f.value)}</a>` : f.chips ? f.chips.map((c) => `<span class="dx-chipg">${esc(c)}</span>`).join('') : esc(f.value)}</dd>`).join('')}</dl></section>` : ''}
         ${e.price ? `<section class="card"><h2>${esc(xt('seePrice'))}</h2><a class="btn small" href="${esc(e.price.url)}">${esc(xt('seePriceGo'))} →</a></section>` : ''}
         <section class="card dx-sources"><h2>${esc(xt('sources'))}</h2>
           <ul>${[...new Set(e.rows.map((r) => r.table))].map((tb) => { const rs = e.rows.filter((r) => r.table === tb); const pend = rs.reduce((a, r) => a + r.pending, 0); return `<li><span>${kindBadge(rs[0].kind, rs[0].kindLabel)}</span><span><b>${esc(tblTitle(tb))}</b>${rs.length > 1 ? ` <span class="muted small">×${rs.length}</span>` : ''}${rs.some((r) => r.corrected) ? ` <span class="dx-ok">✓ ${esc(xt('corrected'))}</span>` : ''}${pend ? `<br><span class="small dx-wait">⏳ ${esc(xt('waiting', { n: pend }))}</span>` : ''}</span></li>`; }).join('')}

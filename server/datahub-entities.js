@@ -50,6 +50,7 @@ const T = {
   goodsAbout: { en: 'Description', fr: 'Description', ru: 'Описание', zh: '描述' },
   goodsSystem: { en: 'Game system', fr: 'Système du jeu', ru: 'Игровая система', zh: '游戏系统' },
   goodsLegendary: { en: 'Its legendary gear', fr: 'Son équipement légendaire', ru: 'Его легендарный предмет', zh: '对应传奇装备' },
+  talentTree: { en: 'Talent tree', fr: 'Arbre de talents', ru: 'Древо талантов', zh: '天赋树' },
   craftOn: { en: 'Craftable affixes — {t}', fr: 'Affixes craftables — {t}', ru: 'Аффиксы крафта — {t}', zh: '可制作词缀 — {t}' },
   craftSeq: { en: 'TOWER Sequence affixes', fr: 'Affixes de la séquence TOWER', ru: 'Аффиксы TOWER', zh: 'TOWER 序列词缀' },
   corroded: { en: 'Corroded version (Corrosion)', fr: 'Version corrompue (Corrosion)', ru: 'Коррозированная версия', zh: '腐化版本' },
@@ -741,7 +742,10 @@ module.exports = function entities(ctx) {
         const n = nameOf('talents', r.id);
         if (n && n.sub && /^(God|Goddess|New God)\b/.test(n.sub)) godName[d.god] = n.sub;
       }
-      cards.talent = simple('talent', 'talents', (n, id) => n.sub || godName[godOf[id]] || null);
+      // Les nœuds sans nom à eux (« Micro Talent »…, 1 167) ne font pas de carte : ils sont dans la page de leur arbre.
+      const allT = simple('talent', 'talents', (n, id) => n.sub || godName[godOf[id]] || null);
+      CAT.talentFacet = new Map(allT.map((c) => [c.id, c.facet]));
+      cards.talent = allT.filter((c) => !GENERIC_TALENT.test(c.n.en || ''));
     }
     cards['hero-trait'] = simple('hero-trait', 'hero-traits', (n) => (n.sub || '').split(' · ')[0] || null);
     cards.pactspirit = simple('pactspirit', 'pactspirits', null);
@@ -1033,19 +1037,40 @@ module.exports = function entities(ctx) {
     const used = (catalog().byBase[String(id)] || []).map((x) => linkCard('legendary', x, lang)).filter(Boolean);
     return { ...o, type: o.sub || null, facts, sections, links: used.length ? [{ id: 'usedBy', title: tx('usedBy', lang), items: used }] : [], rows: rowsBlock([{ table: 'item-bases', id: String(id) }], lang) };
   }
+  const GENERIC_TALENT = /^(Micro|Medium|Legendary Medium) Talent$/;
+  // Arbre de talents d'un dieu ou d'une classe (public/builddata.json, copie tlidb : les pages /data?k=talent&tree=).
+  let TT = null;
+  function talentTreeOf(facet) {
+    if (!facet) return null;
+    if (!TT) {
+      let bd = null;
+      try { bd = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'public', 'builddata.json'), 'utf8')); } catch { bd = null; }
+      TT = new Map(((bd && bd.trees) || []).map((t) => [t.name, { name: t.name, href: `/data?k=talent&tree=${encodeURIComponent(t.slug)}` }]));
+    }
+    if (TT.has(facet)) return TT.get(facet);
+    if (facet === 'Nether King') return { name: 'Nether Kings Divinity', system: 'Nether_Kings_Divinity' };
+    return null;
+  }
   function talentEntity(id, lang) {
     const d = rowData('talents', id);
     if (!d || !nameOf('talents', id)) return null;
     const o = base('talent', id, 'talents', lang);
-    const card = catalog().cards.talent.find((c) => c.id === String(id));
+    const C = catalog();
+    const card = C.cards.talent.find((c) => c.id === String(id)) || (C.talentFacet.has(String(id)) ? { id: String(id), facet: C.talentFacet.get(String(id)) } : null);
     const facts = [];
     if (card && card.facet) facts.push({ key: 'god', label: tx('god', lang), value: card.facet });
     if (d.maxPoints) facts.push({ key: 'maxPoints', label: tx('maxPoints', lang), value: String(d.maxPoints) });
     if (d.gate) facts.push({ key: 'gate', label: tx('gate', lang), value: String(d.gate) });
     const req = (d.requires || []).map((x) => linkCard('talent', x, lang)).filter(Boolean);
     const fx = effectList((d.affixes || []).map((a) => ({ stat: a.statId, range: paramRange(a.parameters) })), lang);
+    // Son arbre (page /data?k=talent&tree=<slug>, grille complète avec les effets) ; Nether King : la page du système.
+    const tree = card && talentTreeOf(card.facet);
+    if (tree) facts.unshift({ key: 'tree', label: tx('talentTree', lang), value: tree.name, link: tree.href ? { href: tree.href } : { kind: 'system', id: tree.system } });
+    // « Micro / Medium / Legendary Medium Talent » : un nœud sans nom à lui, qui n'a de sens que dans son arbre. La page
+    // l'y renvoie (l'API garde la fiche).
+    const generic = GENERIC_TALENT.test(o.name || '') && tree ? (tree.href || `/data?k=system&id=${encodeURIComponent(tree.system)}`) : null;
     return { ...o, type: card ? card.facet : null, facts, sections: fx.items.length ? [{ id: 'effects', title: tx('effects', lang), ...fx }] : [], links: req.length ? [{ id: 'requires', title: tx('requires', lang), items: req }] : [],
-      rows: rowsBlock([{ table: 'talents', id: String(id) }], lang) };
+      ...(generic ? { pageRedirect: generic } : {}), rows: rowsBlock([{ table: 'talents', id: String(id) }], lang) };
   }
   function heroTraitEntity(id, lang) {
     const d = rowData('hero-traits', id);
