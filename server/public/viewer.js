@@ -28,6 +28,7 @@ const VS = {
     newBuild: 'Another code', lv: 'Lv {n}', by: 'by {a}', dps: 'DPS', dpsFrom: 'recorded in the build', dpsTob: 'calculated by TorchOfBuilding {v}', dpsMain: 'main skill alone: {n}', noDps: 'no DPS in this build', mainSkill: 'Main skill',
     loadout: 'Loadout', warnLen: 'This code declares a wrong length: TorchOfBuilding’s next version may refuse it.',
     gear: 'Gear', spare: 'Spare gear ({n})', empty: 'empty', skills: 'Skills', active: 'Active skills', passive: 'Passive skills', off: 'off', grantedBy: 'granted by {x}', supports: 'Supports',
+    memBase: 'Base stat', memFixed: 'Fixed affixes', memRandom: 'Random affixes', memRevival: 'Memory revival', skDetails: 'Details', skOpen: 'Open the skill page', skNoDesc: 'No description yet.', tierN: 'tier {n}',
     hero: 'Hero', traits: 'Hero traits', memories: 'Hero memories', spareMem: 'Spare memories ({n})', rarity: ['Normal', 'Magic', 'Rare', 'Epic', 'Ultimate'],
     talents: 'Talents', page: ['God', 'Profession', 'Profession', 'Profession'], points: '{n} points', cores: 'Core talents', prism: 'Prism', inverse: 'Inverse Image', emptyPage: 'empty page',
     slates: 'Divinity slates', spareSlates: 'In the inventory ({n})', pacts: 'Pactspirits', follower: 'Follower', innate: 'Innate', playerLines: 'Gives the player', config: 'Configuration',
@@ -45,6 +46,7 @@ const VS = {
     newBuild: 'Un autre code', lv: 'Niv. {n}', by: 'par {a}', dps: 'DPS', dpsFrom: 'enregistré dans le build', dpsTob: 'calculé par TorchOfBuilding {v}', dpsMain: 'compétence principale seule : {n}', noDps: 'pas de DPS dans ce build', mainSkill: 'Compétence principale',
     loadout: 'Variante', warnLen: 'Ce code annonce une mauvaise longueur : la prochaine version de TorchOfBuilding pourrait le refuser.',
     gear: 'Équipement', spare: 'Équipement de rechange ({n})', empty: 'vide', skills: 'Compétences', active: 'Compétences actives', passive: 'Compétences passives', off: 'désactivée', grantedBy: 'donnée par {x}', supports: 'Soutiens',
+    memBase: 'Stat de base', memFixed: 'Affixes fixes', memRandom: 'Affixes aléatoires', memRevival: 'Renaissance de la mémoire', skDetails: 'Détails', skOpen: 'Ouvrir la fiche de la compétence', skNoDesc: 'Pas encore de description.', tierN: 'palier {n}',
     hero: 'Héros', traits: 'Traits du héros', memories: 'Mémoires du héros', spareMem: 'Mémoires de rechange ({n})', rarity: ['Normale', 'Magique', 'Rare', 'Épique', 'Ultime'],
     talents: 'Talents', page: ['Dieu', 'Profession', 'Profession', 'Profession'], points: '{n} points', cores: 'Talents de base', prism: 'Prisme', inverse: 'Image inversée', emptyPage: 'page vide',
     slates: 'Tablettes de Divinité', spareSlates: "Dans l'inventaire ({n})", pacts: 'Pactes', follower: 'Suivant', innate: 'Inné', playerLines: 'Donne au joueur', config: 'Configuration',
@@ -62,6 +64,7 @@ const VS = {
     newBuild: 'Другой код', lv: 'Ур. {n}', by: 'автор: {a}', dps: 'DPS', dpsFrom: 'записан в билде', dpsTob: 'рассчитано TorchOfBuilding {v}', dpsMain: 'только основное умение: {n}', noDps: 'в билде нет DPS', mainSkill: 'Основное умение',
     loadout: 'Вариант', warnLen: 'В коде указана неверная длина: следующая версия TorchOfBuilding может его отклонить.',
     gear: 'Снаряжение', spare: 'Запасное снаряжение ({n})', empty: 'пусто', skills: 'Умения', active: 'Активные умения', passive: 'Пассивные умения', off: 'выкл.', grantedBy: 'даёт {x}', supports: 'Поддержки',
+    memBase: 'Базовый стат', memFixed: 'Фиксированные аффиксы', memRandom: 'Случайные аффиксы', memRevival: 'Возрождение воспоминания', skDetails: 'Подробнее', skOpen: 'Открыть страницу умения', skNoDesc: 'Описания пока нет.', tierN: 'ступень {n}',
     hero: 'Герой', traits: 'Черты героя', memories: 'Воспоминания героя', spareMem: 'Запасные воспоминания ({n})', rarity: ['Обычное', 'Магическое', 'Редкое', 'Эпическое', 'Предельное'],
     talents: 'Таланты', page: ['Бог', 'Профессия', 'Профессия', 'Профессия'], points: '{n} очков', cores: 'Ключевые таланты', prism: 'Призма', inverse: 'Обратный образ', emptyPage: 'пустая страница',
     slates: 'Скрижали божества', spareSlates: 'В инвентаре ({n})', pacts: 'Пакты', follower: 'Последователь', innate: 'Врождённое', playerLines: 'Даёт игроку', config: 'Настройки',
@@ -79,6 +82,7 @@ const VS = {
     newBuild: '换一个代码', lv: '{n} 级', by: '作者：{a}', dps: 'DPS', dpsFrom: '构筑中记录', dpsTob: '由 TorchOfBuilding {v} 计算', dpsMain: '仅主技能：{n}', noDps: '此构筑没有 DPS', mainSkill: '主技能',
     loadout: '方案', warnLen: '此代码声明的长度不正确：TorchOfBuilding 的下一版本可能会拒绝它。',
     gear: '装备', spare: '备用装备（{n}）', empty: '空', skills: '技能', active: '主动技能', passive: '被动技能', off: '未开启', grantedBy: '由 {x} 提供', supports: '辅助',
+    memBase: '基础属性', memFixed: '固定词缀', memRandom: '随机词缀', memRevival: '追忆复苏', skDetails: '详情', skOpen: '打开技能页面', skNoDesc: '暂无描述。', tierN: '{n} 阶',
     hero: '英雄', traits: '英雄特性', memories: '英雄追忆', spareMem: '备用追忆（{n}）', rarity: ['普通', '魔法', '稀有', '史诗', '至臻'],
     talents: '天赋', page: ['神', '职业', '职业', '职业'], points: '{n} 点', cores: '核心天赋', prism: '棱镜', inverse: '逆像', emptyPage: '空页',
     slates: '神格石板', spareSlates: '在背包中（{n}）', pacts: '契灵', follower: '追随者', innate: '天生', playerLines: '提供给玩家', config: '配置',
@@ -211,6 +215,30 @@ const loadData = Promise.all([
   fetch('/heroes.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) for (const h of j.heroes || []) if (h.trait && h.portrait) PORTRAITS.set(h.trait.toLowerCase(), h.portrait); }).catch(() => {}),
 ]);
 const PORTRAITS = new Map();
+// Icônes tirées de tlidb (copie servie sous /tlidb/) : mémoires du héros, suivants (lettre de recommandation), prismes.
+const TLIDB_IMG = '/tlidb/';
+const MEM_ICON = { origin: 'BenYuanDeZhuiYi', discipline: 'ShouJiDeZhuiYi', progress: 'FenJinDeZhuiYi' };
+const memIcon = (name) => { const k = (/Memory of (\w+)/i.exec(name || '') || [])[1]; const f = k && MEM_ICON[k.toLowerCase()]; return f ? `${TLIDB_IMG}UIV2/Common/Icon/UI/Textures/Item/NoAtlas_112_160/UI_Item_${f}_Icon_112.webp` : ''; };
+const FOLLOWER_ICON = { 'Lone Wolf': 'langnv', 'Blade of the Silver Moon': 'langnv', 'Relentless Claws': 'langnv', 'Howl of the Pack': 'langnv', Mammoth: 'mengmaxiang', 'Iron Curtain': 'mengmaxiang', 'Wild Barbarian King': 'mengmaxiang', 'Vessel of Sin': 'mengmaxiang', 'Witch Rat': 'shunan', 'Curl-Tailed Sentinel': 'shunan', Plague: 'shunan', 'Rampaging Rat': 'shunan', 'Lion Queen': 'cishi', 'Golden-Mane Bastion': 'cishi', 'Scion of Light': 'cishi', 'Chant of Conquest': 'cishi' };
+const followerIcon = (f) => { const t = `${(f.letter && f.letter.title) || ''} ${f.name || ''}`; const k = Object.keys(FOLLOWER_ICON).sort((a, b) => b.length - a.length).find((x) => t.includes(x)); return k ? `${TLIDB_IMG}UIV2/Common/Icon/UI/Textures/S16/NoAtlas_112_160/UI_mercenary_headicon_${FOLLOWER_ICON[k]}_Icon1_112.webp` : ''; };
+const PRISM_ICON = { Haze: 'Blue00', 'One For All': 'Purple02', 'Unwavering Fortress': 'Purple03', 'Unstoppable Force': 'Purple04', "Hare's Agility": 'Purple05', 'Sweeping Fury': 'Purple06', "Fortune's Flip": 'Purple07', 'Keen Intellect': 'Purple08', 'Towering Presence': 'Purple09', 'Spell Ripple': 'Purple10', Juggernaut: 'Purple11', 'Adaptive Defense': 'Purple12', 'Unmatched Valor': 'Purple13', 'Self-Delusion': 'Purple14', 'Escalating Affliction': 'Purple15', 'Guaranteed Reaping': 'Purple16', "Commander's Gambit": 'Purple17', 'Circle of Life': 'Purple18', 'Miraculous Touch': 'Purple19', 'Dark Advance': 'Purple20', 'Effortless Command': 'Purple21', 'Crushing Blast': 'Purple22', 'Tainted Flesh': 'Purple23', Phantasmagoria: 'Purple_guihuan01', 'Fiery Fantasy': 'Purple23', "Storm's Command": 'Purple22', "Fire's Allure": 'Purple23' };
+const prismIcon = (pr) => { const n = (/Ethereal Prism:\s*(.+)$/.exec((pr && pr.name) || '') || [])[1]; const f = (n && PRISM_ICON[n.trim()]) || (pr && /legend|unique/i.test(pr.rarity || '') ? 'Purple02' : 'Blue00'); return `${TLIDB_IMG}UI/Textures/Common/Icon/Item/UI_S12_LengJing_${f}.webp`; };
+const INVERSE_ICON = `${TLIDB_IMG}UI/Textures/Common/Icon/Item/UI_S12_LengJing_Golden01.webp`;
+// Compétence d'un suivant (« Tartarus: Icy Blade III ») -> compétence de base (« Icy Blade ») et palier.
+const tartarusBase = (n) => { const m = /^(?:Origin\s+)?Tartarus:\s*(.+?)(?:\s+(I{1,3}|IV|V))?$/.exec(n || ''); return m ? { base: m[1], tier: m[2] || '' } : { base: n || '', tier: '' }; };
+// Lignes identiques (même texte, un seul nombre) additionnées : « +12% crit » + « +12% crit » -> « +24% crit ».
+function sumLines(lines) {
+  const out = [], at = new Map();
+  for (const l of Array.isArray(lines) ? lines : []) {
+    const t = lineText(l);
+    const nums = t.match(/-?\d+(?:\.\d+)?/g) || [];
+    const key = nums.length === 1 ? t.replace(/-?\d+(?:\.\d+)?/, '#') : null;
+    if (key && at.has(key)) { const o = out[at.get(key)]; o.v = Math.round((o.v + Number(nums[0])) * 100) / 100; o.n++; continue; }
+    if (key) at.set(key, out.length);
+    out.push({ t, key, v: key ? Number(nums[0]) : null, n: 1 });
+  }
+  return out.map((o) => (o.n > 1 ? o.key.replace('#', String(o.v)).replace(/^\+-/, '-') : o.t));
+}
 const iconImg = (src, cls = 'ic') => (src ? `<img class="${cls}" src="${esc(src)}" alt="" loading="lazy">` : `<span class="${cls} ph"></span>`);
 const skillIcon = (n) => ICONS.skill && ICONS.skill[n];
 const heroOf = (b) => BD.heroes.find((h) => b.traits && h.slug === b.traits.tree) || null;
@@ -544,8 +572,16 @@ function memoryCard(m) {
   if (Number.isInteger(mem.rarity)) meta.push(vs('rarity')[mem.rarity] || '');
   if (mem.level) meta.push(vs('lv', { n: mem.level }));
   if (!m.memory && m.trait_level_bonus) meta.push(`+${m.trait_level_bonus}`);
-  return `<div class="bv-mem r-mem${Number.isInteger(mem.rarity) ? mem.rarity : ''}"><div class="slot">${esc(m.slot || '')}</div><div class="iname">${esc(m.name || '?')}</div>
-    ${meta.length ? `<div class="muted small">${esc(meta.filter(Boolean).join(' · '))}</div>` : ''}${linesHtml(m.lines)}</div>`;
+  // Lignes du code TOB dans l'ordre du jeu : stat de base, affixes fixes, affixes aléatoires, puis la renaissance.
+  const L = (Array.isArray(m.lines) ? m.lines : []).slice();
+  const nf = Array.isArray(mem.fixed) ? mem.fixed.length : 0, nr = Array.isArray(mem.random) ? mem.random.length : 0;
+  let body = '';
+  if (m.memory && L.length >= 1 + nf + nr) {
+    const grp = (title, arr, cls = '') => (arr.length ? `<div class="mem-grp ${cls}"><div class="mem-gt">${esc(title)}</div>${linesHtml(arr)}</div>` : '');
+    body = grp(vs('memBase'), L.slice(0, 1)) + grp(vs('memFixed'), L.slice(1, 1 + nf)) + grp(vs('memRandom'), L.slice(1 + nf, 1 + nf + nr), 'rnd') + grp(vs('memRevival'), L.slice(1 + nf + nr), 'rev');
+  } else body = linesHtml(m.lines);
+  return `<div class="bv-mem r-mem${Number.isInteger(mem.rarity) ? mem.rarity : ''}"><div class="mem-head">${iconImg(memIcon(m.name), 'mic')}<div><div class="slot">${esc(m.slot || '')}</div><div class="iname">${esc(m.name || '?')}</div>
+    ${meta.length ? `<div class="muted small">${esc(meta.filter(Boolean).join(' · '))}</div>` : ''}</div></div>${body}</div>`;
 }
 // Arbre de traits de la variante du build (même dessin que /data) : les traits choisis ressortent, les autres s'effacent ;
 // au survol, l'effet du trait. Rien si l'arbre n'est pas connu (la liste des traits s’affiche alors à la place).
@@ -600,15 +636,18 @@ function talentPage(p, i) {
   const coreInfo = (name) => (tree && tree.core.find((c) => c.name === name)) || null;
   // Grille de /data (trees.js) quand l'arbre est connu : liaisons, points posés « x/max », infobulles.
   if (tree && typeof talentBoardHtml === 'function') {
-    grid = talentBoardHtml(tree, { points: pts, prism: prismAt || null, inverse: invAt || null, prismName: p.prism && p.prism.name, prismInfo: p.prism || null, inverseName: p.inverse && p.inverse.name });
+    const pTip = p.prism ? `<b>${esc(p.prism.name || vs('prism'))}</b>${p.prism.area ? `<span class="hx-tiplv">${esc(p.prism.area)}</span>` : ''}<ul class="hx-fx">${[p.prism.base_text, ...(p.prism.lines || []), p.prism.slot2, p.prism.slot3].filter(Boolean).flatMap((l) => String(l).split(' | ')).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : '';
+    const iTip = p.inverse ? `<b>${esc(p.inverse.name || vs('inverse'))}</b><ul class="hx-fx">${['micro', 'medium', 'legendary'].filter((k) => p.inverse[k] != null).map((k) => `<li>${esc(k)} ${p.inverse[k] > 0 ? '+' : ''}${esc(p.inverse[k])}%</li>`).join('')}</ul>` : '';
+    grid = talentBoardHtml(tree, { points: pts, prism: prismAt || null, inverse: invAt || null, prismName: p.prism && p.prism.name, prismInfo: p.prism || null, inverseName: p.inverse && p.inverse.name,
+      prismIcon: p.prism ? prismIcon(p.prism) : null, prismTip: pTip, inverseIcon: INVERSE_ICON, inverseTip: iTip });
   }
   const pr = p.prism;
   return `<div class="bv-tpage">
     <div class="thead">${iconImg(tree && tree.icon ? tree.icon.replace('https://cdn.tlidb.com/', '/tlidb/') : '', 'bic')}<div><div class="slot">${esc(role)}</div><div class="sname">${esc(tree ? tree.name : slugName(p.board))}</div><div class="muted small">${esc(vs('points', { n: total }))}</div></div></div>
     ${cores.length ? `<div class="cores">${cores.map((c) => { const ci = coreInfo(c); return `<span class="core hx-n" tabindex="0">${ci && ci.icon ? `<img src="${esc(ci.icon.replace('https://cdn.tlidb.com/', '/tlidb/'))}" alt="">` : ''}${esc(c)}${ci ? `<span class="hx-tipsrc" hidden><b>${esc(ci.name)}</b><ul class="hx-fx">${(ci.effects || []).map((l) => `<li>${esc(l)}</li>`).join('')}</ul></span>` : ''}</span>`; }).join('')}</div>` : ''}
     ${tree && typeof talentBoardHtml === 'function' ? grid : `<div class="tgrid">${grid}</div>`}
-    ${pr ? `<div class="prismbox"><b>◆ ${esc(pr.name || vs('prism'))}</b>${pr.area ? ` <span class="muted small">${esc(pr.area)}</span>` : ''}${linesHtml([pr.base_text, ...(pr.lines || []), pr.slot2, pr.slot3, pr.core_add, pr.core_replace].filter(Boolean), 'lines small')}</div>` : ''}
-    ${p.inverse ? `<div class="prismbox"><b>◇ ${esc(p.inverse.name || vs('inverse'))}</b> <span class="muted small">${esc(['micro', 'medium', 'legendary'].filter((k) => p.inverse[k] != null).map((k) => `${k} ${p.inverse[k] > 0 ? '+' : ''}${p.inverse[k]}%`).join(' · '))}</span></div>` : ''}
+    ${pr ? `<div class="prismbox">${iconImg(prismIcon(pr), 'pic')}<b>${esc(pr.name || vs('prism'))}</b>${pr.area ? ` <span class="muted small">${esc(pr.area)}</span>` : ''}${linesHtml([pr.base_text, ...(pr.lines || []), pr.slot2, pr.slot3, pr.core_add, pr.core_replace].filter(Boolean), 'lines small')}</div>` : ''}
+    ${p.inverse ? `<div class="prismbox">${iconImg(INVERSE_ICON, 'pic')}<b>${esc(p.inverse.name || vs('inverse'))}</b> <span class="muted small">${esc(['micro', 'medium', 'legendary'].filter((k) => p.inverse[k] != null).map((k) => `${k} ${p.inverse[k] > 0 ? '+' : ''}${p.inverse[k]}%`).join(' · '))}</span></div>` : ''}
   </div>`;
 }
 function talentsHtml(v) {
@@ -663,17 +702,23 @@ function pactsHtml(v) {
   if (!P.length) return '';
   return `<section class="bv-sec" id="pacts"><h2>${esc(vs('pacts'))}</h2><div class="bv-pacts">${P.map((p) => `<div class="bv-pact">
     <div class="shead">${iconImg(ICONS.pact && ICONS.pact[p.name], 'kic')}<div><div class="sname">${esc(p.name)}</div><div class="muted small">${esc([p.level != null ? vs('level', { n: p.level }) : '', p.active != null ? vs('active10', { n: p.active }) : ''].filter(Boolean).join(' · '))}</div></div></div>
-    ${linesHtml(p.lines, 'lines small')}</div>`).join('')}</div></section>`;
+    ${linesHtml(sumLines(p.lines), 'lines small')}</div>`).join('')}</div></section>`;
 }
 
 function followerHtml(v) {
   const f = v.follower;
   if (!f || !(f.name || f.innate || (f.skills && f.skills.length))) return '';
-  const sk = (s, tag) => (s && s.name ? `<div class="bv-skill"><div class="shead">${iconImg(skillIcon(s.name), 'kic')}<div><div class="sname">${esc(s.name)}</div>${tag ? `<div class="muted small">${esc(tag)}</div>` : ''}</div></div>
-    ${(s.supports || []).filter(Boolean).length ? `<ul class="sups">${s.supports.filter(Boolean).map((x) => supportHtml(typeof x === 'string' ? { name: x } : x)).join('')}</ul>` : ''}</div>` : '');
+  const sk = (s, tag) => {
+    if (!s || !s.name) return '';
+    const tb = tartarusBase(s.name);
+    const ic = skillIcon(s.name) || skillIcon(tb.base);
+    return `<div class="bv-skill"><div class="shead">${iconImg(ic, 'kic')}<div><div class="sname">${esc(s.name)}</div>${tag ? `<div class="muted small">${esc(tag)}</div>` : ''}</div></div>
+    ${(s.supports || []).filter(Boolean).length ? `<ul class="sups">${s.supports.filter(Boolean).map((x) => supportHtml(typeof x === 'string' ? { name: x } : x)).join('')}</ul>` : ''}
+    <details class="bv-skdet" data-skill="${esc(tb.base)}"><summary class="small">${esc(vs('skDetails'))}</summary><div class="bv-skdesc muted small">…</div></details></div>`;
+  };
   const letter = f.letter && f.letter.title ? [f.letter.title, f.letter.rarity].filter(Boolean).join(' · ') : '';
   return `<section class="bv-sec" id="follower"><h2>${esc(vs('follower'))}</h2>
-    <div class="sname big">${esc(f.name || '')}</div>${letter && letter !== f.name ? `<div class="muted small">${esc(letter)}</div>` : ''}
+    <div class="bv-fhead">${iconImg(followerIcon(f), 'fic')}<div><div class="sname big">${esc(f.name || '')}</div>${letter && letter !== f.name ? `<div class="muted small">${esc(letter)}</div>` : ''}</div></div>
     <div class="bv-skills">${sk(f.innate, vs('innate'))}${(f.skills || []).map((s) => sk(s)).join('')}</div>
     ${(f.player_lines || []).length ? `<h3>${esc(vs('playerLines'))}</h3>${linesHtml(f.player_lines)}` : ''}${linesHtml(f.custom_lines)}</section>`;
 }
@@ -871,6 +916,22 @@ function render() {
   main.querySelectorAll('[data-lo]').forEach((x) => (x.onclick = () => { st.lo = Number(x.dataset.lo); render(); }));
   gearEvents(main);
   if (typeof hxTipEvents === 'function') hxTipEvents(main);
+  main.querySelectorAll('details.bv-skdet').forEach((dt) => dt.addEventListener('toggle', async () => {
+    if (!dt.open || dt.dataset.done) return;
+    dt.dataset.done = '1';
+    const box = dt.querySelector('.bv-skdesc');
+    try {
+      const q = dt.dataset.skill;
+      const l = await fetch(`/api/data/v1/entities/skill?q=${encodeURIComponent(q)}&type=active&limit=8`).then((r) => r.json());
+      const hit = (l.items || []).find((x) => x.name.toLowerCase() === q.toLowerCase()) || (l.items || [])[0];
+      if (!hit) { box.textContent = vs('skNoDesc'); return; }
+      const e = await fetch(hit.url).then((r) => r.json());
+      const blocks = (e.description && e.description.blocks) || [];
+      box.innerHTML = `${blocks.length ? blocks.slice(0, 1).map((b) => `<p>${esc(b).replace(/\n/g, '<br>')}</p>`).join('') : `<p>${esc(vs('skNoDesc'))}</p>`}
+        ${(e.tags || []).length ? `<p>${e.tags.map((t) => `<span class="chip">${esc(t.name)}</span>`).join('')}</p>` : ''}
+        <p><a href="/data?k=skill&id=${encodeURIComponent(e.id)}">${esc(vs('skOpen'))} →</a></p>`;
+    } catch { box.textContent = vs('skNoDesc'); }
+  }));
 }
 
 // Partage : lien court (un lien déjà là est montré ; sinon titre et auteur facultatifs puis « Créer le lien »).

@@ -233,3 +233,22 @@
 .bv-tpages { grid-template-columns: minmax(0, 1fr); }
 .bv-herotree .card.hx-tree { margin: 6px 0 14px; }
 .bv-tpage .tx-scroll { margin-top: 6px; }
+
+/* Mémoires : icône, affixes par groupe */
+.bv-mem .mem-head { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; }
+.bv-mem .mic { width: 44px; height: 44px; object-fit: contain; flex: none; }
+.bv-mem .mem-grp { margin-top: 6px; }
+.bv-mem .mem-gt { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted, #9aa3b2); margin-bottom: 2px; }
+.bv-mem .mem-grp.rnd .lines li { color: #8fb6ff; }
+.bv-mem .mem-grp.rev .lines li { color: #d9b8ff; }
+/* Prisme / image inversée : icône dans l'encadré */
+.prismbox .pic { width: 28px; height: 28px; object-fit: contain; vertical-align: middle; margin-right: 6px; }
+/* Suivant : portrait, détails des compétences */
+.bv-fhead { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+.bv-fhead .fic { width: 56px; height: 56px; object-fit: contain; border-radius: 10px; flex: none; }
+#follower .bv-skill { flex-wrap: wrap; align-content: flex-start; align-items: flex-start; }
+#follower .bv-skill > .shead { flex: 1 1 38%; min-width: 0; }
+#follower .bv-skill > .sups { flex: 1 1 52%; margin-top: 0; }
+.bv-skdet { margin-top: 6px; flex: 1 0 100%; }
+.bv-skdet summary { cursor: pointer; color: var(--accent, #ff8a3d); }
+.bv-skdesc p { margin: 6px 0; }

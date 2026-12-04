@@ -223,8 +223,9 @@ function talentBoardHtml(t, opts = {}) {
   const adds = prismAdds(opts.prismInfo);
   const nodes = t.nodes.map((n) => { const g = got(n); const inP = inZ(prismZ, n); return `<span class="tx-node k-${esc(n.kind)} hx-n${g ? ' tx-got' : ''}" tabindex="0" style="grid-row:${n.row + 2};grid-column:${n.col + 1}" aria-label="${esc(n.name)}">${pic(tdb(n.icon), 'tx-nodeimg', '◆')}<span class="tx-max">${esc(g ? `${g}/${n.max}` : String(n.max))}</span>
     ${talentTip(n, `${tx2(n.kind)} · ${tx2('needPts', { n: n.pts })}${n.req ? ` · ${tx2('from')}` : ''}`, inP ? adds[n.kind] || [] : [], g, inP ? tx2('inPrism') : inZ(mirZ, n) || inZ(invZ, n) ? tx2('inInverse') : '')}</span>`; }).join('');
-  const slot = (at, cls, mark, name) => { if (!at) return ''; const [c, r] = at.split(',').map(Number); return `<span class="tx-node tx-special ${cls}" style="grid-row:${r + 2};grid-column:${c + 1}" title="${esc(name || '')}">${mark}</span>`; };
+  // Case du prisme / de l'image inversée : icône de l'objet quand on l'a, détails au survol (ou au clic) comme un talent.
+  const slot = (at, cls, mark, name, icon, tip) => { if (!at) return ''; const [c, r] = at.split(',').map(Number); return `<span class="tx-node tx-special ${cls}${tip ? ' hx-n' : ''}" tabindex="0" style="grid-row:${r + 2};grid-column:${c + 1}"${tip ? '' : ` title="${esc(name || '')}"`} aria-label="${esc(name || '')}">${icon ? `<img class="tx-nodeimg" src="${esc(icon)}" alt="">` : mark}${tip ? `<span class="hx-tipsrc" hidden>${tip}</span>` : ''}</span>`; };
   return `<div class="tx-scroll"><div class="tx-grid${pts ? ' tx-haspts' : ''}" style="--cols:${cols};--rows:${rows}">
       ${colPts.map((p, c) => `<span class="tx-colhead" style="grid-row:1;grid-column:${c + 1}">${esc(String(p))}</span>`).join('')}
-      ${areas}${links}${nodes}${slot(opts.prism, 'tx-prism', '◆', opts.prismName)}${slot(opts.inverse, 'tx-inverse', '◇', opts.inverseName)}</div></div>`;
+      ${areas}${links}${nodes}${slot(opts.prism, 'tx-prism', '◆', opts.prismName, opts.prismIcon, opts.prismTip)}${slot(opts.inverse, 'tx-inverse', '◇', opts.inverseName, opts.inverseIcon, opts.inverseTip)}</div></div>`;
 }
