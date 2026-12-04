@@ -50,6 +50,13 @@ const T = {
   goodsAbout: { en: 'Description', fr: 'Description', ru: 'Описание', zh: '描述' },
   goodsSystem: { en: 'Game system', fr: 'Système du jeu', ru: 'Игровая система', zh: '游戏系统' },
   goodsLegendary: { en: 'Its legendary gear', fr: 'Son équipement légendaire', ru: 'Его легендарный предмет', zh: '对应传奇装备' },
+  craftOn: { en: 'Craftable affixes — {t}', fr: 'Affixes craftables — {t}', ru: 'Аффиксы крафта — {t}', zh: '可制作词缀 — {t}' },
+  craftSeq: { en: 'TOWER Sequence affixes', fr: 'Affixes de la séquence TOWER', ru: 'Аффиксы TOWER', zh: 'TOWER 序列词缀' },
+  corroded: { en: 'Corroded version (Corrosion)', fr: 'Version corrompue (Corrosion)', ru: 'Коррозированная версия', zh: '腐化版本' },
+  corrodedNote: { en: 'Corroded', fr: 'Corrompu', ru: 'Коррозия', zh: '腐化' },
+  rollsWhere: { en: 'Where it rolls', fr: 'Où il apparaît', ru: 'Где выпадает', zh: '出现位置' },
+  affixFamily: { en: 'Same affix, other values', fr: 'Même affixe, autres valeurs', ru: 'Тот же аффикс, другие значения', zh: '同词缀其他数值' },
+  affixValues: { en: 'Values', fr: 'Valeurs', ru: 'Значения', zh: '数值' },
   sysItems: { en: 'Related items', fr: 'Objets liés', ru: 'Связанные предметы', zh: '相关道具' },
   goodsMentioned: { en: 'Also in {s}', fr: 'Aussi dans {s}', ru: 'Также в {s}', zh: '另见 {s}' },
   season: { en: 'Season', fr: 'Saison', ru: 'Сезон', zh: '赛季' },
@@ -498,6 +505,44 @@ module.exports = function entities(ctx) {
       .map((r) => r.text.replace(/^.*?Talent Node\d+\/\d+/, '').trim());
     return { type, broken: !!m[1], blocks: blocks.map((b) => b.join('\n')), nodes };
   }
+  // ---------- Tables d'affixes des systèmes (tlidb-sections) : où roule chaque affixe ----------
+  // Lignes avec `mod` (= id de nos tables affixes / affixes-2) de Craft, Graft, Corrosion, Ethereal Prism, Memory Revival
+  // et TOWER Sequence : { sys, text, src (type d'objet, parfois une liste), type (Base Affix, Basic Pre-fix…, ou le nom
+  // d'un légendaire, « … Corroded » pour sa version corrompue), tier }.
+  const CRAFT_SYS = ['Craft', 'Graft', 'Corrosion', 'Ethereal_Prism', 'Memory_Revival', 'TOWER_Sequence'];
+  const srcKey = (s) => String(s || '').toLowerCase().replace(/[-\s]+/g, ' ').trim();
+  let CRAFT = null;
+  function craftSrc() {
+    if (CRAFT) return CRAFT;
+    const byMod = new Map();
+    const bySrc = new Map();
+    const byLeg = new Map();
+    const add = (m, k, v) => { if (!m.has(k)) m.set(k, []); m.get(k).push(v); };
+    for (const sys of CRAFT_SYS) {
+      let f = null;
+      try { f = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'public', 'tlidb-sections', `${sys}.json`), 'utf8')); } catch { f = null; }
+      const title = ((systemSrc().index.find((y) => y.slug === sys)) || {}).title || sys;
+      for (const t of (f && f.tabs) || []) for (const pt of t.parts) for (const r of pt.rows || []) {
+        if (!r.mod || !r.c) continue;
+        const e = { sys, sysTitle: title, text: String(r.c[0] || ''), src: String(r.c[1] || ''), type: String(r.c[2] || ''), tier: r.tier };
+        add(byMod, String(r.mod), e);
+        if (sys === 'Craft') {
+          for (const s of e.src.split(',')) add(bySrc, srcKey(s), e);
+          const leg = /^(.+?)( Corroded)?$/.exec(e.type);
+          if (leg && !CRAFT_TYPES.includes(e.type.replace(/ Corroded$/, ''))) add(byLeg, `${leg[1]}\u0000${srcKey(e.src)}`, { ...e, corroded: !!leg[2] });
+        }
+      }
+    }
+    CRAFT = { byMod, bySrc, byLeg };
+    return CRAFT;
+  }
+  // Genres d'affixes des bases, dans l'ordre du jeu ; les autres types de la table Craft sont des légendaires.
+  const CRAFT_TYPES = ['Base Affix', 'Corrosion Base', 'Basic Pre-fix', 'Advanced Pre-fix', 'Ultimate Pre-fix', 'Basic Suffix', 'Advanced Suffix', 'Ultimate Suffix', 'Base Stats', 'Fixed Affix', 'Random Affix',
+    'Mutated Affix', 'Positive Affix', 'Negative Affix', 'Revived Affix', 'Special Random Affix', 'Blending Rituals', 'Memory', 'Nether King', 'New God'];
+  const tierNote = (e) => (e.tier != null && e.tier !== '' ? `T${e.tier}` : null);
+  const lineText = (t) => String(t).split('\n').map((l) => l.trim()).filter(Boolean).join(' / ');
+  // Modèle d'un affixe (valeurs remplacées par #) : les paliers d'un même affixe ont le même modèle.
+  const affixTpl = (s) => String(s || '').replace(/[+-]?\(?\d+(\.\d+)?([–-]\d+(\.\d+)?)?\)?/g, '#').replace(/\s+/g, ' ').trim();
   function goodsEntity(id, lang) {
     const G = goodsSrc();
     const x = G.byId.get(String(id));
@@ -702,7 +747,17 @@ module.exports = function entities(ctx) {
     cards.pactspirit = simple('pactspirit', 'pactspirits', null);
     cards.goods = goodsCards();
     cards.system = systemCards();
-    cards.affix = [...simple('affix', 'affixes', null), ...simple('affix', 'affixes-2', null).filter((x) => !(((N.tables || {}).affixes || {})[x.id]))];
+    // Affixes : une carte par affixe (paliers et valeurs d'un même texte regroupés : 21 000 lignes -> ~2 300 cartes) ;
+    // chaque palier garde sa page (id stable), qui relie les autres. La carte est celui qu'on trouve dans les tables de
+    // craft, sinon le plus petit id.
+    {
+      const all = [...simple('affix', 'affixes', null), ...simple('affix', 'affixes-2', null).filter((x) => !(((N.tables || {}).affixes || {})[x.id]))];
+      const fam = new Map();
+      for (const c of all) { const k = affixTpl(c.n.en); if (!fam.has(k)) fam.set(k, []); fam.get(k).push(c); }
+      const byMod = craftSrc().byMod;
+      cards.affix = [...fam.values()].map((list) => list.find((c) => byMod.has(c.id)) || list.reduce((a, b) => (+b.id < +a.id ? b : a)));
+      CAT.affixFam = new Map([...fam].map(([k, list]) => [k, list.map((c) => c.id)]));
+    }
     // Légendaires par base (fiche d'une base : « Légendaires sur cette base »).
     const byBase = {};
     for (const r of db.prepare("SELECT id, data FROM hub_rows WHERE tbl = 'legendaries'").all()) {
@@ -934,8 +989,21 @@ module.exports = function entities(ctx) {
         lines.push({ text: texts[0], note: tx('lineN', lang, { n: i + 1 }), ...(texts.length > 1 ? { alt: texts.slice(1) } : {}) });
       }
     });
-    return { ...o, type: slot || null, facts, sections: [{ id: 'lines', title: tx('lines', lang), items: lines, ...(hidden ? { hidden, hiddenText: tx('hidden', lang, { n: hidden }) } : {}), altLabel: tx('rollsN', lang) }],
-      links: [], rows: rowsBlock([{ table: 'legendaries', id: String(id) }], lang) };
+    const sections = [{ id: 'lines', title: tx('lines', lang), items: lines, ...(hidden ? { hidden, hiddenText: tx('hidden', lang, { n: hidden }) } : {}), altLabel: tx('rollsN', lang) }];
+    // Version corrompue de ses lignes (table Craft de tlidb, type « <nom> Corroded ») : ce que donne la Corrosion.
+    const en = (nameOf('legendaries', id) || {}).en;
+    // Nos lignes ont souvent déjà la valeur corrompue (en premier, l'autre en « ou ») : seules les lignes absentes sont dites.
+    const cor = (craftSrc().byLeg.get(`${en}\u0000${srcKey(slot)}`) || []).filter((e) => e.corroded);
+    const known = new Set(lines.flatMap((l) => [l.text, ...(l.alt || [])]).map(normTxt));
+    const extra = cor.filter((e) => !known.has(normTxt(lineText(e.text))));
+    if (extra.length) sections.push({ id: 'corroded', title: tx('corroded', lang), items: extra.map((e) => ({ text: lineText(e.text), note: tx('corrodedNote', lang) })) });
+    if (cor.length) {
+      facts.push({ key: 'corrosion', label: tx('goodsSystem', lang), value: 'Corrosion', link: { kind: 'system', id: 'Corrosion' } });
+    }
+    // Son organe (Graft) : « Organ: <nom> ».
+    const organ = en && (catalog().cards.goods || []).find((c) => c.n.en === `Organ: ${en}`);
+    const links = organ ? [{ id: 'organ', title: tx('goodsOne', lang), items: [cardOut('goods', organ, lang)] }] : [];
+    return { ...o, type: slot || null, facts, sections, links, rows: rowsBlock([{ table: 'legendaries', id: String(id) }], lang) };
   }
   function itemEntity(id, lang) {
     const d = rowData('item-bases', id);
@@ -954,6 +1022,14 @@ module.exports = function entities(ctx) {
     if (bs.items.length) sections.push({ id: 'base', title: tx('baseStats', lang), ...bs });
     const im = effectList((d.implicitRefs || []).map((x) => ({ text: textOf(typeof x === 'object' && x ? x.id : x) })), lang);
     if (im.items.length) sections.push({ id: 'implicit', title: tx('implicit', lang), ...im });
+    // Affixes craftables sur ce type d'objet (table Craft de tlidb, colonne Source = « Claw », « STR Helmet »…), par genre.
+    const rowsC = (craftSrc().bySrc.get(srcKey(o.sub)) || []);
+    for (const ty of CRAFT_TYPES) {
+      const its = rowsC.filter((e) => e.type === ty);
+      if (its.length) sections.push({ id: `craft-${srcKey(ty).replace(/ /g, '-')}`, title: tx('craftOn', lang, { t: ty }), items: its.map((e) => ({ text: lineText(e.text), ...(tierNote(e) ? { note: tierNote(e) } : {}) })) });
+    }
+    const seq = rowsC.filter((e) => /Sequence/.test(e.type));
+    if (seq.length) sections.push({ id: 'craft-seq', title: tx('craftSeq', lang), items: seq.map((e) => ({ text: lineText(e.text), note: e.type.replace(/ Sequence/, '') })) });
     const used = (catalog().byBase[String(id)] || []).map((x) => linkCard('legendary', x, lang)).filter(Boolean);
     return { ...o, type: o.sub || null, facts, sections, links: used.length ? [{ id: 'usedBy', title: tx('usedBy', lang), items: used }] : [], rows: rowsBlock([{ table: 'item-bases', id: String(id) }], lang) };
   }
@@ -1012,7 +1088,23 @@ module.exports = function entities(ctx) {
     const d = rowData(tables[0], id);
     const fx = effectList((d.effects || []).map((e, i) => ({ stat: Array.isArray(e) ? e[0] : e && (e.statId ?? e.stat), range: (d.ranges || [])[i] })), lang);
     const facts = d.source ? [{ key: 'source', label: tx('source', lang), value: String(d.source) }] : [];
-    return { ...o, type: null, facts, sections: fx.items.length > 1 ? [{ id: 'effects', title: tx('effects', lang), ...fx }] : [], links: [], rows: rowsBlock(tables.map((t) => ({ table: t, id: String(id) })), lang) };
+    const sections = fx.items.length > 1 ? [{ id: 'effects', title: tx('effects', lang), ...fx }] : [];
+    // Où il roule (tables Craft / Graft / Corrosion / prismes… de tlidb, par id) : système, objet, genre, palier.
+    const where = craftSrc().byMod.get(String(id)) || [];
+    if (where.length) {
+      sections.unshift({ id: 'where', title: tx('rollsWhere', lang), items: where.map((e) => ({ note: [e.type, tierNote(e)].filter(Boolean).join(' · '), text: `${e.sysTitle} · ${e.src || '—'}` })) });
+      for (const sy of [...new Set(where.map((e) => e.sys))]) facts.push({ key: `system-${sy}`, label: tx('goodsSystem', lang), value: where.find((e) => e.sys === sy).sysTitle, link: { kind: 'system', id: sy } });
+    }
+    // Les autres paliers / valeurs du même affixe (même texte, valeurs à part) : une page les relie toutes.
+    const seenV = new Set([o.name]);
+    const fam = (catalog().affixFam.get(affixTpl(o.name)) || []).filter((x) => {
+      const v = (nameOf('affixes', x) || nameOf('affixes-2', x) || {}).en;
+      if (x === String(id) || !v || seenV.has(v)) return false;
+      seenV.add(v);
+      return true;
+    });
+    const links = fam.length ? [{ id: 'family', title: `${tx('affixFamily', lang)} (${fam.length})`, items: fam.slice(0, 60).map((x) => linkCard('affix', x, lang) || cardOut('affix', { id: x, table: null, n: nameOf('affixes', x) || nameOf('affixes-2', x) || { en: x }, facet: null }, lang)) }] : [];
+    return { ...o, type: null, facts, sections, links, rows: rowsBlock(tables.map((t) => ({ table: t, id: String(id) })), lang) };
   }
   // GET /api/data/v1/hero-trees : les héros, chacun avec ses arbres de traits (un par trait de base), nœuds par niveau.
   const HEROES = (() => {
