@@ -15,6 +15,7 @@ const T = {
   'hero-trait': { en: 'Heroes', fr: 'Héros', ru: 'Герои', zh: '英雄' },
   pactspirit: { en: 'Pactspirits', fr: 'Pactes', ru: 'Духи договора', zh: '契灵' },
   goods: { en: 'Items & currency', fr: 'Objets et monnaies', ru: 'Предметы и валюта', zh: '道具与货币' },
+  system: { en: 'Game systems', fr: 'Systèmes du jeu', ru: 'Игровые системы', zh: '游戏系统' },
   affix: { en: 'Affixes', fr: 'Affixes', ru: 'Аффиксы', zh: '词缀' },
   skillOne: { en: 'Skill', fr: 'Compétence', ru: 'Умение', zh: '技能' },
   legendaryOne: { en: 'Legendary', fr: 'Légendaire', ru: 'Легендарный предмет', zh: '传奇' },
@@ -23,6 +24,7 @@ const T = {
   'hero-traitOne': { en: 'Hero trait', fr: 'Trait de héros', ru: 'Черта героя', zh: '英雄特性' },
   pactspiritOne: { en: 'Pactspirit', fr: 'Pacte', ru: 'Дух договора', zh: '契灵' },
   goodsOne: { en: 'Item', fr: 'Objet', ru: 'Предмет', zh: '道具' },
+  systemOne: { en: 'Game system', fr: 'Système du jeu', ru: 'Игровая система', zh: '游戏系统' },
   affixOne: { en: 'Affix', fr: 'Affixe', ru: 'Аффикс', zh: '词缀' },
   skillDesc: { en: 'Every active, passive and support skill: tags, description, damage by level.', fr: 'Toutes les compétences actives, passives et de soutien : tags, description, dégâts par niveau.' },
   legendaryDesc: { en: 'Every legendary item with its base and the affixes each line can roll.', fr: 'Chaque objet légendaire avec sa base et les affixes possibles sur chaque ligne.' },
@@ -31,6 +33,9 @@ const T = {
   'hero-traitDesc': { en: 'Every hero and their trait trees, level by level.', fr: 'Chaque héros et ses arbres de traits, niveau par niveau.' },
   pactspiritDesc: { en: 'Pactspirits and the bonus of each point.', fr: 'Les pactes et le bonus de chaque point.' },
   goodsDesc: { en: 'Every other item: currency, prisms, compasses, beacons, fate cards, materials… with what it does and where it drops.', fr: 'Tous les autres objets : monnaies, prismes, boussoles, balises, cartes du destin, matériaux… ce qu’ils font et où les trouver.', ru: 'Все остальные предметы: валюта, призмы, компасы, маяки, материалы…', zh: '其他所有道具：货币、棱镜、罗盘、信标、命运卡、材料……' },
+  systemDesc: { en: 'Craft, corrosion, blending rituals, grafts, TOWER sequence, destiny, compasses, Netherrealm, Void Chart… every table of each system.', fr: 'Craft, corrosion, rituels de mélange, greffes, séquence TOWER, destin, boussoles, Netherrealm, Void Chart… toutes les tables de chaque système.', ru: 'Крафт, коррозия, ритуалы, прививки, TOWER, судьба, компасы, Netherrealm…', zh: '制作、腐化、调和仪式、嫁接、TOWER 序列、命运、罗盘、深空、虚空星图……每个系统的全部数据表。' },
+  systemTabs: { en: 'Tables', fr: 'Tables', ru: 'Таблицы', zh: '数据表' },
+  systemRows: { en: 'Entries', fr: 'Entrées', ru: 'Записи', zh: '条目' },
   goodsDrops: { en: 'Where to get it', fr: 'Où l’obtenir', ru: 'Где получить', zh: '获取途径' },
   goodsEffects: { en: 'Effects', fr: 'Effets', ru: 'Эффекты', zh: '效果' },
   goodsAbout: { en: 'Description', fr: 'Description', ru: 'Описание', zh: '描述' },
@@ -151,6 +156,7 @@ module.exports = function entities(ctx) {
     { id: 'hero-trait', tables: ['hero-traits'], icon: '🦸' },
     { id: 'pactspirit', tables: ['pactspirits'], icon: '🐾' },
     { id: 'goods', tables: [], icon: '💎' },
+    { id: 'system', tables: [], icon: '⚒️' },
     { id: 'affix', tables: ['affixes', 'affixes-2'], icon: '📜' },
   ];
   const SKILL_ORDER = ['active', 'passive', 'support', 'magnificent', 'noble', 'activation', 'triggered', 'module', 'tartarus', 'originTartarus'];
@@ -343,6 +349,53 @@ module.exports = function entities(ctx) {
       source: pg.slug ? { name: 'tlidb.com', url: `https://tlidb.com/en/${encodeURIComponent(pg.slug)}` } : null,
     };
   }
+  // ---------- Systèmes du jeu (craft, corrosion…) : tables de tlidb lues dans notre copie (scripts/tlidb-sections.js) ----------
+  let SYS = null;
+  function systemSrc() {
+    if (SYS) return SYS;
+    const fs = require('fs');
+    const path = require('path');
+    const dir = path.join(__dirname, 'public', 'tlidb-sections');
+    const read = (f) => { try { return JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); } catch { return null; } };
+    const index = read('index.json') || [];
+    // Icône d'une section : la première image de ses tables ; textes d'aide pour la description.
+    const extra = {};
+    for (const x of index) {
+      const full = read(`${x.slug}.json`);
+      let icon = null;
+      const help = [];
+      for (const t of (full && full.tabs) || []) for (const pt of t.parts) {
+        if (!icon) icon = (pt.items || pt.rows || []).map((r) => r.img).find(Boolean) || null;
+        if (pt.type === 'text') help.push(pt.text);
+      }
+      extra[x.slug] = { icon, help };
+    }
+    SYS = { index, extra };
+    return SYS;
+  }
+  function systemCards() {
+    const S = systemSrc();
+    return S.index.map((x) => ({ id: x.slug, table: null, n: { en: x.title, icon: S.extra[x.slug].icon, sub: x.tabs.map((t) => t.title).slice(0, 3).join(' · ') }, facet: null }));
+  }
+  function systemEntity(id, lang) {
+    const S = systemSrc();
+    const x = S.index.find((y) => y.slug === String(id));
+    if (!x) return null;
+    const total = x.tabs.reduce((a, t) => a + t.n, 0);
+    // Liens vers nos fiches d'objets (slug tlidb -> id) pour les lignes des tables.
+    const goodsLinks = {};
+    for (const [gid, pg] of Object.entries(goodsSrc().pages)) if (pg && pg.slug) goodsLinks[pg.slug] = gid;
+    const help = S.extra[x.slug].help;
+    return {
+      kind: 'system', kindTitle: tx('systemOne', lang), id: x.slug, table: null, name: x.title, names: { en: x.title },
+      ...(S.extra[x.slug].icon ? { icon: S.extra[x.slug].icon } : {}),
+      facts: [{ key: 'tabs', label: tx('systemTabs', lang), value: String(x.tabs.length) }, { key: 'rows', label: tx('systemRows', lang), value: total.toLocaleString('en') }],
+      description: help.length ? { blocks: help.slice(0, 6), source: 'tlidb', editable: null } : null,
+      system: { file: `/tlidb-sections/${encodeURIComponent(x.slug)}.json`, tabs: x.tabs, goodsLinks },
+      sections: [], links: [], rows: [],
+      source: { name: 'tlidb.com', url: `https://tlidb.com/en/${encodeURIComponent(x.slug)}` },
+    };
+  }
   // ---------- Catalogue (cartes de la liste, refait quand une table ou les noms changent) ----------
   let CAT = { key: null };
   function catalog() {
@@ -389,6 +442,7 @@ module.exports = function entities(ctx) {
     cards['hero-trait'] = simple('hero-trait', 'hero-traits', (n) => (n.sub || '').split(' · ')[0] || null);
     cards.pactspirit = simple('pactspirit', 'pactspirits', null);
     cards.goods = goodsCards();
+    cards.system = systemCards();
     cards.affix = [...simple('affix', 'affixes', null), ...simple('affix', 'affixes-2', null).filter((x) => !(((N.tables || {}).affixes || {})[x.id]))];
     // Légendaires par base (fiche d'une base : « Légendaires sur cette base »).
     const byBase = {};
@@ -413,6 +467,7 @@ module.exports = function entities(ctx) {
   }
   function gapsOf(kind, c) {
     if (c.gaps) return c.gaps;
+    if (kind === 'system') return (c.gaps = []);
     const g = [];
     const G = gapSrc();
     if (kind === 'skill') {
@@ -739,7 +794,7 @@ module.exports = function entities(ctx) {
     }
     return { lang, heroes };
   }
-  const BUILD = { skill: skillEntity, legendary: legendaryEntity, item: itemEntity, talent: talentEntity, 'hero-trait': heroTraitEntity, pactspirit: pactEntity, affix: affixEntity, goods: goodsEntity };
+  const BUILD = { skill: skillEntity, legendary: legendaryEntity, item: itemEntity, talent: talentEntity, 'hero-trait': heroTraitEntity, pactspirit: pactEntity, affix: affixEntity, goods: goodsEntity, system: systemEntity };
   // GET /api/data/v1/entities/<kind>/<id> : la fiche complète.
   function entity(kind, id, lang) {
     needKind(kind);

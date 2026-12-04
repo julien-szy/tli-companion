@@ -545,3 +545,17 @@ html:has(link[data-light]) .tx-colhead { background: #fff; }
 .tx-links line.on { stroke: rgba(255, 190, 120, .7); }
 .tx-node.tx-special { cursor: help; font-size: 26px; color: #c9a7ff; border-color: rgba(201, 167, 255, .55); background: radial-gradient(circle at 50% 35%, rgba(201, 167, 255, .3), #1b1e25 75%); }
 .tx-node.tx-inverse { color: #8ad0ff; border-color: rgba(138, 208, 255, .55); background: radial-gradient(circle at 50% 35%, rgba(138, 208, 255, .28), #1b1e25 75%); }
+
+/* Systèmes du jeu (craft, corrosion…) : onglets, tables, cartes */
+.dx-sys { grid-column: 1 / -1; }
+.dx-sysq { width: 100%; margin-bottom: 10px; }
+.dx-systabs { margin-bottom: 12px; }
+.dx-systabs .dx-pill.on { background: var(--accent, #c8a24a); color: #111; border-color: transparent; }
+.dx-sysbody h3 { margin: 14px 0 6px; font-size: 15px; }
+.dx-systable td { vertical-align: top; }
+.dx-systable td:first-child { min-width: 260px; }
+.dx-sysimg { width: 32px; height: 32px; object-fit: contain; vertical-align: middle; margin-right: 8px; float: left; }
+.dx-syscards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; margin-bottom: 8px; }
+.dx-syscard { display: flex; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.dx-syscard .dx-sysimg { width: 48px; height: 48px; float: none; margin: 0; flex: none; }
+.dx-syscard p { margin: 4px 0 0; font-size: 13px; color: var(--muted, inherit); }

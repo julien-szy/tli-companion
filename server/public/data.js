@@ -305,7 +305,7 @@ const DX = {
     statEntries: 'Entries', statKinds: 'Categories', statPatch: 'Game patch', statLicence: 'Licence', browse: 'Browse the data', heroTitle: 'Torchlight: Infinite game data', heroSub: 'Every skill, legendary, item base, talent and pactspirit with its real numbers, level by level. Checked by players, free to reuse, open to developers.',
     searchPh: 'Search a skill, a legendary, a talent… e.g. Chain Lightning', tryL: 'Try', entries: '{n} entries', patch: 'Patch {p}', cc0: 'Values free to reuse (CC0)',
     results: '{n} results', noResults: 'Nothing found for “{q}”.', loadMore: 'Show more', all: 'All', tags: 'Tags', moreTags: 'More tags', lessTags: 'Fewer tags',
-    shown: '{a} of {n}', filterIn: 'Search in {t}…', home: 'Game data', level: 'Level', atLevel: 'Level {n}', details: 'Details', description: 'Description',
+    shown: '{a} of {n}', sysMore: 'Show {n} more', sysNone: 'Nothing matches.', sysLoading: 'Loading the tables…', filterIn: 'Search in {t}…', home: 'Game data', level: 'Level', atLevel: 'Level {n}', details: 'Details', description: 'Description',
     byLevel: 'Level by level', showTable: 'Show every level', hideTable: 'Hide the table', lv: 'Lv',
     sources: 'Where the numbers come from', sourcesSub: 'Each block of data, the table it comes from and how it was obtained.', corrected: 'corrected by players', waiting: '{n} correction(s) waiting for a check',
     history: 'Accepted corrections', suggest: 'Suggest a correction', suggestSub: 'Something wrong or missing on this page? Tell us: a validator checks it before anything changes.',
@@ -326,7 +326,7 @@ const DX = {
     statEntries: 'Entrées', statKinds: 'Catégories', statPatch: 'Patch du jeu', statLicence: 'Licence', browse: 'Parcourir les données', heroTitle: 'Données du jeu Torchlight: Infinite', heroSub: 'Chaque compétence, légendaire, base d’objet, talent et pacte avec ses vrais chiffres, niveau par niveau. Vérifié par des joueurs, libre de réutilisation, ouvert aux développeurs.',
     searchPh: 'Cherche une compétence, un légendaire, un talent… ex. Chain Lightning', tryL: 'Essaie', entries: '{n} entrées', patch: 'Patch {p}', cc0: 'Valeurs libres de réutilisation (CC0)',
     results: '{n} résultats', noResults: 'Rien trouvé pour « {q} ».', loadMore: 'Afficher plus', all: 'Tout', tags: 'Tags', moreTags: 'Plus de tags', lessTags: 'Moins de tags',
-    shown: '{a} sur {n}', filterIn: 'Chercher dans {t}…', home: 'Données du jeu', level: 'Niveau', atLevel: 'Niveau {n}', details: 'Détails', description: 'Description',
+    shown: '{a} sur {n}', sysMore: 'En montrer {n} de plus', sysNone: 'Rien ne correspond.', sysLoading: 'Chargement des tables…', filterIn: 'Chercher dans {t}…', home: 'Données du jeu', level: 'Niveau', atLevel: 'Niveau {n}', details: 'Détails', description: 'Description',
     byLevel: 'Niveau par niveau', showTable: 'Voir chaque niveau', hideTable: 'Masquer le tableau', lv: 'Niv.',
     sources: 'D’où viennent les chiffres', sourcesSub: 'Chaque bloc de données, la table d’où il vient et comment il a été obtenu.', corrected: 'corrigé par des joueurs', waiting: '{n} correction(s) en attente de vérification',
     history: 'Corrections acceptées', suggest: 'Proposer une correction', suggestSub: 'Quelque chose de faux ou qui manque sur cette page ? Dis-le-nous : un validateur vérifie avant que rien ne change.',
@@ -346,7 +346,7 @@ const DX = {
     statEntries: 'Записей', statKinds: 'Категорий', statPatch: 'Патч игры', statLicence: 'Лицензия', browse: 'Разделы', heroTitle: 'Игровые данные Torchlight: Infinite', heroSub: 'Каждое умение, легендарный предмет, базовый предмет, талант и дух договора с реальными цифрами по уровням. Проверено игроками, свободно для использования, открыто для разработчиков.',
     searchPh: 'Найти умение, легендарку, талант… например Chain Lightning', tryL: 'Попробуйте', entries: '{n} записей', patch: 'Патч {p}', cc0: 'Значения свободны (CC0)',
     results: '{n} результатов', noResults: 'Ничего не найдено по «{q}».', loadMore: 'Показать ещё', all: 'Все', tags: 'Теги', moreTags: 'Больше тегов', lessTags: 'Меньше тегов',
-    shown: '{a} из {n}', filterIn: 'Поиск: {t}…', home: 'Игровые данные', level: 'Уровень', atLevel: 'Уровень {n}', details: 'Подробности', description: 'Описание',
+    shown: '{a} из {n}', sysMore: 'Показать ещё {n}', sysNone: 'Ничего не найдено.', sysLoading: 'Загрузка таблиц…', filterIn: 'Поиск: {t}…', home: 'Игровые данные', level: 'Уровень', atLevel: 'Уровень {n}', details: 'Подробности', description: 'Описание',
     byLevel: 'По уровням', showTable: 'Показать все уровни', hideTable: 'Скрыть таблицу', lv: 'Ур.',
     sources: 'Откуда цифры', sourcesSub: 'Каждый блок данных, его таблица и способ получения.', corrected: 'исправлено игроками', waiting: 'Ожидают проверки: {n}',
     history: 'Принятые исправления', suggest: 'Предложить исправление', suggestSub: 'Что-то неверно или отсутствует? Сообщите нам: валидатор проверит, прежде чем что-то изменится.',
@@ -365,7 +365,7 @@ const DX = {
     statEntries: '条目', statKinds: '分类', statPatch: '游戏版本', statLicence: '许可', browse: '浏览数据', heroTitle: '火炬之光：无限 游戏数据', heroSub: '每个技能、传奇、装备基底、天赋和契灵的真实数值，逐级展示。由玩家核对，可自由使用，向开发者开放。',
     searchPh: '搜索技能、传奇、天赋…… 例如 Chain Lightning', tryL: '试试', entries: '{n} 条', patch: '版本 {p}', cc0: '数值可自由使用（CC0）',
     results: '{n} 个结果', noResults: '没有找到“{q}”。', loadMore: '显示更多', all: '全部', tags: '标签', moreTags: '更多标签', lessTags: '收起标签',
-    shown: '{a} / {n}', filterIn: '在{t}中搜索…', home: '游戏数据', level: '等级', atLevel: '{n} 级', details: '详情', description: '描述',
+    shown: '{a} / {n}', sysMore: '再显示 {n} 条', sysNone: '没有匹配项。', sysLoading: '正在加载数据表…', filterIn: '在{t}中搜索…', home: '游戏数据', level: '等级', atLevel: '{n} 级', details: '详情', description: '描述',
     byLevel: '逐级数值', showTable: '显示每一级', hideTable: '隐藏表格', lv: '级',
     sources: '数值来源', sourcesSub: '每块数据、其来源表以及获取方式。', corrected: '已由玩家修正', waiting: '{n} 个修正等待审核',
     history: '已接受的修正', suggest: '提出修正', suggestSub: '页面上有错误或缺失？告诉我们：验证者审核后才会修改。',
@@ -838,6 +838,54 @@ function sectionHtml(sec) {
   return `<section class="card dx-sec"><h2>${esc(sec.title)}</h2><ul class="dx-lines">${sec.items.map((it) => `<li>${it.note ? `<span class="dx-note">${esc(it.note)}</span>` : ''}<span class="dx-ltext">${esc(it.text)}${it.alt ? `<span class="dx-alt">${it.alt.map((a) => `<span><em>${esc(sec.altLabel || '/')}</em> ${esc(a)}</span>`).join('')}</span>` : ''}</span></li>`).join('')}</ul>
     ${sec.hiddenText ? `<p class="small muted">${esc(sec.hiddenText)}</p>` : ''}</section>`;
 }
+// Systèmes du jeu (craft, corrosion…) : tables de tlidb lues dans notre copie, un onglet à la fois.
+const SYS_PAGE = 100;
+function systemHtml(data, e, tabId, q, shown) {
+  const tab = data.tabs.find((t) => t.id === tabId) || data.tabs[0];
+  const low = q.trim().toLowerCase();
+  const gl = (e.system && e.system.goodsLinks) || {};
+  const linkTo = (slug, label) => (slug && gl[slug] ? `<a href="${entHref('goods', gl[slug])}">${label}</a>` : label);
+  const cell = (t) => esc(t).replace(/\n/g, '<br>');
+  const parts = tab.parts.map((pt, pi) => {
+    const head = pt.title ? `<h3>${esc(pt.title)}</h3>` : '';
+    if (pt.type === 'text') return low && !pt.text.toLowerCase().includes(low) ? '' : `${head}<div class="dx-dblock">${pt.text.split('\n').map((l) => `<p>${esc(l)}</p>`).join('')}</div>`;
+    const all = pt.type === 'table' ? pt.rows : pt.items;
+    const hits = low ? all.filter((r) => (pt.type === 'table' ? r.c.join(' ') : `${r.name} ${r.text}`).toLowerCase().includes(low)) : all;
+    const lim = shown[pi] || SYS_PAGE;
+    const more = hits.length > lim ? `<button class="btn small" type="button" data-sysmore="${pi}">${esc(xt('sysMore', { n: Math.min(SYS_PAGE * 5, hits.length - lim) }))}</button>` : '';
+    const count = `<p class="small muted">${esc(xt('shown', { a: Math.min(lim, hits.length).toLocaleString(), n: hits.length.toLocaleString() }))}</p>`;
+    if (!hits.length) return `${head}<p class="small muted">${esc(xt('sysNone'))}</p>`;
+    if (pt.type === 'table') {
+      const cols = Math.max(pt.head.length, ...hits.slice(0, lim).map((r) => r.c.length));
+      return `${head}${count}<div class="dh-tablewrap"><table class="dh-vt dx-systable">${pt.head.length ? `<thead><tr>${pt.head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead>` : ''}<tbody>
+        ${hits.slice(0, lim).map((r) => `<tr>${Array.from({ length: cols }, (_, i) => `<td>${i === 0 && r.img ? pic(r.img, 'dx-sysimg', '') : ''}${i === 0 ? linkTo(r.link, cell(r.c[i] || '')) : cell(r.c[i] || '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${more}`;
+    }
+    return `${head}${count}<div class="dx-syscards">${hits.slice(0, lim).map((r) => `<div class="dx-syscard">${r.img ? pic(r.img, 'dx-sysimg', '') : ''}<div><b>${linkTo(r.link, esc(r.name))}</b>${r.text ? `<p>${cell(r.text)}</p>` : ''}</div></div>`).join('')}</div>${more}`;
+  }).join('');
+  return `<div class="dx-pills dx-systabs">${data.tabs.map((t) => `<button type="button" class="dx-pill${t.id === tab.id ? ' on' : ''}" data-systab="${esc(t.id)}">${esc(t.title)}</button>`).join('')}</div>
+    <div class="dx-sysbody">${parts}</div>`;
+}
+async function systemMount(e) {
+  const box = $('dxSys');
+  if (!box) return;
+  box.innerHTML = `<p class="small muted">${esc(xt('sysLoading'))}</p>`;
+  let data;
+  try { data = await fetch(e.system.file).then((r) => r.json()); } catch (_) { box.innerHTML = ''; return; }
+  const u = new URL(location.href);
+  let tab = u.searchParams.get('tab') || (data.tabs[0] && data.tabs[0].id);
+  let q = '';
+  let shown = {};
+  const body = () => { box.querySelector('#dxSysOut').innerHTML = systemHtml(data, e, tab, q, shown); };
+  box.innerHTML = `<label class="dx-search small dx-sysq"><span class="dx-search-ic" aria-hidden="true">⌕</span><input type="search" placeholder="${esc(xt('filterIn', { t: e.name }))}" autocomplete="off"></label><div id="dxSysOut"></div>`;
+  body();
+  box.querySelector('.dx-sysq input').oninput = (ev) => { q = ev.target.value; shown = {}; body(); };
+  box.addEventListener('click', (ev) => {
+    const t = ev.target.closest('[data-systab]');
+    if (t) { tab = t.dataset.systab; shown = {}; const v = new URL(location.href); v.searchParams.set('tab', tab); history.replaceState(null, '', v.pathname + v.search); body(); return; }
+    const m = ev.target.closest('[data-sysmore]');
+    if (m) { const i = +m.dataset.sysmore; shown[i] = (shown[i] || SYS_PAGE) + SYS_PAGE * 5; body(); }
+  });
+}
 async function pageEntity(kind, id) {
   ENT = await call('GET', withLang(`/api/data/v1/entities/${encodeURIComponent(kind)}/${encodeURIComponent(id)}`));
   const e = ENT;
@@ -896,6 +944,7 @@ async function pageEntity(kind, id) {
         <section class="card dx-suggestcard"><h2>${esc(xt('suggest'))}</h2><p class="small muted">${esc(xt('suggestSub'))}</p><button class="btn small" type="button" data-suggest>✎ ${esc(xt('suggest'))}</button></section>
       </aside>
     </div>
+    ${e.system ? `<section class="card dx-sys" id="dxSys"></section>` : ''}
     ${HT ? HT.tree : ''}
     <details class="card dx-dev" id="dev"><summary><b>&lt;/&gt; ${esc(xt('devTitle'))}</b> <span class="muted small">— ${esc(xt('devSub'))}</span></summary>
       <h3>${esc(xt('ids'))}</h3>
@@ -914,6 +963,7 @@ async function pageEntity(kind, id) {
     if (here) here.classList.add('hx-here');
     root.querySelectorAll('[data-tier]').forEach((b) => (b.onclick = () => { HX_TIER = +b.dataset.tier; localStorage.setItem('hxTier', HX_TIER); const y = scrollY; pageEntity(kind, id).then(() => scrollTo(0, y)); }));
   }
+  if (e.system) systemMount(e);
   if (n) renderLevel();
   else if (!tierMode && $('dxDesc')) $('dxDesc').innerHTML = descHtml(0);
   if (tierMode) {
