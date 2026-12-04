@@ -33,7 +33,7 @@ const VS = {
     talents: 'Talents', page: ['God', 'Profession', 'Profession', 'Profession'], points: '{n} points', cores: 'Core talents', prism: 'Prism', inverse: 'Inverse Image', emptyPage: 'empty page', coreAdd: 'Added to the core talent', coreRep: 'Replaces the core talent', coreNone: 'No core talent picked on this page: the base effect does nothing',
     slates: 'Divinity slates', spareSlates: 'In the inventory ({n})', pacts: 'Pactspirits', follower: 'Follower', innate: 'Innate', playerLines: 'Gives the player', config: 'Configuration',
     enemy: 'Enemy', res: 'Resistance', armorP: 'Physical armor', armorNP: 'Non-physical armor', flagsOn: 'On', flagsOff: 'Forced off', vars: 'Values', extra: 'Extra modifiers', notes: 'Notes', dummy: 'Dummy runs',
-    none: 'nothing', lines: '{n} lines', level: 'level {n}', active10: '{n}/10 active', corroded: 'Corroded', corrLegend: 'corroded mod', viewGame: 'In-game view', viewList: 'List view', gearHint: 'Hover an item to see it; click to pin it.', summary: 'Summary', sumHero: 'Hero', sumLevel: 'Level', sumLegs: 'Legendaries worn', sumCorr: 'Corroded mods', sumEnemy: 'Enemy (config)', sumFlags: 'Conditions on', sumLoadout: 'Loadout', sec: { base: 'Base', prefix: 'Prefixes', suffix: 'Suffixes', legendary: 'Legendary affixes', tower: 'Tower Sequence', blend: 'Blending', mutation: 'Mutation', organ: 'Organ' },
+    none: 'nothing', lines: '{n} lines', level: 'level {n}', active10: '{n}/10 active', corroded: 'Corroded', lvl: { B: 'Basic craft affix', A: 'Advanced craft affix', U: 'Ultimate craft affix' }, corrLegend: 'corroded mod', viewGame: 'In-game view', viewList: 'List view', gearHint: 'Hover an item to see it; click to pin it.', summary: 'Summary', sumHero: 'Hero', sumLevel: 'Level', sumLegs: 'Legendaries worn', sumCorr: 'Corroded mods', sumEnemy: 'Enemy (config)', sumFlags: 'Conditions on', sumLoadout: 'Loadout', sec: { base: 'Base', prefix: 'Prefixes', suffix: 'Suffixes', legendary: 'Legendary affixes', tower: 'Tower Sequence', blend: 'Blending', mutation: 'Mutation', organ: 'Organ' },
   },
   fr: {
     publish: 'Rendre ce build public', pubTitle: 'Rendre ce build public', isPublic: 'Build public', seeList: 'Voir les builds publics', pubConfirm: 'Le rendre public', cancel: 'Annuler', unpublish: 'Rendre privé', unpubConfirm: 'Rendre ce build privé ? Il quitte la liste publique ; le lien marche toujours.', pubErr: 'Impossible de le rendre public',
@@ -51,7 +51,7 @@ const VS = {
     talents: 'Talents', page: ['Dieu', 'Profession', 'Profession', 'Profession'], points: '{n} points', cores: 'Talents de base', prism: 'Prisme', inverse: 'Image inversée', emptyPage: 'page vide', coreAdd: 'Ajouté au talent principal', coreRep: 'Remplace le talent principal', coreNone: 'Aucun talent principal choisi sur cette page : l’effet de base ne fait rien',
     slates: 'Tablettes de Divinité', spareSlates: "Dans l'inventaire ({n})", pacts: 'Pactes', follower: 'Suivant', innate: 'Inné', playerLines: 'Donne au joueur', config: 'Configuration',
     enemy: 'Ennemi', res: 'Résistance', armorP: 'Armure physique', armorNP: 'Armure non physique', flagsOn: 'Activés', flagsOff: 'Forcés à non', vars: 'Valeurs', extra: 'Modificateurs en plus', notes: 'Notes', dummy: 'Essais sur mannequin',
-    none: 'rien', lines: '{n} lignes', level: 'niveau {n}', active10: '{n}/10 actifs', corroded: 'Corrodé', corrLegend: 'mod corrodé', viewGame: 'Vue jeu', viewList: 'Vue liste', gearHint: 'Survole un objet pour le voir ; clique pour le garder affiché.', summary: 'Résumé', sumHero: 'Héros', sumLevel: 'Niveau', sumLegs: 'Légendaires portés', sumCorr: 'Mods corrodés', sumEnemy: 'Ennemi (config)', sumFlags: 'Conditions actives', sumLoadout: 'Variante', sec: { base: 'Base', prefix: 'Préfixes', suffix: 'Suffixes', legendary: 'Affixes légendaires', tower: 'Séquence de la Tour', blend: 'Mélange', mutation: 'Mutation', organ: 'Organe' },
+    none: 'rien', lines: '{n} lignes', level: 'niveau {n}', active10: '{n}/10 actifs', corroded: 'Corrodé', lvl: { B: 'Affixe de craft basique (Basic)', A: 'Affixe de craft avancé (Advanced)', U: 'Affixe de craft ultime (Ultimate)' }, corrLegend: 'mod corrodé', viewGame: 'Vue jeu', viewList: 'Vue liste', gearHint: 'Survole un objet pour le voir ; clique pour le garder affiché.', summary: 'Résumé', sumHero: 'Héros', sumLevel: 'Niveau', sumLegs: 'Légendaires portés', sumCorr: 'Mods corrodés', sumEnemy: 'Ennemi (config)', sumFlags: 'Conditions actives', sumLoadout: 'Variante', sec: { base: 'Base', prefix: 'Préfixes', suffix: 'Suffixes', legendary: 'Affixes légendaires', tower: 'Séquence de la Tour', blend: 'Mélange', mutation: 'Mutation', organ: 'Organe' },
   },
   ru: {
     publish: 'Сделать билд публичным', pubTitle: 'Сделать билд публичным', isPublic: 'Публичный билд', seeList: 'Публичные билды', pubConfirm: 'Сделать публичным', cancel: 'Отмена', unpublish: 'Сделать приватным', unpubConfirm: 'Сделать билд приватным? Он исчезнет из публичного списка; ссылка продолжит работать.', pubErr: 'Не удалось сделать публичным',
@@ -69,7 +69,7 @@ const VS = {
     talents: 'Таланты', page: ['Бог', 'Профессия', 'Профессия', 'Профессия'], points: '{n} очков', cores: 'Ключевые таланты', prism: 'Призма', inverse: 'Обратный образ', emptyPage: 'пустая страница', coreAdd: 'Добавляется к ключевому таланту', coreRep: 'Заменяет ключевой талант', coreNone: 'На странице не выбран ключевой талант: базовый эффект не действует',
     slates: 'Скрижали божества', spareSlates: 'В инвентаре ({n})', pacts: 'Пакты', follower: 'Последователь', innate: 'Врождённое', playerLines: 'Даёт игроку', config: 'Настройки',
     enemy: 'Враг', res: 'Сопротивление', armorP: 'Физическая броня', armorNP: 'Нефизическая броня', flagsOn: 'Включено', flagsOff: 'Принудительно выкл.', vars: 'Значения', extra: 'Доп. модификаторы', notes: 'Заметки', dummy: 'Тесты на манекене',
-    none: 'ничего', lines: '{n} строк', level: 'уровень {n}', active10: 'активно {n}/10', corroded: 'Коррозия', corrLegend: 'аффикс с коррозией', viewGame: 'Как в игре', viewList: 'Списком', gearHint: 'Наведите на предмет, чтобы увидеть его; щёлкните, чтобы закрепить.', summary: 'Сводка', sumHero: 'Герой', sumLevel: 'Уровень', sumLegs: 'Легендарные предметы', sumCorr: 'Аффиксы с коррозией', sumEnemy: 'Враг (настройки)', sumFlags: 'Включённые условия', sumLoadout: 'Вариант', sec: { base: 'Основа', prefix: 'Префиксы', suffix: 'Суффиксы', legendary: 'Легендарные аффиксы', tower: 'Последовательность башни', blend: 'Смешение', mutation: 'Мутация', organ: 'Орган' },
+    none: 'ничего', lines: '{n} строк', level: 'уровень {n}', active10: 'активно {n}/10', corroded: 'Коррозия', lvl: { B: 'Базовый аффикс крафта (Basic)', A: 'Продвинутый аффикс крафта (Advanced)', U: 'Высший аффикс крафта (Ultimate)' }, corrLegend: 'аффикс с коррозией', viewGame: 'Как в игре', viewList: 'Списком', gearHint: 'Наведите на предмет, чтобы увидеть его; щёлкните, чтобы закрепить.', summary: 'Сводка', sumHero: 'Герой', sumLevel: 'Уровень', sumLegs: 'Легендарные предметы', sumCorr: 'Аффиксы с коррозией', sumEnemy: 'Враг (настройки)', sumFlags: 'Включённые условия', sumLoadout: 'Вариант', sec: { base: 'Основа', prefix: 'Префиксы', suffix: 'Суффиксы', legendary: 'Легендарные аффиксы', tower: 'Последовательность башни', blend: 'Смешение', mutation: 'Мутация', organ: 'Орган' },
   },
   zh: {
     publish: '公开此构筑', pubTitle: '公开此构筑', isPublic: '公开构筑', seeList: '查看公开构筑', pubConfirm: '设为公开', cancel: '取消', unpublish: '设为私密', unpubConfirm: '将此构筑设为私密？它会离开公开列表；链接仍然有效。', pubErr: '无法公开',
@@ -87,7 +87,7 @@ const VS = {
     talents: '天赋', page: ['神', '职业', '职业', '职业'], points: '{n} 点', cores: '核心天赋', prism: '棱镜', inverse: '逆像', emptyPage: '空页', coreAdd: '附加到核心天赋', coreRep: '替换核心天赋', coreNone: '此页未选择核心天赋：基础效果无效',
     slates: '神格石板', spareSlates: '在背包中（{n}）', pacts: '契灵', follower: '追随者', innate: '天生', playerLines: '提供给玩家', config: '配置',
     enemy: '敌人', res: '抗性', armorP: '物理护甲', armorNP: '非物理护甲', flagsOn: '开启', flagsOff: '强制关闭', vars: '数值', extra: '额外词缀', notes: '备注', dummy: '木桩测试',
-    none: '无', lines: '{n} 行', level: '{n} 级', active10: '已激活 {n}/10', corroded: '腐化', corrLegend: '腐化词缀', viewGame: '游戏视图', viewList: '列表', gearHint: '悬停查看装备，点击固定显示。', summary: '概要', sumHero: '英雄', sumLevel: '等级', sumLegs: '穿戴的传奇', sumCorr: '腐化词缀', sumEnemy: '敌人（配置）', sumFlags: '已开启的条件', sumLoadout: '方案', sec: { base: '基础', prefix: '前缀', suffix: '后缀', legendary: '传奇词缀', tower: '高塔序列', blend: '融合', mutation: '变异', organ: '器官' },
+    none: '无', lines: '{n} 行', level: '{n} 级', active10: '已激活 {n}/10', corroded: '腐化', lvl: { B: '基础制作词缀（Basic）', A: '进阶制作词缀（Advanced）', U: '至臻制作词缀（Ultimate）' }, corrLegend: '腐化词缀', viewGame: '游戏视图', viewList: '列表', gearHint: '悬停查看装备，点击固定显示。', summary: '概要', sumHero: '英雄', sumLevel: '等级', sumLegs: '穿戴的传奇', sumCorr: '腐化词缀', sumEnemy: '敌人（配置）', sumFlags: '已开启的条件', sumLoadout: '方案', sec: { base: '基础', prefix: '前缀', suffix: '后缀', legendary: '传奇词缀', tower: '高塔序列', blend: '融合', mutation: '变异', organ: '器官' },
   },
 };
 const vs = (k, vars) => {
@@ -208,7 +208,10 @@ function loadouts(b) {
 const TOB_ICONS_V = 2;
 let ICONS = { gear: {}, skill: {}, pact: {}, trait: {}, type: {}, organ: {} };
 let BD = { heroes: [], trees: [] };
+// Niveau de craft de chaque famille d'affixe (B, A, U), fait par scripts/craft-levels.js depuis les tables Craft et Graft.
+const CRAFT_LV = new Map();
 const loadData = Promise.all([
+  fetch('/craft-levels.json?v=1').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) for (const L of ['B', 'A', 'U']) for (const f of j[L] || []) CRAFT_LV.set(String(f), L); }).catch(() => {}),
   fetch(`/tob-icons.json?v=${TOB_ICONS_V}`).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) ICONS = j; }).catch(() => {}),
   fetch('/builddata.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) BD = j; }).catch(() => {}),
   // Arbres des héros dessinés comme sur /data (trees.js).
@@ -428,9 +431,17 @@ function itemCard(it, slot) {
   const corr = it.craft && it.craft.corrosion && it.craft.corrosion !== 'none' ? String(it.craft.corrosion) : '';
   const cl = corrodedLines(it);
   const all = (Array.isArray(it.lines) ? it.lines : []).map((l, i) => ({ t: lineText(l), c: cl.has(i) }));
-  const li = (x) => (x.c ? `<li class="corr" title="${esc(vs('corroded'))}" data-dxa>${esc(x.t)}</li>` : `<li data-dxa>${esc(x.t)}</li>`);
   let secs = null;
   try { secs = itemSections(it, cl); } catch { secs = null; }
+  // Préfixes et suffixes craftés : badge B, A ou U (Basic, Advanced, Ultimate) d'après la famille du mod (code TOB),
+  // seulement quand la section compte autant de lignes que de mods (sinon on ne sait pas quelle ligne est quel mod).
+  for (const sct of secs || []) {
+    const mods = sct.key === 'prefix' ? (it.craft || {}).prefixes : sct.key === 'suffix' ? (it.craft || {}).suffixes : null;
+    if (!Array.isArray(mods) || mods.length !== sct.idx.length) continue;
+    sct.idx.forEach((k, i) => { const L = mods[i] && mods[i].family != null ? CRAFT_LV.get(String(mods[i].family)) : null; if (L && all[k]) all[k].lv = L; });
+  }
+  const lvb = (x) => (x.lv ? `<span class="lvb lv-${x.lv}" title="${esc(vs('lvl')[x.lv])}">${x.lv}</span>` : '');
+  const li = (x) => (x.c ? `<li class="corr${x.lv ? ' haslv' : ''}" title="${esc(vs('corroded'))}" data-dxa>${lvb(x)}${esc(x.t)}</li>` : `<li${x.lv ? ' class="haslv"' : ''} data-dxa>${lvb(x)}${esc(x.t)}</li>`);
   // Organe greffé (pièce Vorax) : nom du légendaire, avec son image et un lien vers sa fiche /data (tob-icons.json, organ).
   const oName = it.craft && it.craft.organ && it.craft.organ.legendary ? String(it.craft.organ.legendary) : '';
   const oInfo = oName && ICONS.organ && ICONS.organ[oName];

@@ -327,3 +327,12 @@ button.sk2-slot:hover .sk2-hx, .sk2-slot.on .sk2-hx { background: var(--accent);
 .bv .dxl:hover, .bv .dxl:focus-visible, .bv-tip .dxl:hover { color: var(--accent); opacity: 1; text-decoration: underline; }
 .bv [data-dxc] { position: relative; }
 .bv .dxl.corner { position: absolute; top: 6px; right: 8px; margin: 0; font-size: 11px; z-index: 2; }
+
+/* Affixes craftés : badge de niveau à gauche (B = Basic, A = Advanced, U = Ultimate), couleur discrète par niveau */
+.bv .lines li .lvb { display: inline-block; min-width: 15px; margin-right: 6px; padding: 0 3px; border-radius: 4px; font-size: 10.5px; font-weight: 700; line-height: 15px; text-align: center; vertical-align: 1px; border: 1px solid currentColor; opacity: .85; cursor: help; }
+.bv .lines li .lv-B { color: #9aa4b2; }
+.bv .lines li .lv-A { color: #6fb7ff; }
+.bv .lines li .lv-U { color: #e0a55a; }
+html:has(link[data-light]) .bv .lines li .lv-B { color: #66707e; }
+html:has(link[data-light]) .bv .lines li .lv-A { color: #2a73c4; }
+html:has(link[data-light]) .bv .lines li .lv-U { color: #a8641a; }
