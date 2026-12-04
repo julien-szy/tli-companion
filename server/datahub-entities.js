@@ -391,6 +391,7 @@ module.exports = function entities(ctx) {
   }
   // Texte recollé d'une carte tlidb (« ResistanceInstall to… », « Lv.0Sage ») -> lignes (même règle que sysCard dans data.js).
   const unglue = (t) => String(t || '').replace(/([a-z0-9\])%])([A-Z][a-z])/g, '$1\n$2').replace(/\.(?=[+-]\d)/g, '.\n').replace(/([a-z])(\d+ gear )/gi, '$1\n$2')
+    .replace(/([a-z)])\.(?=[A-Z])/g, '$1.\n').replace(/([a-z)])(?=[+-]\d)/g, '$1\n').replace(/([a-z])(?=\([A-Z])/g, '$1\n').replace(/([a-z])(?=\d+(\.\d+)? [A-Z])/g, '$1\n').replace(/、/g, ', ')
     .split('\n').map((l) => l.trim()).filter(Boolean);
   const normTxt = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9%]+/g, '');
   function goodsMentions(x) {

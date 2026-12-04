@@ -865,12 +865,18 @@ function guideSplit(text, title) {
 // Texte d'une carte de tlidb, souvent recollé (« Micro Nether King Talent Node0/1+9% damage », « BanishmentEffect: … »,
 // « Medium NodeCost: … », « Gear Armor0 gear Evasion ») : remis en lignes ; sans nom, la 1re ligne devient le nom ;
 // « 0/1 » (points du nœud) à part ; « (Max Active … ) » à part, en gris.
+// Règles de recollage (mêmes que unglue dans datahub-entities.js) : « ResistanceInstall », « begins.When »,
+// « monster(s)+20% », « Prism(Up to … », « Rating1.2 Attack », « Gloves、Chest ».
+function unglueText(t) {
+  return String(t || '').replace(/([a-z0-9\])%])([A-Z][a-z])/g, '$1\n$2').replace(/\.(?=[+-]\d)/g, '.\n').replace(/([a-z])(\d+ gear )/gi, '$1\n$2')
+    .replace(/([a-z)])\.(?=[A-Z])/g, '$1.\n').replace(/([a-z)])(?=[+-]\d)/g, '$1\n').replace(/([a-z])(?=\([A-Z])/g, '$1\n').replace(/([a-z])(?=\d+(\.\d+)? [A-Z])/g, '$1\n').replace(/、/g, ', ');
+}
 function sysCard(r) {
   let text = String(r.text || '');
   let max = null;
   const m = /^(.*?Talent Node)(\d+\/\d+)([\s\S]*)$/.exec(text);
   if (m) { max = m[2]; text = `${m[1]}\n${m[3]}`; }
-  text = text.replace(/([a-z0-9\])%])([A-Z][a-z])/g, '$1\n$2').replace(/\.(?=[+-]\d)/g, '.\n').replace(/([a-z])(\d+ gear )/gi, '$1\n$2');
+  text = unglueText(text);
   let note = null;
   text = text.replace(/\s*\((Max Active[^)]*)\)\s*$/, (x, a) => { note = a; return ''; });
   let name = r.name || '';
