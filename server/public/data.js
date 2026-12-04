@@ -887,11 +887,12 @@ function systemHtml(data, e, tabId, q, shown) {
     const head = pt.title ? `<h3>${esc(pt.title)}</h3>` : '';
     if (pt.type === 'text') return low && !pt.text.toLowerCase().includes(low) ? '' : `${head}<div class="dx-sysguide">${guideHtml(guideSplit(pt.text, e.name))}</div>`;
     const all = pt.type === 'table' ? pt.rows : pt.items;
-    const hits = low ? all.filter((r) => (pt.type === 'table' ? r.c.join(' ') : `${r.name} ${r.text}`).toLowerCase().includes(low)) : all;
+    const hits = low ? all.filter((r) => (pt.type === 'table' ? r.c.join(' ') : pt.type === 'goods' ? `${r.name} ${r.type || ''}` : `${r.name} ${r.text}`).toLowerCase().includes(low)) : all;
     const lim = shown[pi] || SYS_PAGE;
     const more = hits.length > lim ? `<button class="btn small" type="button" data-sysmore="${pi}">${esc(xt('sysMore', { n: Math.min(SYS_PAGE * 5, hits.length - lim) }))}</button>` : '';
     const count = `<p class="small muted">${esc(xt('shown', { a: Math.min(lim, hits.length).toLocaleString(), n: hits.length.toLocaleString() }))}</p>`;
     if (!hits.length) return `${head}<p class="small muted">${esc(xt('sysNone'))}</p>`;
+    if (pt.type === 'goods') return `${head}${count}<div class="dx-grid">${hits.slice(0, lim).map(card).join('')}</div>${more}`;
     if (pt.type === 'table') {
       const cols = Math.max(pt.head.length, ...hits.slice(0, lim).map((r) => r.c.length));
       return `${head}${count}<div class="dh-tablewrap"><table class="dh-vt dx-systable">${pt.head.length ? `<thead><tr>${pt.head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead>` : ''}<tbody>
@@ -911,6 +912,11 @@ async function systemMount(e) {
   // Onglets de texte seul (guide) : déjà montrés en description au-dessus, donc retirés (s'il reste d'autres onglets).
   const tables = data.tabs.filter((t) => !t.parts.every((pt) => pt.type === 'text'));
   if (e.description && e.description.blocks.length && tables.length) data.tabs = tables;
+  // Onglets de même titre (tlidb en a deux « TOWER Sequence », deux « Path of Achievements ») : un seul onglet.
+  const byTitle = new Map();
+  data.tabs = data.tabs.filter((t) => { const o = byTitle.get(t.title); if (o) { o.parts = o.parts.concat(t.parts); return false; } byTitle.set(t.title, t); return true; });
+  // Objets liés au système que ses tables ne montrent pas (organes pour Graft…) : un onglet de cartes vers leurs fiches.
+  if (e.system.items && e.system.items.length) data.tabs.push({ id: '_items', title: `${e.system.itemsTitle} (${e.system.items.length})`, parts: [{ type: 'goods', items: e.system.items }] });
   const u = new URL(location.href);
   let tab = u.searchParams.get('tab') || (data.tabs[0] && data.tabs[0].id);
   let q = '';

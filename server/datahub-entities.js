@@ -50,6 +50,7 @@ const T = {
   goodsAbout: { en: 'Description', fr: 'Description', ru: 'Описание', zh: '描述' },
   goodsSystem: { en: 'Game system', fr: 'Système du jeu', ru: 'Игровая система', zh: '游戏系统' },
   goodsLegendary: { en: 'Its legendary gear', fr: 'Son équipement légendaire', ru: 'Его легендарный предмет', zh: '对应传奇装备' },
+  sysItems: { en: 'Related items', fr: 'Objets liés', ru: 'Связанные предметы', zh: '相关道具' },
   goodsMentioned: { en: 'Also in {s}', fr: 'Aussi dans {s}', ru: 'Также в {s}', zh: '另见 {s}' },
   season: { en: 'Season', fr: 'Saison', ru: 'Сезон', zh: '赛季' },
   price: { en: 'Market price', fr: 'Prix du marché', ru: 'Цена', zh: '市场价格' },
@@ -390,6 +391,27 @@ module.exports = function entities(ctx) {
     const all = [...((pg.slug && M.bySlug.get(pg.slug)) || []), ...(M.byName.get(x.name_en) || [])].filter((e) => { const k = `${e.sys}|${e.tab}|${e.name}|${e.text}`; if (seen.has(k)) return false; seen.add(k); return true; });
     return { own: all.filter((e) => e.name === x.name_en), other: all.filter((e) => e.name !== x.name_en) };
   }
+  // Systèmes d'un objet : ceux dont une carte parle de lui, et ceux que son texte nomme (« …Darkness Corrosion »,
+  // « Used during Grafting… »). Sert au lien « Système du jeu » de la fiche et, dans l'autre sens, aux « Objets liés »
+  // de la page système.
+  const SYS_WORDS = [['Graft', /\bGraft/], ['Corrosion', /Corrosion/], ['TOWER_Sequence', /TOWER Sequence/], ['Memory_Revival', /Memory Revival/], ['Blending_Rituals', /\bBlending/],
+    ['Ethereal_Prism', /Ethereal Prism/], ['Destiny', /\bDestin(y|ies)\b/], ['Compass', /\bCompass/], ['Void_Chart', /Void Chart/], ['Nether_Kings_Divinity', /Nether King/], ['Probe', /\bProbe/],
+    ['Path_of_the_Brave', /Path of the Brave/], ['Path_of_Progression', /Path of Progression/], ['Confusion_Card_Library', /Confusion Card/]];
+  function goodsSystems(x) {
+    const pg = goodsSrc().pages[x.id] || {};
+    const men = goodsMentions(x);
+    const ownTxt = [x.name_en, facetOf(x), ...(pg.blocks || []).flatMap((b) => b.lines)].join('\n');
+    const named = SYS_WORDS.filter(([sy, re]) => re.test(ownTxt) && systemSrc().index.some((y) => y.slug === sy)).map(([sy]) => sy);
+    return [...new Set([...men.own, ...men.other].map((e) => e.sys).concat(named))];
+  }
+  let SYSGOODS = null;
+  function systemGoods(slug) {
+    if (!SYSGOODS) {
+      SYSGOODS = new Map();
+      for (const x of goodsSrc().seed) for (const sy of goodsSystems(x)) { if (!SYSGOODS.has(sy)) SYSGOODS.set(sy, []); SYSGOODS.get(sy).push(String(x.id)); }
+    }
+    return SYSGOODS.get(slug) || [];
+  }
   function goodsCards() {
     const G = goodsSrc();
     return G.seed.map((x) => {
@@ -525,13 +547,7 @@ module.exports = function entities(ctx) {
     if (c && c.facet) facts.push({ key: 'type', label: tx('type', lang), value: c.facet });
     if (pg.ver) facts.push({ key: 'season', label: tx('season', lang), value: pg.ver.replace(/Season$/, '') });
     if (pg.boundOf) { const u = G.byId.get(pg.boundOf); facts.push({ key: 'bound', label: tx('goodsBound', lang), value: u ? u.name_en : pg.boundOf, link: { kind: 'goods', id: pg.boundOf } }); }
-    // Système nommé dans son texte (« …Darkness Corrosion », « Used during Grafting… ») : lien vers sa page aussi.
-    const SYS_WORDS = [['Graft', /\bGraft/], ['Corrosion', /Corrosion/], ['TOWER_Sequence', /TOWER Sequence/], ['Memory_Revival', /Memory Revival/], ['Blending_Rituals', /\bBlending/],
-      ['Ethereal_Prism', /Ethereal Prism/], ['Destiny', /\bDestin(y|ies)\b/], ['Compass', /\bCompass/], ['Void_Chart', /Void Chart/], ['Nether_Kings_Divinity', /Nether King/], ['Probe', /\bProbe/],
-      ['Path_of_the_Brave', /Path of the Brave/], ['Path_of_Progression', /Path of Progression/], ['Confusion_Card_Library', /Confusion Card/]];
-    const ownTxt = [x.name_en, c && c.facet, ...(pg.blocks || []).flatMap((b) => b.lines)].join('\n');
-    const named = SYS_WORDS.filter(([sy, re]) => re.test(ownTxt) && systemSrc().index.some((y) => y.slug === sy)).map(([sy]) => sy);
-    for (const sy of [...new Set([...men.own, ...men.other].map((e) => e.sys).concat(named))]) {
+    for (const sy of goodsSystems(x)) {
       const t = (systemSrc().index.find((y) => y.slug === sy) || {}).title || sy;
       if (!facts.some((f) => f.link && f.link.kind === 'system' && f.link.id === sy)) facts.push({ key: `system-${sy}`, label: tx('goodsSystem', lang), value: t, link: { kind: 'system', id: sy } });
     }
@@ -576,11 +592,13 @@ module.exports = function entities(ctx) {
       const full = read(`${x.slug}.json`);
       let icon = null;
       const help = [];
+      const slugs = new Set();
       for (const t of (full && full.tabs) || []) for (const pt of t.parts) {
         if (!icon) icon = (pt.items || pt.rows || []).map((r) => r.img).find(Boolean) || null;
         if (pt.type === 'text') help.push(pt.text);
+        for (const r of pt.items || pt.rows || []) if (r.link) slugs.add(r.link);
       }
-      extra[x.slug] = { icon, help };
+      extra[x.slug] = { icon, help, slugs };
     }
     SYS = { index, extra };
     return SYS;
@@ -607,7 +625,9 @@ module.exports = function entities(ctx) {
   }
   function systemCards() {
     const S = systemSrc();
-    return S.index.map((x) => ({ id: x.slug, table: null, n: { en: x.title, icon: S.extra[x.slug].icon, sub: x.tabs.map((t) => t.title).slice(0, 3).join(' · ') }, facet: null }));
+    // « Tip » (astuces de l'écran de chargement + glossaire des liens tlidb) n'est pas un système du jeu : hors de la
+    // liste, sa page et son fichier restent accessibles par leur adresse.
+    return S.index.filter((x) => x.slug !== 'Tip').map((x) => ({ id: x.slug, table: null, n: { en: x.title, icon: S.extra[x.slug].icon, sub: x.tabs.map((t) => t.title).slice(0, 3).join(' · ') }, facet: null }));
   }
   function systemEntity(id, lang) {
     const S = systemSrc();
@@ -618,12 +638,19 @@ module.exports = function entities(ctx) {
     const goodsLinks = {};
     for (const [gid, pg] of Object.entries(goodsSrc().pages)) if (pg && pg.slug) goodsLinks[pg.slug] = gid;
     const help = S.extra[x.slug].help;
+    // Objets liés à ce système que ses tables ne montrent pas déjà (organes pour Graft, objets de corrosion…) : en cartes.
+    const inPage = S.extra[x.slug].slugs || new Set();
+    const C = catalog();
+    const items = systemGoods(x.slug).filter((gid) => !inPage.has((goodsSrc().pages[gid] || {}).slug))
+      .map((gid) => (C.cards.goods || []).find((c) => c.id === gid)).filter(Boolean)
+      .sort((a, b) => String(a.facet).localeCompare(String(b.facet)) || String(a.n.en).localeCompare(String(b.n.en)))
+      .map((c) => cardOut('goods', c, lang));
     return {
       kind: 'system', kindTitle: tx('systemOne', lang), id: x.slug, table: null, name: x.title, names: { en: x.title },
       ...(S.extra[x.slug].icon ? { icon: S.extra[x.slug].icon } : {}),
       facts: [{ key: 'tabs', label: tx('systemTabs', lang), value: String(x.tabs.length) }, { key: 'rows', label: tx('systemRows', lang), value: total.toLocaleString('en') }],
       description: help.length ? { blocks: help.slice(0, 6).flatMap((h) => guideBlocks(h, x.title)), source: 'tlidb', editable: null } : null,
-      system: { file: `/tlidb-sections/${encodeURIComponent(x.slug)}.json`, tabs: x.tabs, goodsLinks },
+      system: { file: `/tlidb-sections/${encodeURIComponent(x.slug)}.json`, tabs: x.tabs, goodsLinks, ...(items.length ? { items, itemsTitle: tx('sysItems', lang) } : {}) },
       sections: [], links: [], rows: [],
       source: { name: 'tlidb.com', url: `https://tlidb.com/en/${encodeURIComponent(x.slug)}` },
     };
