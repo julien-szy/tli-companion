@@ -203,8 +203,8 @@ function prismAdds(pr) {
   if (!pr) return out;
   for (const v of Object.values(pr)) {
     if (typeof v !== 'string') continue;
-    const m = /All (Micro|Medium|Legendary) Talents? within the area also gains?:\s*(.*)$/i.exec(v);
-    if (m) for (const l of m[2].split('|').map((x) => x.trim()).filter(Boolean)) { const k = m[1].toLowerCase(); if (!out[k].includes(l)) out[k].push(l); }
+    const m = /All (Micro|Legendary Medium|Legendary|Medium) Talents? within the area also gains?:\s*(.*)$/i.exec(v);
+    if (m) for (const l of m[2].split('|').map((x) => x.trim()).filter(Boolean)) { const k = /legendary/i.test(m[1]) ? 'legendary' : m[1].toLowerCase(); if (!out[k].includes(l)) out[k].push(l); }
   }
   return out;
 }
@@ -249,6 +249,8 @@ function talentBoardHtml(t, opts = {}) {
     const copies = t.nodes.filter((n) => inZ(invZ, n)).map((n) => { const [c, r] = flip(n.col, n.row); return { ...n, col: c, row: r, mirror: true, mul: 1 + (Number(inv[n.kind]) || 0) / 100 }; });
     list = t.nodes.filter((n) => !inZ(mirZ, n)).concat(copies.filter((n) => inZ(mirZ, n)));
   }
+  // Règles TOB : le prisme remplace le talent de sa case (points ignorés), et sa case ne fait pas partie de sa zone.
+  if (opts.prism) list = list.filter((n) => `${n.col},${n.row}` !== opts.prism);
   const at = new Set(list.map((n) => `${n.col},${n.row}`));
   // Liaisons par position : celles d'origine, gardées si une case occupée est aux deux bouts, sauf à l'intérieur de la
   // zone miroir (les reflets n'ont pas de liaison entre eux, comme en jeu).
