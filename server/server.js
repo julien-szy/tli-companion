@@ -942,10 +942,35 @@ function priceTable(league = L.DEFAULT) {
       players: (users[id] ? users[id].size : 0) + (cur[id].tools || 0), sources: { app: users[id] ? users[id].size : 0, tools: cur[id].tools || 0 }, ts: cur[id].ts, trend,
       d1: pct(trend[6] ?? null), d7: pct(trend[0] ?? (firstOld !== trend[7] ? firstOld : null)) });
   }
+  // Objets rares que personne n'a relevés depuis 7 jours : dernier prix connu (60 jours au plus), marqué « stale ».
+  // Jamais envoyés à l'app ni à l'API publique (players 0), ni comptés dans les variations.
+  for (const r of lastKnownPrices(league, cur)) {
+    const n = ITEM_NAMES[r.id] ? { name: ITEM_NAMES[r.id][0], img: ITEM_NAMES[r.id][1] } : nameStmt.get(r.id);
+    if (!n || !n.name) continue;
+    items.push({ id: r.id, name: n.name, img: n.img || null, cat: ITEM_CATS[r.id] || 'other', price: r.price, players: 0,
+      sources: { app: 0, tools: 0 }, ts: r.ts, trend: [null, null, null, null, null, null, null, null], d1: null, d7: null, stale: true, lastPlayers: r.players });
+  }
   items.sort((a, b) => b.price - a.price);
   const body = { league, updatedAt: now, items };
   priceTableCache.set(league, { at: now, body });
   return body;
+}
+// Dernier prix connu des objets absents des prix actuels (skip : ids déjà cotés) : médiane des relevés des 24 h qui
+// précèdent le dernier relevé, sur 60 jours au plus. [{ id, price, ts, players }]
+const STALE_MAX_DAYS = 60;
+function lastKnownPrices(league, skip = {}) {
+  const since = Date.now() - STALE_MAX_DAYS * 86400000;
+  const last = db.prepare('SELECT item_id, MAX(ts) AS ts FROM price_hist WHERE league = ? AND ts > ? GROUP BY item_id').all(league, since);
+  const rowsOf = db.prepare('SELECT price, user_id FROM price_hist WHERE league = ? AND item_id = ? AND ts > ? AND ts <= ?');
+  const out = [];
+  for (const l of last) {
+    if (skip[l.item_id]) continue;
+    const rows = rowsOf.all(league, l.item_id, l.ts - 86400000, l.ts);
+    if (!rows.length) continue;
+    const p = rows.map((r) => r.price).sort((a, b) => a - b), m = p.length >> 1;
+    out.push({ id: l.item_id, price: p.length % 2 ? p[m] : (p[m - 1] + p[m]) / 2, ts: l.ts, players: new Set(rows.map((r) => r.user_id)).size });
+  }
+  return out;
 }
 // Partage des builds du TOB (liens /b/<id>) : voir tobShare.js.
 const TobShare = require('./tobShare')({ db, route, readJson, rateLimit, clientIp, sha256, HttpError });
@@ -1035,13 +1060,21 @@ route('GET', /^\/api\/prices\/item\/(\d+)$/, (req, url, m) => {
   // Plus haut / plus bas : sur les médianes (par heure sur 24 h, par jour au-delà), pour ne pas garder une erreur isolée.
   const hours = bucketize(now - DAY, 3600000), days7 = bucketize(now - 7 * DAY, DAY), daysAll = bucketize(now - 120 * DAY, DAY);
   const hiLo = (l) => (l.length ? { high: Math.max(...l.map((p) => p.median)), low: Math.min(...l.map((p) => p.median)) } : { high: null, low: null });
-  const cur = currentPrices(lg).prices[id] || null;
+  let cur = currentPrices(lg).prices[id] || null;
+  let stale = false;
+  if (!cur && rows.length && rows[rows.length - 1].ts > now - STALE_MAX_DAYS * DAY) {
+    // Pas vu depuis 7 jours : dernier prix connu (médiane des 24 h avant le dernier relevé), marqué stale.
+    const lastTs = rows[rows.length - 1].ts;
+    const lastDay = rows.filter((r) => r.ts > lastTs - DAY).map((r) => r.price);
+    cur = { price: med(lastDay) };
+    stale = true;
+  }
   const n = ITEM_NAMES[id] ? { name: ITEM_NAMES[id][0], img: ITEM_NAMES[id][1] } : db.prepare('SELECT name, img FROM item_names WHERE id = ?').get(id);
-  const pct = (old) => (cur && old ? (cur.price - old) / old : null);
+  const pct = (old) => (cur && !stale && old ? (cur.price - old) / old : null);
   const before = (ms) => { const l = daysAll.filter((p) => p.t <= now - ms + DAY / 2); return l.length ? l[l.length - 1].median : null; };
   const body = {
     id, league: lg, name: n ? n.name : null, img: n ? n.img || null : null, cat: ITEM_CATS[id] || 'other', range,
-    price: cur ? cur.price : null, updatedAt: rows.length ? rows[rows.length - 1].ts : null,
+    price: cur ? cur.price : null, stale, updatedAt: rows.length ? rows[rows.length - 1].ts : null,
     d1: pct(before(DAY)), d7: pct(before(7 * DAY)),
     stats: { h24: hiLo(hours), d7: hiLo(days7), all: hiLo(daysAll),
       avgPlayers: days7.length ? Math.round((days7.reduce((a, p) => a + p.players, 0) / days7.length) * 10) / 10 : 0 },

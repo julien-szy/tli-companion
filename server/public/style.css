@@ -498,3 +498,7 @@ header.site .btn.discord svg { width: 18px; height: 18px; }
 .aw-badge.aw-r3 { background: rgba(205,140,90,.14); border-color: rgba(205,140,90,.55); color: #e0a070; }
 .aw-badge.aw-live { text-decoration: none; }
 .aw-badge.aw-live:hover { filter: brightness(1.15); }
+/* Prix : objet pas vu depuis 7 jours, dernier prix connu (grisé, « ancien »). */
+.pr-stale b { color: var(--muted); font-weight: 600; }
+.pr-stale small { font-size: 10.5px; padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); }
+.pr-stale-note { color: var(--muted); font-size: 12.5px; margin: 0 0 8px; }

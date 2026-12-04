@@ -16,6 +16,7 @@ function spark(tr) {
   const up = vs[vs.length - 1] >= vs[0];
   return `<svg class="pr-spark ${up ? 'up' : 'down'}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><polyline points="${pts.map(([i, v]) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}"/></svg>`;
 }
+const staleDays = (i) => Math.max(7, Math.floor((Date.now() - i.ts) / 86400000));
 function render() {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   let list = ITEMS.filter((i) => (!cat || i.cat === cat) && words.every((w) => i.name.toLowerCase().includes(w)));
@@ -30,10 +31,10 @@ function render() {
       <td class="r muted">${n + 1}</td>
       <td><span class="pr-name">${i.img ? `<img src="${esc(i.img)}" alt="" loading="lazy">` : '<span class="pr-noimg"></span>'}<span>${esc(i.name)}</span></span></td>
       <td class="hide-sm muted">${esc(t('cat.' + i.cat))}</td>
-      <td class="r"><b>${nfP(i.price)}</b></td>
+      <td class="r">${i.stale ? `<span class="pr-stale" title="${esc(t('prStale', { n: staleDays(i) }))}"><b>${nfP(i.price)}</b> <small>${esc(t('prOld'))}</small></span>` : `<b>${nfP(i.price)}</b>`}</td>
       <td class="hide-sm">${spark(i.trend)}</td>
       <td class="r">${pctCell(i.d1)}</td><td class="r hide-sm">${pctCell(i.d7)}</td>
-      <td class="r hide-sm ${i.players <= 1 ? 'muted' : ''}" ${i.players <= 1 ? `title="${esc(t('prFew'))}"` : ''}>${i.players}</td></tr>
+      <td class="r hide-sm ${i.players <= 1 ? 'muted' : ''}" ${i.stale ? '' : i.players <= 1 ? `title="${esc(t('prFew'))}"` : ''}>${i.stale ? '–' : i.players}</td></tr>
 `).join('')
     || `<tr><td colspan="8" class="empty">${esc(t('prNone'))}</td></tr>`;
   document.querySelectorAll('th[data-sort]').forEach((th) => th.classList.toggle('sorted', th.dataset.sort === k));
@@ -73,13 +74,13 @@ async function detail(item) {
   const dates = [0, 0.5, 1].map((f) => { const ts = from + f * (now - from); return `<text x="${X(ts)}" y="${H - 6}" text-anchor="${f === 0 ? 'start' : f === 1 ? 'end' : 'middle'}">${esc(new Date(ts).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' }))}</text>`; }).join('');
   const line = pts.length > 1 ? `<polyline class="ln" points="${pts.map((p) => `${X(p.ts).toFixed(1)},${Y(p.v).toFixed(1)}`).join(' ')}"/>` : '';
   const dots = pts.map((p) => `<circle cx="${X(p.ts).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="3.5"><title>${esc(new Date(p.ts).toLocaleDateString(LOCALE))} · ${esc(nfP(p.v))} FE · ${esc(t('prObs', { n: p.n, players: p.players }))}</title></circle>`).join('');
-  box.innerHTML = `
+  box.innerHTML = `${item.stale ? `<p class="pr-stale-note">${esc(t('prStale', { n: staleDays(item) }))}</p>` : ''}
     <div class="pr-dstats">
       <div><span>${esc(t('prPrice'))}</span><b>${nfP(item.price)}</b></div>
       <div><span>${esc(t('prLow', { n: openDays }))}</span><b>${lo != null ? nfP(lo) : '–'}</b></div>
       <div><span>${esc(t('prHigh', { n: openDays }))}</span><b>${hi != null ? nfP(hi) : '–'}</b></div>
       <div><span>${esc(t('prD1'))} / ${esc(t('prD7'))}</span><b>${pctCell(item.d1)} · ${pctCell(item.d7)}</b></div>
-      <div><span>${esc(t('prPlayers'))}</span><b>${item.players}</b></div>
+      <div><span>${esc(t('prPlayers'))}</span><b>${item.stale ? '–' : item.players}</b></div>
       <div><span>${esc(t('prLastSeen'))}</span><b>${item.ts ? esc(ago(item.ts)) : '–'}</b></div>
     </div>
     <div class="pr-dchart">

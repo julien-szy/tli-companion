@@ -47,7 +47,7 @@ async function load() {
       <div class="pi-top">
         <div class="pi-id">${d.img ? `<img src="${esc(d.img)}" alt="">` : '<span class="pr-noimg"></span>'}
           <div><h1>${esc(d.name)}</h1><span class="muted">${esc(t('cat.' + d.cat))}</span></div></div>
-        <div class="pi-price"><b>${nfP(d.price)}<small> FE</small></b><div>${esc(t('prD1'))} ${pct(d.d1)} <span class="sep">·</span> ${esc(t('prD7'))} ${pct(d.d7)}</div></div>
+        <div class="pi-price"><b>${nfP(d.price)}<small> FE</small></b>${d.stale ? `<div class="pr-stale-note">${esc(t('prStale', { n: Math.max(7, Math.floor((Date.now() - d.updatedAt) / 86400000)) }))}</div>` : `<div>${esc(t('prD1'))} ${pct(d.d1)} <span class="sep">·</span> ${esc(t('prD7'))} ${pct(d.d7)}</div>`}</div>
       </div>
       <div class="pi-range">${RANGES.map(([k, l]) => `<button class="${range === k ? 'on' : ''}" data-r="${k}">${esc(t(l))}</button>`).join('')}</div>
       ${chart(d)}

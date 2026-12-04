@@ -47,6 +47,13 @@ assert.ok(toolCap(0) < MIN_PLAYERS, 'des outils seuls n atteignent jamais minPla
     db.prepare('INSERT INTO item_names (id, name, img) VALUES (?, ?, ?)').run(C, 'Tool Item', null);
     db.prepare('INSERT INTO item_names (id, name, img) VALUES (?, ?, ?)').run(D, 'Only Tools', null);
     [['p1', 95], ['p2', 100], ['p3', 105], ['p4', 110]].forEach(([u, p]) => { obs.run(u, C, p, now - 4000); hist.run(C, u, p, now - 4000); });
+    // Objet E : vu par 3 joueurs il y a 10 jours, plus rien depuis (dernier prix connu). Objet F : vu il y a 90 jours (trop vieux).
+    const E = 990005, F = 990006;
+    db.prepare('INSERT INTO item_names (id, name, img) VALUES (?, ?, ?)').run(E, 'Iron Test Nest', null);
+    db.prepare('INSERT INTO item_names (id, name, img) VALUES (?, ?, ?)').run(F, 'Ancient Thing', null);
+    [['p1', 2500], ['p2', 2900], ['p3', 5000]].forEach(([u, p], k) => hist.run(E, u, p, now - 10 * DAY - k * 3600000));
+    hist.run(E, 'p1', 1000, now - 20 * DAY); // relevé plus ancien : pas dans le dernier prix connu
+    hist.run(F, 'p1', 77, now - 90 * DAY);
     // Comptes : un admin, un développeur d'outil, un autre joueur.
     const sha = (x) => crypto.createHash('sha256').update(x).digest('hex');
     const users = {};
@@ -109,6 +116,26 @@ assert.ok(toolCap(0) < MIN_PLAYERS, 'des outils seuls n atteignent jamais minPla
     assert.strictEqual(r.json.history[0].high, 14);
     assert.strictEqual((await get(`/api/public/v1/prices/${A}?days=999`)).json.days, 120, 'days plafonné à 120');
     assert.strictEqual((await get(`/api/public/v1/prices/${A}`)).json.days, 30, '30 jours par défaut');
+
+    // Dernier prix connu : sur la page Prix du site seulement, jamais dans l'API publique.
+    const site = { 'Sec-Fetch-Site': 'same-origin', 'User-Agent': 'Mozilla/5.0' };
+    r = await get('/api/prices/table', site);
+    assert.strictEqual(r.status, 200, r.text);
+    const e = r.json.items.find((i) => i.id === E);
+    assert.ok(e, 'objet pas vu depuis 7 jours présent sur la page Prix');
+    assert.strictEqual(e.stale, true);
+    assert.strictEqual(e.price, 2900, 'médiane des relevés du dernier jour');
+    assert.strictEqual(e.players, 0);
+    assert.strictEqual(e.lastPlayers, 3);
+    assert.deepStrictEqual([e.d1, e.d7], [null, null]);
+    assert.ok(!r.json.items.some((i) => i.id === F), 'au-delà de 60 jours : absent');
+    assert.ok(!r.json.items.find((i) => i.id === A).stale, 'objet coté : pas stale');
+    assert.ok(!(await get('/api/public/v1/prices')).json.items.some((i) => i.id === E), 'API publique : pas de dernier prix connu');
+    r = await get(`/api/prices/item/${E}`, site);
+    assert.strictEqual(r.status, 200, r.text);
+    assert.deepStrictEqual([r.json.price, r.json.stale, r.json.d1, r.json.d7], [2900, true, null, null], 'page de l objet : dernier prix connu');
+    r = await get(`/api/prices/item/${A}`, site);
+    assert.deepStrictEqual([r.json.price, r.json.stale], [12, false]);
 
     // Objet à 2 joueurs ou inconnu : 404 avec CORS (l'erreur reste lisible par l'autre site).
     r = await get(`/api/public/v1/prices/${B}`);
