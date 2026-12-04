@@ -191,7 +191,17 @@ function talentBoardHtml(t, opts = {}) {
   const nodes = t.nodes.map((n) => { const g = got(n); return `<span class="tx-node k-${esc(n.kind)} hx-n${g ? ' tx-got' : ''}" tabindex="0" style="grid-row:${n.row + 2};grid-column:${n.col + 1}" aria-label="${esc(n.name)}">${pic(tdb(n.icon), 'tx-nodeimg', '◆')}<span class="tx-max">${esc(g ? `${g}/${n.max}` : String(n.max))}</span>
     ${talentTip(n, `${tx2(n.kind)} · ${tx2('needPts', { n: n.pts })}${n.req ? ` · ${tx2('from')}` : ''}`)}</span>`; }).join('');
   const slot = (at, cls, mark, name) => { if (!at) return ''; const [c, r] = at.split(',').map(Number); return `<span class="tx-node tx-special ${cls}" style="grid-row:${r + 2};grid-column:${c + 1}" title="${esc(name || '')}">${mark}</span>`; };
+  // Zones d'effet (comme en jeu) : 3×3 autour du prisme ; pour l'image inversée, 3×3 autour d'elle et la zone
+  // miroir (symétrique par rapport au centre de la grille). Le cadre reste dans la grille.
+  const box = (c, r, cls) => { const c0 = Math.max(0, Math.min(cols - 3, c - 1)), r0 = Math.max(0, Math.min(rows - 3, r - 1)); return { c0, r0, html: `<span class="tx-area ${cls}" style="grid-row:${r0 + 2} / span 3;grid-column:${c0 + 1} / span 3" aria-hidden="true"></span>` }; };
+  let areas = '';
+  if (opts.prism) { const [c, r] = opts.prism.split(',').map(Number); areas += box(c, r, 'tx-area-prism').html; }
+  if (opts.inverse) {
+    const [c, r] = opts.inverse.split(',').map(Number);
+    const src = box(c, r, 'tx-area-inverse');
+    areas += src.html + box(cols - 1 - (src.c0 + 1), rows - 1 - (src.r0 + 1), 'tx-area-inverse tx-area-mirror').html;
+  }
   return `<div class="tx-scroll"><div class="tx-grid${pts ? ' tx-haspts' : ''}" style="--cols:${cols};--rows:${rows}">
       ${colPts.map((p, c) => `<span class="tx-colhead" style="grid-row:1;grid-column:${c + 1}">${esc(String(p))}</span>`).join('')}
-      ${links}${nodes}${slot(opts.prism, 'tx-prism', '◆', opts.prismName)}${slot(opts.inverse, 'tx-inverse', '◇', opts.inverseName)}</div></div>`;
+      ${areas}${links}${nodes}${slot(opts.prism, 'tx-prism', '◆', opts.prismName)}${slot(opts.inverse, 'tx-inverse', '◇', opts.inverseName)}</div></div>`;
 }

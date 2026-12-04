@@ -538,8 +538,12 @@ html:has(link[data-light]) .tx-colhead { background: #fff; }
 .hx-hex.hx-picked .hx-hexname { color: var(--accent, #ff8a3d); font-weight: 700; }
 .hx-rnode.hx-picked .hx-rpic { border-color: var(--acc, #ff8a3d); box-shadow: 0 0 16px rgba(255, 138, 61, .55); }
 .hx-root.hx-picked { box-shadow: 0 0 0 3px var(--acc, #ff8a3d), 0 0 32px rgba(255, 138, 61, .6); }
-.tx-haspts .tx-node:not(.tx-got):not(.tx-special) { opacity: .3; filter: grayscale(.85); }
-.tx-haspts .tx-node:not(.tx-got):not(.tx-special):hover { opacity: .9; filter: none; }
+.tx-haspts .tx-node:not(.tx-got):not(.tx-special) { filter: grayscale(.85) brightness(.38); }
+.tx-haspts .tx-node:not(.tx-got):not(.tx-special):hover { filter: brightness(.9); }
+/* Zones du prisme et de l'image inversée (3×3, + zone miroir) */
+.tx-area { position: relative; z-index: 0; align-self: stretch; justify-self: stretch; margin: 4px; border-radius: 10px; pointer-events: none; }
+.tx-area-prism { border: 2px solid rgba(201, 167, 255, .8); background: rgba(150, 110, 230, .16); }
+.tx-area-inverse { border: 2px solid rgba(255, 140, 120, .8); background: rgba(200, 140, 60, .14); }
 .tx-node.tx-got { border-color: rgb(var(--k)); background: radial-gradient(circle at 50% 35%, rgba(var(--k), .4), #1b1e25 75%); box-shadow: 0 0 0 3px rgba(var(--k), .16), 0 0 16px rgba(var(--k), .3); }
 .tx-node.tx-got .tx-max { color: rgb(var(--k)); border-color: rgba(var(--k), .6); }
 .tx-links line.on { stroke: rgba(255, 190, 120, .7); }
