@@ -922,18 +922,26 @@ function progHtml(i) {
   }).join('');
 }
 // Paliers (soutiens nobles / magnifiques) : tous montrés, du moins bon au meilleur (0).
+let TIER = 0; // palier choisi (soutiens nobles / magnifiques) : 0 = le meilleur
 function tiersHtml() {
   const p = PROG;
   const rows = p.lvs.map((lv, r) => {
     const line = (b) => b.map((l) => `<p>${esc(l).replace(/\{(\d+)\}/g, (m, j) => `<mark class="dx-var">${esc(p.vals[r][+j] ?? '')}</mark>`)}</p>`).join('');
     const body = p.tpl ? p.tpl.map(line).join('') : p.levels[r].map((b) => b.map((l) => `<p>${l.split('\u0001').map((x, j) => (j % 2 ? `<mark class="dx-var">${esc(x)}</mark>` : esc(x))).join('')}</p>`).join('')).join('');
-    return `<div class="hxe-tier${lv === 0 ? ' on' : ''}"><span class="hxe-tn">${esc(xt('tierN', { n: lv }))}${lv === 0 ? ` · ${esc(xt('tierBest'))}` : ''}</span>${body}</div>`;
+    return `<div class="hxe-tier${lv === TIER ? ' on' : ''}" data-tierpick="${lv}"><span class="hxe-tn">${esc(xt('tierN', { n: lv }))}${lv === 0 ? ` · ${esc(xt('tierBest'))}` : ''}</span>${body}</div>`;
   }).join('');
   return `<div class="dx-dblock"><h3>${esc(xt('tiersT'))}</h3><div class="hxe-tiers">${rows}</div></div>`;
 }
 function descHtml(i) {
   if (PROG && !PROG.tier) return progHtml(i);
-  if (PROG && PROG.tier) { const keep = PROG; PROG = null; const base = descHtml(i); PROG = keep; return base + tiersHtml(); }
+  if (PROG && PROG.tier) {
+    const norm = (l) => String(l).replace(/[-+−–\d.,()%{}\s]+/g, ' ').trim().toLowerCase();
+    const tierLines = new Set((PROG.tpl || []).flat().map(norm));
+    const seen = new Set();
+    const base = ((ENT.description && ENT.description.blocks) || []).map((b) => b.split('\n').filter((l) => l.trim() && !tierLines.has(norm(l)) && !seen.has(norm(l)) && seen.add(norm(l))))
+      .filter((b) => b.length).map((b, bi) => `<div class="dx-dblock${bi === 0 ? ' lead' : ''}">${b.map((l) => `<p>${esc(l)}</p>`).join('')}</div>`).join('');
+    return base + tiersHtml();
+  }
   const blocks = (ENT.description && ENT.description.blocks) || [];
   return blocks.map((b, bi) => {
     const lines = b.split('\n');
@@ -1012,7 +1020,9 @@ async function pageEntity(kind, id) {
   document.title = `${e.name} — ${e.kindTitle} · TLI Companion`;
   PROG = kind === 'skill' ? await skillProg(e) : null;
   const nSer = (e.levels && e.levels.max) || 0;
-  const n = PROG && !PROG.tier ? Math.min(20, Math.max(nSer, PROG.n)) : nSer;
+  const tierMode = !!(PROG && PROG.tier);
+  if (tierMode) TIER = Math.min(...PROG.lvs);
+  const n = tierMode ? 0 : PROG ? Math.min(20, Math.max(nSer, PROG.n)) : nSer;
   NDEF = nSer || n;
   const qlv = +new URLSearchParams(location.search).get('lv');
   LV = n ? Math.max(0, Math.min(n - 1, (qlv || NDEF) - 1)) : 0;
@@ -1032,6 +1042,7 @@ async function pageEntity(kind, id) {
       <div class="dx-eactions"><button class="btn" type="button" data-suggest>✎ ${esc(xt('suggest'))}</button><a class="btn small dx-devlink" href="#dev">&lt;/&gt; ${esc(xt('devTitle'))}</a>
         ${e.pendingChanges ? `<p class="small dx-wait">⏳ ${esc(xt('waiting', { n: e.pendingChanges }))}</p>` : ''}</div>
     </section>
+    ${tierMode ? `<div class="dx-lvbar dx-tierbar"><label>${esc(xt('tiersT'))} <b id="dxTierN">${TIER}</b></label><div class="dx-pills">${PROG.lvs.map((lv) => `<button type="button" class="dx-pill${lv === TIER ? ' on' : ''}" data-tierpick="${lv}">${esc(xt('tierN', { n: lv }))}${lv === Math.min(...PROG.lvs) ? ` · ${esc(xt('tierBest'))}` : ''}</button>`).join('')}</div></div>` : ''}
     ${n > 1 ? `<div class="dx-lvbar"><label for="dxLv">${esc(xt('level'))} <b id="dxLvN">${LV + 1}</b></label><input type="range" id="dxLv" min="1" max="${n}" value="${LV + 1}" step="1"><span class="muted small">1 – ${n}</span></div>` : ''}
     ${e.gaps && !(PROG && e.gaps.every((g) => g.id === 'levels' || g.id === 'desc')) ? `<div class="dx-gapbanner"><span>⚑ ${esc(xt('gapBanner', { list: e.gaps.map((g) => g.label.toLowerCase()).join(', ') }))}</span><button class="btn small" type="button" data-suggest>✎ ${esc(xt('gapGive'))}</button></div>` : ''}
     ${ps.length ? `<div class="dx-tiles" id="dxTiles"></div>` : ''}
@@ -1076,6 +1087,15 @@ async function pageEntity(kind, id) {
     root.querySelectorAll('[data-tier]').forEach((b) => (b.onclick = () => { HX_TIER = +b.dataset.tier; localStorage.setItem('hxTier', HX_TIER); const y = scrollY; pageEntity(kind, id).then(() => scrollTo(0, y)); }));
   }
   if (n) renderLevel();
+  if (tierMode) {
+    const drawTier = () => {
+      if ($('dxDesc')) $('dxDesc').innerHTML = descHtml(0);
+      if ($('dxTierN')) $('dxTierN').textContent = String(TIER);
+      root.querySelectorAll('.dx-tierbar [data-tierpick]').forEach((b) => b.classList.toggle('on', +b.dataset.tierpick === TIER));
+    };
+    root.addEventListener('click', (ev) => { const b = ev.target.closest('[data-tierpick]'); if (b) { TIER = +b.dataset.tierpick; drawTier(); } });
+    drawTier();
+  }
   if ($('dxLv')) $('dxLv').oninput = (ev) => { LV = +ev.target.value - 1; renderLevel(); };
   root.querySelectorAll('.dx-tbl').forEach((d) => d.addEventListener('toggle', () => { d.querySelector('summary').textContent = xt(d.open ? 'hideTable' : 'showTable'); }));
   root.addEventListener('click', (ev) => {

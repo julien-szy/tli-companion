@@ -526,3 +526,8 @@ html:has(link[data-light]) .tx-colhead { background: #fff; }
 .sk-wrap .card { min-height: 60px; }
 @keyframes sk-shine { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
 @media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
+/* Compétences à paliers (soutiens nobles / magnifiques) */
+.dx-tierbar { flex-wrap: wrap; }
+.dx-tierbar .dx-pills { margin: 0; }
+.hxe-tier[data-tierpick] { cursor: pointer; transition: border-color .15s, background .15s; }
+.hxe-tier[data-tierpick]:hover { border-color: rgba(var(--acc-rgb, 255, 138, 61), .3); }
