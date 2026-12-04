@@ -5,6 +5,18 @@
   },
   "releases": [
     {
+      "version": "2.4.1",
+      "date": "2026-12-04",
+      "en": [
+        "Stats and Account are no longer marked as beta.",
+        "Website: sign in with Steam now uses your Steam name and avatar."
+      ],
+      "fr": [
+        "Les Stats et le Compte ne sont plus marqués en bêta.",
+        "Site : la connexion avec Steam reprend ton nom et ton avatar Steam."
+      ]
+    },
+    {
       "version": "2.4.0",
       "date": "2026-12-03",
       "en": [
