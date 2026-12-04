@@ -426,9 +426,12 @@ function itemCard(it, slot) {
   const li = (x) => (x.c ? `<li class="corr" title="${esc(vs('corroded'))}">${esc(x.t)}</li>` : `<li>${esc(x.t)}</li>`);
   let secs = null;
   try { secs = itemSections(it, cl); } catch { secs = null; }
-  const organ = it.craft && it.craft.organ && it.craft.organ.legendary ? ` · ${it.craft.organ.legendary}` : '';
+  // Organe greffé (pièce Vorax) : nom du légendaire, avec son image et un lien vers sa fiche /data (tob-icons.json, organ).
+  const oName = it.craft && it.craft.organ && it.craft.organ.legendary ? String(it.craft.organ.legendary) : '';
+  const oInfo = oName && ICONS.organ && ICONS.organ[oName];
+  const organ = !oName ? '' : ` · ${oInfo ? `<a class="organ-l" href="/data?k=goods&amp;id=${encodeURIComponent(oInfo.id)}">${oInfo.icon ? `<img src="${esc(oInfo.icon)}" alt="" loading="lazy">` : ''}${esc(oName)}</a>` : esc(oName)}`;
   const body = secs
-    ? secs.map((sct) => `<div class="isec"><div class="isec-k">${esc(vs('sec')[sct.key] || sct.key)}${sct.key === 'organ' ? esc(organ) : ''}</div><ul class="lines">${sct.idx.map((k) => all[k]).filter((x) => x.t).map(li).join('')}</ul></div>`).join('')
+    ? secs.map((sct) => `<div class="isec"><div class="isec-k">${esc(vs('sec')[sct.key] || sct.key)}${sct.key === 'organ' ? organ : ''}</div><ul class="lines">${sct.idx.map((k) => all[k]).filter((x) => x.t).map(li).join('')}</ul></div>`).join('')
     : '';
   const shown = all.filter((x) => x.t);
   const tag = corr ? `<span class="tag corr">${esc(vs('corroded'))} · ${esc(corr)}</span>` : '';

@@ -184,6 +184,9 @@
 .bv-item .isec { margin-top: 10px; }
 .bv-item .isec + .isec { padding-top: 8px; border-top: 1px dashed var(--line); }
 .bv-item .isec-k { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.bv-item .isec-k .organ-l { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; }
+.bv-item .isec-k .organ-l:hover { color: var(--text, inherit); text-decoration: underline; }
+.bv-item .isec-k .organ-l img { width: 20px; height: 20px; object-fit: contain; }
 .bv-item .isec .lines { margin-top: 4px; }
 /* Style « pobb » : chaque section est un panneau avec une barre de titre. */
 .bv-sec { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0 16px 16px; overflow: visible; }

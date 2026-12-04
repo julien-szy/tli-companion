@@ -49,6 +49,21 @@ for (const [tname, t] of Object.entries(gear.types)) {
   }
 })(gear.types);
 
+// Objets des pages système tlidb (tlidb-sections : pièces Vorax de Graft…), par nom : image servie sous /tlidb/.
+const SEC = path.join(ROOT, 'server', 'public', 'tlidb-sections');
+for (const f of fs.readdirSync(SEC).filter((x) => x.endsWith('.json') && x !== 'index.json')) {
+  (function walk(o) {
+    if (Array.isArray(o)) return o.forEach(walk);
+    if (o && typeof o === 'object') {
+      if (typeof o.name === 'string' && typeof o.img === 'string' && !gearIcon.has(key(o.name))) gearIcon.set(key(o.name), o.img);
+      Object.values(o).forEach(walk);
+    }
+  })(JSON.parse(fs.readFileSync(path.join(SEC, f), 'utf8')));
+}
+// Pièces Vorax : celles du TOB et celles de tlidb (« Vorax Aberrant Limb: … »).
+const voraxNames = [...tobData('data/vorax/all-vorax-limbs.ts', 'ALL_VORAX_LIMBS').map((l) => l.name), ...[...gearIcon.keys()].filter((k) => /^vorax (aberrant )?limb:/.test(k)).map((k) => k.replace(/(^|[\s:])([a-z])/g, (m, a, b) => a + b.toUpperCase()))];
+typeIcon.Vorax_Limb_Chest = gearIcon.get(key('Vorax Limb: Chest'));
+
 // Types d'équipement du TOB -> nos types (pour une image quand l'objet n'a pas de nom connu).
 const TYPE_MAP = {
   'Helmet (STR)': 'STR_Helmet', 'Helmet (DEX)': 'DEX_Helmet', 'Helmet (INT)': 'INT_Helmet',
@@ -63,7 +78,7 @@ for (const t of tobData('lib/constants.ts', 'SLOT_TO_VALID_EQUIPMENT_TYPES') ? O
   if (typeIcon[ours]) type[t] = typeIcon[ours];
 }
 
-const out = { v: 1, gear: {}, type, pact: {}, skill: {}, trait: {}, hero: {} };
+const out = { v: 1, gear: {}, type, pact: {}, skill: {}, trait: {}, hero: {}, organ: {} };
 const stats = {};
 function fill(kind, names, find) {
   let hit = 0;
@@ -75,7 +90,7 @@ function fill(kind, names, find) {
   stats[kind] = { hit, total: hit + miss.length, miss: miss.slice(0, 12) };
 }
 
-fill('gear', [...tobData('data/legendary/legendaries.ts', 'Legendaries').map((l) => l.name), ...tobData('data/gear-base/all-base-gear.ts', 'ALL_BASE_GEAR').map((b) => b.name)],
+fill('gear', [...tobData('data/legendary/legendaries.ts', 'Legendaries').map((l) => l.name), ...tobData('data/gear-base/all-base-gear.ts', 'ALL_BASE_GEAR').map((b) => b.name), ...voraxNames],
   (n) => gearIcon.get(key(n)) || byName.get(key(n)) || gearIcon.get(key(n.replace(/ \(.*\)$/, ''))) || byLoose.get(loose(n)));
 fill('pact', tobData('data/pactspirit/pactspirits.ts', 'Pactspirits').map((p) => p.name), (n) => byName.get(key(n)) || byName.get(key('Portrait of a ' + n)) || byLoose.get(loose(n)));
 const skills = ['active.ts:ActiveSkills', 'passive.ts:PassiveSkills', 'support.ts:SupportSkills', 'support-noble.ts:NobleSupportSkills',
@@ -84,6 +99,15 @@ const skills = ['active.ts:ActiveSkills', 'passive.ts:PassiveSkills', 'support.t
 fill('skill', skills, (n) => byName.get(key(n)) || byName.get(key(n.replace(/^(Noble|Magnificent|Activation Medium): /, ''))) || byLoose.get(loose(n)));
 const traits = tobData('data/hero-trait/hero-traits.ts', 'HeroTraits');
 fill('trait', traits.map((t) => t.name), (n) => byName.get(key(n)) || byLoose.get(loose(n)));
+// Organes greffés sur une pièce Vorax (« Organ: Silent Avowal ») : par nom du légendaire, image et id de l'objet
+// (fiche /data?k=goods&id=…). Liste des objets du jeu : data/items_seed_en.json.
+const seedItems = readJson('data/items_seed_en.json').items || [];
+const organs = seedItems.filter((x) => /^Organ: /.test(x.name_en || ''));
+fill('organ', organs.map((x) => x.name_en.slice(7)), (n) => {
+  const x = organs.find((o) => o.name_en === 'Organ: ' + n);
+  const icon = byName.get(key(x.name_en)) || (x.img ? x.img.replace('https://cdn.tlidb.com/', '/tlidb/') : '');
+  return icon ? { icon, id: String(x.id) } : null;
+});
 // Héros : portrait par nom de héros (« Cateye Erika: Wind Stalker » -> « Cateye Erika »).
 const heroes = readJson('data/heroes.json').heroes;
 fill('hero', traits.map((t) => t.hero).filter(Boolean), (n) => {
