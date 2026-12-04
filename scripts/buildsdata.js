@@ -97,6 +97,13 @@ function parseTraits(html) {
   return out;
 }
 
+// Texte de présentation de chaque variante (page « Hero ») : slug -> texte.
+function heroDescs(html) {
+  const out = {};
+  for (const m of html.matchAll(/<a href="([A-Za-z_\-']+)">[^<]*\|[^<]*<\/a><hr[^>]*\/?>([\s\S]*?)<\/div>/g)) out[m[1]] = text(m[2]);
+  return out;
+}
+
 function parseSkills(html, kind) {
   const out = [];
   for (const m of html.matchAll(/<div class="flex-shrink-0"><a [^>]*href="([^"]+)"><img src="([^"]+)"[^>]*><\/a><\/div><div class="flex-grow-1 mx-2 my-1"><a [^>]*>([^<]+)<\/a><div>([\s\S]*?)<\/div><\/div>/g)) {
@@ -135,7 +142,9 @@ if (process.argv[2] === '--heroes') {
   (async () => {
     const file = path.join(__dirname, '..', 'data', 'builddata.json');
     const out = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const descs = heroDescs(await get('Hero'));
     for (const h of out.heroes) {
+      if (descs[h.slug]) h.desc = descs[h.slug];
       h.traits = parseTraits(await get(h.slug));
       console.log(`${(h.hero + ' | ' + h.name).padEnd(40)} ${h.traits.length} traits, ${h.traits.filter((t) => !/^https?:/.test(t.icon)).length} sans icône`);
     }
@@ -166,7 +175,7 @@ if (process.argv[2] === '--heroes') {
   const hb = hero.slice(hero.indexOf('Hero /'));
   for (const m of hb.matchAll(/<a href="([A-Za-z_\-']+)"[^>]*>([^<]*\|[^<]*)<\/a>/g)) {
     const [who, trait] = decode(m[2]).split('|').map((x) => x.trim());
-    const h = { slug: m[1], name: trait, hero: who.replace(/:$/, ''), traits: parseTraits(await get(m[1])) };
+    const h = { slug: m[1], name: trait, hero: who.replace(/:$/, ''), ...(heroDescs(hero)[m[1]] ? { desc: heroDescs(hero)[m[1]] } : {}), traits: parseTraits(await get(m[1])) };
     out.heroes.push(h);
     console.log(`${(h.hero + ' | ' + h.name).padEnd(40)} ${h.traits.length} traits`);
   }

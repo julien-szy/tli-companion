@@ -509,44 +509,51 @@ async function pageBrowse(kind, append = false) {
 
 // ---------------- /data?k=hero-trait : les héros, puis leurs arbres de traits (&hero=<clé>) ----------------
 const HX = {
-  en: { scent: 'Scent Bottle ingredients', tier: 'tier {a}/{b}', tierPick: 'Trait level:', or: 'or', sub: 'Pick a hero to see all their trait trees.', trees: '{n} trait trees', tree1: '1 trait tree', lv: 'Lv {n}', pick: 'pick {n}', search: 'Search a hero or a trait…', fxSrc: 'Effect texts: tlidb.com (English).', noFx: 'Effects not known yet.' },
-  fr: { scent: 'Ingrédients des flacons de parfum', tier: 'palier {a}/{b}', tierPick: 'Niveau des traits :', or: 'ou', sub: 'Choisis un héros pour voir tous ses arbres de traits.', trees: '{n} arbres de traits', tree1: '1 arbre de traits', lv: 'Niv. {n}', pick: '{n} au choix', search: 'Chercher un héros ou un trait…', fxSrc: 'Textes des effets : tlidb.com (en anglais).', noFx: 'Effets pas encore connus.' },
-  ru: { scent: 'Ингредиенты флаконов', tier: 'уровень {a}/{b}', tierPick: 'Уровень черт:', or: 'или', sub: 'Выберите героя, чтобы увидеть все его деревья черт.', trees: 'Деревьев черт: {n}', tree1: '1 дерево черт', lv: 'Ур. {n}', pick: 'выбор: {n}', search: 'Найти героя или черту…', fxSrc: 'Тексты эффектов: tlidb.com (на английском).', noFx: 'Эффекты пока неизвестны.' },
-  zh: { scent: '香水瓶材料', tier: '等级 {a}/{b}', tierPick: '特性等级：', or: '或', sub: '选择一个英雄，查看其全部特性树。', trees: '{n} 个特性树', tree1: '1 个特性树', lv: '{n} 级', pick: '{n} 选 1', search: '搜索英雄或特性…', fxSrc: '效果文本：tlidb.com（英文）。', noFx: '效果暂未知。' },
+  en: { scent: 'Scent Bottle ingredients', tier: 'tier {a}/{b}', tierPick: 'Trait level:', or: 'or', sub: 'Every hero variant and its trait tree.', trees: '{n} trait trees', tree1: '1 trait tree', lv: 'Lv {n}', pick: 'pick {n}', search: 'Search a hero or a trait…', fxSrc: 'Effect texts: tlidb.com (English).', noFx: 'Effects not known yet.' },
+  fr: { scent: 'Ingrédients des flacons de parfum', tier: 'palier {a}/{b}', tierPick: 'Niveau des traits :', or: 'ou', sub: 'Chaque variante de héros et son arbre de traits.', trees: '{n} arbres de traits', tree1: '1 arbre de traits', lv: 'Niv. {n}', pick: '{n} au choix', search: 'Chercher un héros ou un trait…', fxSrc: 'Textes des effets : tlidb.com (en anglais).', noFx: 'Effets pas encore connus.' },
+  ru: { scent: 'Ингредиенты флаконов', tier: 'уровень {a}/{b}', tierPick: 'Уровень черт:', or: 'или', sub: 'Каждый вариант героя и его дерево черт.', trees: 'Деревьев черт: {n}', tree1: '1 дерево черт', lv: 'Ур. {n}', pick: 'выбор: {n}', search: 'Найти героя или черту…', fxSrc: 'Тексты эффектов: tlidb.com (на английском).', noFx: 'Эффекты пока неизвестны.' },
+  zh: { scent: '香水瓶材料', tier: '等级 {a}/{b}', tierPick: '特性等级：', or: '或', sub: '每个英雄变体及其特性树。', trees: '{n} 个特性树', tree1: '1 个特性树', lv: '{n} 级', pick: '{n} 选 1', search: '搜索英雄或特性…', fxSrc: '效果文本：tlidb.com（英文）。', noFx: '效果暂未知。' },
 };
 const hx = (k, v) => String((HX[LANG] || HX.en)[k] ?? HX.en[k]).replace(/\{(\w+)\}/g, (m, n) => (v && v[n] != null ? v[n] : m));
 let HX_HEROES = null;
-let TRAIT_FX = null;
-const TRAIT_ICON = new Map();
-const TRAIT_TIERS = new Map();
-const TRAIT_HERBS = new Map(); // id du trait -> ingrédients (flacons de Sage) : { herbs, herbTiers } // id du trait -> effets de chaque palier (1 à 5)
-let HX_TIER = Math.min(5, Math.max(1, +localStorage.getItem('hxTier') || 5)); // id du trait -> vraie icône du trait (builddata.json) // id du trait -> lignes d'effet (builddata.json, copie tlidb)
+let TRAIT_FX = null; // id du trait -> lignes d'effet (builddata.json, copie tlidb)
+const TRAIT_ICON = new Map(); // id du trait -> vraie icône du trait
+const TRAIT_TIERS = new Map(); // id du trait -> effets de chaque palier (1 à 5)
+const TRAIT_HERBS = new Map(); // id du trait -> ingrédients (flacons de Sage) : { herbs, herbTiers }
+const TREE_DESC = new Map(); // id du trait de base -> texte de présentation de la variante (tlidb)
+let HX_TIER = Math.min(5, Math.max(1, +localStorage.getItem('hxTier') || 1)); // niveau des traits choisi (1 par défaut, comme en jeu)
 async function heroData() {
   if (!HX_HEROES) {
     const [h, bd] = await Promise.all([call('GET', withLang('/api/data/v1/hero-trees')), fetch('/builddata.json').then((r) => (r.ok ? r.json() : null)).catch(() => null)]);
     HX_HEROES = h.heroes || [];
     TRAIT_FX = new Map();
+    for (const x of (bd && bd.heroes) || []) if (x.desc && x.traits && x.traits[0]) TREE_DESC.set(String(x.traits[0].id), x.desc);
     for (const x of (bd && bd.heroes) || []) for (const t of x.traits || []) { if (t.icon) TRAIT_ICON.set(String(t.id), String(t.icon).replace('https://cdn.tlidb.com/', '/tlidb/')); const fx = (t.effects || []).filter((l) => !/\$\(|function\s*\(/.test(l)).map((l) => l.replace(/\s*Skill Shop\s*\/.*$/, '').trim()).filter(Boolean); if (fx.length) TRAIT_FX.set(String(t.id), fx); if (Array.isArray(t.tiers) && t.tiers.length > 1) TRAIT_TIERS.set(String(t.id), t.tiers); if (t.herbs) TRAIT_HERBS.set(String(t.id), { herbs: t.herbs, herbTiers: t.herbTiers || null }); }
   }
   return HX_HEROES;
 }
 const heroHref = (key, tree) => `/data?k=hero-trait&hero=${encodeURIComponent(key)}${tree != null ? `#tree-${tree}` : ''}`;
+const treeHref = (id) => `/data?k=hero-trait&tree=${encodeURIComponent(id)}`;
+const treeRoot = (t) => t.nodes.find((n) => n.level === 1) || t.nodes[0];
+// Liste : une carte par variante (héros | trait), avec son portrait et sa présentation, comme en jeu.
 async function pageHeroes(q0 = '') {
   const heroes = await heroData();
   const title = kindInfo('hero-trait').title;
+  const variants = heroes.flatMap((h) => h.trees.map((t) => ({ h, t, desc: TREE_DESC.get(treeRoot(t).id) || '' })));
   root.innerHTML = `${crumbs([{ label: title }])}
     <section class="pagehead dx-listhead"><h1>${esc(kindInfo('hero-trait').icon)} ${esc(title)}</h1><p>${esc(hx('sub'))}</p></section>
     <div class="dx-toolbar"><label class="dx-search small"><span class="dx-search-ic" aria-hidden="true">⌕</span><input id="dxQ" type="search" value="${esc(q0)}" placeholder="${esc(hx('search'))}" autocomplete="off"></label></div>
-    <div class="hx-grid" id="hxGrid"></div>`;
+    <div class="hx-vgrid" id="hxGrid"></div>`;
   const norm = (x) => String(x || '').toLowerCase();
   const draw = () => {
-    const q = norm($('dxQ').value.trim());
-    history.replaceState(null, '', q ? `/data?k=hero-trait&q=${encodeURIComponent($('dxQ').value.trim())}` : '/data?k=hero-trait');
-    const list = heroes.filter((h) => !q || norm(h.name).includes(q) || h.trees.some((t) => t.nodes.some((n) => norm(n.name).includes(q))));
-    $('hxGrid').innerHTML = list.map((h) => `<a class="hx-hero" href="${heroHref(h.key)}">${pic(h.portrait, 'hx-portrait', '🦸')}
-      <span class="hx-body"><b>${esc(h.name)}</b><span class="muted small">${esc(h.trees.length === 1 ? hx('tree1') : hx('trees', { n: h.trees.length }))}</span>
-      <span class="hx-traits">${h.trees.map((t) => `<span class="hx-chip">${pic(t.portrait, 'hx-mini', '◆')}${esc(t.trait)}</span>`).join('')}</span></span></a>`).join('')
-      || `<p class="dx-empty">${esc(xt('noResults', { q: $('dxQ').value.trim() }))}</p>`;
+    const raw = $('dxQ').value.trim();
+    const q = norm(raw);
+    history.replaceState(null, '', q ? `/data?k=hero-trait&q=${encodeURIComponent(raw)}` : '/data?k=hero-trait');
+    const list = variants.filter((v) => !q || norm(v.h.name).includes(q) || norm(v.desc).includes(q) || v.t.nodes.some((n) => norm(n.name).includes(q)));
+    $('hxGrid').innerHTML = list.map((v) => `<a class="hx-vcard" href="${treeHref(v.t.id)}">${pic(v.t.portrait, 'hx-vportrait', '🦸')}
+      <span class="hx-vbody"><span class="hx-vtitle"><span class="hx-vhero">${esc(v.h.name)}</span><b>${esc(v.t.trait)}</b></span>
+      ${v.desc ? `<span class="hx-vdesc">${esc(v.desc)}</span>` : ''}</span></a>`).join('')
+      || `<p class="dx-empty">${esc(xt('noResults', { q: raw }))}</p>`;
   };
   $('dxQ').oninput = draw;
   draw();
@@ -657,20 +664,32 @@ function hxTipEvents(box) {
   });
   window.addEventListener('scroll', hide, { passive: true });
 }
-async function pageHero(key) {
+// Page d'une variante : son arbre ; les autres variantes du même héros en onglets.
+async function pageTree(id) {
   const heroes = await heroData();
-  const h = heroes.find((x) => x.key === key);
+  const h = heroes.find((x) => x.trees.some((t) => String(t.id) === String(id)));
   if (!h) return pageHeroes();
+  const t = h.trees.find((x) => String(x.id) === String(id));
+  const desc = TREE_DESC.get(treeRoot(t).id) || '';
   const title = kindInfo('hero-trait').title;
-  root.innerHTML = `${crumbs([{ label: title, href: '/data?k=hero-trait' }, { label: h.name }])}
-    <section class="pagehead hx-head">${pic(h.portrait, 'hx-bigportrait', '🦸')}<div><h1>${esc(h.name)}</h1>
-      <div class="hx-tiers"><span class="muted small">${esc(hx('tierPick'))}</span>${[1, 2, 3, 4, 5].map((i) => `<button type="button" class="dx-pill${i === HX_TIER ? ' on' : ''}" data-tier="${i}">${i}</button>`).join('')}</div>
-      <nav class="hx-jump">${h.trees.map((t) => `<a class="hx-chip" href="#tree-${esc(t.id)}">${pic(t.portrait, 'hx-mini', '◆')}${esc(t.trait)}</a>`).join('')}</nav></div></section>
-    ${h.trees.map((t) => treeHtml(t) + herbsHtml(t)).join('')}
+  root.innerHTML = `${crumbs([{ label: title, href: '/data?k=hero-trait' }, { label: `${h.name} | ${t.trait}` }])}
+    <section class="pagehead hx-head">${pic(t.portrait, 'hx-bigportrait', '🦸')}<div class="hx-headtxt"><span class="hx-vhero">${esc(h.name)}</span><h1>${esc(t.trait)}</h1>
+      ${desc ? `<p class="hx-headdesc">${esc(desc)}</p>` : ''}
+      ${h.trees.length > 1 ? `<nav class="hx-jump">${h.trees.map((x) => `<a class="hx-chip${x === t ? ' on' : ''}" href="${treeHref(x.id)}">${pic(x.portrait, 'hx-mini', '◆')}${esc(x.trait)}</a>`).join('')}</nav>` : ''}
+      <div class="hx-tiers"><span class="muted small">${esc(hx('tierPick'))}</span>${[1, 2, 3, 4, 5].map((i) => `<button type="button" class="dx-pill${i === HX_TIER ? ' on' : ''}" data-tier="${i}">${i}</button>`).join('')}</div></div></section>
+    ${treeHtml(t)}${herbsHtml(t)}
     <p class="muted small">${esc(hx('fxSrc'))}</p>`;
   hxTipEvents(root);
-  root.querySelectorAll('[data-tier]').forEach((b) => (b.onclick = () => { HX_TIER = +b.dataset.tier; localStorage.setItem('hxTier', HX_TIER); const y = scrollY; pageHero(key).then(() => scrollTo(0, y)); }));
-  if (location.hash) { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }
+  root.querySelectorAll('[data-tier]').forEach((b) => (b.onclick = () => { HX_TIER = +b.dataset.tier; localStorage.setItem('hxTier', HX_TIER); const y = scrollY; pageTree(id).then(() => scrollTo(0, y)); }));
+}
+// Anciennes adresses (&hero=<clé>) : la première variante du héros.
+async function pageHero(key) {
+  const h = (await heroData()).find((x) => x.key === key);
+  if (!h) return pageHeroes();
+  const m = /^#tree-(\d+)$/.exec(location.hash);
+  const id = m && h.trees.some((t) => String(t.id) === m[1]) ? m[1] : h.trees[0].id;
+  history.replaceState(null, '', treeHref(id));
+  return pageTree(id);
 }
 
 // La barre de niveau et la colonne de droite collent sous l'en-tête du site (collant lui aussi, hauteur variable).
@@ -1183,6 +1202,7 @@ async function renderAdmin() {
     const t = q.get('t');
     if (k && KINDS.some((x) => x.id === k)) {
       if (q.get('id')) await pageEntity(k, q.get('id'));
+      else if (k === 'hero-trait' && q.get('tree')) await pageTree(q.get('tree'));
       else if (k === 'hero-trait' && q.get('hero')) await pageHero(q.get('hero'));
       else if (k === 'hero-trait') await pageHeroes(q.get('q') || '');
       else { bst.q = q.get('q') || ''; bst.type = q.get('type') || ''; bst.tag = q.get('tag') || ''; await pageBrowse(k); }
