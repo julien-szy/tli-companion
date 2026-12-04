@@ -6,9 +6,10 @@
 //   fois, gardée hachée (sha256), jamais écrite dans les logs ; en générer une autre remplace l'ancienne.
 // - Chaque observation reçue est gardée telle quelle dans price_obs_tool (avec la clé qui l'a envoyée). Celles qui
 //   comptent pour les prix sont recopiées dans price_obs_anon avec le contributeur « t:<id de la clé> » : une clé =
-//   un seul « joueur » (son dernier prix par objet et par ligue), comme une app sans compte. Rien dans price_hist :
+//   un seul « joueur » (son dernier prix par objet et par ligue), comme une app sans compte ; avec un poids w réglé
+//   par un admin (outil de confiance qui agrège beaucoup de joueurs), ce prix compte w voix (voir toolCap). Rien dans price_hist :
 //   l'historique et les tendances restent ceux des joueurs de l'app.
-// - Anti-manipulation : poids limité des outils dans la médiane (toolCap), prix très loin de la médiane actuelle
+// - Anti-manipulation : poids limité des outils dans la médiane (toolCap, poids par clé réglé par un admin), prix très loin de la médiane actuelle
 //   refusés (gardés de côté, statut « outlier »), objets avec affixes gardés sans compter, et un admin peut ignorer
 //   d'un coup toutes les observations d'une clé (et les remettre).
 // - Données du jeu : la lecture reste ouverte sans clé. Avec une clé data ou both (dataKey, appelé par server.js avant
@@ -26,9 +27,22 @@ const SCOPES = ['prices', 'data', 'both'];
 const hasScope = (scope, need) => scope === 'both' || scope === need;
 const FIELDS = new Set(['itemId', 'name', 'price', 'quantity', 'league', 'observedAt', 'rarity', 'affixes']);
 
-// Voix des outils pour un objet : au plus la moitié (arrondie au-dessus) des joueurs de l'app, au moins une.
-// Des outils seuls (sans joueur de l'app) ne comptent donc que pour une voix : jamais assez pour minPlayers (3).
-const toolCap = (nApp) => Math.max(1, Math.ceil(nApp / 2));
+// Poids d'une clé (réglé par un admin, 1 par défaut) : une observation d'une clé de poids w compte comme w voix
+// dans la médiane (outil de confiance qui agrège les prix de beaucoup de joueurs).
+const WEIGHT_MIN = 1, WEIGHT_MAX = 10;
+// Voix des outils ensemble pour un objet (les plus récentes d'abord, une clé de poids w = w voix), plafond :
+//   toolCap(nApp, maxW) = max( ceil(nApp / 2) (au moins 1),  min(maxW, max(nApp, TOOLS_ALONE)) )
+// - outils de poids 1 seulement : au plus la moitié (arrondie au-dessus) des joueurs de l'app, au moins une voix
+//   (la règle d'avant les poids, inchangée) ;
+// - avec un outil plus lourd (maxW = poids le plus haut parmi les outils de l'objet) : jusqu'à son poids, mais pas
+//   plus de voix que les joueurs de l'app (les outils ne pèsent jamais plus que l'app), sauf un petit plancher de
+//   TOOLS_ALONE = MIN_PLAYERS - 1 = 2 voix ;
+// - sans aucun joueur de l'app : 2 voix au plus, jamais assez pour minPlayers (3, publicApi.js) : un objet vu
+//   seulement par des outils, même lourds, n'est jamais publié.
+// Une clé lourde peut n'être comptée qu'en partie (ses voix au-delà du plafond sont laissées de côté).
+const TOOLS_ALONE = 2;
+const toolCap = (nApp, maxW = 1) => Math.max(1, Math.ceil(nApp / 2), Math.min(maxW, Math.max(nApp, TOOLS_ALONE)));
+const weightOk = (w) => Number.isInteger(w) && w >= WEIGHT_MIN && w <= WEIGHT_MAX;
 const isTool = (who) => typeof who === 'string' && who.startsWith('t:');
 
 module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, itemName, idByName, currentPrices, invalidate }) {
@@ -68,6 +82,8 @@ module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, it
   if (!cols.has('scope')) db.exec("ALTER TABLE api_keys ADD COLUMN scope TEXT NOT NULL DEFAULT 'prices'");
   if (!cols.has('data_requests')) db.exec('ALTER TABLE api_keys ADD COLUMN data_requests INTEGER NOT NULL DEFAULT 0');
   if (!cols.has('data_used')) db.exec('ALTER TABLE api_keys ADD COLUMN data_used INTEGER');
+  // 04/12/2026 : poids d'une clé dans la médiane (1 à 10, 1 = une voix comme avant).
+  if (!cols.has('weight')) db.exec('ALTER TABLE api_keys ADD COLUMN weight INTEGER NOT NULL DEFAULT 1');
   const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
   const who = (keyId) => 't:' + keyId;
   const project = db.prepare(`INSERT INTO price_obs_anon (league, contributor, item_id, price, ts) VALUES (?, ?, ?, ?, ?)
@@ -127,10 +143,10 @@ module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, it
     const counts = new Map(db.prepare('SELECT key_id, status, COUNT(*) n, MAX(received_at) last FROM price_obs_tool GROUP BY key_id, status').all()
       .reduce((m, r) => { const c = m.get(r.key_id) || {}; c[r.status] = r.n; m.set(r.key_id, c); return m; }, new Map()));
     return db.prepare('SELECT k.*, u.name AS user_name FROM api_keys k LEFT JOIN users u ON u.id = k.user_id ORDER BY k.status = \'pending\' DESC, k.id DESC').all()
-      .map((r) => ({ id: r.id, user: r.user_name, tool: r.tool, url: r.url, contact: r.contact, sends: r.sends, scope: r.scope, status: r.status, ignored: !!r.ignored,
+      .map((r) => ({ id: r.id, user: r.user_name, tool: r.tool, url: r.url, contact: r.contact, sends: r.sends, scope: r.scope, status: r.status, ignored: !!r.ignored, weight: r.weight,
         keyHint: r.key_hint, createdAt: r.created_at, decidedAt: r.decided_at, lastUsed: r.last_used, dataRequests: r.data_requests, dataUsed: r.data_used, observations: counts.get(r.id) || {} }));
   }
-  function adminAct(id, action) {
+  function adminAct(id, action, value) {
     const r = db.prepare('SELECT status, ignored FROM api_keys WHERE id = ?').get(id);
     if (!r) throw new HttpError(404, 'unknown key request');
     const set = (status) => db.prepare('UPDATE api_keys SET status = ?, decided_at = ? WHERE id = ?').run(status, Date.now(), id);
@@ -139,6 +155,11 @@ module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, it
     else if (action === 'revoke') { set('revoked'); db.prepare('UPDATE api_keys SET key_hash = NULL WHERE id = ?').run(id); }
     else if (action === 'ignore') { db.prepare('UPDATE api_keys SET ignored = 1 WHERE id = ?').run(id); unproject(id); }
     else if (action === 'unignore') { db.prepare('UPDATE api_keys SET ignored = 0 WHERE id = ?').run(id); reproject(id); }
+    else if (action === 'weight') {
+      if (!weightOk(value)) throw new HttpError(400, `weight: integer from ${WEIGHT_MIN} to ${WEIGHT_MAX}`);
+      db.prepare('UPDATE api_keys SET weight = ? WHERE id = ?').run(value, id);
+      for (const lg of leaguesOf(id)) invalidate(lg);
+    }
     else throw new HttpError(400, 'unknown action');
     return { keys: adminList() };
   }
@@ -261,6 +282,8 @@ module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, it
 };
 module.exports.toolCap = toolCap;
 module.exports.isTool = isTool;
+module.exports.WEIGHT_MIN = WEIGHT_MIN;
+module.exports.WEIGHT_MAX = WEIGHT_MAX;
 module.exports.OUTLIER_RATIO = OUTLIER_RATIO;
 module.exports.MAX_BATCH = MAX_BATCH;
 module.exports.SCOPES = SCOPES;

@@ -2,36 +2,36 @@
 // clés à révoquer, observations d'une clé à mettre de côté (ou à remettre). Réservé aux admins (tob-access.json).
 const AK = {
   en: {
-    title: 'API keys admin', denied: 'Admins only.', help: 'Tools that send prices to /api/public/v1/prices, or read game data (/api/data/v1) with a key (higher rate limit). A key counts as one player per item; tools together weigh at most half the app players. Setting a key aside removes all its prices from the shared prices at once (reversible).',
+    title: 'API keys admin', denied: 'Admins only.', help: 'Tools that send prices to /api/public/v1/prices, or read game data (/api/data/v1) with a key (higher rate limit). A key counts as one player per item, or more if you give it a weight (trusted tool gathering many players); tools together stay capped by the app players. Setting a key aside removes all its prices from the shared prices at once (reversible).',
     pending: 'Requests to review', others: 'Keys', none: 'Nothing yet.', tool: 'Tool', by: 'Account', contact: 'Discord', sends: 'Will send', status: 'Status', key: 'Key', obs: 'Observations', lastUsed: 'Last sent',
     accept: 'Accept', refuse: 'Refuse', revoke: 'Revoke', ignore: 'Set its prices aside', unignore: 'Count its prices again', ignored: 'prices set aside',
     revokeConfirm: 'Revoke the key of {n}? It stops working at once.', ignoreConfirm: 'Remove every price sent by {n} from the shared prices?',
     counted: 'counted', stored: 'kept (affixes)', outlier: 'rejected (far off)',
-    scope: 'Needs', sc: { prices: 'prices', data: 'game data', both: 'prices + game data' }, dataReq: 'Game data requests', dataUsed: 'last read',
+    scope: 'Needs', sc: { prices: 'prices', data: 'game data', both: 'prices + game data' }, weight: 'Weight', setWeight: 'Set', weightHelp: 'voices per price (1 to 10); tools together stay capped', dataReq: 'Game data requests', dataUsed: 'last read',
   },
   fr: {
-    title: 'Admin des clés API', denied: 'Réservé aux admins.', help: 'Outils qui envoient des prix à /api/public/v1/prices, ou lisent les données du jeu (/api/data/v1) avec une clé (limite plus haute). Une clé compte comme un joueur par objet ; les outils ensemble pèsent au plus la moitié des joueurs de l\'app. Mettre une clé de côté retire d\'un coup tous ses prix des prix communs (réversible).',
+    title: 'Admin des clés API', denied: 'Réservé aux admins.', help: 'Outils qui envoient des prix à /api/public/v1/prices, ou lisent les données du jeu (/api/data/v1) avec une clé (limite plus haute). Une clé compte comme un joueur par objet, ou plus si tu lui donnes un poids (outil de confiance qui rassemble beaucoup de joueurs) ; les outils ensemble restent plafonnés par les joueurs de l\'app. Mettre une clé de côté retire d\'un coup tous ses prix des prix communs (réversible).',
     pending: 'Demandes à regarder', others: 'Clés', none: 'Rien pour l\'instant.', tool: 'Outil', by: 'Compte', contact: 'Discord', sends: 'Enverra', status: 'Statut', key: 'Clé', obs: 'Observations', lastUsed: 'Dernier envoi',
     accept: 'Accepter', refuse: 'Refuser', revoke: 'Révoquer', ignore: 'Mettre ses prix de côté', unignore: 'Recompter ses prix', ignored: 'prix mis de côté',
     revokeConfirm: 'Révoquer la clé de {n} ? Elle ne marche plus tout de suite.', ignoreConfirm: 'Retirer des prix communs tous les prix envoyés par {n} ?',
     counted: 'comptées', stored: 'gardées (affixes)', outlier: 'refusées (aberrantes)',
-    scope: 'Besoin', sc: { prices: 'prix', data: 'données du jeu', both: 'prix + données du jeu' }, dataReq: 'Requêtes de données', dataUsed: 'dernière lecture',
+    scope: 'Besoin', sc: { prices: 'prix', data: 'données du jeu', both: 'prix + données du jeu' }, weight: 'Poids', setWeight: 'Régler', weightHelp: 'voix par prix (1 à 10) ; les outils ensemble restent plafonnés', dataReq: 'Requêtes de données', dataUsed: 'dernière lecture',
   },
   ru: {
-    title: 'Ключи API (админ)', denied: 'Только для админов.', help: 'Инструменты, которые отправляют цены в /api/public/v1/prices или читают игровые данные (/api/data/v1) с ключом. Ключ считается одним игроком на предмет; инструменты вместе весят не больше половины игроков приложения. Отложить ключ — убрать сразу все его цены из общих цен (обратимо).',
+    title: 'Ключи API (админ)', denied: 'Только для админов.', help: 'Инструменты, которые отправляют цены в /api/public/v1/prices или читают игровые данные (/api/data/v1) с ключом. Ключ считается одним игроком на предмет, или больше, если задать ему вес (доверенный инструмент, собирающий цены многих игроков); инструменты вместе остаются ограничены игроками приложения. Отложить ключ — убрать сразу все его цены из общих цен (обратимо).',
     pending: 'Запросы на рассмотрение', others: 'Ключи', none: 'Пока ничего.', tool: 'Инструмент', by: 'Аккаунт', contact: 'Discord', sends: 'Описание', status: 'Статус', key: 'Ключ', obs: 'Наблюдения', lastUsed: 'Последняя отправка',
     accept: 'Принять', refuse: 'Отклонить', revoke: 'Отозвать', ignore: 'Отложить его цены', unignore: 'Снова учитывать цены', ignored: 'цены отложены',
     revokeConfirm: 'Отозвать ключ {n}? Он сразу перестанет работать.', ignoreConfirm: 'Убрать из общих цен все цены, отправленные {n}?',
     counted: 'учтено', stored: 'сохранено (аффиксы)', outlier: 'отклонено (далеко от медианы)',
-    scope: 'Нужно', sc: { prices: 'цены', data: 'игровые данные', both: 'цены + игровые данные' }, dataReq: 'Запросы данных', dataUsed: 'последнее чтение',
+    scope: 'Нужно', sc: { prices: 'цены', data: 'игровые данные', both: 'цены + игровые данные' }, weight: 'Вес', setWeight: 'Задать', weightHelp: 'голосов за цену (1–10); общий предел инструментов сохраняется', dataReq: 'Запросы данных', dataUsed: 'последнее чтение',
   },
   zh: {
-    title: 'API 密钥（管理）', denied: '仅限管理员。', help: '向 /api/public/v1/prices 发送价格或用密钥读取游戏数据（/api/data/v1）的工具。每个密钥对每个物品算作一名玩家；所有工具合计最多占应用玩家的一半。搁置一个密钥会立即把它的所有价格移出共享价格（可恢复）。',
+    title: 'API 密钥（管理）', denied: '仅限管理员。', help: '向 /api/public/v1/prices 发送价格或用密钥读取游戏数据（/api/data/v1）的工具。每个密钥对每个物品算作一名玩家，设置权重后可算作多名（汇集许多玩家价格的可信工具）；所有工具合计仍受应用玩家数量限制。搁置一个密钥会立即把它的所有价格移出共享价格（可恢复）。',
     pending: '待审核的申请', others: '密钥', none: '暂无。', tool: '工具', by: '账号', contact: 'Discord', sends: '说明', status: '状态', key: '密钥', obs: '价格记录', lastUsed: '最近发送',
     accept: '通过', refuse: '拒绝', revoke: '撤销', ignore: '搁置其价格', unignore: '重新计入其价格', ignored: '价格已搁置',
     revokeConfirm: '撤销 {n} 的密钥？它会立即失效。', ignoreConfirm: '把 {n} 发送的所有价格移出共享价格？',
     counted: '已计入', stored: '已保存（词缀）', outlier: '已拒绝（偏离过大）',
-    scope: '需要', sc: { prices: '价格', data: '游戏数据', both: '价格 + 游戏数据' }, dataReq: '数据请求', dataUsed: '最近读取',
+    scope: '需要', sc: { prices: '价格', data: '游戏数据', both: '价格 + 游戏数据' }, weight: '权重', setWeight: '设置', weightHelp: '每个价格的票数（1 到 10）；所有工具合计仍有上限', dataReq: '数据请求', dataUsed: '最近读取',
   },
 };
 const sct = (s) => ((AK[LANG] || AK.en).sc || AK.en.sc)[s] || s;
@@ -54,7 +54,7 @@ function table(keys) {
       <td>${esc(k.user || '–')}<div class="muted">${esc(dt(k.createdAt))}</div></td>
       <td style="max-width:320px"><div><b>${esc(at('scope'))} : ${esc(sct(k.scope))}</b></div>${esc(k.sends)}</td>
       <td><b>${esc(k.status)}</b>${k.ignored ? `<div class="neg">${esc(at('ignored'))}</div>` : ''}${k.keyHint ? `<div class="muted">${esc(at('key'))} : <code>${esc(k.keyHint)}…</code></div>` : ''}<div class="muted">${esc(at('lastUsed'))} : ${esc(dt(k.lastUsed))}</div></td>
-      <td>${['counted', 'stored', 'outlier'].map((s) => `${k.observations[s] || 0} ${esc(at(s))}`).join('<br>')}${k.dataRequests ? `<div class="muted">${esc(at('dataReq'))} : ${k.dataRequests} · ${esc(at('dataUsed'))} ${esc(dt(k.dataUsed))}</div>` : ''}</td>
+      <td>${k.scope !== 'data' && k.status !== 'pending' && k.status !== 'refused' ? `<div class="ak-w"><b>${esc(at('weight'))} : ${k.weight}</b> <input type="number" min="1" max="10" step="1" value="${k.weight}" data-w="${k.id}" style="width:56px"> <button class="btn" data-id="${k.id}" data-act="weight">${esc(at('setWeight'))}</button><div class="muted">${esc(at('weightHelp'))}</div></div>` : ''}${['counted', 'stored', 'outlier'].map((s) => `${k.observations[s] || 0} ${esc(at(s))}`).join('<br>')}${k.dataRequests ? `<div class="muted">${esc(at('dataReq'))} : ${k.dataRequests} · ${esc(at('dataUsed'))} ${esc(dt(k.dataUsed))}</div>` : ''}</td>
       <td>${k.status === 'pending' ? btn(k, 'accept') + ' ' + btn(k, 'refuse', 'danger') : ''}${k.status === 'active' ? btn(k, 'revoke', 'danger') : ''}
         ${k.status !== 'pending' && k.status !== 'refused' && (k.scope !== 'data' || k.ignored) ? (k.ignored ? btn(k, 'unignore') : btn(k, 'ignore', 'danger')) : ''}</td></tr>`).join('')}</table></div>`;
 }
@@ -71,7 +71,9 @@ async function load() {
     const act = b.dataset.act;
     if (act === 'revoke' && !confirm(at('revokeConfirm', { n: b.dataset.n }))) return;
     if (act === 'ignore' && !confirm(at('ignoreConfirm', { n: b.dataset.n }))) return;
-    try { await acall('POST', `/api/admin/apikeys/${b.dataset.id}`, { action: act }); } catch (e) { alert(e.message); }
+    const body = { action: act };
+    if (act === 'weight') body.value = Number(document.querySelector(`[data-w="${b.dataset.id}"]`).value);
+    try { await acall('POST', `/api/admin/apikeys/${b.dataset.id}`, body); } catch (e) { alert(e.message); }
     load();
   };
 }

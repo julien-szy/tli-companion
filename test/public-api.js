@@ -2,7 +2,8 @@
 // (bloc meta, objets, historique, sources), CORS * sur les prix seulement (les builds partagés restent réservés au
 // site), règle des 3 joueurs (liste, objet, jours de l'historique), limite de 60 requêtes par minute et par IP, page
 // /api servie. Écriture par les outils : demande de clé, admin (accepter, révoquer, mettre de côté), clé requise,
-// validation de chaque observation, limite par clé, valeur aberrante, une clé = un joueur, poids limité des outils.
+// validation de chaque observation, limite par clé, valeur aberrante, une clé = un joueur, poids limité des outils,
+// poids par clé réglé par l'admin (médiane, plafond, clé ignorée, bornes).
 // Une clé pour les deux API : portée (prices, data, both), données du jeu sans clé ou avec (401, 403, limite plus haute,
 // usage compté) ; page /api (menu fixe des API, doc des données), lien API du menu Dev vers /api.
 // Serveur lancé sur une base vide. Lancé par npm test.
@@ -16,8 +17,13 @@ const { MIN_PLAYERS } = require('../server/publicApi');
 const { toolCap } = require('../server/priceTools');
 
 assert.strictEqual(MIN_PLAYERS, 3, 'au moins 3 joueurs');
-assert.deepStrictEqual([0, 1, 2, 3, 4, 5].map(toolCap), [1, 1, 1, 2, 2, 3], 'outils : au plus la moitié des joueurs de l app, au moins 1');
+assert.deepStrictEqual([0, 1, 2, 3, 4, 5].map((n) => toolCap(n)), [1, 1, 1, 2, 2, 3], 'outils : au plus la moitié des joueurs de l app, au moins 1');
 assert.ok(toolCap(0) < MIN_PLAYERS, 'des outils seuls n atteignent jamais minPlayers');
+// Clés avec un poids : jusqu'au poids le plus lourd, pas plus de voix que les joueurs de l'app, 2 au plus sans eux.
+assert.deepStrictEqual([0, 1, 2, 3, 6, 20].map((n) => toolCap(n, 3)), [2, 2, 2, 3, 3, 10]);
+assert.deepStrictEqual([0, 1, 6, 10, 30].map((n) => toolCap(n, 10)), [2, 2, 6, 10, 15]);
+for (let w = 1; w <= 10; w++) assert.ok(toolCap(0, w) < MIN_PLAYERS, 'des outils seuls, même lourds, n atteignent jamais minPlayers');
+for (let n = 0; n < 40; n++) assert.ok(toolCap(n + 1, 10) >= toolCap(n, 10), 'le plafond ne baisse pas quand l app a plus de joueurs');
 
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tli-public-api-'));
@@ -47,6 +53,10 @@ assert.ok(toolCap(0) < MIN_PLAYERS, 'des outils seuls n atteignent jamais minPla
     db.prepare('INSERT INTO item_names (id, name, img) VALUES (?, ?, ?)').run(C, 'Tool Item', null);
     db.prepare('INSERT INTO item_names (id, name, img) VALUES (?, ?, ?)').run(D, 'Only Tools', null);
     [['p1', 95], ['p2', 100], ['p3', 105], ['p4', 110]].forEach(([u, p]) => { obs.run(u, C, p, now - 4000); hist.run(C, u, p, now - 4000); });
+    // Objet G : 6 joueurs de l'app de 10 à 15 FE (médiane 12,5), pour le poids des clés.
+    const G = 990007;
+    db.prepare('INSERT INTO item_names (id, name, img) VALUES (?, ?, ?)').run(G, 'Weighted Thing', null);
+    [10, 11, 12, 13, 14, 15].forEach((p, k) => { obs.run('g' + k, G, p, now - 4000); hist.run(G, 'g' + k, p, now - 4000); });
     // Objet E : vu par 3 joueurs il y a 10 jours, plus rien depuis (dernier prix connu). Objet F : vu il y a 90 jours (trop vieux).
     const E = 990005, F = 990006;
     db.prepare('INSERT INTO item_names (id, name, img) VALUES (?, ?, ?)').run(E, 'Iron Test Nest', null);
@@ -90,7 +100,7 @@ assert.ok(toolCap(0) < MIN_PLAYERS, 'des outils seuls n atteignent jamais minPla
     assert.match(r.h.get('cache-control'), /public, max-age=600/);
     checkMeta(r.json);
     assert.ok(!Number.isNaN(Date.parse(r.json.updatedAt)));
-    assert.deepStrictEqual(r.json.items.map((i) => i.id).sort(), [A, C], 'objet vu par moins de 3 joueurs absent');
+    assert.deepStrictEqual(r.json.items.map((i) => i.id).sort(), [A, C, G], 'objet vu par moins de 3 joueurs absent');
     const a = r.json.items.find((i) => i.id === A);
     assert.deepStrictEqual(Object.keys(a).sort(), ['category', 'change24h', 'change7d', 'icon', 'id', 'name', 'players7d', 'price', 'sources', 'updatedAt'].sort());
     assert.deepStrictEqual(a.sources, { app: 3, tools: 0 }, 'provenance agrégée');
@@ -292,6 +302,44 @@ assert.ok(toolCap(0) < MIN_PLAYERS, 'des outils seuls n atteignent jamais minPla
     r = await call('GET', '/api/admin/apikeys', { user: 'admin' });
     const a1 = r.json.keys.find((k) => k.id === id1);
     assert.deepStrictEqual(a1.observations, { counted: 6, stored: 1, outlier: 1 });
+
+    // Poids d'une clé (réglé par l'admin) : une observation d'une clé de poids w compte w fois dans la médiane.
+    const weight = (id, value) => call('POST', `/api/admin/apikeys/${id}`, { user: 'admin', body: { action: 'weight', value } });
+    const k2id = ids[1];
+    assert.strictEqual((await call('GET', '/api/admin/apikeys', { user: 'admin' })).json.keys.find((k) => k.id === k2id).weight, 1, 'poids 1 par défaut');
+    x = await item(G);
+    assert.strictEqual(x.price, 12.5);
+    assert.strictEqual((await send(k2, [{ itemId: G, price: 15, league: 'ss14', observedAt: iso() }])).json.counted, 1);
+    x = await item(G);
+    assert.strictEqual(x.price, 13, 'poids 1 : une voix (10 11 12 13 14 15 15)');
+    assert.deepStrictEqual(x.sources, { app: 6, tools: 1 });
+    for (const v of [0, 11, 2.5, '3', null, -1]) assert.strictEqual((await weight(k2id, v)).status, 400, `poids hors bornes refusé : ${v}`);
+    assert.strictEqual((await call('POST', `/api/admin/apikeys/${k2id}`, { user: 'dev', body: { action: 'weight', value: 3 } })).status, 403, 'admin seulement');
+    r = await weight(k2id, 3);
+    assert.strictEqual(r.status, 200, r.text);
+    assert.strictEqual(r.json.keys.find((k) => k.id === k2id).weight, 3);
+    x = await item(G);
+    assert.strictEqual(x.price, 14, 'poids 3 : trois voix (10 11 12 13 14 15 15 15 15)');
+    assert.deepStrictEqual(x.sources, { app: 6, tools: 3 });
+    // Plafond : poids 10 mais 6 joueurs de l'app, donc 6 voix d'outils au plus.
+    await weight(k2id, 10);
+    x = await item(G);
+    assert.deepStrictEqual(x.sources, { app: 6, tools: 6 }, 'plafond : pas plus de voix que les joueurs de l app');
+    assert.strictEqual(x.price, 15);
+    // Outils seuls, même lourds : jamais listés.
+    assert.strictEqual(await item(D), undefined, 'objet vu seulement par des outils, même lourds : absent');
+    // Clé de poids 10 mise de côté : ne compte plus du tout ; remise : son poids revient.
+    await call('POST', `/api/admin/apikeys/${k2id}`, { user: 'admin', body: { action: 'ignore' } });
+    x = await item(G);
+    assert.deepStrictEqual(x.sources, { app: 6, tools: 0 }, 'clé ignorée : aucune voix');
+    assert.strictEqual(x.price, 12.5);
+    await call('POST', `/api/admin/apikeys/${k2id}`, { user: 'admin', body: { action: 'unignore' } });
+    assert.deepStrictEqual((await item(G)).sources, { app: 6, tools: 6 });
+    // Historique : joueurs de l'app seulement, quel que soit le poids.
+    r = await get(`/api/public/v1/prices/${G}`, { 'X-Forwarded-For': '10.5.0.3' });
+    assert.ok(r.json.history.every((h) => h.players <= 6), 'historique sans les outils');
+    await weight(k2id, 1);
+    assert.deepStrictEqual((await item(G)).sources, { app: 6, tools: 1 });
 
     // Limite par clé : 60 envois par heure (chaque requête vient d'une adresse différente).
     let n = 0;

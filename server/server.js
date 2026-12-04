@@ -1024,7 +1024,7 @@ route('POST', /^\/api\/apikeys\/(\d+)\/key$/, (req, url, m) => {
 // Admin › Stats : joueurs actifs, trafic du site, usage de l'API publique, bande passante (server/local).
 route('GET', /^\/api\/admin\/stats$/, (req) => { adminOnly(req); if (!ext.adminStats) throw new HttpError(501, 'stats module missing'); return ext.adminStats(); });
 route('GET', /^\/api\/admin\/apikeys$/, (req) => { adminOnly(req); return { keys: PriceTools.adminList() }; });
-route('POST', /^\/api\/admin\/apikeys\/(\d+)$/, async (req, url, m) => { adminOnly(req); return PriceTools.adminAct(+m[1], (await readJson(req)).action); });
+route('POST', /^\/api\/admin\/apikeys\/(\d+)$/, async (req, url, m) => { adminOnly(req); const b = await readJson(req); return PriceTools.adminAct(+m[1], b.action, b.value); });
 // API publique des prix pour les autres sites (lecture sans clé, CORS *, documentée sur /api ; écriture avec une clé
 // d'outil) et lecture des builds partagés du TOB pour le planner du site (même site seulement) : voir publicApi.js.
 const publicApi = require('./publicApi')({
@@ -1105,9 +1105,12 @@ function currentPrices(league = L.DEFAULT) {
   const hit = pricesCache.get(league);
   if (hit && Date.now() - hit.at < 60000) return hit.body;
   const since = Date.now() - 7 * 86400000;
-  // tool = observation d'un outil externe (contributeur « t:<clé> », voir priceTools.js) : poids limité, voir plus bas.
+  // tool = poids de l'observation d'un outil externe (contributeur « t:<clé> », poids de la clé, 1 par défaut ; voir
+  // priceTools.js), 0 pour un joueur de l'app : poids limité, voir plus bas.
   const rows = db.prepare(`SELECT item_id, price, ts, tool FROM (SELECT item_id, price, ts, 0 AS tool FROM price_obs WHERE league = ? AND ts > ?
-    UNION ALL SELECT item_id, price, ts, contributor LIKE 't:%' AS tool FROM price_obs_anon WHERE league = ? AND ts > ?) ORDER BY item_id, price`).all(league, since, league, since);
+    UNION ALL SELECT o.item_id, o.price, o.ts, CASE WHEN o.contributor LIKE 't:%' THEN COALESCE(k.weight, 1) ELSE 0 END AS tool
+      FROM price_obs_anon o LEFT JOIN api_keys k ON o.contributor LIKE 't:%' AND k.id = CAST(substr(o.contributor, 3) AS INTEGER)
+      WHERE o.league = ? AND o.ts > ?) ORDER BY item_id, price`).all(league, since, league, since);
   // Prix = médiane des observations les plus récentes : 24 h s'il y en a assez, sinon 3 jours, sinon 7 jours.
   // Une médiane sur 7 jours restait des jours sur l'ancien prix quand un objet s'effondrait (Siege Hunting
   // Astrolabe de 21 à 7 FE fin octobre : les apps comptaient encore ~20 FE).
@@ -1120,14 +1123,16 @@ function currentPrices(league = L.DEFAULT) {
     let j = i;
     while (j < rows.length && rows[j].item_id === rows[i].item_id) j++;
     let all = rows.slice(i, j); // triées par prix
-    // Outils externes : au plus toolCap(joueurs de l'app) voix (les plus récentes), une clé = une voix.
+    // Outils externes : une clé de poids w = w voix (son observation répétée w fois), au plus toolCap(joueurs de
+    // l'app, poids le plus lourd) voix en tout, les plus récentes d'abord (règle du plafond : priceTools.js).
     const tools = all.filter((r) => r.tool);
     let toolsKept = 0;
     if (tools.length) {
-      const cap = toolCap(all.length - tools.length);
-      const keep = new Set(tools.sort((a, b) => b.ts - a.ts).slice(0, cap));
-      toolsKept = keep.size;
-      all = all.filter((r) => !r.tool || keep.has(r));
+      const cap = toolCap(all.length - tools.length, Math.max(...tools.map((r) => r.tool)));
+      const voices = [];
+      for (const r of tools.sort((a, b) => b.ts - a.ts)) for (let k = 0; k < r.tool && voices.length < cap; k++) voices.push(r);
+      toolsKept = voices.length;
+      all = all.filter((r) => !r.tool).concat(voices).sort((a, b) => a.price - b.price);
     }
     let group = all;
     for (const w of WINDOWS) { const g = all.filter((r) => r.ts > now - w); if (g.length >= MIN_OBS) { group = g; break; } }

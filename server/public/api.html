@@ -159,7 +159,8 @@ const { accepted, rejected } = await r.json();</code></pre>
   <h3 id="rules">Rules against abuse</h3>
   <ul>
     <li><b>One key, one voice</b>: for each item, only the latest price of a key counts, like one player.</li>
-    <li><b>Limited weight</b>: all tools together count for at most half as many voices as app players on that item (at least one). Tools alone never reach the 3 players needed to be listed.</li>
+    <li><b>Limited weight</b>: all tools together count for at most half as many voices as app players on that item (at least one), unless an admin gave a tool more weight (see below). Tools alone never reach the 3 players needed to be listed.</li>
+    <li><b>Trusted tools</b>: an admin can give more weight to a trusted tool that gathers prices from many players, so its price counts as several voices. The overall limit on tools still applies, and tools alone are still never listed.</li>
     <li><b>Far-off prices are rejected</b>: more than 4 times above or below the current median (when it rests on 3 prices or more). They are kept aside, not counted.</li>
     <li><b>History stays app-only</b>: daily history and the 24 h / 7 d changes come from app players.</li>
     <li>An admin can revoke a key, and set aside every price a key ever sent, at once.</li>
@@ -493,7 +494,8 @@ Content-Type: application/json
   <h3 id="rules-fr">Règles contre les abus</h3>
   <ul>
     <li><b>Une clé, une voix</b> : pour chaque objet, seul le dernier prix d'une clé compte, comme un joueur.</li>
-    <li><b>Poids limité</b> : tous les outils ensemble comptent au plus pour moitié autant de voix que les joueurs de l'app sur cet objet (au moins une). Des outils seuls n'atteignent jamais les 3 joueurs nécessaires pour apparaître.</li>
+    <li><b>Poids limité</b> : tous les outils ensemble comptent au plus pour moitié autant de voix que les joueurs de l'app sur cet objet (au moins une), sauf si un admin a donné plus de poids à un outil (voir dessous). Des outils seuls n'atteignent jamais les 3 joueurs nécessaires pour apparaître.</li>
+    <li><b>Outils de confiance</b> : un admin peut donner plus de poids à un outil de confiance qui rassemble les prix de beaucoup de joueurs, pour que son prix compte comme plusieurs voix. La limite globale des outils s'applique toujours, et des outils seuls n'apparaissent toujours pas.</li>
     <li><b>Prix aberrants refusés</b> : plus de 4 fois au-dessus ou en dessous de la médiane actuelle (quand elle repose sur au moins 3 prix). Ils sont gardés de côté, pas comptés.</li>
     <li><b>L'historique reste celui de l'app</b> : l'historique par jour et les variations 24 h / 7 j viennent des joueurs de l'app.</li>
     <li>Un admin peut révoquer une clé, et mettre de côté d'un coup tous les prix qu'une clé a envoyés.</li>
