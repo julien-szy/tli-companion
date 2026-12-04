@@ -962,10 +962,10 @@ async function systemMount(e) {
 }
 // ---------------- Pactspirits : nœuds, paliers (tlidb, relu par scripts/pactspirits-tlidb.js -> /pactprog/) ----------------
 const PX = {
-  en: { nodes: 'Pact nodes', tiers: 'Upgrade Reward', tier: 'Tier', tierN: 'Tier {n}', overview: 'Pactspirit overview', inner: 'Inner ring effect', mid: 'Mid ring effect', outer: 'Outer ring effect', destiny: 'Destiny', isNew: 'new', src: 'Nodes and tiers: tlidb.com (English)', destinyNote: '# : the value depends on the destiny installed in the slot.', changes: 'Orange: what changes from the tier before.', pointN: 'Point {n}' },
-  fr: { nodes: 'Nœuds du pacte', tiers: 'Effet par palier (Upgrade Reward)', tier: 'Palier', tierN: 'Palier {n}', overview: 'Aperçu du pactspirit', inner: 'Anneau intérieur', mid: 'Anneau du milieu', outer: 'Anneau extérieur', destiny: 'Destin', isNew: 'nouveau', src: 'Nœuds et paliers : tlidb.com (en anglais)', destinyNote: '# : la valeur dépend du destin installé dans l’emplacement.', changes: 'En orange : ce qui change par rapport au palier d’avant.', pointN: 'Point {n}' },
-  ru: { nodes: 'Узлы договора', tiers: 'Награда за улучшение', tier: 'Ступень', tierN: 'Ступень {n}', overview: 'Обзор', inner: 'Внутреннее кольцо', mid: 'Среднее кольцо', outer: 'Внешнее кольцо', destiny: 'Судьба', isNew: 'новое', src: 'Узлы и ступени: tlidb.com (на английском)', destinyNote: '# : значение зависит от установленной судьбы.', changes: 'Оранжевым: изменения от прошлой ступени.', pointN: 'Очко {n}' },
-  zh: { nodes: '契约节点', tiers: '升阶奖励', tier: '阶级', tierN: '{n} 阶', overview: '契灵概览', inner: '内环效果', mid: '中环效果', outer: '外环效果', destiny: '命运', isNew: '新', src: '节点与阶级：tlidb.com（英文）', destinyNote: '#：数值取决于槽位中安装的命运。', changes: '橙色：相比上一阶的变化。', pointN: '第 {n} 点' },
+  en: { nodes: 'Pact nodes', tiers: 'Upgrade Reward', tier: 'Tier', tierN: 'Tier {n}', overview: 'Pactspirit overview', inner: 'Inner ring effect', mid: 'Mid ring effect', outer: 'Outer ring effect', destiny: 'Destiny', isNew: 'new', src: 'Nodes and tiers: tlidb.com (English)', destinyNote: '# : the value depends on the destiny installed in the slot.', changes: 'Orange: what changes from the tier before. # in the text: the value of the column.', pointN: 'Point {n}', sameAll: 'Same at every tier', byTier: 'What changes with the tier', effect: 'Effect' },
+  fr: { nodes: 'Nœuds du pacte', tiers: 'Effet par palier (Upgrade Reward)', tier: 'Palier', tierN: 'Palier {n}', overview: 'Aperçu du pactspirit', inner: 'Anneau intérieur', mid: 'Anneau du milieu', outer: 'Anneau extérieur', destiny: 'Destin', isNew: 'nouveau', src: 'Nœuds et paliers : tlidb.com (en anglais)', destinyNote: '# : la valeur dépend du destin installé dans l’emplacement.', changes: 'En orange : ce qui change par rapport au palier d’avant. # dans le texte : la valeur de la colonne.', pointN: 'Point {n}', sameAll: 'Pareil à chaque palier', byTier: 'Ce qui change avec le palier', effect: 'Effet' },
+  ru: { nodes: 'Узлы договора', tiers: 'Награда за улучшение', tier: 'Ступень', tierN: 'Ступень {n}', overview: 'Обзор', inner: 'Внутреннее кольцо', mid: 'Среднее кольцо', outer: 'Внешнее кольцо', destiny: 'Судьба', isNew: 'новое', src: 'Узлы и ступени: tlidb.com (на английском)', destinyNote: '# : значение зависит от установленной судьбы.', changes: 'Оранжевым: изменения от прошлой ступени. # в тексте: значение из столбца.', pointN: 'Очко {n}', sameAll: 'Одинаково на всех ступенях', byTier: 'Что меняется со ступенью', effect: 'Эффект' },
+  zh: { nodes: '契约节点', tiers: '升阶奖励', tier: '阶级', tierN: '{n} 阶', overview: '契灵概览', inner: '内环效果', mid: '中环效果', outer: '外环效果', destiny: '命运', isNew: '新', src: '节点与阶级：tlidb.com（英文）', destinyNote: '#：数值取决于槽位中安装的命运。', changes: '橙色：相比上一阶的变化。文本中的 #：该列的数值。', pointN: '第 {n} 点', sameAll: '各阶相同', byTier: '随阶级变化', effect: '效果' },
 };
 const px = (k, v) => String((PX[LANG] || PX.en)[k] ?? PX.en[k] ?? k).replace(/\{(\w+)\}/g, (m, n) => (v && v[n] != null ? v[n] : m));
 let PACT = null;
@@ -980,23 +980,90 @@ async function pactProg(e) {
     return p && p.nodes && p.nodes.length ? p : null;
   } catch (_) { return null; }
 }
-// Une ligne de tlidb : les nombres mis en avant sont entre \u0001 ; `hot` = indices de ces nombres à mettre en orange.
-const pactTpl = (l) => l.replace(/\u0001[^\u0001]*\u0001/g, '{}').replace(/[\d.]+/g, '#');
-const pactNums = (l) => l.split('\u0001').filter((x, j) => j % 2);
-function pactLine(l, hot) {
-  let k = -1;
-  return l.split('\u0001').map((x, j) => (j % 2 ? (k++, hot && hot.has(k) ? `<mark class="dx-var">${esc(x)}</mark>` : `<span class="px-num">${esc(x)}</span>`) : esc(x))).join('');
+// Une ligne de palier en morceaux : texte, et nombres (ceux que tlidb met en avant entre \u0001, et tous les autres
+// nombres de la ligne, que tlidb ne marque pas toujours : « 0% chance », « attempts +0 »). Un nombre qui change d'un
+// palier à l'autre est mis en orange (hot = ses indices).
+const PACT_NUM = /\u0001([^\u0001]*)\u0001|[+-]?\d+(?:\.\d+)?%?/g;
+function pactParts(l) {
+  const out = [];
+  let last = 0;
+  for (const m of String(l).matchAll(PACT_NUM)) {
+    if (m.index > last) out.push({ t: l.slice(last, m.index) });
+    out.push(m[1] != null ? { n: m[1], mark: true } : { n: m[0] });
+    last = m.index + m[0].length;
+  }
+  if (last < l.length) out.push({ t: l.slice(last) });
+  return out;
 }
-// Lignes d'un palier comparées au palier d'avant : nouvelles lignes et nombres qui changent.
-function pactTierLines(t) {
-  const prev = PACT.tiers.find((x) => x.tier === t - 1);
-  return (PACT.tiers.find((x) => x.tier === t) || { lines: [] }).lines.map((l) => {
-    if (!prev) return `<p>${pactLine(l)}</p>`;
-    const same = prev.lines.find((p) => pactTpl(p) === pactTpl(l));
-    if (!same) return `<p class="px-new">${pactLine(l, new Set(pactNums(l).map((x, i) => i)))} <span class="px-badge">${esc(px('isNew'))}</span></p>`;
-    const a = pactNums(same);
-    return `<p>${pactLine(l, new Set(pactNums(l).map((x, i) => i).filter((i) => a[i] !== pactNums(l)[i])))}</p>`;
+const pactTpl = (l) => pactParts(l).map((x) => (x.t != null ? x.t : '#')).join('');
+const pactNums = (l) => pactParts(l).filter((x) => x.n != null).map((x) => x.n);
+function pactLine(l, hot, slot) {
+  let k = -1;
+  return pactParts(l).map((x) => {
+    if (x.t != null) return esc(x.t);
+    k++;
+    if (slot && slot.has(k)) return '<b class="px-slot">#</b>';
+    if (hot && hot.has(k)) return `<mark class="dx-var">${esc(x.n)}</mark>`;
+    return x.mark ? `<span class="px-num">${esc(x.n)}</span>` : esc(x.n);
   }).join('');
+}
+// Les lignes des paliers rapprochées par modèle (même texte, nombres à part ; une 2e ligne au même modèle reste à part).
+function pactRows() {
+  const rows = [];
+  for (const t of PACT.tiers) {
+    const seen = new Map();
+    for (const l of t.lines) {
+      const tp = pactTpl(l);
+      const k = `${tp}\u0000${seen.get(tp) || 0}`;
+      seen.set(tp, (seen.get(tp) || 0) + 1);
+      let r = rows.find((x) => x.k === k);
+      if (!r) rows.push((r = { k, by: {} }));
+      r.by[t.tier] = l;
+    }
+  }
+  return rows;
+}
+// Lignes d'un palier comparées au palier d'avant (nœud légendaire) : nouvelles lignes et nombres qui changent en orange.
+function pactTierLines(t) {
+  const tiers = PACT.tiers.map((x) => x.tier);
+  const prevT = tiers[tiers.indexOf(t) - 1];
+  return pactRows().filter((r) => r.by[t] != null).map((r) => {
+    const l = r.by[t];
+    if (prevT == null) return `<p>${pactLine(l)}</p>`;
+    const p = r.by[prevT];
+    const n = pactNums(l);
+    if (p == null) return `<p class="px-new">${pactLine(l, new Set(n.map((x, i) => i)))} <span class="px-badge">${esc(px('isNew'))}</span></p>`;
+    const a = pactNums(p);
+    return `<p>${pactLine(l, new Set(n.map((x, i) => i).filter((i) => a[i] !== n[i])))}</p>`;
+  }).join('');
+}
+// Upgrade Reward : ce qui ne change jamais une seule fois, puis un tableau des valeurs qui changent, palier par palier.
+function pactTierTable() {
+  const tiers = PACT.tiers.map((x) => x.tier);
+  const rows = pactRows();
+  const same = rows.filter((r) => tiers.every((t) => r.by[t] === r.by[tiers[0]]));
+  const vary = rows.filter((r) => !same.includes(r));
+  const head = tiers.map((t) => `<th class="${t === PTIER ? 'on' : ''}" data-ptier="${t}">${esc(px('tierN', { n: t }))}</th>`).join('');
+  const body = vary.map((r) => {
+    const ref = r.by[tiers.filter((t) => r.by[t] != null).pop()];
+    const N = tiers.map((t) => (r.by[t] != null ? pactNums(r.by[t]) : null));
+    // Les nombres qui changent entre deux paliers : ceux-là vont en colonnes, le reste reste dans le texte.
+    const slot = new Set();
+    N.forEach((v, i) => { if (v) N.forEach((w) => { if (w) v.forEach((x, j) => { if (w[j] !== x) slot.add(j); }); }); });
+    const idx = [...slot].sort((x, y) => x - y);
+    const cells = tiers.map((t, i) => {
+      if (!N[i]) return `<td class="${t === PTIER ? 'on ' : ''}px-none">—</td>`;
+      const fresh = i > 0 && !N[i - 1];
+      const val = idx.map((j) => {
+        const changed = i > 0 && N[i - 1] && N[i - 1][j] !== N[i][j];
+        return changed || fresh ? `<mark class="dx-var">${esc(N[i][j] ?? '')}</mark>` : esc(N[i][j] ?? '');
+      }).join(' / ') || '✓';
+      return `<td class="${t === PTIER ? 'on' : ''}">${val}${fresh ? ` <span class="px-badge">${esc(px('isNew'))}</span>` : ''}</td>`;
+    }).join('');
+    return `<tr><td class="px-eff">${pactLine(ref, null, slot)}</td>${cells}</tr>`;
+  }).join('');
+  return `${same.length ? `<h3 class="px-h3">${esc(px('sameAll'))}</h3>${same.map((r) => `<p class="px-same">${pactLine(r.by[tiers[0]])}</p>`).join('')}` : ''}
+    ${vary.length ? `<h3 class="px-h3">${esc(px('byTier'))}</h3><div class="px-twrap"><table class="px-ttab"><thead><tr><th class="px-eff">${esc(px('effect'))}</th>${head}</tr></thead><tbody>${body}</tbody></table></div>` : ''}`;
 }
 function pactHtml() {
   const p = PACT;
@@ -1013,7 +1080,7 @@ function pactHtml() {
       ${p.nodes.filter((n) => n.ring === 'outer').map(node).join('')}</section>
     <section class="card"><h2>${esc(px('nodes'))}</h2><div class="px-nodes">${p.nodes.map(node).join('')}</div>
       ${hasDestiny ? `<p class="small muted">${esc(px('destinyNote'))}</p>` : ''}</section>
-    ${tiers.length ? `<section class="card"><h2>${esc(px('tiers'))}</h2><div class="hxe-tiers px-tiers">${tiers.map((t) => `<div class="hxe-tier${t === PTIER ? ' on' : ''}" data-ptier="${t}"><span class="hxe-tn">${esc(px('tierN', { n: t }))}</span>${pactTierLines(t)}</div>`).join('')}</div>
+    ${tiers.length ? `<section class="card"><h2>${esc(px('tiers'))}</h2>${pactTierTable()}
       <p class="small muted">${esc(px('changes'))} · ${esc(px('src'))}${p.source && p.source.url ? ` · <a href="${esc(p.source.url)}" target="_blank" rel="noopener">${esc(xt('tlidbPage'))}</a>` : ''}</p></section>` : `<p class="small muted">${esc(px('src'))}</p>`}`;
 }
 function pactMount() {

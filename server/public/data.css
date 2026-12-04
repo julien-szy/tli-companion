@@ -613,3 +613,18 @@ html:has(link[data-light]) .px-num { color: #3c8a1c; }
 #dxCats:not(:empty) + .dx-subtypes:not(:empty) { margin: 0 0 10px; padding-left: 12px; border-left: 2px solid var(--line); }
 #dxCats:not(:empty) + .dx-subtypes .dx-pill { font-size: 12px; padding: 4px 10px; }
 .dx-subtypes:not(:empty) { margin-bottom: 10px; }
+
+/* Pactspirits, Upgrade Reward : le texte commun une fois, puis un tableau des valeurs qui changent par palier */
+.px-h3 { margin: 10px 0 4px; font-size: 14px; color: var(--muted); font-weight: 600; }
+.px-same { margin: 3px 0; font-size: 13.5px; line-height: 1.4; }
+.px-twrap { overflow-x: auto; }
+.px-ttab { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.px-ttab th, .px-ttab td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; vertical-align: top; }
+.px-ttab th { font-weight: 600; color: var(--muted); cursor: pointer; }
+.px-ttab .px-eff { text-align: left; white-space: normal; min-width: 240px; line-height: 1.4; }
+.px-ttab th.px-eff { cursor: default; }
+.px-ttab .on { background: rgba(var(--acc-rgb, 255, 138, 61), .08); }
+.px-ttab th.on { color: var(--accent2, #ffb07a); }
+.px-ttab .px-none { color: var(--muted); }
+.px-slot { color: var(--accent2, #ffb07a); }
+html:has(link[data-light]) .px-slot, html:has(link[data-light]) .px-ttab th.on { color: #c2530f; }
