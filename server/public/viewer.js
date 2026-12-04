@@ -600,7 +600,7 @@ function talentPage(p, i) {
   const coreInfo = (name) => (tree && tree.core.find((c) => c.name === name)) || null;
   // Grille de /data (trees.js) quand l'arbre est connu : liaisons, points posés « x/max », infobulles.
   if (tree && typeof talentBoardHtml === 'function') {
-    grid = talentBoardHtml(tree, { points: pts, prism: prismAt || null, inverse: invAt || null, prismName: p.prism && p.prism.name, inverseName: p.inverse && p.inverse.name });
+    grid = talentBoardHtml(tree, { points: pts, prism: prismAt || null, inverse: invAt || null, prismName: p.prism && p.prism.name, prismInfo: p.prism || null, inverseName: p.inverse && p.inverse.name });
   }
   const pr = p.prism;
   return `<div class="bv-tpage">

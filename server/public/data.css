@@ -563,3 +563,7 @@ html:has(link[data-light]) .tx-colhead { background: #fff; }
 .dx-syscard { display: flex; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
 .dx-syscard .dx-sysimg { width: 48px; height: 48px; float: none; margin: 0; flex: none; }
 .dx-syscard p { margin: 4px 0 0; font-size: 13px; color: var(--muted, inherit); }
+
+/* Infobulle d'un talent : lignes ajoutées par le prisme, note de zone */
+.hx-fx li.tx-addfx { color: #8fb6ff; }
+.tx-tipnote { display: block; margin-top: 6px; font-size: 12px; color: var(--muted, #9aa3b2); }

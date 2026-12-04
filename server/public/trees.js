@@ -145,10 +145,10 @@ function hxTipEvents(box) {
   window.addEventListener('scroll', hide, { passive: true });
 }
 const TLX = {
-  en: { needPts: 'unlocks at {n} points in the tree', per1: 'With 1 point', atMax: 'At max ({n} points)', sub: 'Each god and class, then its whole talent tree.', gods: 'Gods', classes: 'Classes of {g}', search: 'Search a god, a class or a talent…', core: 'Core talents', coreAt: 'at {n} points', pts: '{n} pts', max: 'up to {n} points', src: 'Talent trees: tlidb.com (English).', allNodes: 'Every talent node (list)', micro: 'Micro talent', medium: 'Medium talent', legendary: 'Legendary talent', from: 'Needs the linked talent' },
-  fr: { needPts: 's’ouvre à {n} points dans l’arbre', per1: 'Avec 1 point', atMax: 'Au maximum ({n} points)', sub: 'Chaque dieu et chaque classe, puis tout son arbre de talents.', gods: 'Dieux', classes: 'Classes de {g}', search: 'Chercher un dieu, une classe ou un talent…', core: 'Talents principaux', coreAt: 'à {n} points', pts: '{n} pts', max: 'jusqu’à {n} points', src: 'Arbres de talents : tlidb.com (en anglais).', allNodes: 'Tous les nœuds de talents (liste)', micro: 'Petit talent', medium: 'Talent moyen', legendary: 'Talent légendaire', from: 'Demande le talent relié' },
-  ru: { needPts: 'открывается при {n} очках в дереве', per1: 'За 1 очко', atMax: 'На максимуме ({n} очк.)', sub: 'Каждый бог и класс, затем всё его дерево талантов.', gods: 'Боги', classes: 'Классы: {g}', search: 'Найти бога, класс или талант…', core: 'Главные таланты', coreAt: 'при {n} очках', pts: '{n} оч.', max: 'до {n} очков', src: 'Деревья талантов: tlidb.com (на английском).', allNodes: 'Все узлы талантов (список)', micro: 'Малый талант', medium: 'Средний талант', legendary: 'Легендарный талант', from: 'Требует связанный талант' },
-  zh: { needPts: '树中投入 {n} 点解锁', per1: '1 点', atMax: '满级（{n} 点）', sub: '每个神与职业，以及完整的天赋树。', gods: '神', classes: '{g}的职业', search: '搜索神、职业或天赋…', core: '核心天赋', coreAt: '{n} 点', pts: '{n} 点', max: '最多 {n} 点', src: '天赋树：tlidb.com（英文）。', allNodes: '全部天赋节点（列表）', micro: '小天赋', medium: '中天赋', legendary: '传奇天赋', from: '需要相连的天赋' },
+  en: { withPts: 'With {n}/{m} points', inPrism: 'In the prism’s area', inInverse: 'In the Inverse Image’s area', needPts: 'unlocks at {n} points in the tree', per1: 'With 1 point', atMax: 'At max ({n} points)', sub: 'Each god and class, then its whole talent tree.', gods: 'Gods', classes: 'Classes of {g}', search: 'Search a god, a class or a talent…', core: 'Core talents', coreAt: 'at {n} points', pts: '{n} pts', max: 'up to {n} points', src: 'Talent trees: tlidb.com (English).', allNodes: 'Every talent node (list)', micro: 'Micro talent', medium: 'Medium talent', legendary: 'Legendary talent', from: 'Needs the linked talent' },
+  fr: { withPts: 'Avec {n}/{m} points', inPrism: 'Dans la zone du prisme', inInverse: 'Dans la zone de l’image inversée', needPts: 's’ouvre à {n} points dans l’arbre', per1: 'Avec 1 point', atMax: 'Au maximum ({n} points)', sub: 'Chaque dieu et chaque classe, puis tout son arbre de talents.', gods: 'Dieux', classes: 'Classes de {g}', search: 'Chercher un dieu, une classe ou un talent…', core: 'Talents principaux', coreAt: 'à {n} points', pts: '{n} pts', max: 'jusqu’à {n} points', src: 'Arbres de talents : tlidb.com (en anglais).', allNodes: 'Tous les nœuds de talents (liste)', micro: 'Petit talent', medium: 'Talent moyen', legendary: 'Talent légendaire', from: 'Demande le talent relié' },
+  ru: { withPts: '{n}/{m} очков', inPrism: 'В зоне призмы', inInverse: 'В зоне обратного образа', needPts: 'открывается при {n} очках в дереве', per1: 'За 1 очко', atMax: 'На максимуме ({n} очк.)', sub: 'Каждый бог и класс, затем всё его дерево талантов.', gods: 'Боги', classes: 'Классы: {g}', search: 'Найти бога, класс или талант…', core: 'Главные таланты', coreAt: 'при {n} очках', pts: '{n} оч.', max: 'до {n} очков', src: 'Деревья талантов: tlidb.com (на английском).', allNodes: 'Все узлы талантов (список)', micro: 'Малый талант', medium: 'Средний талант', legendary: 'Легендарный талант', from: 'Требует связанный талант' },
+  zh: { withPts: '{n}/{m} 点', inPrism: '在棱镜范围内', inInverse: '在逆像范围内', needPts: '树中投入 {n} 点解锁', per1: '1 点', atMax: '满级（{n} 点）', sub: '每个神与职业，以及完整的天赋树。', gods: '神', classes: '{g}的职业', search: '搜索神、职业或天赋…', core: '核心天赋', coreAt: '{n} 点', pts: '{n} 点', max: '最多 {n} 点', src: '天赋树：tlidb.com（英文）。', allNodes: '全部天赋节点（列表）', micro: '小天赋', medium: '中天赋', legendary: '传奇天赋', from: '需要相连的天赋' },
 };
 const tx2 = (k, v) => String((TLX[LANG] || TLX.en)[k] ?? TLX.en[k]).replace(/\{(\w+)\}/g, (m, n) => (v && v[n] != null ? v[n] : m));
 let BD_TREES = null;
@@ -167,11 +167,25 @@ function effAt(line, k) {
   return line.replace(/[\d.]*\d/, (x) => nfx(+x * k));
 }
 const hiNum = (l) => esc(l).replace(/[+-]?\d+(?:\.\d+)?%?/g, '<b class="hx-var">$&</b>');
-function talentTip(n, extra) {
+// add : lignes données par le prisme (par point, comme les effets du nœud) ; got : points posés dans un build.
+function talentTip(n, extra, add = [], got = 0, note = '') {
   const fx = (n.effects || []).filter((l) => l !== n.name);
-  const block = (title, k) => `<span class="tx-tipsec">${esc(title)}</span><ul class="hx-fx">${fx.map((l) => `<li>${hiNum(effAt(l, k))}</li>`).join('')}</ul>`;
+  const li = (k) => fx.map((l) => `<li>${hiNum(effAt(l, k))}</li>`).join('') + add.map((l) => `<li class="tx-addfx">${hiNum(effAt(l, k))}</li>`).join('');
+  const block = (title, k) => `<span class="tx-tipsec">${esc(title)}</span><ul class="hx-fx">${li(k)}</ul>`;
+  const body = got ? block(tx2('withPts', { n: got, m: n.max }), got) : n.max > 1 ? block(tx2('per1'), 1) + block(tx2('atMax', { n: n.max }), n.max) : `<ul class="hx-fx">${li(1)}</ul>`;
   return `<span class="hx-tipsrc" hidden><b>${esc(n.name)}</b><span class="hx-tiplv">${esc(extra)}</span>
-    ${n.max > 1 ? block(tx2('per1'), 1) + block(tx2('atMax', { n: n.max }), n.max) : `<ul class="hx-fx">${fx.map((l) => `<li>${hiNum(l)}</li>`).join('')}</ul>`}</span>`;
+    ${body}${note ? `<span class="tx-tipnote">${esc(note)}</span>` : ''}</span>`;
+}
+// Effets d'un prisme (code TOB) : « All Micro Talent within the area also gain: a | b » -> { micro: [a, b] }.
+function prismAdds(pr) {
+  const out = { micro: [], medium: [], legendary: [] };
+  if (!pr) return out;
+  for (const v of Object.values(pr)) {
+    if (typeof v !== 'string') continue;
+    const m = /All (Micro|Medium|Legendary) Talents? within the area also gains?:\s*(.*)$/i.exec(v);
+    if (m) for (const l of m[2].split('|').map((x) => x.trim()).filter(Boolean)) { const k = m[1].toLowerCase(); if (!out[k].includes(l)) out[k].push(l); }
+  }
+  return out;
 }
 
 // Grille d'un arbre de talents : colonnes de points (0, 3… 18), liaisons (calque SVG : colonnes de 92, en-tête de 44,
@@ -188,19 +202,28 @@ function talentBoardHtml(t, opts = {}) {
   const pts = opts.points || null;
   const got = (n) => (pts ? pts.get(`${n.col},${n.row}`) || 0 : 0);
   const links = `<svg class="tx-links" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${t.nodes.filter((n) => n.req && byId.has(n.req)).map((n) => { const r = byId.get(n.req); return `<line class="${got(n) && got(r) ? 'on' : ''}" x1="${cx(r.col)}" y1="${cy(r.row)}" x2="${cx(n.col)}" y2="${cy(n.row)}"/>`; }).join('')}</svg>`;
-  const nodes = t.nodes.map((n) => { const g = got(n); return `<span class="tx-node k-${esc(n.kind)} hx-n${g ? ' tx-got' : ''}" tabindex="0" style="grid-row:${n.row + 2};grid-column:${n.col + 1}" aria-label="${esc(n.name)}">${pic(tdb(n.icon), 'tx-nodeimg', '◆')}<span class="tx-max">${esc(g ? `${g}/${n.max}` : String(n.max))}</span>
-    ${talentTip(n, `${tx2(n.kind)} · ${tx2('needPts', { n: n.pts })}${n.req ? ` · ${tx2('from')}` : ''}`)}</span>`; }).join('');
-  const slot = (at, cls, mark, name) => { if (!at) return ''; const [c, r] = at.split(',').map(Number); return `<span class="tx-node tx-special ${cls}" style="grid-row:${r + 2};grid-column:${c + 1}" title="${esc(name || '')}">${mark}</span>`; };
-  // Zones d'effet (comme en jeu) : 3×3 autour du prisme ; pour l'image inversée, 3×3 autour d'elle et la zone
-  // miroir (symétrique par rapport au centre de la grille). Le cadre reste dans la grille.
-  const box = (c, r, cls) => { const c0 = Math.max(0, Math.min(cols - 3, c - 1)), r0 = Math.max(0, Math.min(rows - 3, r - 1)); return { c0, r0, html: `<span class="tx-area ${cls}" style="grid-row:${r0 + 2} / span 3;grid-column:${c0 + 1} / span 3" aria-hidden="true"></span>` }; };
-  let areas = '';
-  if (opts.prism) { const [c, r] = opts.prism.split(',').map(Number); areas += box(c, r, 'tx-area-prism').html; }
+  // Zones d'effet (comme en jeu). Prisme : sa taille vient du code TOB (« 3x4 » = 3 colonnes × 4 lignes), autour
+  // de sa case ; image inversée : 3×3 autour d'elle et la zone miroir (symétrique par rapport au centre de la grille).
+  // Les cases hors de la grille sont coupées.
+  const zone = (c, r, w, h) => { const c0 = c - Math.floor((w - 1) / 2), r0 = r - Math.floor((h - 1) / 2); return { c0: Math.max(0, c0), r0: Math.max(0, r0), c1: Math.min(cols - 1, c0 + w - 1), r1: Math.min(rows - 1, r0 + h - 1) }; };
+  const boxHtml = (z, cls) => `<span class="tx-area ${cls}" style="grid-row:${z.r0 + 2} / ${z.r1 + 3};grid-column:${z.c0 + 1} / ${z.c1 + 2}" aria-hidden="true"></span>`;
+  const inZ = (z, n) => z && n.col >= z.c0 && n.col <= z.c1 && n.row >= z.r0 && n.row <= z.r1;
+  let prismZ = null, invZ = null, mirZ = null;
+  if (opts.prism) {
+    const [c, r] = opts.prism.split(',').map(Number);
+    const a = /^(\d+)\s*x\s*(\d+)$/i.exec(String((opts.prismInfo && opts.prismInfo.area) || '3x3')) || [0, 3, 3];
+    prismZ = zone(c, r, +a[1], +a[2]);
+  }
   if (opts.inverse) {
     const [c, r] = opts.inverse.split(',').map(Number);
-    const src = box(c, r, 'tx-area-inverse');
-    areas += src.html + box(cols - 1 - (src.c0 + 1), rows - 1 - (src.r0 + 1), 'tx-area-inverse tx-area-mirror').html;
+    invZ = zone(c, r, 3, 3);
+    mirZ = zone(cols - 1 - c, rows - 1 - r, 3, 3);
   }
+  const areas = (prismZ ? boxHtml(prismZ, 'tx-area-prism') : '') + (invZ ? boxHtml(invZ, 'tx-area-inverse') + boxHtml(mirZ, 'tx-area-inverse tx-area-mirror') : '');
+  const adds = prismAdds(opts.prismInfo);
+  const nodes = t.nodes.map((n) => { const g = got(n); const inP = inZ(prismZ, n); return `<span class="tx-node k-${esc(n.kind)} hx-n${g ? ' tx-got' : ''}" tabindex="0" style="grid-row:${n.row + 2};grid-column:${n.col + 1}" aria-label="${esc(n.name)}">${pic(tdb(n.icon), 'tx-nodeimg', '◆')}<span class="tx-max">${esc(g ? `${g}/${n.max}` : String(n.max))}</span>
+    ${talentTip(n, `${tx2(n.kind)} · ${tx2('needPts', { n: n.pts })}${n.req ? ` · ${tx2('from')}` : ''}`, inP ? adds[n.kind] || [] : [], g, inP ? tx2('inPrism') : inZ(mirZ, n) || inZ(invZ, n) ? tx2('inInverse') : '')}</span>`; }).join('');
+  const slot = (at, cls, mark, name) => { if (!at) return ''; const [c, r] = at.split(',').map(Number); return `<span class="tx-node tx-special ${cls}" style="grid-row:${r + 2};grid-column:${c + 1}" title="${esc(name || '')}">${mark}</span>`; };
   return `<div class="tx-scroll"><div class="tx-grid${pts ? ' tx-haspts' : ''}" style="--cols:${cols};--rows:${rows}">
       ${colPts.map((p, c) => `<span class="tx-colhead" style="grid-row:1;grid-column:${c + 1}">${esc(String(p))}</span>`).join('')}
       ${areas}${links}${nodes}${slot(opts.prism, 'tx-prism', '◆', opts.prismName)}${slot(opts.inverse, 'tx-inverse', '◇', opts.inverseName)}</div></div>`;
