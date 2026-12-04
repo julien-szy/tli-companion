@@ -509,10 +509,10 @@ async function pageBrowse(kind, append = false) {
 
 // ---------------- /data?k=hero-trait : les héros, puis leurs arbres de traits (&hero=<clé>) ----------------
 const HX = {
-  en: { scent: 'Scent Bottle ingredients', tier: 'tier {a}/{b}', tierPick: 'Trait level:', or: 'or', sub: 'Every hero variant and its trait tree.', trees: '{n} trait trees', tree1: '1 trait tree', lv: 'Lv {n}', pick: 'pick {n}', search: 'Search a hero or a trait…', fxSrc: 'Effect texts: tlidb.com (English).', noFx: 'Effects not known yet.' },
-  fr: { scent: 'Ingrédients des flacons de parfum', tier: 'palier {a}/{b}', tierPick: 'Niveau des traits :', or: 'ou', sub: 'Chaque variante de héros et son arbre de traits.', trees: '{n} arbres de traits', tree1: '1 arbre de traits', lv: 'Niv. {n}', pick: '{n} au choix', search: 'Chercher un héros ou un trait…', fxSrc: 'Textes des effets : tlidb.com (en anglais).', noFx: 'Effets pas encore connus.' },
-  ru: { scent: 'Ингредиенты флаконов', tier: 'уровень {a}/{b}', tierPick: 'Уровень черт:', or: 'или', sub: 'Каждый вариант героя и его дерево черт.', trees: 'Деревьев черт: {n}', tree1: '1 дерево черт', lv: 'Ур. {n}', pick: 'выбор: {n}', search: 'Найти героя или черту…', fxSrc: 'Тексты эффектов: tlidb.com (на английском).', noFx: 'Эффекты пока неизвестны.' },
-  zh: { scent: '香水瓶材料', tier: '等级 {a}/{b}', tierPick: '特性等级：', or: '或', sub: '每个英雄变体及其特性树。', trees: '{n} 个特性树', tree1: '1 个特性树', lv: '{n} 级', pick: '{n} 选 1', search: '搜索英雄或特性…', fxSrc: '效果文本：tlidb.com（英文）。', noFx: '效果暂未知。' },
+  en: { scent: 'Scent Bottle ingredients', tier: 'tier {a}/{b}', tierPick: 'Trait level:', or: 'or', sub: 'Every hero variant and its trait tree.', trees: '{n} trait trees', tree1: '1 trait tree', lv: 'Lv {n}', pick: 'pick {n}', search: 'Search a hero or a trait…', fxSrc: 'Effect texts: tlidb.com (English).', noFx: 'Effects not known yet.', effects: 'Effects', byTier: 'Effect at each trait level', tierCol: 'Level', tierNote: 'The trait levels up in game (1 to 5). Numbers in colour change from one level to the next.', inTree: 'In the tree', fullTree: 'Open the whole tree →', unlocks: 'Unlocks', alts: 'Same level (pick one)', hero: 'Hero', treeF: 'Tree', tiersF: 'Trait levels', herbsAt: 'Scent ingredients at level {n}' },
+  fr: { scent: 'Ingrédients des flacons de parfum', tier: 'palier {a}/{b}', tierPick: 'Niveau des traits :', or: 'ou', sub: 'Chaque variante de héros et son arbre de traits.', trees: '{n} arbres de traits', tree1: '1 arbre de traits', lv: 'Niv. {n}', pick: '{n} au choix', search: 'Chercher un héros ou un trait…', fxSrc: 'Textes des effets : tlidb.com (en anglais).', noFx: 'Effets pas encore connus.', effects: 'Effets', byTier: 'Effet à chaque niveau du trait', tierCol: 'Niveau', tierNote: 'Le trait monte de niveau en jeu (1 à 5). Les nombres en couleur changent d’un niveau à l’autre.', inTree: 'Dans l’arbre', fullTree: 'Ouvrir l’arbre complet →', unlocks: 'Débloque', alts: 'Au même niveau (un seul au choix)', hero: 'Héros', treeF: 'Arbre', tiersF: 'Niveaux du trait', herbsAt: 'Ingrédients de parfum au niveau {n}' },
+  ru: { scent: 'Ингредиенты флаконов', tier: 'уровень {a}/{b}', tierPick: 'Уровень черт:', or: 'или', sub: 'Каждый вариант героя и его дерево черт.', trees: 'Деревьев черт: {n}', tree1: '1 дерево черт', lv: 'Ур. {n}', pick: 'выбор: {n}', search: 'Найти героя или черту…', fxSrc: 'Тексты эффектов: tlidb.com (на английском).', noFx: 'Эффекты пока неизвестны.', effects: 'Эффекты', byTier: 'Эффект на каждом уровне черты', tierCol: 'Ур.', tierNote: 'Черта повышает уровень в игре (1–5). Цветные числа меняются от уровня к уровню.', inTree: 'В дереве', fullTree: 'Открыть всё дерево →', unlocks: 'Открывает', alts: 'Тот же уровень (на выбор)', hero: 'Герой', treeF: 'Дерево', tiersF: 'Уровни черты', herbsAt: 'Ингредиенты на уровне {n}' },
+  zh: { scent: '香水瓶材料', tier: '等级 {a}/{b}', tierPick: '特性等级：', or: '或', sub: '每个英雄变体及其特性树。', trees: '{n} 个特性树', tree1: '1 个特性树', lv: '{n} 级', pick: '{n} 选 1', search: '搜索英雄或特性…', fxSrc: '效果文本：tlidb.com（英文）。', noFx: '效果暂未知。', effects: '效果', byTier: '特性各等级效果', tierCol: '等级', tierNote: '特性在游戏中可升级（1 至 5）。彩色数字随等级变化。', inTree: '所在特性树', fullTree: '打开完整特性树 →', unlocks: '解锁', alts: '同级（多选一）', hero: '英雄', treeF: '特性树', tiersF: '特性等级', herbsAt: '{n} 级香水材料' },
 };
 const hx = (k, v) => String((HX[LANG] || HX.en)[k] ?? HX.en[k]).replace(/\{(\w+)\}/g, (m, n) => (v && v[n] != null ? v[n] : m));
 let HX_HEROES = null;
@@ -682,6 +682,47 @@ async function pageTree(id) {
     <p class="muted small">${esc(hx('fxSrc'))}</p>`;
   hxTipEvents(root);
   root.querySelectorAll('[data-tier]').forEach((b) => (b.onclick = () => { HX_TIER = +b.dataset.tier; localStorage.setItem('hxTier', HX_TIER); const y = scrollY; pageTree(id).then(() => scrollTo(0, y)); }));
+}
+// Fiche d'un trait de héros : tout ce qu'on sait (effets à chaque niveau, ingrédients, place dans l'arbre, liens).
+function heroTraitInfo(e) {
+  const id = String(e.id);
+  let h = null; let t = null;
+  for (const x of HX_HEROES || []) for (const y of x.trees) if (y.nodes.some((n) => n.id === id)) { h = x; t = y; }
+  const icon = TRAIT_ICON.get(id) || e.icon;
+  const tiers = TRAIT_TIERS.get(id);
+  const fx = TRAIT_FX.get(id) || [];
+  const mark = (l, i) => (tiers && tiers.some((x) => x[i] !== l) ? String(l).split(/([+-]?\d+(?:\.\d+)?)/).map((x, j) => (j % 2 ? `<b class="hx-var">${esc(x)}</b>` : esc(x))).join('') : esc(l));
+  const lines = (arr) => `<ul class="hx-fx">${arr.map((l, i) => `<li${/:$/.test(l) ? ' class="hx-fxh"' : ''}>${mark(l, i)}</li>`).join('')}</ul>`;
+  const fxCard = tiers
+    ? `<section class="card hxe-fx"><h2>${esc(hx('byTier'))}</h2><div class="hxe-tiers">${tiers.map((tl, i) => `<div class="hxe-tier${i + 1 === HX_TIER ? ' on' : ''}"><span class="hxe-tn">${esc(hx('tierCol'))} <b>${i + 1}</b></span>${lines(tl)}</div>`).join('')}</div>
+      <p class="small muted">${esc(hx('tierNote'))} ${esc(hx('fxSrc'))}</p></section>`
+    : `<section class="card hxe-fx"><h2>${esc(hx('effects'))}</h2>${fx.length ? lines(fx) : `<p class="muted">${esc(hx('noFx'))}</p>`}<p class="small muted">${esc(hx('fxSrc'))}</p></section>`;
+  const hb = TRAIT_HERBS.get(id);
+  let herbs = '';
+  if (hb) {
+    const max = hb.herbTiers ? hb.herbTiers.length : 1;
+    const lv = Math.min(HX_TIER, max);
+    const list = hb.herbTiers ? hb.herbTiers[lv - 1] : hb.herbs;
+    herbs = `<section class="card hx-herbs"><div class="dx-sechead"><h2>⚗️ ${esc(hx('herbsAt', { n: lv }))}</h2>${max > 1 ? `<div class="hx-tiers">${Array.from({ length: max }, (_, i) => `<button type="button" class="dx-pill${i + 1 === lv ? ' on' : ''}" data-tier="${i + 1}">${i + 1}</button>`).join('')}</div>` : ''}</div>
+      <div class="hx-herbgrid">${list.map((g) => `<div class="hx-herbgroup"><h3>${esc(g.group)}</h3>${g.items.map((it) => `<div class="hx-herb"><b>${esc(it.name)}</b><span>${esc(it.effect)}</span></div>`).join('')}</div>`).join('')}</div></section>`;
+  }
+  const links = [];
+  const facts = [];
+  let tree = '';
+  if (t) {
+    const me = t.nodes.find((n) => n.id === id);
+    const it = (n) => ({ kind: 'hero-trait', id: n.id, name: n.name, icon: TRAIT_ICON.get(n.id) || n.icon, sub: hx('lv', { n: n.level ?? '?' }) });
+    const req = t.nodes.filter((n) => me.requires.includes(n.id));
+    const kids = t.nodes.filter((n) => n.requires.includes(id));
+    const alts = t.nodes.filter((n) => n !== me && n.level === me.level && me.level > 1 && n.requires.slice().sort().join() === me.requires.slice().sort().join());
+    if (req.length) links.push({ title: (e.links.find((l) => l.id === 'requires') || {}).title || 'Requires', items: req.map(it) });
+    if (alts.length) links.push({ title: hx('alts'), items: alts.map(it) });
+    if (kids.length) links.push({ title: hx('unlocks'), items: kids.map(it) });
+    facts.push({ label: hx('hero'), value: h.name }, { label: hx('treeF'), value: t.trait });
+    if (tiers) facts.push({ label: hx('tiersF'), value: `1 – ${tiers.length}` });
+    tree = `<section class="hxe-treewrap"><div class="dx-sechead"><h2>${esc(hx('inTree'))}</h2><a class="btn small" href="${treeHref(t.id)}">${esc(hx('fullTree'))}</a></div>${treeHtml(t)}</section>`;
+  }
+  return { icon, top: fxCard + herbs, tree, links, facts };
 }
 // Anciennes adresses (&hero=<clé>) : la première variante du héros.
 async function pageHero(key) {
@@ -911,6 +952,8 @@ function sectionHtml(sec) {
 async function pageEntity(kind, id) {
   ENT = await call('GET', withLang(`/api/data/v1/entities/${encodeURIComponent(kind)}/${encodeURIComponent(id)}`));
   const e = ENT;
+  let HT = null;
+  if (kind === 'hero-trait') { try { await heroData(); HT = heroTraitInfo(e); } catch (_) { HT = null; } }
   document.title = `${e.name} — ${e.kindTitle} · TLI Companion`;
   const n = (e.levels && e.levels.max) || 0;
   const qlv = +new URLSearchParams(location.search).get('lv');
@@ -924,7 +967,7 @@ async function pageEntity(kind, id) {
   const lvHasHub = lvSeries().some((s) => s.sources.some((x) => x.table));
   root.innerHTML = `${crumbs([{ label: kindInfo(kind).title, href: `/data?k=${kind}` }, { label: e.name }])}
     <section class="dx-ehead">
-      <div class="dx-eicon">${pic(e.icon, 'dx-bigpic', kindInfo(kind).icon)}</div>
+      <div class="dx-eicon">${pic(HT ? HT.icon : e.icon, 'dx-bigpic', kindInfo(kind).icon)}</div>
       <div class="dx-etitle"><p class="dx-kicker">${esc(e.kindTitle)}${e.type && kind !== 'skill' ? ` · ${esc(e.type)}` : ''}</p><h1>${esc(e.name)}</h1>
         ${others.length ? `<p class="dx-other" title="${esc(xt('otherNames'))}">${others.map(([l, v]) => `<span lang="${esc(l)}">${esc(v)}</span>`).join('')}</p>` : ''}
         <div class="dx-badges">${kind === 'skill' ? typeBadge(e.type, e.typeKey) : ''}${(e.tags || []).map((t) => tagChip(t.name)).join('')}${e.hiddenTags ? `<span class="dx-sub">${esc(xt('hiddenTags', { n: e.hiddenTags }))}</span>` : ''}</div></div>
@@ -935,15 +978,17 @@ async function pageEntity(kind, id) {
     ${ps.length ? `<div class="dx-tiles" id="dxTiles"></div>` : ''}
     <div class="dx-cols">
       <div class="dx-main">
+        ${HT ? HT.top : ''}
         ${e.description && e.description.blocks.length ? `<section class="card dx-descard"><div class="dx-sechead"><h2>${esc(xt('description'))}</h2><button class="dx-linkbtn" type="button" data-suggest="desc">✎</button></div><div id="dxDesc"></div>
           <p class="small muted">${esc(e.description.source === 'community' ? xt('community') : xt('gameText'))}${n > 1 ? ` · ${esc(xt('levelNote'))}` : ''}</p></section>` : ''}
         ${n > 1 && ps.some(varies) ? `<section class="card"><div class="dx-sechead"><h2>${esc(xt('byLevel'))}</h2>${lvHasHub ? `<button class="dx-linkbtn" type="button" data-suggest="level">✎ ${esc(xt('suggest'))}</button>` : ''}</div>
           <div class="dx-charts" id="dxCharts"></div><details class="dx-tbl"><summary class="btn small">${esc(xt('showTable'))}</summary>${levelTableHtml()}</details></section>` : ''}
         ${(e.sections || []).map(sectionHtml).join('')}
-        ${(e.links || []).map((l) => `<section class="dx-linkgroup"><h2>${esc(l.title)}</h2><div class="dx-grid">${l.items.map(card).join('')}</div></section>`).join('')}
+        ${(HT && HT.links.length ? HT.links : e.links || []).map((l) => `<section class="dx-linkgroup"><h2>${esc(l.title)}</h2><div class="dx-grid">${l.items.map(card).join('')}</div></section>`).join('')}
       </div>
       <aside class="dx-side">
-        ${e.facts && e.facts.length ? `<section class="card"><h2>${esc(xt('details'))}</h2><dl class="dx-facts-dl">${e.facts.map((f) => `<dt>${esc(f.label)}</dt><dd>${f.link ? `<a href="${entHref(f.link.kind, f.link.id)}">${esc(f.value)}</a>` : f.chips ? f.chips.map((c) => `<span class="dx-chipg">${esc(c)}</span>`).join('') : esc(f.value)}</dd>`).join('')}</dl></section>` : ''}
+        ${HT ? HT.facts.length ? `<section class="card"><h2>${esc(xt('details'))}</h2><dl class="dx-facts-dl">${HT.facts.concat((e.facts || []).filter((f) => f.key !== 'trait')).map((f) => `<dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd>`).join('')}</dl></section>` : '' : ''}
+        ${!(HT && HT.facts.length) && e.facts && e.facts.length ? `<section class="card"><h2>${esc(xt('details'))}</h2><dl class="dx-facts-dl">${e.facts.map((f) => `<dt>${esc(f.label)}</dt><dd>${f.link ? `<a href="${entHref(f.link.kind, f.link.id)}">${esc(f.value)}</a>` : f.chips ? f.chips.map((c) => `<span class="dx-chipg">${esc(c)}</span>`).join('') : esc(f.value)}</dd>`).join('')}</dl></section>` : ''}
         <section class="card dx-sources"><h2>${esc(xt('sources'))}</h2>
           <ul>${[...new Set(e.rows.map((r) => r.table))].map((tb) => { const rs = e.rows.filter((r) => r.table === tb); const pend = rs.reduce((a, r) => a + r.pending, 0); return `<li><span>${kindBadge(rs[0].kind, rs[0].kindLabel)}</span><span><b>${esc(tblTitle(tb))}</b>${rs.length > 1 ? ` <span class="muted small">×${rs.length}</span>` : ''}${rs.some((r) => r.corrected) ? ` <span class="dx-ok">✓ ${esc(xt('corrected'))}</span>` : ''}${pend ? `<br><span class="small dx-wait">⏳ ${esc(xt('waiting', { n: pend }))}</span>` : ''}</span></li>`; }).join('')}
             ${[...extSrc.values()].map((x) => `<li><span>${kindBadge(x.kind, x.kindLabel)}</span><span><b>${esc(x.ref === 'tob' ? xt('gameText') : xt('gameNames'))}</b></span></li>`).join('')}</ul>
@@ -953,6 +998,7 @@ async function pageEntity(kind, id) {
         <section class="card dx-suggestcard"><h2>${esc(xt('suggest'))}</h2><p class="small muted">${esc(xt('suggestSub'))}</p><button class="btn small" type="button" data-suggest>✎ ${esc(xt('suggest'))}</button></section>
       </aside>
     </div>
+    ${HT ? HT.tree : ''}
     <details class="card dx-dev" id="dev"><summary><b>&lt;/&gt; ${esc(xt('devTitle'))}</b> <span class="muted small">— ${esc(xt('devSub'))}</span></summary>
       <h3>${esc(xt('ids'))}</h3>
       <table class="dh-vt dx-idt"><tbody><tr><td>${esc(e.kindTitle)}</td><td><code>${esc(kind)}/${esc(e.id)}</code></td><td></td></tr>
@@ -964,6 +1010,12 @@ async function pageEntity(kind, id) {
     </details>
     <div id="contrib"></div>`;
   setTop();
+  if (HT) {
+    hxTipEvents(root);
+    const here = root.querySelector(`.hxe-treewrap a.hx-n[href="${entHref('hero-trait', e.id)}"]`);
+    if (here) here.classList.add('hx-here');
+    root.querySelectorAll('[data-tier]').forEach((b) => (b.onclick = () => { HX_TIER = +b.dataset.tier; localStorage.setItem('hxTier', HX_TIER); const y = scrollY; pageEntity(kind, id).then(() => scrollTo(0, y)); }));
+  }
   if (n) renderLevel();
   if ($('dxLv')) $('dxLv').oninput = (ev) => { LV = +ev.target.value - 1; renderLevel(); };
   root.querySelectorAll('.dx-tbl').forEach((d) => d.addEventListener('toggle', () => { d.querySelector('summary').textContent = xt(d.open ? 'hideTable' : 'showTable'); }));

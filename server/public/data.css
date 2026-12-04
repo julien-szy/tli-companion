@@ -493,3 +493,17 @@ html:has(link[data-light]) .tx-colhead { background: #fff; }
 .hx-tip.k-legendary { border-color: rgba(242, 201, 76, .75); box-shadow: 0 10px 30px rgba(0, 0, 0, .55), 0 0 18px rgba(242, 201, 76, .2); }
 .hx-tip.k-medium .hx-tiplv { color: #a9a8ff; }
 .hx-tip.k-legendary .hx-tiplv { color: #f2c94c; }
+/* Fiche d'un trait de héros */
+.hxe-tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 4px 0 10px; }
+.hxe-tier { border: 1px solid rgba(255, 255, 255, .08); border-radius: 12px; padding: 10px 12px; background: rgba(0, 0, 0, .16); }
+.hxe-tier.on { border-color: rgba(var(--acc-rgb, 255, 138, 61), .45); background: rgba(var(--acc-rgb, 255, 138, 61), .06); }
+.hxe-tn { display: block; font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.hxe-tn b { color: var(--text); font-size: 13px; }
+.hxe-tier .hx-fx { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.5; }
+.hxe-fx > .hx-fx { padding-left: 18px; font-size: 14px; line-height: 1.55; }
+.hxe-treewrap { margin: 18px 0; }
+.hxe-treewrap .dx-sechead { margin-bottom: 8px; }
+.hx-hex.hx-here .hx-hexin { background: var(--acc, #ff8a3d); box-shadow: 0 0 0 0; }
+.hx-hex.hx-here .hx-hexname { color: var(--accent, #ff8a3d); font-weight: 700; }
+.hx-rnode.hx-here .hx-rpic { border-color: var(--acc, #ff8a3d); box-shadow: 0 0 18px rgba(255, 138, 61, .6); transform: scale(1.1); }
+.hx-root.hx-here { box-shadow: 0 0 0 3px var(--acc, #ff8a3d), 0 0 32px rgba(255, 138, 61, .6); }
