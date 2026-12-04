@@ -570,7 +570,7 @@ function skillsHtml(v) {
   if (!SKL.length) return '';
   for (const s of SKL) s.main = s.name === sk.main;
   if (!SKL.some((s) => s.key === st.sk)) st.sk = (SKL.find((s) => s.main) || SKL[0]).key;
-  st.sup = 'core';
+  st.sup = st.supKeep != null ? st.supKeep : 'core'; // supKeep : élément repris au retour de /data (render le vide)
   const item = (s) => `<button type="button" class="sk2-it${s.key === st.sk ? ' on' : ''}${s.passive && s.enabled === false ? ' off' : ''}" data-sk="${s.key}">${iconImg(skillIcon(s.name), 'sic')}<span class="sk2-nm">${s.main ? '★ ' : ''}${esc(s.name)}</span>${s.passive ? '' : `<span class="sk-lv">${esc(String(s.level ?? 20))}</span>`}</button>`;
   return `<section class="bv-sec" id="skills"><h2>${esc(vs('skills'))}</h2>
     <div class="bv-sk2"><nav class="sk2-list" aria-label="${esc(vs('skills'))}">
@@ -1038,11 +1038,21 @@ function navHtml(v) {
 }
 
 function render() {
+  // Retour depuis /data : même variante, compétence, élément choisi et objet épinglé, puis même défilement.
+  const ret = RETURN_STATE && st.build ? RETURN_STATE : null;
+  if (ret) {
+    RETURN_STATE = null;
+    if (Number.isInteger(ret.lo) && ret.lo >= 0) st.lo = ret.lo;
+    if (typeof ret.sk === 'string') st.sk = ret.sk;
+    st.supKeep = ret.sup === 'core' || Number.isInteger(ret.sup) ? ret.sup : null;
+    if (typeof ret.pick === 'string') st.pick = ret.pick;
+  }
   const b = st.build;
   const L = loadouts(b);
   if (st.lo >= L.length) st.lo = 0;
   const v = L[st.lo].view;
   main.innerHTML = headerHtml(v) + navHtml(v) + gearHtml(v, b) + skillsHtml(v) + heroHtml(v, b) + talentsHtml(v) + slatesHtml(v) + pactsHtml(v) + followerHtml(v) + configHtml(v, b);
+  st.supKeep = null;
   document.getElementById('bvCopy').onclick = (e) => copyText(st.code, e.currentTarget);
   // Page d'un lien court : l'adresse de la page est déjà le lien à partager, donc ni « Partager » ni « Retirer ».
   const sb = document.getElementById('bvShare');
@@ -1073,6 +1083,17 @@ function render() {
         <p><a href="/data?k=skill&id=${encodeURIComponent(e.id)}">${esc(vs('skOpen'))} →</a></p>`;
     } catch { box.textContent = vs('skNoDesc'); }
   }));
+  if (ret && ret.y > 0) {
+    // Après le rendu, puis une fois les images et les arbres posés (sauf si on a déjà fait défiler).
+    const y = ret.y;
+    window.scrollTo(0, y);
+    let moved = false;
+    const off = () => { moved = true; };
+    window.addEventListener('wheel', off, { once: true, passive: true });
+    window.addEventListener('touchstart', off, { once: true, passive: true });
+    window.addEventListener('keydown', off, { once: true });
+    [150, 600].forEach((ms) => setTimeout(() => { if (!moved) window.scrollTo(0, y); }, ms));
+  }
 }
 
 // Partage : lien court (un lien déjà là est montré ; sinon titre et auteur facultatifs puis « Créer le lien »).
@@ -1114,6 +1135,34 @@ function shareBox() {
     }
   };
 }
+
+// Retour au build depuis une fiche /data : au clic sur un lien vers /data, on garde dans sessionStorage (cet onglet)
+// l'adresse du build, le défilement, la variante, la compétence et l'élément choisis, l'objet épinglé, et la fiche
+// ouverte (trail). data.js montre « ← Revenir au build » sur les fiches de cette suite ; au retour (ce bouton ou
+// Précédent), la page reprend le même endroit. Contrat partagé avec data.js : clé BUILD_RETURN, { url, y, lo, sk, sup,
+// pick, trail: ['/data?…'], t, back }.
+const BUILD_RETURN = 'tlic.buildReturn';
+function saveBuildReturn(e) {
+  const a = e.target && e.target.closest && e.target.closest('a[href]');
+  if (!a || !st.build) return;
+  let u;
+  try { u = new URL(a.getAttribute('href'), location.href); } catch { return; }
+  if (u.origin !== location.origin || u.pathname !== '/data') return;
+  try { sessionStorage.setItem(BUILD_RETURN, JSON.stringify({ url: location.href, y: Math.round(window.scrollY), lo: st.lo, sk: st.sk, sup: st.sup, pick: st.pick, trail: [u.pathname + u.search], t: Date.now() })); } catch { /* stockage refusé : pas de retour */ }
+}
+document.addEventListener('click', saveBuildReturn, true);
+document.addEventListener('auxclick', saveBuildReturn, true);
+// État à reprendre si on revient sur ce build (bouton de /data, ou Précédent quand la page est rechargée).
+function buildReturnState() {
+  let r = null;
+  try { r = JSON.parse(sessionStorage.getItem(BUILD_RETURN) || 'null'); } catch { return null; }
+  if (!r || r.url !== location.href) return null;
+  const nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
+  if (!r.back && nav.type !== 'back_forward') return null;
+  try { r.back = false; sessionStorage.setItem(BUILD_RETURN, JSON.stringify(r)); } catch { /* rien */ }
+  return r;
+}
+let RETURN_STATE = buildReturnState();
 
 async function start() {
   if (!shareId) {
