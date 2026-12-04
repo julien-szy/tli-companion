@@ -288,17 +288,22 @@ button.sk2-slot { cursor: pointer; }
 .sk2-slot.nob .sk2-hx { background: color-mix(in srgb, #c45cff 70%, var(--line)); }
 .sk2-slot.mag .sk2-hx { background: color-mix(in srgb, #ff8a3d 75%, var(--line)); }
 button.sk2-slot:hover .sk2-hx, .sk2-slot.on .sk2-hx { background: var(--accent); }
+.sk2-slot.on .sk2-hx::before { inset: 3px; }
+.sk2-slot.on .sk2-sn { color: var(--accent); font-weight: 600; }
+.sk2-slot:focus-visible, .sk2-core:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
 .sk2-slot.empty .sk2-hx::before, .sk2-slot.lock .sk2-hx::before { background: color-mix(in srgb, var(--panel) 55%, transparent); }
 .sk2-slot.lock .sk2-hx i { font-style: normal; font-size: 16px; opacity: .55; }
 .sk2-sn { max-width: 100%; font-size: 12px; line-height: 1.25; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sk2-lv { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1; }
-.sk2-core { grid-area: core; display: grid; place-items: center; width: 170px; height: 188px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: color-mix(in srgb, var(--accent) 60%, var(--line)); }
-.sk2-core.main { background: var(--accent); }
+.sk2-core { grid-area: core; width: 170px; height: 188px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--text); font: inherit; cursor: pointer; }
+.sk2-ring { display: grid; place-items: center; width: 100%; height: 100%; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: color-mix(in srgb, var(--accent) 45%, var(--line)); transition: background .12s; }
+.sk2-core.main .sk2-ring { background: color-mix(in srgb, var(--accent) 70%, var(--line)); }
+.sk2-core:hover .sk2-ring, .sk2-core.on .sk2-ring { background: var(--accent); }
+.sk2-core.on .sk2-big { width: calc(100% - 10px); height: calc(100% - 10px); }
 .sk2-big { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; width: calc(100% - 6px); height: calc(100% - 6px); clip-path: inherit; background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--accent) 16%, var(--panel)), var(--panel) 70%); padding: 0 22px; text-align: center; }
 .sk2-big .kic { width: 58px; height: 58px; background: none; }
 .sk2-cn { font-weight: 700; font-size: 14px; line-height: 1.2; }
 .sk2-ck { font-size: 11.5px; color: var(--muted); }
-.sk2-notes { text-align: center; margin-top: 10px; }
 .sk2-det { margin-top: 16px; padding-top: 12px; border-top: 1px dashed var(--line); min-height: 48px; }
 .sk2-dh { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .sk2-det .lines { margin-top: 6px; }

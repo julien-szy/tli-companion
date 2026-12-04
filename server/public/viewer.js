@@ -28,7 +28,7 @@ const VS = {
     newBuild: 'Another code', lv: 'Lv {n}', by: 'by {a}', dps: 'DPS', dpsFrom: 'recorded in the build', dpsTob: 'calculated by TorchOfBuilding {v}', dpsMain: 'main skill alone: {n}', noDps: 'no DPS in this build', mainSkill: 'Main skill',
     loadout: 'Loadout', warnLen: 'This code declares a wrong length: TorchOfBuilding’s next version may refuse it.',
     gear: 'Gear', spare: 'Spare gear ({n})', empty: 'empty', skills: 'Skills', active: 'Active skills', passive: 'Passive skills', off: 'off', grantedBy: 'granted by {x}', supports: 'Supports',
-    skActiveOne: 'Active Skill', skPassiveOne: 'Passive', locked: 'Locked', supHint: 'Hover or click a support to see it.', supOpen: 'Open the support page', memBase: 'Base stat', memFixed: 'Fixed affixes', memRandom: 'Random affixes', memRevival: 'Memory revival', skDetails: 'Details', skOpen: 'Open the skill page', skNoDesc: 'No description yet.', tierN: 'tier {n}',
+    skActiveOne: 'Active Skill', skPassiveOne: 'Passive', locked: 'Locked', supOpen: 'Open the support page', memBase: 'Base stat', memFixed: 'Fixed affixes', memRandom: 'Random affixes', memRevival: 'Memory revival', skDetails: 'Details', skOpen: 'Open the skill page', skNoDesc: 'No description yet.', tierN: 'tier {n}',
     hero: 'Hero', traits: 'Hero traits', memories: 'Hero memories', spareMem: 'Spare memories ({n})', rarity: ['Normal', 'Magic', 'Rare', 'Epic', 'Ultimate'],
     talents: 'Talents', page: ['God', 'Profession', 'Profession', 'Profession'], points: '{n} points', cores: 'Core talents', prism: 'Prism', inverse: 'Inverse Image', emptyPage: 'empty page', coreAdd: 'Added to the core talent', coreRep: 'Replaces the core talent', coreNone: 'No core talent picked on this page: the base effect does nothing',
     slates: 'Divinity slates', spareSlates: 'In the inventory ({n})', pacts: 'Pactspirits', follower: 'Follower', innate: 'Innate', playerLines: 'Gives the player', config: 'Configuration',
@@ -46,7 +46,7 @@ const VS = {
     newBuild: 'Un autre code', lv: 'Niv. {n}', by: 'par {a}', dps: 'DPS', dpsFrom: 'enregistré dans le build', dpsTob: 'calculé par TorchOfBuilding {v}', dpsMain: 'compétence principale seule : {n}', noDps: 'pas de DPS dans ce build', mainSkill: 'Compétence principale',
     loadout: 'Variante', warnLen: 'Ce code annonce une mauvaise longueur : la prochaine version de TorchOfBuilding pourrait le refuser.',
     gear: 'Équipement', spare: 'Équipement de rechange ({n})', empty: 'vide', skills: 'Compétences', active: 'Compétences actives', passive: 'Compétences passives', off: 'désactivée', grantedBy: 'donnée par {x}', supports: 'Soutiens',
-    skActiveOne: 'Compétence active', skPassiveOne: 'Passive', locked: 'Verrouillé', supHint: 'Survole ou clique un soutien pour le voir.', supOpen: 'Ouvrir la fiche du soutien', memBase: 'Stat de base', memFixed: 'Affixes fixes', memRandom: 'Affixes aléatoires', memRevival: 'Renaissance de la mémoire', skDetails: 'Détails', skOpen: 'Ouvrir la fiche de la compétence', skNoDesc: 'Pas encore de description.', tierN: 'palier {n}',
+    skActiveOne: 'Compétence active', skPassiveOne: 'Passive', locked: 'Verrouillé', supOpen: 'Ouvrir la fiche du soutien', memBase: 'Stat de base', memFixed: 'Affixes fixes', memRandom: 'Affixes aléatoires', memRevival: 'Renaissance de la mémoire', skDetails: 'Détails', skOpen: 'Ouvrir la fiche de la compétence', skNoDesc: 'Pas encore de description.', tierN: 'palier {n}',
     hero: 'Héros', traits: 'Traits du héros', memories: 'Mémoires du héros', spareMem: 'Mémoires de rechange ({n})', rarity: ['Normale', 'Magique', 'Rare', 'Épique', 'Ultime'],
     talents: 'Talents', page: ['Dieu', 'Profession', 'Profession', 'Profession'], points: '{n} points', cores: 'Talents de base', prism: 'Prisme', inverse: 'Image inversée', emptyPage: 'page vide', coreAdd: 'Ajouté au talent principal', coreRep: 'Remplace le talent principal', coreNone: 'Aucun talent principal choisi sur cette page : l’effet de base ne fait rien',
     slates: 'Tablettes de Divinité', spareSlates: "Dans l'inventaire ({n})", pacts: 'Pactes', follower: 'Suivant', innate: 'Inné', playerLines: 'Donne au joueur', config: 'Configuration',
@@ -64,7 +64,7 @@ const VS = {
     newBuild: 'Другой код', lv: 'Ур. {n}', by: 'автор: {a}', dps: 'DPS', dpsFrom: 'записан в билде', dpsTob: 'рассчитано TorchOfBuilding {v}', dpsMain: 'только основное умение: {n}', noDps: 'в билде нет DPS', mainSkill: 'Основное умение',
     loadout: 'Вариант', warnLen: 'В коде указана неверная длина: следующая версия TorchOfBuilding может его отклонить.',
     gear: 'Снаряжение', spare: 'Запасное снаряжение ({n})', empty: 'пусто', skills: 'Умения', active: 'Активные умения', passive: 'Пассивные умения', off: 'выкл.', grantedBy: 'даёт {x}', supports: 'Поддержки',
-    skActiveOne: 'Активное умение', skPassiveOne: 'Пассивное', locked: 'Закрыто', supHint: 'Наведите или нажмите на поддержку, чтобы увидеть её.', supOpen: 'Открыть страницу поддержки', memBase: 'Базовый стат', memFixed: 'Фиксированные аффиксы', memRandom: 'Случайные аффиксы', memRevival: 'Возрождение воспоминания', skDetails: 'Подробнее', skOpen: 'Открыть страницу умения', skNoDesc: 'Описания пока нет.', tierN: 'ступень {n}',
+    skActiveOne: 'Активное умение', skPassiveOne: 'Пассивное', locked: 'Закрыто', supOpen: 'Открыть страницу поддержки', memBase: 'Базовый стат', memFixed: 'Фиксированные аффиксы', memRandom: 'Случайные аффиксы', memRevival: 'Возрождение воспоминания', skDetails: 'Подробнее', skOpen: 'Открыть страницу умения', skNoDesc: 'Описания пока нет.', tierN: 'ступень {n}',
     hero: 'Герой', traits: 'Черты героя', memories: 'Воспоминания героя', spareMem: 'Запасные воспоминания ({n})', rarity: ['Обычное', 'Магическое', 'Редкое', 'Эпическое', 'Предельное'],
     talents: 'Таланты', page: ['Бог', 'Профессия', 'Профессия', 'Профессия'], points: '{n} очков', cores: 'Ключевые таланты', prism: 'Призма', inverse: 'Обратный образ', emptyPage: 'пустая страница', coreAdd: 'Добавляется к ключевому таланту', coreRep: 'Заменяет ключевой талант', coreNone: 'На странице не выбран ключевой талант: базовый эффект не действует',
     slates: 'Скрижали божества', spareSlates: 'В инвентаре ({n})', pacts: 'Пакты', follower: 'Последователь', innate: 'Врождённое', playerLines: 'Даёт игроку', config: 'Настройки',
@@ -82,7 +82,7 @@ const VS = {
     newBuild: '换一个代码', lv: '{n} 级', by: '作者：{a}', dps: 'DPS', dpsFrom: '构筑中记录', dpsTob: '由 TorchOfBuilding {v} 计算', dpsMain: '仅主技能：{n}', noDps: '此构筑没有 DPS', mainSkill: '主技能',
     loadout: '方案', warnLen: '此代码声明的长度不正确：TorchOfBuilding 的下一版本可能会拒绝它。',
     gear: '装备', spare: '备用装备（{n}）', empty: '空', skills: '技能', active: '主动技能', passive: '被动技能', off: '未开启', grantedBy: '由 {x} 提供', supports: '辅助',
-    skActiveOne: '主动技能', skPassiveOne: '被动', locked: '未解锁', supHint: '悬停或点击辅助技能查看详情。', supOpen: '打开辅助技能页面', memBase: '基础属性', memFixed: '固定词缀', memRandom: '随机词缀', memRevival: '追忆复苏', skDetails: '详情', skOpen: '打开技能页面', skNoDesc: '暂无描述。', tierN: '{n} 阶',
+    skActiveOne: '主动技能', skPassiveOne: '被动', locked: '未解锁', supOpen: '打开辅助技能页面', memBase: '基础属性', memFixed: '固定词缀', memRandom: '随机词缀', memRevival: '追忆复苏', skDetails: '详情', skOpen: '打开技能页面', skNoDesc: '暂无描述。', tierN: '{n} 阶',
     hero: '英雄', traits: '英雄特性', memories: '英雄追忆', spareMem: '备用追忆（{n}）', rarity: ['普通', '魔法', '稀有', '史诗', '至臻'],
     talents: '天赋', page: ['神', '职业', '职业', '职业'], points: '{n} 点', cores: '核心天赋', prism: '棱镜', inverse: '逆像', emptyPage: '空页', coreAdd: '附加到核心天赋', coreRep: '替换核心天赋', coreNone: '此页未选择核心天赋：基础效果无效',
     slates: '神格石板', spareSlates: '在背包中（{n}）', pacts: '契灵', follower: '追随者', innate: '天生', playerLines: '提供给玩家', config: '配置',
@@ -570,7 +570,7 @@ function skillsHtml(v) {
   if (!SKL.length) return '';
   for (const s of SKL) s.main = s.name === sk.main;
   if (!SKL.some((s) => s.key === st.sk)) st.sk = (SKL.find((s) => s.main) || SKL[0]).key;
-  st.sup = null;
+  st.sup = 'core';
   const item = (s) => `<button type="button" class="sk2-it${s.key === st.sk ? ' on' : ''}${s.passive && s.enabled === false ? ' off' : ''}" data-sk="${s.key}">${iconImg(skillIcon(s.name), 'sic')}<span class="sk2-nm">${s.main ? '★ ' : ''}${esc(s.name)}</span>${s.passive ? '' : `<span class="sk-lv">${esc(String(s.level ?? 20))}</span>`}</button>`;
   return `<section class="bv-sec" id="skills"><h2>${esc(vs('skills'))}</h2>
     <div class="bv-sk2"><nav class="sk2-list" aria-label="${esc(vs('skills'))}">
@@ -582,7 +582,6 @@ function skillPane() {
   const s = SKL.find((x) => x.key === st.sk);
   if (!s) return '';
   const raw = Array.isArray(s.supports) ? s.supports : [];
-  const notes = skillNotes(s);
   // Emplacements 1 à 5 : rempli, vide (null dans le code TOB) ou verrouillé (absent du code).
   const slot = (i) => {
     const area = ` style="grid-area:s${i + 1}"`;
@@ -595,16 +594,22 @@ function skillPane() {
   };
   return `<div class="sk2-hexes">
       ${[0, 1, 2, 3, 4].map(slot).join('')}
-      <div class="sk2-core${s.main ? ' main' : ''}"><div class="sk2-big">${iconImg(skillIcon(s.name), 'kic')}<div class="sk2-cn">${esc(s.name)}</div><div class="sk2-ck">${esc(s.passive ? vs('skPassiveOne') : vs('skActiveOne'))}${s.passive ? '' : ` · ${esc(vs('level', { n: s.level ?? 20 }))}`}</div></div></div>
+      <button type="button" class="sk2-core${s.main ? ' main' : ''}" data-sup="core" title="${esc(s.name)}"><span class="sk2-ring"><span class="sk2-big">${iconImg(skillIcon(s.name), 'kic')}<span class="sk2-cn">${esc(s.name)}</span><span class="sk2-ck">${esc(skillKind(s))}</span></span></span></button>
     </div>
-    ${notes.length ? `<div class="muted small sk2-notes">${notes.map(esc).join(' · ')}</div>` : ''}
-    <div class="sk2-det">${supDetail(null)}</div>`;
+    <div class="sk2-det" aria-live="polite">${supDetail(st.sup)}</div>`;
 }
-// Détails d'un soutien (comme avant : niveau, étoiles, bonus, lignes) et lien vers sa fiche /data ; sans soutien, une aide.
+const skillKind = (s) => (s.passive ? vs('skPassiveOne') : `${vs('skActiveOne')} · ${vs('level', { n: s.level ?? 20 })}`);
+// Détails de l'élément choisi sous l'hexagone, avec le lien vers sa fiche /data : la compétence (« core ») ou un
+// soutien (comme avant : niveau, étoiles, bonus, lignes). Le choix reste jusqu'au survol ou au clic d'un autre élément.
 function supDetail(i) {
   const s = SKL.find((x) => x.key === st.sk);
-  const x = s && i != null ? supObj((s.supports || [])[i]) : null;
-  if (!x) return `<div class="muted small">${esc(vs('supHint'))}</div><div class="sk2-link" data-q="${esc(s ? s.name : '')}" data-l="skOpen"></div>`;
+  if (!s) return '';
+  const x = i != null && i !== 'core' ? supObj((s.supports || [])[i]) : null;
+  if (!x) {
+    const notes = skillNotes(s);
+    return `<div class="sk2-dh">${iconImg(skillIcon(s.name), 'sic')}<b>${esc(s.name)}</b> <span class="muted small">${esc(skillKind(s))}</span></div>
+      ${notes.length ? `<div class="muted small">${notes.map(esc).join(' · ')}</div>` : ''}<div class="sk2-link" data-q="${esc(s.name)}" data-l="skOpen"></div>`;
+  }
   const extra = [];
   const lv = supLevel(x);
   if (lv) extra.push(vs('level', { n: lv }));
@@ -639,18 +644,25 @@ function skillEvents(root) {
     const id = await skLink(a.dataset.q);
     if (id && a.isConnected) a.innerHTML = `<a href="/data?k=skill&amp;id=${encodeURIComponent(id)}">${esc(vs(a.dataset.l))} →</a>`;
   };
-  const show = (i) => { const det = pane.querySelector('.sk2-det'); det.innerHTML = supDetail(i); fillLink(det); pane.querySelectorAll('.sk2-slot[data-sup]').forEach((b) => b.classList.toggle('on', st.sup != null && Number(b.dataset.sup) === st.sup)); };
+  // Survol, focus clavier ou clic (toucher) : l'élément devient le choix, et le reste en sortant.
+  const pick = (i) => {
+    if (st.sup === i) return;
+    st.sup = i;
+    const det = pane.querySelector('.sk2-det');
+    det.innerHTML = supDetail(i);
+    fillLink(det);
+    pane.querySelectorAll('[data-sup]').forEach((b) => b.classList.toggle('on', b.dataset.sup === String(i)));
+  };
   const wire = () => {
-    const hover = window.matchMedia('(hover: hover)').matches;
-    pane.querySelectorAll('.sk2-slot[data-sup]').forEach((b) => {
-      const i = Number(b.dataset.sup);
-      if (hover) { b.onmouseenter = () => show(i); b.onmouseleave = () => show(st.sup); }
-      b.onclick = () => { st.sup = st.sup === i ? null : i; show(st.sup); };
+    pane.querySelectorAll('[data-sup]').forEach((b) => {
+      const i = b.dataset.sup === 'core' ? 'core' : Number(b.dataset.sup);
+      b.onmouseenter = b.onfocus = b.onclick = () => pick(i);
+      b.classList.toggle('on', b.dataset.sup === String(st.sup));
     });
     fillLink(pane.querySelector('.sk2-det'));
   };
   box.querySelectorAll('.sk2-it').forEach((b) => (b.onclick = () => {
-    st.sk = b.dataset.sk; st.sup = null;
+    st.sk = b.dataset.sk; st.sup = 'core';
     box.querySelectorAll('.sk2-it').forEach((x) => x.classList.toggle('on', x === b));
     pane.innerHTML = skillPane();
     wire();
