@@ -50,6 +50,7 @@ const T = {
   goodsAbout: { en: 'Description', fr: 'Description', ru: 'Описание', zh: '描述' },
   goodsSystem: { en: 'Game system', fr: 'Système du jeu', ru: 'Игровая система', zh: '游戏系统' },
   goodsLegendary: { en: 'Its legendary gear', fr: 'Son équipement légendaire', ru: 'Его легендарный предмет', zh: '对应传奇装备' },
+  versions: { en: 'Versions of this name ({n})', fr: 'Versions de ce nom ({n})', ru: 'Версии с этим именем ({n})', zh: '同名版本（{n}）' },
   talentTree: { en: 'Talent tree', fr: 'Arbre de talents', ru: 'Древо талантов', zh: '天赋树' },
   craftOn: { en: 'Craftable affixes — {t}', fr: 'Affixes craftables — {t}', ru: 'Аффиксы крафта — {t}', zh: '可制作词缀 — {t}' },
   craftSeq: { en: 'TOWER Sequence affixes', fr: 'Affixes de la séquence TOWER', ru: 'Аффиксы TOWER', zh: 'TOWER 序列词缀' },
@@ -730,8 +731,19 @@ module.exports = function entities(ctx) {
       CAT.dupTo = dupTo;
     }
     const simple = (kind, table, facetOf) => Object.entries((N.tables || {})[table] || {}).map(([id, n]) => ({ id, table, n, facet: facetOf ? facetOf(n, id) : null }));
-    cards.legendary = simple('legendary', 'legendaries', (n) => (n.sub || '').split(' · ')[1] || null);
-    cards.item = simple('item', 'item-bases', (n) => n.sub || null);
+    // Même nom, plusieurs lignes (bases : versions par niveau requis ; légendaires : « Voyager's Commemorative … » ×19,
+    // une par choix de lignes) : une carte par nom ; la fiche de chacune liste les autres versions (ids gardés).
+    const oneByName = (list, pick, keyOf = (c) => c.n.en) => {
+      const by = new Map();
+      for (const c of list) { const k = keyOf(c); if (!by.has(k)) by.set(k, []); by.get(k).push(c); }
+      return { cards: [...by.values()].map(pick), same: new Map([...by].filter(([, l]) => l.length > 1).map(([k, l]) => [k, l.map((c) => c.id)])) };
+    };
+    const lowest = (l) => l.reduce((a, b) => (+b.id < +a.id ? b : a));
+    const leg = oneByName(simple('legendary', 'legendaries', (n) => (n.sub || '').split(' · ')[1] || null), lowest, (c) => `${c.n.en}\u0000${c.facet || ''}`);
+    const itm = oneByName(simple('item', 'item-bases', (n) => n.sub || null), (l) => lowest(l.filter((c) => c.n.sub).length ? l.filter((c) => c.n.sub) : l));
+    cards.legendary = leg.cards;
+    cards.item = itm.cards;
+    CAT.sameName = { legendary: leg.same, item: itm.same };
     // Talents : le dieu ou la classe (« God of Might »…) ; les nœuds sans classe prennent le nom de leur dieu.
     {
       const godName = {};
@@ -906,7 +918,20 @@ module.exports = function entities(ctx) {
 
   // ---------- Une fiche ----------
   const srcInfo = (lang) => (t) => { const tr = t.table ? tableRow(t.table) : null; return { ...t, kindLabel: kindLabel(tr ? tr.kind : t.kind, lang) }; };
-  const linkCard = (kind, id, lang) => { const C = catalog(); const c = (C.cards[kind] || []).find((x) => x.id === String(id)); return c ? cardOut(kind, c, lang) : null; };
+  // Carte d'un lien ; une ligne qui n'a pas de carte à elle (version d'un même nom, palier d'un affixe) en a une faite
+  // de son nom.
+  const FACET_OF = { legendary: (n) => (n.sub || '').split(' · ')[1] || null, item: (n) => n.sub || null };
+  const linkCard = (kind, id, lang) => {
+    const C = catalog();
+    let c = (C.cards[kind] || []).find((x) => x.id === String(id));
+    if (!c && kind !== 'skill' && KIND[kind]) {
+      const t = KIND[kind].tables.find((tb) => nameOf(tb, id));
+      if (t) { const n = nameOf(t, id); c = { id: String(id), table: t, n, facet: FACET_OF[kind] ? FACET_OF[kind](n) : null }; }
+    }
+    return c ? cardOut(kind, c, lang) : null;
+  };
+  // Autres versions du même nom (bases, légendaires) : cartes avec ce qui les distingue en chiffre.
+  const versionsOf = (kind, id, key) => ((catalog().sameName || {})[kind] || new Map()).get(key) || [];
   function rowsBlock(rows, lang) {
     // Lignes de tables d'où vient la fiche : id stable, version, genre, lien API, corrections acceptées / en attente.
     return rows.filter((r) => r && getRow.get(r.table, r.id)).map((r) => {
@@ -1007,6 +1032,15 @@ module.exports = function entities(ctx) {
     // Son organe (Graft) : « Organ: <nom> ».
     const organ = en && (catalog().cards.goods || []).find((c) => c.n.en === `Organ: ${en}`);
     const links = organ ? [{ id: 'organ', title: tx('goodsOne', lang), items: [cardOut('goods', organ, lang)] }] : [];
+    // Autres versions du même nom (« Voyager's Commemorative … » ×19) : ce que chacune a en propre (lignes absentes des autres).
+    const vers = versionsOf('legendary', id, `${en}\u0000${slot || ''}`);
+    if (vers.length > 1) {
+      const firstTexts = (vid) => ((rowData('legendaries', vid) || {}).lines || []).flatMap((ln) => (ln || []).map((g) => (g.tiers || []).map(textOf).find(Boolean))).filter(Boolean);
+      const per = new Map(vers.map((v) => [v, firstTexts(v)]));
+      const common = [...per.values()].reduce((a, l) => a.filter((t) => l.includes(t)));
+      const own = (v) => per.get(v).filter((t) => !common.includes(t));
+      links.push({ id: 'versions', title: tx('versions', lang, { n: vers.length }), items: vers.map((v) => { const c = linkCard('legendary', v, lang); return c && { ...c, ...(own(v).length ? { stat: { label: v === String(id) ? '●' : '', value: own(v).join(' · ').slice(0, 120) } } : {}) }; }).filter(Boolean) });
+    }
     return { ...o, type: slot || null, facts, sections, links, rows: rowsBlock([{ table: 'legendaries', id: String(id) }], lang) };
   }
   function itemEntity(id, lang) {
@@ -1034,8 +1068,18 @@ module.exports = function entities(ctx) {
     }
     const seq = rowsC.filter((e) => /Sequence/.test(e.type));
     if (seq.length) sections.push({ id: 'craft-seq', title: tx('craftSeq', lang), items: seq.map((e) => ({ text: lineText(e.text), note: e.type.replace(/ Sequence/, '') })) });
-    const used = (catalog().byBase[String(id)] || []).map((x) => linkCard('legendary', x, lang)).filter(Boolean);
-    return { ...o, type: o.sub || null, facts, sections, links: used.length ? [{ id: 'usedBy', title: tx('usedBy', lang), items: used }] : [], rows: rowsBlock([{ table: 'item-bases', id: String(id) }], lang) };
+    const seenL = new Set();
+    const used = (catalog().byBase[String(id)] || []).map((x) => linkCard('legendary', x, lang)).filter((c) => c && !seenL.has(c.name) && seenL.add(c.name));
+    const links = used.length ? [{ id: 'usedBy', title: tx('usedBy', lang), items: used }] : [];
+    // Autres versions du même nom (niveau requis, dégâts, stats différents) : cartes avec leur niveau requis.
+    const vers = versionsOf('item', id, (nameOf('item-bases', id) || {}).en);
+    if (vers.length > 1) links.push({ id: 'versions', title: tx('versions', lang, { n: vers.length }), items: vers.map((v) => {
+      const c = linkCard('item', v, lang);
+      const dv = rowData('item-bases', v) || {};
+      const bits = [dv.requiredLevel != null ? `${tx('reqLevel', lang)} ${dv.requiredLevel}` : null, dv.weapon && Array.isArray(dv.weapon.physical) && dv.weapon.physical.some(Boolean) ? rangeText(dv.weapon.physical) : null].filter(Boolean);
+      return c && { ...c, ...(bits.length ? { stat: { label: v === String(id) ? '●' : '', value: bits.join(' · ') } } : {}) };
+    }).filter(Boolean) });
+    return { ...o, type: o.sub || null, facts, sections, links, rows: rowsBlock([{ table: 'item-bases', id: String(id) }], lang) };
   }
   const GENERIC_TALENT = /^(Micro|Medium|Legendary Medium) Talent$/;
   // Arbre de talents d'un dieu ou d'une classe (public/builddata.json, copie tlidb : les pages /data?k=talent&tree=).
