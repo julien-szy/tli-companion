@@ -548,7 +548,7 @@ function memoryCard(m) {
     ${meta.length ? `<div class="muted small">${esc(meta.filter(Boolean).join(' · '))}</div>` : ''}${linesHtml(m.lines)}</div>`;
 }
 // Arbre de traits de la variante du build (même dessin que /data) : les traits choisis ressortent, les autres s'effacent ;
-// au survol, l'effet du trait. Rien si l'arbre n'est pas connu (la liste des traits reste dessous).
+// au survol, l'effet du trait. Rien si l'arbre n'est pas connu (la liste des traits s’affiche alors à la place).
 function heroTreeHtml(h, nodes) {
   if (!h || typeof treeHtml !== 'function' || !Array.isArray(HX_HEROES)) return '';
   const rootId = String((h.traits && h.traits[0] && h.traits[0].id) || '');
@@ -568,9 +568,10 @@ function heroHtml(v, b) {
   const worn = new Set(Object.values(v.memory_equipped || {}));
   const spare = (Array.isArray(b.memory_inventory) ? b.memory_inventory : []).filter((m) => m && !worn.has(m.id));
   if (!nodes.length && !mems.length) return '';
+  const treeH = heroTreeHtml(h, nodes);
   return `<section class="bv-sec" id="hero"><h2>${esc(vs('hero'))}</h2>
-    ${heroTreeHtml(h, nodes)}
-    ${nodes.length ? `<h3>${esc(vs('traits'))}</h3><div class="bv-traits">${nodes.map((n) => `<div class="bv-trait" title="${esc(traitFx(n.name).join('\n'))}">${iconImg(traitIcon(n.name), 'tic')}<div><div class="sname">${esc(n.name)}</div>${n.level != null ? `<div class="muted small">${esc(vs('level', { n: n.level }))}</div>` : ''}</div></div>`).join('')}</div>` : ''}
+    ${treeH}
+    ${nodes.length && !treeH ? `<h3>${esc(vs('traits'))}</h3><div class="bv-traits">${nodes.map((n) => `<div class="bv-trait" title="${esc(traitFx(n.name).join('\n'))}">${iconImg(traitIcon(n.name), 'tic')}<div><div class="sname">${esc(n.name)}</div>${n.level != null ? `<div class="muted small">${esc(vs('level', { n: n.level }))}</div>` : ''}</div></div>`).join('')}</div>` : ''}
     ${mems.length ? `<h3>${esc(vs('memories'))}</h3><div class="bv-mems">${mems.map(memoryCard).join('')}</div>` : ''}
     ${spare.length ? `<details class="bv-fold"><summary>${esc(vs('spareMem', { n: spare.length }))}</summary><div class="bv-mems">${spare.map(memoryCard).join('')}</div></details>` : ''}</section>`;
 }

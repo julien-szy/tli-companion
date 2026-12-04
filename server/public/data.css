@@ -532,8 +532,8 @@ html:has(link[data-light]) .tx-colhead { background: #fff; }
 .hxe-tier[data-tierpick] { cursor: pointer; transition: border-color .15s, background .15s; }
 .hxe-tier[data-tierpick]:hover { border-color: rgba(var(--acc-rgb, 255, 138, 61), .3); }
 /* Fiche d'un build (/b) : traits choisis et points posés mis en avant, le reste effacé */
-.hx-haspick .hx-n:not(.hx-picked) { opacity: .32; filter: grayscale(.8); transition: opacity .15s, filter .15s; }
-.hx-haspick .hx-n:not(.hx-picked):hover { opacity: .85; filter: none; }
+.hx-haspick .hx-n:not(.hx-picked) { filter: grayscale(.85) brightness(.38); transition: filter .15s; }
+.hx-haspick .hx-n:not(.hx-picked):hover { filter: brightness(.85); }
 .hx-hex.hx-picked .hx-hexin { background: var(--acc, #ff8a3d); }
 .hx-hex.hx-picked .hx-hexname { color: var(--accent, #ff8a3d); font-weight: 700; }
 .hx-rnode.hx-picked .hx-rpic { border-color: var(--acc, #ff8a3d); box-shadow: 0 0 16px rgba(255, 138, 61, .55); }
