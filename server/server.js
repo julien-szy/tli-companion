@@ -1105,10 +1105,11 @@ function currentPrices(league = L.DEFAULT) {
   const hit = pricesCache.get(league);
   if (hit && Date.now() - hit.at < 60000) return hit.body;
   const since = Date.now() - 7 * 86400000;
-  // tool = poids de l'observation d'un outil externe (contributeur « t:<clé> », poids de la clé, 1 par défaut ; voir
-  // priceTools.js), 0 pour un joueur de l'app : poids limité, voir plus bas.
-  const rows = db.prepare(`SELECT item_id, price, ts, tool FROM (SELECT item_id, price, ts, 0 AS tool FROM price_obs WHERE league = ? AND ts > ?
-    UNION ALL SELECT o.item_id, o.price, o.ts, CASE WHEN o.contributor LIKE 't:%' THEN COALESCE(k.weight, 1) ELSE 0 END AS tool
+  // tool = 1 pour l'observation d'un outil externe (contributeur « t:<clé> » ou « t:<clé>:<joueur> », voir
+  // priceTools.js), 0 pour un joueur de l'app ; w = poids de la clé (1 par défaut, 0 = illimité) : voir plus bas.
+  // CAST de « 12:abcd » en entier : 12 (préfixe numérique).
+  const rows = db.prepare(`SELECT item_id, price, ts, tool, w FROM (SELECT item_id, price, ts, 0 AS tool, 0 AS w FROM price_obs WHERE league = ? AND ts > ?
+    UNION ALL SELECT o.item_id, o.price, o.ts, o.contributor LIKE 't:%' AS tool, CASE WHEN o.contributor LIKE 't:%' THEN COALESCE(k.weight, 1) ELSE 0 END AS w
       FROM price_obs_anon o LEFT JOIN api_keys k ON o.contributor LIKE 't:%' AND k.id = CAST(substr(o.contributor, 3) AS INTEGER)
       WHERE o.league = ? AND o.ts > ?) ORDER BY item_id, price`).all(league, since, league, since);
   // Prix = médiane des observations les plus récentes : 24 h s'il y en a assez, sinon 3 jours, sinon 7 jours.
@@ -1125,14 +1126,16 @@ function currentPrices(league = L.DEFAULT) {
     let all = rows.slice(i, j); // triées par prix
     // Outils externes : une clé de poids w = w voix (son observation répétée w fois), au plus toolCap(joueurs de
     // l'app, poids le plus lourd) voix en tout, les plus récentes d'abord (règle du plafond : priceTools.js).
-    const tools = all.filter((r) => r.tool);
-    let toolsKept = 0;
+    // Clés illimitées (poids 0) : une voix par ligne (par joueur de l'outil), hors plafond.
+    const tools = all.filter((r) => r.tool && r.w > 0);
+    const free = all.filter((r) => r.tool && r.w === 0);
+    let toolsKept = free.length;
     if (tools.length) {
-      const cap = toolCap(all.length - tools.length, Math.max(...tools.map((r) => r.tool)));
+      const cap = toolCap(all.filter((r) => !r.tool).length, Math.max(...tools.map((r) => r.w)));
       const voices = [];
-      for (const r of tools.sort((a, b) => b.ts - a.ts)) for (let k = 0; k < r.tool && voices.length < cap; k++) voices.push(r);
-      toolsKept = voices.length;
-      all = all.filter((r) => !r.tool).concat(voices).sort((a, b) => a.price - b.price);
+      for (const r of tools.sort((a, b) => b.ts - a.ts)) for (let k = 0; k < r.w && voices.length < cap; k++) voices.push(r);
+      toolsKept += voices.length;
+      all = all.filter((r) => !r.tool || r.w === 0).concat(voices).sort((a, b) => a.price - b.price);
     }
     let group = all;
     for (const w of WINDOWS) { const g = all.filter((r) => r.ts > now - w); if (g.length >= MIN_OBS) { group = g; break; } }

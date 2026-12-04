@@ -7,10 +7,17 @@
 // - Chaque observation reçue est gardée telle quelle dans price_obs_tool (avec la clé qui l'a envoyée). Celles qui
 //   comptent pour les prix sont recopiées dans price_obs_anon avec le contributeur « t:<id de la clé> » : une clé =
 //   un seul « joueur » (son dernier prix par objet et par ligue), comme une app sans compte ; avec un poids w réglé
-//   par un admin (outil de confiance qui agrège beaucoup de joueurs), ce prix compte w voix (voir toolCap). Rien dans price_hist :
+//   par un admin (outil de confiance qui agrège beaucoup de joueurs), ce prix compte w voix (voir toolCap).
+// - Poids 0 = illimité (outil de confiance qui a beaucoup de joueurs, ex. tlitoolkit.com) : hors du plafond toolCap, et
+//   une voix par joueur de l'outil. Chaque observation peut porter « player » (identifiant opaque côté outil, 64
+//   caractères au plus) : gardé seulement haché (avec l'id de la clé, jamais en clair), le contributeur devient
+//   « t:<clé>:<empreinte> » (une ligne par clé, joueur, objet et ligue, la plus récente gagne). Sans player, une
+//   clé illimitée compte une seule voix (« t:<clé> »). Sur une clé de poids 1 à 10, player est ignoré.
+//   Ces voix peuvent atteindre minPlayers sans joueur de l'app : c'est voulu, réservé aux outils de confiance. Rien dans price_hist :
 //   l'historique et les tendances restent ceux des joueurs de l'app.
 // - Anti-manipulation : poids limité des outils dans la médiane (toolCap, poids par clé réglé par un admin), prix très loin de la médiane actuelle
-//   refusés (gardés de côté, statut « outlier »), objets avec affixes gardés sans compter, et un admin peut ignorer
+//   refusés (gardés de côté, statut « outlier ») sauf pour les clés illimitées, et repêchés quand plusieurs sources
+//   confirment (vrai décollage de prix, voir rescue), objets avec affixes gardés sans compter, et un admin peut ignorer
 //   d'un coup toutes les observations d'une clé (et les remettre).
 // - Données du jeu : la lecture reste ouverte sans clé. Avec une clé data ou both (dataKey, appelé par server.js avant
 //   datahub.js), l'outil est identifié (dernier usage, nombre de requêtes) et a une limite de débit plus haute.
@@ -22,14 +29,22 @@ const MAX_AGE = 7 * 86400000;
 const FUTURE_SLACK = 5 * 60000;
 const OUTLIER_RATIO = 4; // plus de ×4 ou moins de ÷4 de la médiane actuelle : refusé
 const OUTLIER_MIN_N = 3; // seulement quand la médiane actuelle repose sur au moins 3 relevés
+// Repêchage d'un prix refusé : un objet à 30 FE qui décolle d'un coup à 1 000 FE ne doit pas rester collé à l'ancien
+// prix jusqu'à 7 jours. Un prix refusé de moins de 6 h compte quand au moins 3 sources distinctes (joueur de l'app,
+// clé d'outil, ou joueur d'une clé illimitée) ont vu un prix proche (÷1,5 à ×1,5) dans les 6 dernières heures. La
+// source qui a envoyé le prix compte pour une : à elle seule, même en répétant le même prix, elle ne repêche rien.
+const RESCUE_WINDOW = 6 * 3600000;
+const RESCUE_RATIO = 1.5;
+const RESCUE_SOURCES = 3;
 const KEY_RE = /^Bearer (tlic_[A-Za-z0-9_-]{43})$/;
 const SCOPES = ['prices', 'data', 'both'];
 const hasScope = (scope, need) => scope === 'both' || scope === need;
-const FIELDS = new Set(['itemId', 'name', 'price', 'quantity', 'league', 'observedAt', 'rarity', 'affixes']);
+const FIELDS = new Set(['itemId', 'name', 'price', 'quantity', 'league', 'observedAt', 'rarity', 'affixes', 'player']);
+const PLAYER_MAX = 64;
 
 // Poids d'une clé (réglé par un admin, 1 par défaut) : une observation d'une clé de poids w compte comme w voix
 // dans la médiane (outil de confiance qui agrège les prix de beaucoup de joueurs).
-const WEIGHT_MIN = 1, WEIGHT_MAX = 10;
+const WEIGHT_MIN = 1, WEIGHT_MAX = 10, UNLIMITED = 0;
 // Voix des outils ensemble pour un objet (les plus récentes d'abord, une clé de poids w = w voix), plafond :
 //   toolCap(nApp, maxW) = max( ceil(nApp / 2) (au moins 1),  min(maxW, max(nApp, TOOLS_ALONE)) )
 // - outils de poids 1 seulement : au plus la moitié (arrondie au-dessus) des joueurs de l'app, au moins une voix
@@ -42,7 +57,7 @@ const WEIGHT_MIN = 1, WEIGHT_MAX = 10;
 // Une clé lourde peut n'être comptée qu'en partie (ses voix au-delà du plafond sont laissées de côté).
 const TOOLS_ALONE = 2;
 const toolCap = (nApp, maxW = 1) => Math.max(1, Math.ceil(nApp / 2), Math.min(maxW, Math.max(nApp, TOOLS_ALONE)));
-const weightOk = (w) => Number.isInteger(w) && w >= WEIGHT_MIN && w <= WEIGHT_MAX;
+const weightOk = (w) => w === UNLIMITED || (Number.isInteger(w) && w >= WEIGHT_MIN && w <= WEIGHT_MAX);
 const isTool = (who) => typeof who === 'string' && who.startsWith('t:');
 
 module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, itemName, idByName, currentPrices, invalidate }) {
@@ -84,23 +99,30 @@ module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, it
   if (!cols.has('data_used')) db.exec('ALTER TABLE api_keys ADD COLUMN data_used INTEGER');
   // 04/12/2026 : poids d'une clé dans la médiane (1 à 10, 1 = une voix comme avant).
   if (!cols.has('weight')) db.exec('ALTER TABLE api_keys ADD COLUMN weight INTEGER NOT NULL DEFAULT 1');
+  // 04/12/2026 : joueur de l'outil (empreinte seulement), pour les clés illimitées.
+  if (!new Set(db.prepare('PRAGMA table_info(price_obs_tool)').all().map((c) => c.name)).has('player')) db.exec('ALTER TABLE price_obs_tool ADD COLUMN player TEXT');
   const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
   const who = (keyId) => 't:' + keyId;
+  // Contributeur d'une observation : un joueur de l'outil seulement pour une clé illimitée qui l'a donné.
+  const whoObs = (keyId, weight, player) => (weight === UNLIMITED && player ? who(keyId) + ':' + player : who(keyId));
+  const playerHash = (keyId, player) => sha(keyId + ':' + player).slice(0, 16);
   const project = db.prepare(`INSERT INTO price_obs_anon (league, contributor, item_id, price, ts) VALUES (?, ?, ?, ?, ?)
     ON CONFLICT(league, contributor, item_id) DO UPDATE SET price = excluded.price, ts = excluded.ts WHERE excluded.ts > price_obs_anon.ts`);
-  const leaguesOf = (keyId) => db.prepare('SELECT DISTINCT league FROM price_obs_anon WHERE contributor = ?').all(who(keyId)).map((r) => r.league);
+  // Toutes les lignes d'une clé : « t:<clé> » et « t:<clé>:<joueur> ».
+  const leaguesOf = (keyId) => db.prepare('SELECT DISTINCT league FROM price_obs_anon WHERE contributor = ? OR contributor LIKE ?').all(who(keyId), who(keyId) + ':%').map((r) => r.league);
 
   // Retire (ignorer) ou remet (ne plus ignorer) toutes les observations d'une clé dans les prix.
   function unproject(keyId) {
     const lgs = leaguesOf(keyId);
-    db.prepare('DELETE FROM price_obs_anon WHERE contributor = ?').run(who(keyId));
+    db.prepare('DELETE FROM price_obs_anon WHERE contributor = ? OR contributor LIKE ?').run(who(keyId), who(keyId) + ':%');
     for (const lg of lgs) invalidate(lg);
   }
   function reproject(keyId) {
-    const rows = db.prepare("SELECT league, item_id, price, ts FROM price_obs_tool WHERE key_id = ? AND status = 'counted' AND ts > ? ORDER BY ts")
+    const weight = db.prepare('SELECT weight FROM api_keys WHERE id = ?').get(keyId).weight;
+    const rows = db.prepare("SELECT league, item_id, price, ts, player FROM price_obs_tool WHERE key_id = ? AND status = 'counted' AND ts > ? ORDER BY ts")
       .all(keyId, Date.now() - MAX_AGE);
     const lgs = new Set();
-    for (const r of rows) { project.run(r.league, who(keyId), r.item_id, r.price, r.ts); lgs.add(r.league); }
+    for (const r of rows) { project.run(r.league, whoObs(keyId, weight, r.player), r.item_id, r.price, r.ts); lgs.add(r.league); }
     for (const lg of lgs) invalidate(lg);
   }
 
@@ -156,9 +178,11 @@ module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, it
     else if (action === 'ignore') { db.prepare('UPDATE api_keys SET ignored = 1 WHERE id = ?').run(id); unproject(id); }
     else if (action === 'unignore') { db.prepare('UPDATE api_keys SET ignored = 0 WHERE id = ?').run(id); reproject(id); }
     else if (action === 'weight') {
-      if (!weightOk(value)) throw new HttpError(400, `weight: integer from ${WEIGHT_MIN} to ${WEIGHT_MAX}`);
+      if (!weightOk(value)) throw new HttpError(400, `weight: 0 (unlimited) or an integer from ${WEIGHT_MIN} to ${WEIGHT_MAX}`);
       db.prepare('UPDATE api_keys SET weight = ? WHERE id = ?').run(value, id);
-      for (const lg of leaguesOf(id)) invalidate(lg);
+      // Les lignes changent de forme entre illimité (une par joueur) et limité (une pour la clé) : on les refait.
+      if (r.ignored) for (const lg of leaguesOf(id)) invalidate(lg);
+      else { unproject(id); reproject(id); }
     }
     else throw new HttpError(400, 'unknown action');
     return { keys: adminList() };
@@ -172,7 +196,7 @@ module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, it
     if (!h) throw new HttpError(401, 'api key required: Authorization: Bearer <key> (request one on https://tlicompanion.com/api)');
     const m = KEY_RE.exec(h);
     if (!m) throw new HttpError(401, 'invalid api key');
-    const r = db.prepare('SELECT id, status, ignored, scope, tool FROM api_keys WHERE key_hash = ?').get(sha(m[1]));
+    const r = db.prepare('SELECT id, status, ignored, scope, tool, weight FROM api_keys WHERE key_hash = ?').get(sha(m[1]));
     if (!r) throw new HttpError(401, 'invalid or revoked api key');
     if (r.status !== 'active') throw new HttpError(401, 'api key revoked');
     if (need !== 'any' && !hasScope(r.scope, need)) throw new HttpError(403, `this key is not for ${need === 'data' ? 'game data' : 'prices'}: request a key for both on https://tlicompanion.com/api`);
@@ -229,7 +253,46 @@ module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, it
       if (!Array.isArray(o.affixes) || o.affixes.length > 16 || o.affixes.some((a) => typeof a !== 'string' || !a.trim() || a.length > 200)) return { reason: 'affixes: up to 16 texts of 200 characters' };
       if (o.affixes.length) affixes = JSON.stringify(o.affixes.map((a) => a.trim()));
     }
-    return { id, price, qty, league: o.league, ts: Math.min(ts, now), rarity, affixes };
+    let player = null;
+    if (o.player != null) {
+      if (typeof o.player !== 'string' || !o.player.trim() || o.player.length > PLAYER_MAX) return { reason: `player: 1 to ${PLAYER_MAX} characters` };
+      player = o.player.trim();
+    }
+    return { id, price, qty, league: o.league, ts: Math.min(ts, now), rarity, affixes, player };
+  }
+  // Sources distinctes qui ont vu un prix proche de price pour un objet depuis since (voir RESCUE_*). Les clés mises de
+  // côté ne confirment rien ; les observations d'outils refusées comptent (c'est tout l'intérêt : plusieurs outils qui
+  // voient le même décollage).
+  const nearApp = db.prepare('SELECT user_id AS s FROM price_obs WHERE league = ? AND item_id = ? AND ts > ? AND price BETWEEN ? AND ?');
+  const nearAnon = db.prepare("SELECT contributor AS s FROM price_obs_anon WHERE league = ? AND item_id = ? AND ts > ? AND price BETWEEN ? AND ? AND contributor NOT LIKE 't:%'");
+  const nearTool = db.prepare(`SELECT DISTINCT t.key_id, t.player, k.weight FROM price_obs_tool t JOIN api_keys k ON k.id = t.key_id
+    WHERE t.league = ? AND t.item_id = ? AND t.ts > ? AND t.price BETWEEN ? AND ? AND t.status IN ('counted', 'outlier') AND k.ignored = 0`);
+  function sourcesNear(league, id, price, since) {
+    const a = [league, id, since, price / RESCUE_RATIO, price * RESCUE_RATIO];
+    const s = new Set();
+    for (const r of nearApp.all(...a)) s.add('u:' + r.s);
+    for (const r of nearAnon.all(...a)) s.add('a:' + r.s);
+    for (const r of nearTool.all(...a)) s.add(r.weight === UNLIMITED && r.player ? `k:${r.key_id}:${r.player}` : 'k:' + r.key_id);
+    return s;
+  }
+  // Repêche les prix refusés récents des objets donnés (league|id) quand ils sont confirmés : statut counted et recopiés
+  // dans price_obs_anon comme s'ils avaient été acceptés. Renvoie les ids repêchés ; lgs reçoit les ligues touchées.
+  const outliersOf = db.prepare(`SELECT t.id, t.key_id, t.league, t.item_id, t.price, t.ts, t.player, k.weight FROM price_obs_tool t JOIN api_keys k ON k.id = t.key_id
+    WHERE t.league = ? AND t.item_id = ? AND t.status = 'outlier' AND t.ts > ? AND k.ignored = 0 ORDER BY t.ts`);
+  const markCounted = db.prepare("UPDATE price_obs_tool SET status = 'counted' WHERE id = ?");
+  function rescue(items, now, lgs) {
+    const since = now - RESCUE_WINDOW, done = new Set();
+    for (const li of items) {
+      const [league, id] = [li.slice(0, li.lastIndexOf('|')), +li.slice(li.lastIndexOf('|') + 1)];
+      for (const r of outliersOf.all(league, id, since)) {
+        if (sourcesNear(league, id, r.price, since).size < RESCUE_SOURCES) continue;
+        markCounted.run(r.id);
+        project.run(league, whoObs(r.key_id, r.weight, r.player), id, r.price, r.ts);
+        lgs.add(league);
+        done.add(r.id);
+      }
+    }
+    return done;
   }
   // Médiane actuelle (et groupes lo / hi) d'un objet : sert à refuser les prix aberrants.
   function outlier(league, id, price) {
@@ -247,35 +310,51 @@ module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, it
     if (!Array.isArray(list) || !list.length) throw new HttpError(400, 'observations: non-empty array');
     if (list.length > MAX_BATCH) throw new HttpError(413, `at most ${MAX_BATCH} observations per request`);
     const now = Date.now();
-    const ins = db.prepare('INSERT INTO price_obs_tool (key_id, league, item_id, price, qty, ts, rarity, affixes, status, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    const ins0 = db.prepare('INSERT INTO price_obs_tool (key_id, league, item_id, price, qty, ts, rarity, affixes, status, received_at, player) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
     const rejected = [];
-    let accepted = 0, counted = 0, stored = 0;
+    let accepted = 0, counted = 0, stored = 0, rescued = 0;
     const lgs = new Set();
+    const items = new Set(); // league|id des prix comptés ou refusés de ce lot : repêchage
+    const ownOut = new Map(); // id de ligne refusée de ce lot -> place dans rejected
     db.exec('BEGIN');
     try {
       list.forEach((o, index) => {
         const c = check(o, now);
         if (c.reason) { rejected.push({ index, reason: c.reason }); return; }
+        const ph = c.player ? playerHash(k.id, c.player) : null; // jamais en clair
+        const ins = { run: (...a) => ins0.run(...a, ph) };
         if (c.affixes) {
           ins.run(k.id, c.league, c.id, c.price, c.qty, c.ts, c.rarity, c.affixes, 'stored', now);
           accepted++; stored++;
           return;
         }
-        const far = outlier(c.league, c.id, c.price);
+        items.add(c.league + '|' + c.id);
+        // Clés illimitées : pas de filtre (outil de confiance ; « Ignorer » reste le filet de sécurité).
+        const far = k.weight === UNLIMITED ? null : outlier(c.league, c.id, c.price);
         if (far != null) {
-          ins.run(k.id, c.league, c.id, c.price, c.qty, c.ts, c.rarity, null, 'outlier', now);
+          const row = ins.run(k.id, c.league, c.id, c.price, c.qty, c.ts, c.rarity, null, 'outlier', now);
+          ownOut.set(Number(row.lastInsertRowid), rejected.length);
           rejected.push({ index, itemId: c.id, reason: `outlier: too far from the current median (${far} FE)` });
           return;
         }
         ins.run(k.id, c.league, c.id, c.price, c.qty, c.ts, c.rarity, null, 'counted', now);
-        if (!k.ignored) { project.run(c.league, who(k.id), c.id, c.price, c.ts); lgs.add(c.league); }
+        if (!k.ignored) { project.run(c.league, whoObs(k.id, k.weight, ph), c.id, c.price, c.ts); lgs.add(c.league); }
         accepted++; counted++;
       });
+      // Repêchage (ce lot et les prix refusés récents d'autres envois, sur les mêmes objets).
+      const back = rescue(items, now, lgs);
+      for (const id of back) {
+        rescued++;
+        if (!ownOut.has(id)) continue;
+        rejected[ownOut.get(id)] = null; // prix de ce lot repêché tout de suite : compté
+        accepted++; counted++;
+      }
+      for (let i = rejected.length - 1; i >= 0; i--) if (!rejected[i]) rejected.splice(i, 1);
       db.prepare('UPDATE api_keys SET last_used = ? WHERE id = ?').run(now, k.id);
       db.exec('COMMIT');
     } catch (e) { db.exec('ROLLBACK'); throw e; }
     for (const lg of lgs) invalidate(lg);
-    return { accepted, counted, stored, rejected };
+    return { accepted, counted, stored, rejected, rescued };
   }
 
   return { request, mine, newKey, adminList, adminAct, submit, dataKey, flushData, anyKey: (req) => keyOf(req, 'any') };
@@ -284,6 +363,7 @@ module.exports.toolCap = toolCap;
 module.exports.isTool = isTool;
 module.exports.WEIGHT_MIN = WEIGHT_MIN;
 module.exports.WEIGHT_MAX = WEIGHT_MAX;
+module.exports.UNLIMITED = UNLIMITED;
 module.exports.OUTLIER_RATIO = OUTLIER_RATIO;
 module.exports.MAX_BATCH = MAX_BATCH;
 module.exports.SCOPES = SCOPES;
