@@ -11,12 +11,30 @@ if (-not $Host_) { throw "Adresse du serveur inconnue : cree server\deploy\host.
 $root = Split-Path $PSScriptRoot -Parent
 $ssh = @("-i", $Key, "-o", "IdentitiesOnly=yes")
 
-$tmp = Join-Path $env:TEMP "tli-server.tgz"
+# Archive au nom unique pour chaque envoi (ici et sur le serveur), supprimée à la fin même en cas d'échec : deux
+# déploiements lancés en même temps ne s'écrasent plus, et une ancienne archive plus grosse ne laisse plus d'octets en
+# trop à la fin (« trailing garbage », refusé par tar sur le serveur).
+$id = "{0}-{1}" -f (Get-Date -Format "yyyyMMddHHmmss"), ([guid]::NewGuid().ToString("N").Substring(0, 8))
+$tmp = Join-Path $env:TEMP "tli-server-$id.tgz"
+$remote = "/tmp/tli-server-$id.tgz"
 $parts = @("server.js", "db.js", "sanitize.js", "ai.js", "accounts.js", "social.js", "publicApi.js", "priceTools.js", "tobShare.js", "buildView.js", "accountBuilds.js", "accountChars.js", "beta.js", "beta-protocols.json", "guides.js", "datahub.js", "datahub-entities.js", "datahub-reviewers.js", "datahub-sources.json", "datahub-labels.json", "advice.js", "league.js", "leagues.js", "item_names_seed.json", "goods_seed.json", "item_cats.json", "loot_pacts.json", "package.json", "public")
 # Extensions locales (non publiées) : envoyées si elles existent sur ce PC.
 if (Test-Path (Join-Path $root "local")) { $parts += "local" }
 # Tables de la base de données du jeu (node scripts/datahub-seed.js) : importées ou proposées au démarrage.
 if (Test-Path (Join-Path $root "datahub-seed")) { $parts += "datahub-seed" }
-tar -czf $tmp -C $root @parts
-scp @ssh $tmp "${Host_}:/tmp/tli-server.tgz"
-ssh @ssh $Host_ "tar -xzf /tmp/tli-server.tgz -C /opt/tli-server && rm /tmp/tli-server.tgz && systemctl restart tli-server && sleep 1 && systemctl is-active tli-server && curl -s http://127.0.0.1:8080/api/health"
+$sent = $false
+try {
+  tar -czf $tmp -C $root @parts
+  if ($LASTEXITCODE -ne 0) { throw "tar a echoue (code $LASTEXITCODE)." }
+  $sent = $true
+  scp @ssh $tmp "${Host_}:$remote"
+  if ($LASTEXITCODE -ne 0) { throw "scp a echoue (code $LASTEXITCODE)." }
+  # Sur le serveur, l'archive est supprimée à la sortie du shell (trap EXIT), que l'extraction réussisse ou non.
+  ssh @ssh $Host_ "trap 'rm -f $remote' EXIT; tar -xzf $remote -C /opt/tli-server && systemctl restart tli-server && sleep 1 && systemctl is-active tli-server && curl -s http://127.0.0.1:8080/api/health"
+  if ($LASTEXITCODE -ne 0) { throw "deploiement sur le serveur echoue (code $LASTEXITCODE)." }
+  $sent = $false
+} finally {
+  Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
+  # Envoi interrompu avant la commande distante (scp coupé…) : archive partielle éventuelle retirée du serveur.
+  if ($sent) { try { ssh @ssh $Host_ "rm -f $remote" } catch {} }
+}
