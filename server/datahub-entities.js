@@ -308,7 +308,8 @@ module.exports = function entities(ctx) {
     const fs = require('fs');
     const path = require('path');
     const read = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
-    const seed = ((read(path.join(__dirname, '..', 'data', 'items_seed_en.json')) || {}).items || []).filter((x) => x.name_en && !GOODS_SKIP.has(x.type_cn));
+    // server/goods_seed.json : extrait de data/items_seed_en.json envoyé avec le serveur (data/ ne part pas en ligne).
+    const seed = ((read(path.join(__dirname, 'goods_seed.json')) || read(path.join(__dirname, '..', 'data', 'items_seed_en.json')) || {}).items || []).filter((x) => x.name_en && !GOODS_SKIP.has(x.type_cn));
     const pages = read(path.join(__dirname, 'public', 'goods.json')) || {};
     const priced = read(path.join(__dirname, 'item_names_seed.json')) || {};
     GOODS = { seed, pages, priced, byId: new Map(seed.map((x) => [String(x.id), x])) };
