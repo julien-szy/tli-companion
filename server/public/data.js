@@ -769,10 +769,14 @@ function descHtml(i) {
     return base + tiersHtml();
   }
   const blocks = (ENT.description && ENT.description.blocks) || [];
+  return guideHtml(blocks, (l) => fillDesc(l, i));
+}
+// Blocs de texte -> HTML : 1re ligne « Titre: » = titre du bloc (aussi seule, dans un guide découpé), « ### x » = sous-titre.
+function guideHtml(blocks, line = esc) {
   return blocks.map((b, bi) => {
     const lines = b.split('\n');
-    const head = lines.length > 1 && /:\s*$/.test(lines[0]) ? lines.shift().replace(/:\s*$/, '') : null;
-    return `<div class="dx-dblock${bi === 0 ? ' lead' : ''}">${head ? `<h3>${esc(head)}</h3>` : ''}${lines.filter((l) => l.trim()).map((l) => `<p>${fillDesc(l, i)}</p>`).join('')}</div>`;
+    const head = /:\s*$/.test(lines[0]) && (lines.length > 1 || blocks.length > 1) ? lines.shift().replace(/:\s*$/, '') : null;
+    return `<div class="dx-dblock${bi === 0 ? ' lead' : ''}">${head ? `<h3>${esc(head)}</h3>` : ''}${lines.filter((l) => l.trim()).map((l) => (/^### /.test(l) ? `<h4>${esc(l.slice(4))}</h4>` : `<p>${line(l)}</p>`)).join('')}</div>`;
   }).join('');
 }
 // Courbe d'une série par niveau (SVG, sans script dans le HTML) : bande min–max pour une plage, ligne sinon ;
@@ -835,11 +839,44 @@ function levelTableHtml() {
     <div class="dh-tablewrap"><table class="dh-vt dx-lvtable" id="dxTable"><thead><tr><th>${esc(xt('lv'))}</th>${vary.map((s) => `<th class="r">${esc(seriesLabel(s))}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
 }
 function sectionHtml(sec) {
-  return `<section class="card dx-sec"><h2>${esc(sec.title)}</h2><ul class="dx-lines">${sec.items.map((it) => `<li>${it.note ? `<span class="dx-note">${esc(it.note)}</span>` : ''}<span class="dx-ltext">${esc(it.text)}${it.alt ? `<span class="dx-alt">${it.alt.map((a) => `<span><em>${esc(sec.altLabel || '/')}</em> ${esc(a)}</span>`).join('')}</span>` : ''}</span></li>`).join('')}</ul>
+  return `<section class="card dx-sec${sec.cls ? ` ${esc(sec.cls)}` : ''}"><h2>${esc(sec.title)}</h2><ul class="dx-lines">${sec.items.map((it) => `<li>${it.note ? `<span class="dx-note">${esc(it.note)}</span>` : ''}<span class="dx-ltext">${esc(it.text)}${it.alt ? `<span class="dx-alt">${it.alt.map((a) => `<span><em>${esc(sec.altLabel || '/')}</em> ${esc(a)}</span>`).join('')}</span>` : ''}</span></li>`).join('')}</ul>
     ${sec.hiddenText ? `<p class="small muted">${esc(sec.hiddenText)}</p>` : ''}</section>`;
 }
 // Systèmes du jeu (craft, corrosion…) : tables de tlidb lues dans notre copie, un onglet à la fois.
 const SYS_PAGE = 100;
+// Guide d'un système en un seul bloc -> blocs (même découpage que guideBlocks dans datahub-entities.js).
+function guideSplit(text, title) {
+  const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const lines = String(text).replace(/\nSites\npoedb\.tw[\s\S]*$/, '').replace(/([a-z0-9%)])\.(?=[A-Z])/g, '$1.\n')
+    .split('\n').map((l) => l.trim()).filter(Boolean);
+  if (lines.length && norm(lines[0]) === norm(title)) lines.shift();
+  const quoted = /^["“”「」『』'](.+)["“”「」『』']$/;
+  const isHead = (l) => l.length <= 60 && !/[.!?:;,。：]$/.test(l) && /^[A-Z]/.test(l) && l.split(/\s+/).length <= 8 && !/\d+%/.test(l);
+  const blocks = [];
+  let cur = [];
+  for (const l of lines) {
+    const q = quoted.exec(l);
+    if (q) cur.push('### ' + q[1].trim());
+    else if (isHead(l)) { if (cur.length) blocks.push(cur); cur = [l + ':']; } else cur.push(l);
+  }
+  if (cur.length) blocks.push(cur);
+  return blocks.map((b) => b.join('\n'));
+}
+// Texte d'une carte de tlidb, souvent recollé (« Micro Nether King Talent Node0/1+9% damage », « BanishmentEffect: … »,
+// « Medium NodeCost: … », « Gear Armor0 gear Evasion ») : remis en lignes ; sans nom, la 1re ligne devient le nom ;
+// « 0/1 » (points du nœud) à part ; « (Max Active … ) » à part, en gris.
+function sysCard(r) {
+  let text = String(r.text || '');
+  let max = null;
+  const m = /^(.*?Talent Node)(\d+\/\d+)([\s\S]*)$/.exec(text);
+  if (m) { max = m[2]; text = `${m[1]}\n${m[3]}`; }
+  text = text.replace(/([a-z0-9\])%])([A-Z][a-z])/g, '$1\n$2').replace(/\.(?=[+-]\d)/g, '.\n').replace(/([a-z])(\d+ gear )/gi, '$1\n$2');
+  let note = null;
+  text = text.replace(/\s*\((Max Active[^)]*)\)\s*$/, (x, a) => { note = a; return ''; });
+  let name = r.name || '';
+  if (!name) { const i = text.indexOf('\n'); name = i < 0 ? text : text.slice(0, i); text = i < 0 ? '' : text.slice(i + 1); }
+  return { name, max, text: text.trim(), note };
+}
 function systemHtml(data, e, tabId, q, shown) {
   const tab = data.tabs.find((t) => t.id === tabId) || data.tabs[0];
   const low = q.trim().toLowerCase();
@@ -848,7 +885,7 @@ function systemHtml(data, e, tabId, q, shown) {
   const cell = (t) => esc(t).replace(/\n/g, '<br>');
   const parts = tab.parts.map((pt, pi) => {
     const head = pt.title ? `<h3>${esc(pt.title)}</h3>` : '';
-    if (pt.type === 'text') return low && !pt.text.toLowerCase().includes(low) ? '' : `${head}<div class="dx-dblock">${pt.text.split('\n').map((l) => `<p>${esc(l)}</p>`).join('')}</div>`;
+    if (pt.type === 'text') return low && !pt.text.toLowerCase().includes(low) ? '' : `${head}<div class="dx-sysguide">${guideHtml(guideSplit(pt.text, e.name))}</div>`;
     const all = pt.type === 'table' ? pt.rows : pt.items;
     const hits = low ? all.filter((r) => (pt.type === 'table' ? r.c.join(' ') : `${r.name} ${r.text}`).toLowerCase().includes(low)) : all;
     const lim = shown[pi] || SYS_PAGE;
@@ -860,7 +897,7 @@ function systemHtml(data, e, tabId, q, shown) {
       return `${head}${count}<div class="dh-tablewrap"><table class="dh-vt dx-systable">${pt.head.length ? `<thead><tr>${pt.head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead>` : ''}<tbody>
         ${hits.slice(0, lim).map((r) => `<tr>${Array.from({ length: cols }, (_, i) => `<td>${i === 0 && r.img ? pic(r.img, 'dx-sysimg', '') : ''}${i === 0 ? linkTo(r.link, cell(r.c[i] || '')) : cell(r.c[i] || '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${more}`;
     }
-    return `${head}${count}<div class="dx-syscards">${hits.slice(0, lim).map((r) => `<div class="dx-syscard">${r.img ? pic(r.img, 'dx-sysimg', '') : ''}<div><b>${linkTo(r.link, esc(r.name))}</b>${r.text ? `<p>${cell(r.text)}</p>` : ''}</div></div>`).join('')}</div>${more}`;
+    return `${head}${count}<div class="dx-syscards">${hits.slice(0, lim).map((r) => { const k = sysCard(r); return `<div class="dx-syscard">${r.img ? pic(r.img, 'dx-sysimg', '') : ''}<div><b>${linkTo(r.link, esc(k.name))}</b>${k.max ? ` <span class="dx-sysmax">${esc(k.max)}</span>` : ''}${k.text ? `<p>${cell(k.text)}</p>` : ''}${k.note ? `<p class="small muted">${esc(k.note)}</p>` : ''}</div></div>`; }).join('')}</div>${more}`;
   }).join('');
   return `<div class="dx-pills dx-systabs">${data.tabs.map((t) => `<button type="button" class="dx-pill${t.id === tab.id ? ' on' : ''}" data-systab="${esc(t.id)}">${esc(t.title)}</button>`).join('')}</div>
     <div class="dx-sysbody">${parts}</div>`;
@@ -927,6 +964,7 @@ async function pageEntity(kind, id) {
           <p class="small muted">${esc(PROG ? (PROG.tier ? xt('tierSrc') : xt('progSrc', { n: PROG.n })) : e.description.source === 'community' ? xt('community') : e.description.source === 'tlidb' ? xt('tlidbText') : xt('gameText'))}${n > 1 ? ` · ${esc(xt('levelNote'))}` : ''}</p></section>` : ''}
         ${n > 1 && ps.some(varies) ? `<section class="card"><div class="dx-sechead"><h2>${esc(xt('byLevel'))}</h2>${lvHasHub ? `<button class="dx-linkbtn" type="button" data-suggest="level">✎ ${esc(xt('suggest'))}</button>` : ''}</div>
           <div class="dx-charts" id="dxCharts"></div><details class="dx-tbl"><summary class="btn small">${esc(xt('showTable'))}</summary>${levelTableHtml()}</details></section>` : ''}
+        ${e.shapes ? `<section class="card dx-shapes"><h2>${esc(e.shapes.title)}</h2><div class="dx-shapelist">${e.shapes.list.map((x) => `<figure>${pic(x.icon, 'dx-shapeimg', '◆')}<figcaption>${esc(x.name)}</figcaption></figure>`).join('')}</div></section>` : ''}
         ${(e.sections || []).filter((sec) => !(tierMode && sec.id === 'fixed')).map(sectionHtml).join('')}
         ${(HT && HT.links.length ? HT.links : e.links || []).map((l) => `<section class="dx-linkgroup"><h2>${esc(l.title)}</h2><div class="dx-grid">${l.items.map(card).join('')}</div></section>`).join('')}
       </div>

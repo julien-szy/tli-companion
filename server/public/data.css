@@ -574,3 +574,13 @@ html:has(link[data-light]) .tx-colhead { background: #fff; }
 .hx-fx.tx-altfx li { color: #bfeaf2; }
 .tx-tipnote.tx-altnote { color: #5fd3e6; }
 .tx-node.tx-hasalt::after { content: ''; position: absolute; top: 2px; left: 2px; width: 9px; height: 9px; border-radius: 50%; background: #5fd3e6; box-shadow: 0 0 0 2px #1b1e25; }
+/* Guides des systèmes (découpés en blocs) et cartes */
+.dx-dblock h4 { margin: 12px 0 4px; font-size: .95em; color: #e8c27a; }
+.dx-sysguide .dx-dblock + .dx-dblock { margin-top: 10px; }
+.dx-sysmax { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 8px; background: #2a2f3a; color: #aab3c2; font-size: .8em; font-weight: 600; }
+/* Tablettes de divinité : formes et affixes */
+.dx-shapelist { display: flex; flex-wrap: wrap; gap: 12px; }
+.dx-shapelist figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.dx-shapeimg { width: 56px; height: 80px; object-fit: contain; }
+.dx-shapelist figcaption { font-size: .8em; color: #aab3c2; }
+.dx-sec.dx-slate .dx-ltext { white-space: pre-line; }

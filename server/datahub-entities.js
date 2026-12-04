@@ -36,6 +36,10 @@ const T = {
   systemDesc: { en: 'Craft, corrosion, blending rituals, grafts, TOWER sequence, destiny, compasses, Netherrealm, Void Chart… every table of each system.', fr: 'Craft, corrosion, rituels de mélange, greffes, séquence TOWER, destin, boussoles, Netherrealm, Void Chart… toutes les tables de chaque système.', ru: 'Крафт, коррозия, ритуалы, прививки, TOWER, судьба, компасы, Netherrealm…', zh: '制作、腐化、调和仪式、嫁接、TOWER 序列、命运、罗盘、深空、虚空星图……每个系统的全部数据表。' },
   systemTabs: { en: 'Tables', fr: 'Tables', ru: 'Таблицы', zh: '数据表' },
   systemRows: { en: 'Entries', fr: 'Entrées', ru: 'Записи', zh: '条目' },
+  slateShapes: { en: 'Shapes it can have', fr: 'Formes possibles', ru: 'Возможные формы', zh: '可能的形状' },
+  slateGod: { en: 'Craftable affixes — god', fr: 'Affixes craftables — dieu', ru: 'Создаваемые аффиксы — бог', zh: '可制作词缀 — 神' },
+  slateClass: { en: 'Craftable affixes — class', fr: 'Affixes craftables — classe', ru: 'Создаваемые аффиксы — класс', zh: '可制作词缀 — 职业' },
+  slateAny: { en: 'Craftable affixes — no god given (tlidb)', fr: 'Affixes craftables — sans dieu indiqué (tlidb)', ru: 'Создаваемые аффиксы — без бога (tlidb)', zh: '可制作词缀 — 未注明神（tlidb）' },
   goodsBound: { en: 'Bound (can’t be traded), same as', fr: 'Lié (non échangeable), identique à', ru: 'Привязан (нельзя обменять), как', zh: '绑定（不可交易），同' },
   goodsDrops: { en: 'Where to get it', fr: 'Où l’obtenir', ru: 'Где получить', zh: '获取途径' },
   goodsEffects: { en: 'Effects', fr: 'Effets', ru: 'Эффекты', zh: '效果' },
@@ -338,6 +342,45 @@ module.exports = function entities(ctx) {
       return { id: String(x.id), table: null, n: { en: x.name_en, zh: x.name_cn || undefined, icon, sub: facet }, facet };
     });
   }
+  // Tablettes de divinité (« God of Might's Divinity »…) : formes possibles (icônes du jeu) et affixes qu'on peut y
+  // crafter (table Craft de tlidb, type « Non-Legendary Divinity Slate ») : ceux du dieu, de ses classes, et ceux sans dieu.
+  let SLATES = null;
+  function slateSrc() {
+    if (SLATES) return SLATES;
+    const fs = require('fs');
+    const path = require('path');
+    const read = (f) => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'public', f), 'utf8')); } catch { return null; } };
+    const trees = ((read('builddata.json') || {}).trees || []);
+    const gods = new Map(trees.filter((t) => !t.parent).map((g) => [g.name, trees.filter((t) => t.parent === g.name).map((t) => t.name)]));
+    const craft = read('tlidb-sections/Craft.json');
+    const rows = ((((craft && craft.tabs[0]) || {}).parts || [{}])[0].rows || []).filter((r) => r.c && r.c[1] === 'Non-Legendary Divinity Slate');
+    const bySrc = new Map();
+    for (const r of rows) {
+      const m = /^\[([^\]]+)\]\s*([\s\S]*)$/.exec(r.c[0].replace(/\s*\(Max Active Divinity:\s*\d+\)\s*$/i, '').trim());
+      const it = m ? { note: m[1], text: m[2].trim() } : { text: r.c[0] };
+      if (!bySrc.has(r.c[2])) bySrc.set(r.c[2], []);
+      bySrc.get(r.c[2]).push(it);
+    }
+    SLATES = { gods, bySrc };
+    return SLATES;
+  }
+  const SLATE_SHAPES = ['Z1', 'Z2', 'L1', 'L2', 'O1', 'T1'];
+  function slateExtra(x, lang) {
+    const m = /^(.+?)'s? Divinity$/.exec(x.name_en);
+    const S = slateSrc();
+    if (!m || !S.gods.has(m[1])) return null;
+    const god = m[1];
+    const suf = (/_Icon_([A-Za-z]+)_\d+\.webp$/.exec(x.img || '') || [])[1];
+    const shapes = suf ? SLATE_SHAPES.map((k) => ({ name: k, icon: `/tlidb/UIV2/Common/Icon/UI/Textures/TalentSlate/NoAtlas_112_160/UI_TalantNG_${k}_0_Icon_${suf}_112.webp` })) : [];
+    const sections = [];
+    for (const src of [god, ...S.gods.get(god)]) {
+      const items = S.bySrc.get(src) || [];
+      if (items.length) sections.push({ id: `slate-${src}`, title: `${tx(src === god ? 'slateGod' : 'slateClass', lang)} · ${src}`, items, cls: 'dx-slate' });
+    }
+    const any = S.bySrc.get('') || [];
+    if (any.length) sections.push({ id: 'slate-any', title: tx('slateAny', lang), items: any, cls: 'dx-slate' });
+    return { shapes, sections };
+  }
   function goodsEntity(id, lang) {
     const G = goodsSrc();
     const x = G.byId.get(String(id));
@@ -349,6 +392,8 @@ module.exports = function entities(ctx) {
     const sections = [];
     if (fx.length) sections.push({ id: 'effects', title: tx('goodsEffects', lang), items: fx.flatMap((b) => b.lines.map((t) => ({ text: t }))) });
     if ((pg.drops || []).length) sections.push({ id: 'drops', title: tx('goodsDrops', lang), items: pg.drops.map((t) => ({ text: t })) });
+    const slate = slateExtra(x, lang);
+    if (slate) sections.unshift(...slate.sections);
     for (const e of pg.extra || []) sections.push({ id: 'x-' + e.title, title: e.title, items: e.rows.map((t) => ({ text: t })), ...(e.more ? { hiddenText: `+${e.more}` } : {}) });
     const facts = [];
     if (c && c.facet) facts.push({ key: 'type', label: tx('type', lang), value: c.facet });
@@ -357,7 +402,7 @@ module.exports = function entities(ctx) {
     const names = { en: x.name_en, ...(x.name_cn ? { zh: x.name_cn } : {}) };
     return {
       kind: 'goods', kindTitle: tx('goodsOne', lang), id: String(x.id), table: null, name: x.name_en, names, ...(c && c.n.icon ? { icon: c.n.icon } : {}),
-      type: c ? c.facet : null, facts,
+      type: c ? c.facet : null, facts, ...(slate && slate.shapes.length ? { shapes: { title: tx('slateShapes', lang), list: slate.shapes } } : {}),
       description: desc.length ? { blocks: desc.map((b) => b.lines.join('\n')), source: 'tlidb', editable: null } : null,
       ...(G.priced[x.id] ? { price: { url: `/prices/${encodeURIComponent(x.id)}`, label: tx('priceSee', lang), title: tx('price', lang) } } : {}),
       sections, links: [], rows: [],
@@ -388,6 +433,26 @@ module.exports = function entities(ctx) {
     SYS = { index, extra };
     return SYS;
   }
+  // Texte d'aide d'un système (guide tlidb en un seul bloc) -> blocs lisibles : « Titre:\nlignes… » à chaque ligne-titre
+  // (courte, sans ponctuation finale), « ### Sous-titre » pour les lignes entre guillemets ; sans le pied de page du site
+  // ni la 1re ligne quand elle répète le nom de la page. Même découpage côté page (data.js, guideSplit).
+  function guideBlocks(text, title) {
+    const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const lines = String(text).replace(/\nSites\npoedb\.tw[\s\S]*$/, '').replace(/([a-z0-9%)])\.(?=[A-Z])/g, '$1.\n')
+      .split('\n').map((l) => l.trim()).filter(Boolean);
+    if (lines.length && norm(lines[0]) === norm(title)) lines.shift();
+    const quoted = /^["“”「」『』'](.+)["“”「」『』']$/;
+    const isHead = (l) => l.length <= 60 && !/[.!?:;,。：]$/.test(l) && /^[A-Z]/.test(l) && l.split(/\s+/).length <= 8 && !/\d+%/.test(l);
+    const blocks = [];
+    let cur = [];
+    for (const l of lines) {
+      const q = quoted.exec(l);
+      if (q) cur.push('### ' + q[1].trim());
+      else if (isHead(l)) { if (cur.length) blocks.push(cur); cur = [l + ':']; } else cur.push(l);
+    }
+    if (cur.length) blocks.push(cur);
+    return blocks.map((b) => b.join('\n'));
+  }
   function systemCards() {
     const S = systemSrc();
     return S.index.map((x) => ({ id: x.slug, table: null, n: { en: x.title, icon: S.extra[x.slug].icon, sub: x.tabs.map((t) => t.title).slice(0, 3).join(' · ') }, facet: null }));
@@ -405,7 +470,7 @@ module.exports = function entities(ctx) {
       kind: 'system', kindTitle: tx('systemOne', lang), id: x.slug, table: null, name: x.title, names: { en: x.title },
       ...(S.extra[x.slug].icon ? { icon: S.extra[x.slug].icon } : {}),
       facts: [{ key: 'tabs', label: tx('systemTabs', lang), value: String(x.tabs.length) }, { key: 'rows', label: tx('systemRows', lang), value: total.toLocaleString('en') }],
-      description: help.length ? { blocks: help.slice(0, 6), source: 'tlidb', editable: null } : null,
+      description: help.length ? { blocks: help.slice(0, 6).flatMap((h) => guideBlocks(h, x.title)), source: 'tlidb', editable: null } : null,
       system: { file: `/tlidb-sections/${encodeURIComponent(x.slug)}.json`, tabs: x.tabs, goodsLinks },
       sections: [], links: [], rows: [],
       source: { name: 'tlidb.com', url: `https://tlidb.com/en/${encodeURIComponent(x.slug)}` },
@@ -492,7 +557,7 @@ module.exports = function entities(ctx) {
       if (!prog && !desc) g.push('desc');
     }
     if (kind === 'hero-trait' && !G.fx.has(String(c.id))) g.push('effects');
-    if (kind === 'goods') { const pg = goodsSrc().pages[c.id]; if (!pg || !(pg.blocks || []).length) g.push('desc'); }
+    if (kind === 'goods') { const pg = goodsSrc().pages[c.id]; const x = goodsSrc().byId.get(c.id); if ((!pg || !(pg.blocks || []).length) && !(x && slateExtra(x, 'en'))) g.push('desc'); }
     if (!iconFor(kind, c.n)) g.push('icon');
     c.gaps = g;
     return g;
