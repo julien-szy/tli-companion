@@ -179,3 +179,53 @@
 .bv-item .isec + .isec { padding-top: 8px; border-top: 1px dashed var(--line); }
 .bv-item .isec-k { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .bv-item .isec .lines { margin-top: 4px; }
+/* Style « pobb » : chaque section est un panneau avec une barre de titre. */
+.bv-sec { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0 16px 16px; overflow: visible; }
+.bv-sec > h2 { display: flex; align-items: center; gap: 10px; margin: 0 -16px 14px; padding: 11px 16px; font-size: 15px; font-weight: 600;
+  background: color-mix(in srgb, var(--panel) 70%, var(--text) 4%); border-bottom: 1px solid var(--line); border-radius: 10px 10px 0 0; }
+.bv-sec > h2 .bv-view { margin: 0 0 0 auto; font-size: 12px; padding: 2px 10px; }
+.bv-sec .bv-item, .bv-sec .bv-skill, .bv-sec .bv-pact { background: var(--soft); }
+
+/* Équipement façon jeu : objets placés comme dans l'inventaire, fiche au survol. */
+.bv-eq { display: grid; grid-template-columns: auto minmax(240px, 1fr); gap: 22px; align-items: start; }
+.bv-eqmain { display: flex; flex-direction: column; align-items: center; }
+.bv-doll { --u: 54px; display: grid; grid-template-columns: repeat(8, var(--u)); grid-template-rows: repeat(6, var(--u)); gap: 6px; padding: 6px; }
+.bv-slot { position: relative; display: flex; align-items: center; justify-content: center; padding: 4px; border-radius: 6px; cursor: pointer; font: inherit;
+  background: color-mix(in srgb, var(--bg) 80%, transparent); border: 1px solid var(--line); color: var(--muted); transition: border-color .12s, box-shadow .12s, transform .12s; }
+.bv-slot img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .5)); }
+.bv-slot > span { font-size: 10.5px; text-align: center; line-height: 1.2; }
+.bv-slot.empty { cursor: default; opacity: .45; border-style: dashed; }
+.bv-slot.r-leg { background: radial-gradient(ellipse at 50% 60%, color-mix(in srgb, #ff8a3d 22%, transparent), color-mix(in srgb, var(--bg) 85%, transparent) 75%); border-color: color-mix(in srgb, #ff8a3d 45%, var(--line)); }
+.bv-slot.r-rare { background: radial-gradient(ellipse at 50% 60%, color-mix(in srgb, #e8c547 16%, transparent), color-mix(in srgb, var(--bg) 85%, transparent) 75%); border-color: color-mix(in srgb, #e8c547 38%, var(--line)); }
+.bv-slot.r-vorax { background: radial-gradient(ellipse at 50% 60%, color-mix(in srgb, #c45cff 20%, transparent), color-mix(in srgb, var(--bg) 85%, transparent) 75%); border-color: color-mix(in srgb, #c45cff 42%, var(--line)); }
+.bv-slot:not(.empty):hover, .bv-slot.on { transform: translateY(-1px); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 6px 18px rgba(0, 0, 0, .35); }
+.bv-slot .cdot { position: absolute; top: 3px; right: 5px; font-style: normal; font-size: 10px; color: var(--corr, #ff4d6d); }
+.bv-extra { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.bv-extra .bv-slot { width: 76px; height: 76px; }
+.bv-hint { margin-top: 8px; text-align: center; }
+.bv-pick:empty { display: none; }
+.bv-pick { margin-top: 14px; max-width: 520px; }
+.bv-tip { position: fixed; z-index: 60; width: 340px; max-height: calc(100vh - 16px); overflow: auto; pointer-events: none; }
+.bv-tip .bv-item { box-shadow: 0 12px 36px rgba(0, 0, 0, .55); background: color-mix(in srgb, var(--panel) 94%, #000); }
+.bv-sum { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+.bv-sum h3 { margin: 0 0 8px; }
+.bv-sum .sr { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 13.5px; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+.bv-sum .sr span { color: var(--muted); }
+.bv-sum .sr b { font-weight: 600; text-align: right; }
+.bv-sum .sr.col { flex-direction: column; border-bottom: 0; }
+.bv-sum .sr.col ul { list-style: none; margin: 4px 0 0; display: flex; flex-direction: column; gap: 2px; }
+.bv-sum .sr.col li { color: var(--leg); font-weight: 600; font-size: 13px; }
+@media (max-width: 900px) { .bv-eq { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .bv-doll { --u: 34px; gap: 4px; } .bv-slot > span { font-size: 8px; } }
+
+/* Compétences façon pobb : grande icône, puis la compétence et ses soutiens en lignes, niveau à droite. */
+.bv-skills { grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); }
+.bv-skill { display: flex; gap: 14px; align-items: flex-start; }
+.bv-skill .sk-big .kic { width: 56px; height: 56px; }
+.bv-skill .sk-list { list-style: none; flex: 1; min-width: 0; margin: 0; padding: 4px 0; background: color-mix(in srgb, var(--bg) 40%, transparent); border-radius: 6px; }
+.bv-skill .sk-row { display: flex; align-items: flex-start; gap: 9px; padding: 6px 10px; font-size: 13.5px; }
+.bv-skill .sk-row + .sk-row { border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
+.bv-skill .sk-head { font-weight: 600; }
+.bv-skill .sk-n { flex: 1; min-width: 0; }
+.bv-skill .sk-lv { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 560px) { .bv-skills { grid-template-columns: minmax(0, 1fr); } .bv-skill .sk-big { display: none; } }

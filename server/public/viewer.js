@@ -32,7 +32,7 @@ const VS = {
     talents: 'Talents', page: ['God', 'Profession', 'Profession', 'Profession'], points: '{n} points', cores: 'Core talents', prism: 'Prism', inverse: 'Inverse Image', emptyPage: 'empty page',
     slates: 'Divinity slates', spareSlates: 'In the inventory ({n})', pacts: 'Pactspirits', follower: 'Follower', innate: 'Innate', playerLines: 'Gives the player', config: 'Configuration',
     enemy: 'Enemy', res: 'Resistance', armorP: 'Physical armor', armorNP: 'Non-physical armor', flagsOn: 'On', flagsOff: 'Forced off', vars: 'Values', extra: 'Extra modifiers', notes: 'Notes', dummy: 'Dummy runs',
-    none: 'nothing', lines: '{n} lines', level: 'level {n}', active10: '{n}/10 active', corroded: 'Corroded', corrLegend: 'corroded mod', sec: { base: 'Base', prefix: 'Prefixes', suffix: 'Suffixes', legendary: 'Legendary affixes', tower: 'Tower Sequence', blend: 'Blending', mutation: 'Mutation', organ: 'Organ' },
+    none: 'nothing', lines: '{n} lines', level: 'level {n}', active10: '{n}/10 active', corroded: 'Corroded', corrLegend: 'corroded mod', viewGame: 'In-game view', viewList: 'List view', gearHint: 'Hover an item to see it; click to pin it.', summary: 'Summary', sumHero: 'Hero', sumLevel: 'Level', sumLegs: 'Legendaries worn', sumCorr: 'Corroded mods', sumEnemy: 'Enemy (config)', sumFlags: 'Conditions on', sumLoadout: 'Loadout', sec: { base: 'Base', prefix: 'Prefixes', suffix: 'Suffixes', legendary: 'Legendary affixes', tower: 'Tower Sequence', blend: 'Blending', mutation: 'Mutation', organ: 'Organ' },
   },
   fr: {
     publish: 'Rendre ce build public', pubTitle: 'Rendre ce build public', isPublic: 'Build public', seeList: 'Voir les builds publics', pubConfirm: 'Le rendre public', cancel: 'Annuler', unpublish: 'Rendre privé', unpubConfirm: 'Rendre ce build privé ? Il quitte la liste publique ; le lien marche toujours.', pubErr: 'Impossible de le rendre public',
@@ -49,7 +49,7 @@ const VS = {
     talents: 'Talents', page: ['Dieu', 'Profession', 'Profession', 'Profession'], points: '{n} points', cores: 'Talents de base', prism: 'Prisme', inverse: 'Image inversée', emptyPage: 'page vide',
     slates: 'Tablettes de Divinité', spareSlates: "Dans l'inventaire ({n})", pacts: 'Pactes', follower: 'Suivant', innate: 'Inné', playerLines: 'Donne au joueur', config: 'Configuration',
     enemy: 'Ennemi', res: 'Résistance', armorP: 'Armure physique', armorNP: 'Armure non physique', flagsOn: 'Activés', flagsOff: 'Forcés à non', vars: 'Valeurs', extra: 'Modificateurs en plus', notes: 'Notes', dummy: 'Essais sur mannequin',
-    none: 'rien', lines: '{n} lignes', level: 'niveau {n}', active10: '{n}/10 actifs', corroded: 'Corrodé', corrLegend: 'mod corrodé', sec: { base: 'Base', prefix: 'Préfixes', suffix: 'Suffixes', legendary: 'Affixes légendaires', tower: 'Séquence de la Tour', blend: 'Mélange', mutation: 'Mutation', organ: 'Organe' },
+    none: 'rien', lines: '{n} lignes', level: 'niveau {n}', active10: '{n}/10 actifs', corroded: 'Corrodé', corrLegend: 'mod corrodé', viewGame: 'Vue jeu', viewList: 'Vue liste', gearHint: 'Survole un objet pour le voir ; clique pour le garder affiché.', summary: 'Résumé', sumHero: 'Héros', sumLevel: 'Niveau', sumLegs: 'Légendaires portés', sumCorr: 'Mods corrodés', sumEnemy: 'Ennemi (config)', sumFlags: 'Conditions actives', sumLoadout: 'Variante', sec: { base: 'Base', prefix: 'Préfixes', suffix: 'Suffixes', legendary: 'Affixes légendaires', tower: 'Séquence de la Tour', blend: 'Mélange', mutation: 'Mutation', organ: 'Organe' },
   },
   ru: {
     publish: 'Сделать билд публичным', pubTitle: 'Сделать билд публичным', isPublic: 'Публичный билд', seeList: 'Публичные билды', pubConfirm: 'Сделать публичным', cancel: 'Отмена', unpublish: 'Сделать приватным', unpubConfirm: 'Сделать билд приватным? Он исчезнет из публичного списка; ссылка продолжит работать.', pubErr: 'Не удалось сделать публичным',
@@ -66,7 +66,7 @@ const VS = {
     talents: 'Таланты', page: ['Бог', 'Профессия', 'Профессия', 'Профессия'], points: '{n} очков', cores: 'Ключевые таланты', prism: 'Призма', inverse: 'Обратный образ', emptyPage: 'пустая страница',
     slates: 'Скрижали божества', spareSlates: 'В инвентаре ({n})', pacts: 'Пакты', follower: 'Последователь', innate: 'Врождённое', playerLines: 'Даёт игроку', config: 'Настройки',
     enemy: 'Враг', res: 'Сопротивление', armorP: 'Физическая броня', armorNP: 'Нефизическая броня', flagsOn: 'Включено', flagsOff: 'Принудительно выкл.', vars: 'Значения', extra: 'Доп. модификаторы', notes: 'Заметки', dummy: 'Тесты на манекене',
-    none: 'ничего', lines: '{n} строк', level: 'уровень {n}', active10: 'активно {n}/10', corroded: 'Коррозия', corrLegend: 'аффикс с коррозией', sec: { base: 'Основа', prefix: 'Префиксы', suffix: 'Суффиксы', legendary: 'Легендарные аффиксы', tower: 'Последовательность башни', blend: 'Смешение', mutation: 'Мутация', organ: 'Орган' },
+    none: 'ничего', lines: '{n} строк', level: 'уровень {n}', active10: 'активно {n}/10', corroded: 'Коррозия', corrLegend: 'аффикс с коррозией', viewGame: 'Как в игре', viewList: 'Списком', gearHint: 'Наведите на предмет, чтобы увидеть его; щёлкните, чтобы закрепить.', summary: 'Сводка', sumHero: 'Герой', sumLevel: 'Уровень', sumLegs: 'Легендарные предметы', sumCorr: 'Аффиксы с коррозией', sumEnemy: 'Враг (настройки)', sumFlags: 'Включённые условия', sumLoadout: 'Вариант', sec: { base: 'Основа', prefix: 'Префиксы', suffix: 'Суффиксы', legendary: 'Легендарные аффиксы', tower: 'Последовательность башни', blend: 'Смешение', mutation: 'Мутация', organ: 'Орган' },
   },
   zh: {
     publish: '公开此构筑', pubTitle: '公开此构筑', isPublic: '公开构筑', seeList: '查看公开构筑', pubConfirm: '设为公开', cancel: '取消', unpublish: '设为私密', unpubConfirm: '将此构筑设为私密？它会离开公开列表；链接仍然有效。', pubErr: '无法公开',
@@ -83,7 +83,7 @@ const VS = {
     talents: '天赋', page: ['神', '职业', '职业', '职业'], points: '{n} 点', cores: '核心天赋', prism: '棱镜', inverse: '逆像', emptyPage: '空页',
     slates: '神格石板', spareSlates: '在背包中（{n}）', pacts: '契灵', follower: '追随者', innate: '天生', playerLines: '提供给玩家', config: '配置',
     enemy: '敌人', res: '抗性', armorP: '物理护甲', armorNP: '非物理护甲', flagsOn: '开启', flagsOff: '强制关闭', vars: '数值', extra: '额外词缀', notes: '备注', dummy: '木桩测试',
-    none: '无', lines: '{n} 行', level: '{n} 级', active10: '已激活 {n}/10', corroded: '腐化', corrLegend: '腐化词缀', sec: { base: '基础', prefix: '前缀', suffix: '后缀', legendary: '传奇词缀', tower: '高塔序列', blend: '融合', mutation: '变异', organ: '器官' },
+    none: '无', lines: '{n} 行', level: '{n} 级', active10: '已激活 {n}/10', corroded: '腐化', corrLegend: '腐化词缀', viewGame: '游戏视图', viewList: '列表', gearHint: '悬停查看装备，点击固定显示。', summary: '概要', sumHero: '英雄', sumLevel: '等级', sumLegs: '穿戴的传奇', sumCorr: '腐化词缀', sumEnemy: '敌人（配置）', sumFlags: '已开启的条件', sumLoadout: '方案', sec: { base: '基础', prefix: '前缀', suffix: '后缀', legendary: '传奇词缀', tower: '高塔序列', blend: '融合', mutation: '变异', organ: '器官' },
   },
 };
 const vs = (k, vars) => {
@@ -406,7 +406,45 @@ function itemCard(it, slot) {
     <div class="ihead">${iconImg(ic, 'gic')}<div><div class="slot">${esc(slot || it.slot || '')}</div><div class="iname">${esc(it.name || '?')}</div>${base && base !== it.name ? `<div class="muted small">${esc(base)}</div>` : ''}${tag}</div></div>
     ${body || (shown.length ? `<ul class="lines">${shown.map(li).join('')}</ul>` : '')}</div>`;
 }
+// Emplacements de l'équipement façon jeu : grille de 8 colonnes × 6 rangées (ligne, colonne de début / fin).
+const DOLL = {
+  'Main Hand': '1 / 1 / 5 / 3', Helmet: '1 / 4 / 3 / 6', 'Off Hand': '1 / 7 / 5 / 9',
+  Amulet: '3 / 6 / 4 / 7', 'Ring 1': '4 / 3 / 5 / 4', Chest: '3 / 4 / 6 / 6', 'Ring 2': '4 / 6 / 5 / 7',
+  Gloves: '5 / 2 / 7 / 4', Belt: '6 / 4 / 7 / 6', Boots: '5 / 6 / 7 / 8',
+};
+function slotTile(it, slot) {
+  const area = DOLL[slot] ? ` style="grid-area:${DOLL[slot]}"` : '';
+  if (!it) return `<div class="bv-slot empty"${area} title="${esc(slot)}"><span>${esc(slot)}</span></div>`;
+  const base = it.craft && (it.craft.base || it.craft.type) ? it.craft.base || it.craft.type : it.type || '';
+  const ic = (ICONS.gear && ICONS.gear[it.name]) || (ICONS.type && ICONS.type[base]) || '';
+  const k = 'g' + Object.keys(st.cards).length;
+  st.cards[k] = itemCard(it, slot);
+  const corr = corrodedLines(it).size || (it.craft && it.craft.corrosion && it.craft.corrosion !== 'none');
+  return `<button type="button" class="bv-slot r-${rarityOf(it)}${st.pick === slot ? ' on' : ''}" data-k="${k}" data-slot="${esc(slot)}"${area} aria-label="${esc(slot + ' : ' + (it.name || ''))}">
+    ${ic ? `<img src="${esc(ic)}" alt="" loading="lazy">` : `<span>${esc(it.name || slot)}</span>`}${corr ? '<i class="cdot" aria-hidden="true">◆</i>' : ''}</button>`;
+}
+function summaryHtml(v, items) {
+  const h = heroOf(v);
+  const [htitle, hname] = String(v.hero || '').split('|');
+  const legs = items.filter((i) => rarityOf(i) === 'leg').map((i) => i.name);
+  const corr = items.reduce((a, i) => a + corrodedLines(i).size, 0);
+  const cfg = v.config || {}, en = cfg.enemy || {};
+  const L = loadouts(st.build);
+  const row = (k, val) => (val ? `<div class="sr"><span>${esc(k)}</span><b>${val}</b></div>` : '');
+  const dps = buildDps(v.tlicompanion ? v : st.build, st.lo);
+  return `<aside class="bv-sum"><h3>${esc(vs('summary'))}</h3>
+    ${row(vs('sumHero'), esc([hname ? hname.trim() : htitle, h ? h.name : slugName(v.traits && v.traits.tree)].filter(Boolean).join(' · ')))}
+    ${row(vs('sumLevel'), st.build.character_level ? esc(String(st.build.character_level)) : '')}
+    ${L.length > 1 ? row(vs('sumLoadout'), esc(L[st.lo].name)) : ''}
+    ${row(vs('dps'), dps ? esc(compact(dps.value)) : '')}
+    ${row(vs('sumCorr'), corr ? esc(String(corr)) : '')}
+    ${row(vs('sumEnemy'), [en.resistance != null ? `${vs('res')} ${en.resistance}%` : '', en.armor_physical != null ? `${vs('armorP')} ${en.armor_physical}%` : ''].filter(Boolean).map(esc).join('<br>'))}
+    ${row(vs('sumFlags'), Array.isArray(cfg.flags) && cfg.flags.length ? esc(cfg.flags.join(', ')) : '')}
+    ${legs.length ? `<div class="sr col"><span>${esc(vs('sumLegs'))}</span><ul>${legs.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></div>` : ''}
+  </aside>`;
+}
 function gearHtml(v, b) {
+  st.cards = {};
   const items = Array.isArray(v.items) ? v.items.filter(Boolean) : [];
   const bySlot = new Map(items.map((i) => [i.slot, i]));
   const extra = items.filter((i) => !SLOTS.includes(i.slot));
@@ -414,20 +452,64 @@ function gearHtml(v, b) {
   const equippedIds = new Set(Object.values(v.equipped || {}));
   const spare = (Array.isArray(b.inventory) ? b.inventory : []).filter((i) => i && !worn.has(i.id) && !equippedIds.has(i.id));
   const anyCorr = [...items, ...spare].some((i) => corrodedLines(i).size);
-  return `<section class="bv-sec" id="gear"><h2>${esc(vs('gear'))}</h2>
-    ${anyCorr ? `<p class="muted small bv-corr-note"><span class="corr-mark">◆</span> ${esc(vs('corrLegend'))}</p>` : ''}
-    <div class="bv-gear">${SLOTS.map((s) => itemCard(bySlot.get(s), s)).join('')}${extra.map((i) => itemCard(i, i.slot)).join('')}</div>
-    ${spare.length ? `<details class="bv-fold"><summary>${esc(vs('spare', { n: spare.length }))}</summary><div class="bv-gear">${spare.map((i) => itemCard(i, i.slot)).join('')}</div></details>` : ''}</section>`;
+  const toggle = `<button type="button" class="chip bv-view" data-view="${gearView === 'game' ? 'list' : 'game'}">${esc(vs(gearView === 'game' ? 'viewList' : 'viewGame'))}</button>`;
+  const note = anyCorr ? `<p class="muted small bv-corr-note"><span class="corr-mark">◆</span> ${esc(vs('corrLegend'))}</p>` : '';
+  const spareHtml = spare.length ? `<details class="bv-fold"><summary>${esc(vs('spare', { n: spare.length }))}</summary><div class="bv-gear">${spare.map((i) => itemCard(i, i.slot)).join('')}</div></details>` : '';
+  if (gearView !== 'game') {
+    return `<section class="bv-sec" id="gear"><h2>${esc(vs('gear'))}${toggle}</h2>${note}
+    <div class="bv-gear">${SLOTS.map((s) => itemCard(bySlot.get(s), s)).join('')}${extra.map((i) => itemCard(i, i.slot)).join('')}</div>${spareHtml}</section>`;
+  }
+  const picked = st.pick && bySlot.get(st.pick) ? itemCard(bySlot.get(st.pick), st.pick) : '';
+  return `<section class="bv-sec" id="gear"><h2>${esc(vs('gear'))}${toggle}</h2>
+    <div class="bv-eq">
+      <div class="bv-eqmain">
+        <div class="bv-doll">${SLOTS.map((s) => slotTile(bySlot.get(s), s)).join('')}</div>
+        ${extra.length ? `<div class="bv-extra">${extra.map((i) => slotTile(i, i.slot)).join('')}</div>` : ''}
+        <p class="muted small bv-hint">${esc(vs('gearHint'))}</p>${note}
+      </div>
+      ${summaryHtml(v, items)}
+    </div>
+    <div class="bv-pick">${picked}</div>${spareHtml}</section>`;
+}
+// Fiche de l'objet survolé, comme une infobulle du jeu (une seule, placée à côté de la case).
+function gearEvents(root) {
+  let tip = document.getElementById('bvTip');
+  if (!tip) { tip = document.createElement('div'); tip.id = 'bvTip'; tip.className = 'bv bv-tip'; tip.hidden = true; document.body.appendChild(tip); }
+  const hide = () => { tip.hidden = true; };
+  const hover = window.matchMedia && window.matchMedia('(hover: hover)').matches;
+  root.querySelectorAll('.bv-slot[data-k]').forEach((el) => {
+    if (hover) {
+      el.onmouseenter = () => {
+        tip.innerHTML = st.cards[el.dataset.k] || '';
+        tip.hidden = false;
+        const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+        let x = r.right + 10;
+        if (x + w > window.innerWidth - 8) x = Math.max(8, r.left - w - 10);
+        const y = Math.max(8, Math.min(r.top, window.innerHeight - h - 8));
+        tip.style.left = x + 'px'; tip.style.top = y + 'px';
+      };
+      el.onmouseleave = hide;
+    }
+    el.onclick = () => {
+      hide();
+      st.pick = st.pick === el.dataset.slot ? null : el.dataset.slot;
+      root.querySelectorAll('.bv-slot.on').forEach((x) => x.classList.remove('on'));
+      const pick = root.querySelector('.bv-pick');
+      if (st.pick) { el.classList.add('on'); pick.innerHTML = st.cards[el.dataset.k] || ''; if (!hover) pick.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } else pick.innerHTML = '';
+    };
+  });
+  window.addEventListener('scroll', hide, { passive: true, once: true });
+  root.querySelectorAll('.bv-view').forEach((x) => (x.onclick = () => { gearView = x.dataset.view; try { localStorage.setItem('bvGearView', gearView); } catch { /* rien */ } hide(); render(); }));
 }
 
 function supportHtml(s) {
   if (!s) return '';
-  const lv = s.level != null ? `<span class="lv">${esc(vs('level', { n: s.level }))}</span>` : '';
   const extra = [];
   if (s.stars) extra.push('★'.repeat(Math.max(1, Math.min(5, Number(s.stars) || 1))));
   if (s.bonus) extra.push(String(s.bonus));
-  return `<li class="sup">${iconImg(skillIcon(s.name), 'sic')}<div><span>${esc(s.name)}</span> ${lv}${extra.length ? ` <span class="muted small">${esc(extra.join(' · '))}</span>` : ''}${linesHtml(s.lines, 'lines small')}</div></li>`;
+  return `<li class="sk-row">${iconImg(skillIcon(s.name), 'sic')}<div class="sk-n"><span>${esc(s.name)}</span>${extra.length ? ` <span class="muted small">${esc(extra.join(' · '))}</span>` : ''}${linesHtml(s.lines, 'lines small')}</div><span class="sk-lv">${s.level != null ? esc(String(s.level)) : s.stars || /^Activation Medium/i.test(s.name || '') ? '' : '20'}</span></li>`;
 }
+// Une compétence façon pobb : grande icône à gauche, puis la compétence et ses soutiens en lignes, niveau à droite.
 function skillCard(s, main, passive) {
   if (!s || !s.name) return '';
   const sup = (Array.isArray(s.supports) ? s.supports : []).filter(Boolean).map((x) => (typeof x === 'string' ? { name: x } : x));
@@ -436,9 +518,13 @@ function skillCard(s, main, passive) {
   if (passive && s.enabled === false) notes.push(vs('off'));
   if (Array.isArray(s.module_affixes) && s.module_affixes.length) notes.push(s.module_affixes.join(', '));
   if (Array.isArray(s.ingredients) && s.ingredients.length) notes.push(s.ingredients.join(', '));
-  return `<div class="bv-skill${s.name === main ? ' main' : ''}${passive && s.enabled === false ? ' off' : ''}">
-    <div class="shead">${iconImg(skillIcon(s.name), 'kic')}<div><div class="sname">${s.name === main ? '★ ' : ''}${esc(s.name)}</div><div class="muted small">${[s.level != null ? vs('level', { n: s.level }) : '', ...notes].filter(Boolean).map(esc).join(' · ')}</div></div></div>
-    ${sup.length ? `<ul class="sups">${sup.map(supportHtml).join('')}</ul>` : ''}</div>`;
+  const isMain = s.name === main;
+  return `<div class="bv-skill${isMain ? ' main' : ''}${passive && s.enabled === false ? ' off' : ''}">
+    <div class="sk-big">${iconImg(skillIcon(s.name), 'kic')}</div>
+    <ul class="sk-list">
+      <li class="sk-row sk-head">${iconImg(skillIcon(s.name), 'sic')}<div class="sk-n"><span class="sname">${isMain ? '★ ' : ''}${esc(s.name)}</span>${notes.length ? `<div class="muted small">${notes.map(esc).join(' · ')}</div>` : ''}</div><span class="sk-lv">${esc(String(s.level ?? 20))}</span></li>
+      ${sup.map(supportHtml).join('')}
+    </ul></div>`;
 }
 function skillsHtml(v) {
   const sk = v.skills || {};
@@ -591,7 +677,8 @@ function configHtml(v, b) {
 
 // ---------------- Page ----------------
 const main = document.getElementById('content');
-const st = { build: null, code: '', strict: true, share: null, lo: 0 };
+const st = { build: null, code: '', strict: true, share: null, lo: 0, cards: {}, pick: null };
+let gearView = (() => { try { return localStorage.getItem('bvGearView') || 'game'; } catch { return 'game'; } })();
 const shareId = (/^\/b\/([A-Za-z0-9]{8})$/.exec(location.pathname) || [])[1] || null;
 const keys = () => { try { return JSON.parse(localStorage.getItem('bvShares') || '{}'); } catch { return {}; } };
 const saveKey = (id, key) => { try { const k = keys(); if (key) k[id] = key; else delete k[id]; localStorage.setItem('bvShares', JSON.stringify(k)); } catch { /* navigation privée */ } };
@@ -763,6 +850,7 @@ function render() {
   const nb = document.getElementById('bvNew');
   if (nb) nb.onclick = () => pastePage();
   main.querySelectorAll('[data-lo]').forEach((x) => (x.onclick = () => { st.lo = Number(x.dataset.lo); render(); }));
+  gearEvents(main);
 }
 
 // Partage : lien court (un lien déjà là est montré ; sinon titre et auteur facultatifs puis « Créer le lien »).
