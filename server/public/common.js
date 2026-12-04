@@ -51,16 +51,15 @@ const STR = {
     mgNether: 'Netherrealm talents (Void Chart)', mgTrial: 'Trials', mgMap: 'Map, compass and probe affixes', mgNodes: '{n} modifiers', mgNode1: '1 modifier',
     mgPerMap: '{n}× per map', mgShare: 'in {p} of sessions',
     vcPath: 'Path node: needed to reach the talents above (not shown in the log)',
-    vcExact: 'set by the player', vcHelpExact: 'Void Chart set by the player in TLI Companion. Tree layout: tlidb.com.',
+    vcExact: 'set by the player', vcHelpExact: 'Void Chart set by the player in TLI Companion.',
     lootPacts: 'Loot pactspirits', lpLevel: 'level {n}', dPacts: 'Loot pactspirits used', dPactsN: 'In {n} shared routes of this strategy (% = share of these routes).',
-    vcTitle: 'Void Chart', vcHelp: 'Bright nodes: talents read from the game log. Darker nodes: path nodes needed to reach them. When an effect exists on several nodes, the closest one is shown. Tree layout: tlidb.com.', vcNodes: '{n} nodes',
+    vcTitle: 'Void Chart', vcHelp: 'Bright nodes: talents read from the game log. Darker nodes: path nodes needed to reach them. When an effect exists on several nodes, the closest one is shown.', vcNodes: '{n} nodes',
     none: 'None', bestDrops: 'Best drops', qty: 'Qty', value: 'Value', pageTitle: 'Farming strategies',
     navStrategies: 'Strategies', navLeague: 'League', navWhy: 'Why TLI Companion', navBuilds: 'TOB (alpha)', navGuides: 'Guides', buildsTitle: 'Builds',
     buildsTagline: 'Builds shared by players. Import one in the app to follow it with a purchase advisor.',
     colBuild: 'Build', colAuthor: 'Author', colSteps: 'Steps', colUpdated: 'Updated',
     buildsEmpty: 'No build shared yet. Create one in the app (Build tab) and click "Share".',
-    step: 'Step {n}', needed: 'Qty', optional: 'optional', getApp: 'Follow this build with live price advice: import it in the TLI Companion app.',
-    seeTlidb: 'Class on tlidb ↗', noClass: 'No class',
+    step: 'Step {n}', needed: 'Qty', optional: 'optional', getApp: 'Follow this build with live price advice: import it in the TLI Companion app.', noClass: 'No class',
     navPrices: 'Prices', prTitle: 'Item prices', prSub: 'Auction House prices seen by TLI Companion players, without any change: median of the latest price each player saw over the last 7 days.',
     prSearch: 'Search an item…', prAll: 'All items', prItems: '{n} items', prName: 'Item', prCat: 'Category', prPrice: 'Price (FE)', prTrend: '7 days', prD1: '24h', prD7: '7d',
     prLow: 'Lowest ({n} days)', prHigh: 'Highest ({n} days)', prLastSeen: 'Last seen', prDays: '{n} days', prNoHist: 'No price history for this period yet.',
@@ -124,16 +123,15 @@ const STR = {
     mgNether: 'Talents Netherrealm (Void Chart)', mgTrial: 'Épreuves (Trials)', mgMap: 'Affixes de carte, compas et sondes', mgNodes: '{n} modificateurs', mgNode1: '1 modificateur',
     mgPerMap: '{n}× par carte', mgShare: 'dans {p} des sessions',
     vcPath: 'Nœud de passage : nécessaire pour atteindre les talents au-dessus (absent du log)',
-    vcExact: 'coché par le joueur', vcHelpExact: 'Void Chart coché par le joueur dans TLI Companion. Forme de l’arbre : tlidb.com.',
+    vcExact: 'coché par le joueur', vcHelpExact: 'Void Chart coché par le joueur dans TLI Companion.',
     lootPacts: 'Pactspirits de loot', lpLevel: 'niveau {n}', dPacts: 'Pactes de loot utilisés', dPactsN: 'Dans {n} routes partagées de cette stratégie (% = part de ces routes).',
-    vcTitle: 'Void Chart', vcHelp: 'Nœuds vifs : talents lus dans le log du jeu. Nœuds plus sombres : nœuds de passage nécessaires pour les atteindre. Quand un effet existe sur plusieurs nœuds, le plus proche est affiché. Forme de l’arbre : tlidb.com.', vcNodes: '{n} nœuds',
+    vcTitle: 'Void Chart', vcHelp: 'Nœuds vifs : talents lus dans le log du jeu. Nœuds plus sombres : nœuds de passage nécessaires pour les atteindre. Quand un effet existe sur plusieurs nœuds, le plus proche est affiché.', vcNodes: '{n} nœuds',
     none: 'Aucun', bestDrops: 'Meilleurs drops', qty: 'Qté', value: 'Valeur', pageTitle: 'Stratégies de farm',
     navStrategies: 'Stratégies', navLeague: 'Ligue', navWhy: 'Pourquoi TLI Companion', navBuilds: 'TOB (alpha)', navGuides: 'Guides', buildsTitle: 'Builds',
     buildsTagline: "Builds partagés par les joueurs. Importe-en un dans l'app pour le suivre avec un conseiller d'achat.",
     colBuild: 'Build', colAuthor: 'Auteur', colSteps: 'Étapes', colUpdated: 'Mis à jour',
     buildsEmpty: "Aucun build partagé pour l'instant. Crée-en un dans l'app (onglet Build) et clique sur « Partager ».",
-    step: 'Étape {n}', needed: 'Qté', optional: 'optionnel', getApp: "Suis ce build avec des conseils d'achat en direct : importe-le dans l'app TLI Companion.",
-    seeTlidb: 'Classe sur tlidb ↗', noClass: 'Aucune classe',
+    step: 'Étape {n}', needed: 'Qté', optional: 'optionnel', getApp: "Suis ce build avec des conseils d'achat en direct : importe-le dans l'app TLI Companion.", noClass: 'Aucune classe',
     navPrices: 'Prix', prTitle: 'Prix des objets', prSub: "Prix de l'hôtel des ventes vus par les joueurs de TLI Companion, sans aucune modification : médiane du dernier prix vu par chaque joueur sur les 7 derniers jours.",
     prSearch: 'Chercher un objet…', prAll: 'Tous les objets', prItems: '{n} objets', prName: 'Objet', prCat: 'Catégorie', prPrice: 'Prix (FE)', prTrend: '7 jours', prD1: '24 h', prD7: '7 j',
     prLow: 'Plus bas ({n} jours)', prHigh: 'Plus haut ({n} jours)', prLastSeen: 'Dernier relevé', prDays: '{n} jours', prNoHist: "Pas encore d'historique de prix sur cette période.",
@@ -289,13 +287,13 @@ const STR = {
     mgShare: "в {p} сессий",
     vcPath: "Узел пути: нужен, чтобы дойти до талантов выше (в логе не виден)",
     vcExact: "задано игроком",
-    vcHelpExact: "Void Chart, заданный игроком в TLI Companion. Схема дерева: tlidb.com.",
+    vcHelpExact: "Void Chart, заданный игроком в TLI Companion.",
     lootPacts: "Pactspirits на лут",
     lpLevel: "уровень {n}",
     dPacts: "Pactspirits на лут в использовании",
     dPactsN: "В {n} опубликованных маршрутах этой стратегии (% = доля этих маршрутов).",
     vcTitle: "Void Chart",
-    vcHelp: "Яркие узлы: таланты, прочитанные из лога игры. Тёмные узлы: узлы пути, нужные чтобы до них дойти. Если эффект есть на нескольких узлах, показан ближайший. Схема дерева: tlidb.com.",
+    vcHelp: "Яркие узлы: таланты, прочитанные из лога игры. Тёмные узлы: узлы пути, нужные чтобы до них дойти. Если эффект есть на нескольких узлах, показан ближайший.",
     vcNodes: "Узлов: {n}",
     none: "Нет",
     bestDrops: "Лучший дроп",
@@ -318,7 +316,6 @@ const STR = {
     needed: "Кол-во",
     optional: "необязательно",
     getApp: "Следуй этому билду с советами по актуальным ценам: импортируй его в приложение TLI Companion.",
-    seeTlidb: "Герой на tlidb ↗",
     noClass: "Без героя",
     navPrices: "Цены",
     prTitle: "Цены предметов",
@@ -555,13 +552,13 @@ const STR = {
     mgShare: "出现于 {p} 的记录",
     vcPath: "路径节点：到达上方天赋所需（日志中不显示）",
     vcExact: "玩家设置",
-    vcHelpExact: "玩家在 TLI Companion 中设置的 Void Chart。天赋树布局：tlidb.com。",
+    vcHelpExact: "玩家在 TLI Companion 中设置的 Void Chart。",
     lootPacts: "掉落契灵",
     lpLevel: "{n} 级",
     dPacts: "使用的掉落契灵",
     dPactsN: "来自该攻略的 {n} 条分享路线（% = 在这些路线中的占比）。",
     vcTitle: "Void Chart",
-    vcHelp: "亮色节点：从游戏日志读取的天赋。暗色节点：到达它们所需的路径节点。同一效果存在于多个节点时，显示最近的那个。天赋树布局：tlidb.com。",
+    vcHelp: "亮色节点：从游戏日志读取的天赋。暗色节点：到达它们所需的路径节点。同一效果存在于多个节点时，显示最近的那个。",
     vcNodes: "{n} 个节点",
     none: "无",
     bestDrops: "最佳掉落",
@@ -584,7 +581,6 @@ const STR = {
     needed: "数量",
     optional: "可选",
     getApp: "配合实时价格建议跟进这个构筑：导入到 TLI Companion 应用中。",
-    seeTlidb: "在 tlidb 查看英雄 ↗",
     noClass: "无英雄",
     navPrices: "价格",
     prTitle: "物品价格",
@@ -795,7 +791,7 @@ async function api(path) {
 }
 applyI18n();
 
-// Classes (liste tlidb) pour les builds.
+// Classes pour les builds.
 let HEROES = null;
 async function heroes() {
   if (!HEROES) HEROES = (await api('/heroes.json')).heroes;
@@ -842,7 +838,7 @@ function modGroupsHtml(mods, empty) {
 }
 
 // ---------- Void Chart : l'arbre de talents Netherrealm, avec les nœuds utilisés allumés ----------
-// Arbre (positions, liens, icônes) : tlidb.com, via scripts/voidchart.js. Les modificateurs lus dans le log
+// Arbre (positions, liens, icônes) : via scripts/voidchart.js. Les modificateurs lus dans le log
 // sont reliés aux nœuds par leur texte ; « 5× par carte » allume les 5 nœuds de cet effet les plus proches du départ.
 let VC = null;
 const vcNorm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
@@ -957,7 +953,7 @@ async function hydrateVoidCharts(root) {
         return `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" class="${hot ? 'vc-hot' : ''}"/>`; }).join('');
       const nodes = c.nodes.map((n) => { const v = on.get(n.id); const m = v && v !== 'path' ? v : null; const path = v === 'path';
         const tip = [n.name, ...n.effects].concat(path ? [t('vcPath')] : []).concat(m && m.perMap != null ? [t('mgPerMap', { n: nf1.format(m.perMap || 0) }) + (m.share != null ? ' · ' + t('mgShare', { p: Math.round(m.share * 100) + ' %' }) : '')] : []).join('\n');
-        // Les icônes de talents de tlidb ne sont plus servies : on dessine des ronds (taille = type de nœud).
+        // Les icônes de talents ne sont plus servies : on dessine des ronds (taille = type de nœud).
         const big = n.r >= 45, mid = n.r >= 38;
         return `<g class="vc-n${m ? ' on' : path ? ' path' : ''}${big ? ' big' : mid ? ' mid' : ''}"><title>${esc(tip)}</title>${m ? `<circle class="vc-glow" cx="${n.x}" cy="${n.y}" r="${n.r + 14}"/>` : ''}<circle class="vc-dot" cx="${n.x}" cy="${n.y}" r="${Math.max(16, n.r * 0.7)}"/></g>`; }).join('');
       return `<svg class="vc-svg" viewBox="${vb.join(' ')}"><g class="vc-links">${lines}</g>${nodes}</svg>`;

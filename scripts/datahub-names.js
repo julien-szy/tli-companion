@@ -331,7 +331,7 @@ function buildNames(tablesDir, namesDir) {
   }
 
   return {
-    notice: `Names, texts and icons are in-game text and art of Torchlight: Infinite (© XD Inc.), ${G.count ? 'taken first from the tli-game-names name table (English, Chinese, Russian, Korean; the table is CC0 1.0), then ' : ''}matched to the ids from data tlicompanion.com already publishes (from tlidb.com) and from Torchlight of Building. The in-game text and art themselves belong to XD Inc. and are NOT covered by the CC0 dedication of the values.`,
+    notice: `Names, texts and icons are in-game text and art of Torchlight: Infinite (© XD Inc.), ${G.count ? 'taken first from the tli-game-names name table (English, Chinese, Russian, Korean; the table is CC0 1.0), then ' : ''}matched to the ids from data tlicompanion.com already publishes and from Torchlight of Building. The in-game text and art themselves belong to XD Inc. and are NOT covered by the CC0 dedication of the values.`,
     tables: out,
     texts,
     stats,

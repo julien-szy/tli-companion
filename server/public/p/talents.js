@@ -1,5 +1,5 @@
 /* Copié depuis src/ui/talents.js par scripts/sync-site.js : ne pas modifier ici. */
-// Traits de héros et arbres de talents d'un build, comme en jeu (données : tlidb.com).
+// Traits de héros et arbres de talents d'un build, comme en jeu.
 // - Traits : un choix par niveau requis (1, 45, 60, 75).
 // - Talents : 4 emplacements, le 1er est un dieu, les autres des professions (chacun s'ouvre une fois le
 //   précédent choisi). Chaque arbre est une grille de 7 colonnes : une colonne s'ouvre avec 0, 3, 6… 18
@@ -19,7 +19,7 @@ const Talents = (() => {
     if (!data) data = await tli.buildData();
     return data;
   }
-  // Héros du build : la clé de classe de l'app pointe vers la page tlidb du trait (…/en/Anger).
+  // Héros du build : la clé de classe de l'app pointe vers la page du trait (…/en/Anger).
   const heroFor = (hero) => (hero && hero.url ? data.heroes.find((h) => h.slug === hero.url.split('/').pop()) : null) || null;
 
   const ptsOf = (b, slug) => (b.talents.nodes[slug] = b.talents.nodes[slug] || {});

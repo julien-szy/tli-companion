@@ -1,5 +1,5 @@
 // Guide : le « Path of Progression » du jeu (Journey, Skill, Gear, Hero Memories, Loot, Divinity Slate, Challenge),
-// palier par palier, avec ses tâches à cocher. Les données viennent de progression.js (généré depuis tlidb).
+// palier par palier, avec ses tâches à cocher. Les données viennent de progression.js.
 // Cases gardées dans ce navigateur et, connecté, sur le compte. La clé d'une case = l'identifiant de la tâche
 // dans le jeu : elle reste valable quand on régénère les données.
 const G = {
@@ -9,7 +9,7 @@ const G = {
     stage: 'Stage {n}', stagesDone: '{d} / {n} stages', tasks: '{d} / {n}', chest: 'Stage reward', doStage: 'Tick the whole stage', undoStage: 'Untick the stage',
     reset: 'Untick this track', resetQ: 'Untick every task of {t}?', open: 'Open',
     saved: 'Saved to your account', local: 'Saved in this browser. Sign in to find it on another computer.', signIn: 'Sign in',
-    hideDone: 'Hide finished stages', note: 'Task texts are the game’s English texts.', source: 'Data: tlidb.com',
+    hideDone: 'Hide finished stages', note: 'Task texts are the game’s English texts.', source: 'Data: in-game text',
     rTalent: '+1 talent point', rStar: 'Star Talent', rBuff: 'Path of Progression buff',
   },
   fr: {
@@ -18,7 +18,7 @@ const G = {
     stage: 'Palier {n}', stagesDone: '{d} / {n} paliers', tasks: '{d} / {n}', chest: 'Récompense du palier', doStage: 'Cocher tout le palier', undoStage: 'Décocher le palier',
     reset: 'Décocher ce parcours', resetQ: 'Décocher toutes les tâches de {t} ?', open: 'Ouvrir',
     saved: 'Enregistré sur ton compte', local: 'Enregistré dans ce navigateur. Connecte-toi pour le retrouver sur un autre ordinateur.', signIn: 'Se connecter',
-    hideDone: 'Cacher les paliers finis', note: 'Les tâches sont écrites comme dans le jeu (en anglais).', source: 'Données : tlidb.com',
+    hideDone: 'Cacher les paliers finis', note: 'Les tâches sont écrites comme dans le jeu (en anglais).', source: 'Données : texte du jeu',
     rTalent: '+1 point de talent', rStar: 'Star Talent', rBuff: 'Bonus Path of Progression',
   },
   // Русский (à faire relire par des joueurs natifs)
@@ -42,7 +42,7 @@ const G = {
     signIn: "Войти",
     hideDone: "Скрыть пройденные этапы",
     note: "Тексты заданий взяты из английской версии игры.",
-    source: "Данные: tlidb.com",
+    source: "Данные: текст игры",
     rTalent: "+1 очко таланта",
     rStar: "Star Talent",
     rBuff: "Бафф Path of Progression",
@@ -68,7 +68,7 @@ const G = {
     signIn: "登录",
     hideDone: "隐藏已完成阶段",
     note: "任务文本为游戏的英文原文。",
-    source: "数据：tlidb.com",
+    source: "数据：游戏文本",
     rTalent: "+1 天赋点",
     rStar: "Star Talent",
     rBuff: "Path of Progression 增益",

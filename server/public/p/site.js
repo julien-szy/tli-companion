@@ -28,7 +28,7 @@
     commentPost: (kind, id, body, parentId) => call('POST', '/api/comments', { kind, id, body, parentId }),
     commentEdit: (cid, body) => call('PATCH', `/api/comments/${encodeURIComponent(cid)}`, { body }),
     commentDelete: (cid) => call('DELETE', `/api/comments/${encodeURIComponent(cid)}`),
-    openExternal: (url) => { if (/^https:\/\/tlidb\.com\//.test(url)) window.open(url, '_blank', 'noopener'); },
+    openExternal: () => {},
   };
 
   // Fenêtre par-dessus la page (même balisage que l'app).

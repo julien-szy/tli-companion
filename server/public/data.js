@@ -12,7 +12,7 @@ const DH = {
     related: 'Same name elsewhere', history: 'Corrections', noHistory: 'No correction since the import: these are the values of the source.',
     correctedBy: 'Corrected in v{v} by {by}, checked by {rev}', reverted: 'Cancelled', pendingN: '{n} correction(s) of this entry are waiting for a check.',
     forDevs: 'For developers (ids, raw data)', tableId: 'Table id', rowId: 'Row id', apiUrl: 'API', rawJson: 'Raw data (JSON)', ownSource: 'Values with their own source',
-    namesNote: 'Names and icons: in-game text of Torchlight: Infinite (© XD Inc.), from the tli-game-names name table (CC0) and tlidb.com. The game text itself belongs to XD Inc.',
+    namesNote: 'Names and icons: in-game text of Torchlight: Infinite (© XD Inc.), from the tli-game-names name table (CC0). The game text itself belongs to XD Inc.',
     wrong: 'Is a value wrong?', wrongHelp: 'Tell us the right one. Nothing changes until a validator checks it.', loginToFix: 'Sign in to report a wrong value.', login: 'Sign in',
     whichValue: 'Which value?', current: 'Current value', newValue: 'Right value', howKnown: 'How do you know?',
     kindHelpPick: { measured: 'I measured it in game (test, character sheet, damage numbers)', estimate: 'I worked it out or read it somewhere (approximate)', 'game-file': 'I read it in a game file' },
@@ -43,7 +43,7 @@ const DH = {
     related: 'Même nom ailleurs', history: 'Corrections', noHistory: 'Aucune correction depuis l’import : ce sont les valeurs de la source.',
     correctedBy: 'Corrigé en v{v} par {by}, vérifié par {rev}', reverted: 'Annulé', pendingN: '{n} correction(s) de cette entrée attendent une vérification.',
     forDevs: 'Pour les développeurs (ids, données brutes)', tableId: 'Id de la table', rowId: 'Id de la ligne', apiUrl: 'API', rawJson: 'Données brutes (JSON)', ownSource: 'Valeurs avec leur propre source',
-    namesNote: 'Noms et icônes : textes du jeu Torchlight: Infinite (© XD Inc.), tirés de la table de noms tli-game-names (CC0) et de tlidb.com. Le texte du jeu lui-même appartient à XD Inc. Le jeu n’existe pas en français : les noms restent en anglais.',
+    namesNote: 'Noms et icônes : textes du jeu Torchlight: Infinite (© XD Inc.), tirés de la table de noms tli-game-names (CC0). Le texte du jeu lui-même appartient à XD Inc. Le jeu n’existe pas en français : les noms restent en anglais.',
     wrong: 'Une valeur est fausse ?', wrongHelp: 'Donne-nous la bonne. Rien ne change tant qu’un validateur ne l’a pas vérifiée.', loginToFix: 'Connecte-toi pour signaler une valeur fausse.', login: 'Se connecter',
     whichValue: 'Quelle valeur ?', current: 'Valeur actuelle', newValue: 'Bonne valeur', howKnown: 'Comment le sais-tu ?',
     kindHelpPick: { measured: 'Je l’ai mesurée en jeu (test, fiche du personnage, chiffres des dégâts)', estimate: 'Je l’ai déduite ou lue quelque part (approximative)', 'game-file': 'Je l’ai lue dans un fichier du jeu' },
@@ -310,7 +310,7 @@ const DX = {
     sources: 'Where the numbers come from', sourcesSub: 'Each block of data, the table it comes from and how it was obtained.', corrected: 'corrected by players', waiting: '{n} correction(s) waiting for a check',
     history: 'Accepted corrections', suggest: 'Suggest a correction', suggestSub: 'Something wrong or missing on this page? Tell us: a validator checks it before anything changes.',
     devTitle: 'For developers', devSub: 'Stable ids, the API endpoints and the raw JSON of this page. Free, read-only, CORS open.', ids: 'Stable ids', api: 'API', rawJson: 'Raw JSON of this page', techView: 'Technical view',
-    missingBtn: 'Missing data', missingAll: 'All', missingHelp: 'These entries are missing something. Know it? Open one and suggest the info: a validator checks it before it goes live.', gapBanner: 'Missing data on this page: {list}. Do you have it?', gapGive: 'Send the info', tierSrc: 'Tiers: tlidb.com (English)', tierN: 'Tier {n}', tierBest: 'best', tiersT: 'Tiers', progSrc: 'Text at each level 1 – {n}: tlidb.com (English)', copy: 'Copy', copied: 'Copied', otherNames: 'Other languages', tlidbText: 'Game text: tlidb.com (English)', seePrice: 'Market price', seePriceGo: 'See the price', tlidbPage: 'Page on tlidb.com', gameText: 'Game text (via Torchlight of Building)', community: 'Text proposed by a player and checked by a validator',
+    missingBtn: 'Missing data', missingAll: 'All', missingHelp: 'These entries are missing something. Know it? Open one and suggest the info: a validator checks it before it goes live.', gapBanner: 'Missing data on this page: {list}. Do you have it?', gapGive: 'Send the info', tierSrc: 'Tiers: in-game text (English)', tierN: 'Tier {n}', tierBest: 'best', tiersT: 'Tiers', progSrc: 'Text at each level 1 – {n}: in-game text (English)', copy: 'Copy', copied: 'Copied', otherNames: 'Other languages', gameTextEn: 'Game text (English)', seePrice: 'Market price', seePriceGo: 'See the price', gameText: 'Game text (via Torchlight of Building)', community: 'Text proposed by a player and checked by a validator',
     levelNote: 'Numbers in orange change with the level: move the slider to see them at any level.',
     kindHelp: 'Measured in game: checked on a character or the training dummy. Game file: read in the game data. Estimate: worked out, approximate.',
     gameNames: 'Names and required levels (tli-game-names)', hiddenTags: '+{n} hidden tags', openPage: 'Open', rawTables: 'Raw tables', rawTablesSub: 'The source tables as they are, for tools and calculators.',
@@ -331,7 +331,7 @@ const DX = {
     sources: 'D’où viennent les chiffres', sourcesSub: 'Chaque bloc de données, la table d’où il vient et comment il a été obtenu.', corrected: 'corrigé par des joueurs', waiting: '{n} correction(s) en attente de vérification',
     history: 'Corrections acceptées', suggest: 'Proposer une correction', suggestSub: 'Quelque chose de faux ou qui manque sur cette page ? Dis-le-nous : un validateur vérifie avant que rien ne change.',
     devTitle: 'Pour les développeurs', devSub: 'Ids stables, adresses de l’API et JSON brut de cette page. Gratuit, en lecture seule, CORS ouvert.', ids: 'Ids stables', api: 'API', rawJson: 'JSON brut de cette page', techView: 'Vue technique',
-    missingBtn: 'Données manquantes', missingAll: 'Toutes', missingHelp: 'Il manque quelque chose à ces fiches. Tu sais ? Ouvre-en une et propose l’info : un validateur la vérifie avant la mise en ligne.', gapBanner: 'Il manque des données sur cette fiche : {list}. Tu les as ?', gapGive: 'Envoyer l’info', tierSrc: 'Paliers : tlidb.com (en anglais)', tierN: 'Palier {n}', tierBest: 'le meilleur', tiersT: 'Paliers', progSrc: 'Texte à chaque niveau 1 – {n} : tlidb.com (en anglais)', copy: 'Copier', copied: 'Copié', otherNames: 'Autres langues', tlidbText: 'Texte du jeu : tlidb.com (en anglais)', seePrice: 'Prix du marché', seePriceGo: 'Voir le prix', tlidbPage: 'Page sur tlidb.com', gameText: 'Texte du jeu (via Torchlight of Building)', community: 'Texte proposé par un joueur et vérifié par un validateur',
+    missingBtn: 'Données manquantes', missingAll: 'Toutes', missingHelp: 'Il manque quelque chose à ces fiches. Tu sais ? Ouvre-en une et propose l’info : un validateur la vérifie avant la mise en ligne.', gapBanner: 'Il manque des données sur cette fiche : {list}. Tu les as ?', gapGive: 'Envoyer l’info', tierSrc: 'Paliers : texte du jeu (en anglais)', tierN: 'Palier {n}', tierBest: 'le meilleur', tiersT: 'Paliers', progSrc: 'Texte à chaque niveau 1 – {n} : texte du jeu (en anglais)', copy: 'Copier', copied: 'Copié', otherNames: 'Autres langues', gameTextEn: 'Texte du jeu (en anglais)', seePrice: 'Prix du marché', seePriceGo: 'Voir le prix', gameText: 'Texte du jeu (via Torchlight of Building)', community: 'Texte proposé par un joueur et vérifié par un validateur',
     levelNote: 'Les nombres en orange changent avec le niveau : bouge le curseur pour les voir à n’importe quel niveau.',
     kindHelp: 'Mesuré en jeu : vérifié sur un personnage ou le mannequin. Fichier du jeu : lu dans les données du jeu. Estimation : calculé, approximatif.',
     gameNames: 'Noms et niveaux requis (tli-game-names)', hiddenTags: '+{n} tags cachés', openPage: 'Ouvrir', rawTables: 'Tables brutes', rawTablesSub: 'Les tables sources telles quelles, pour les outils et les calculateurs.',
@@ -351,7 +351,7 @@ const DX = {
     sources: 'Откуда цифры', sourcesSub: 'Каждый блок данных, его таблица и способ получения.', corrected: 'исправлено игроками', waiting: 'Ожидают проверки: {n}',
     history: 'Принятые исправления', suggest: 'Предложить исправление', suggestSub: 'Что-то неверно или отсутствует? Сообщите нам: валидатор проверит, прежде чем что-то изменится.',
     devTitle: 'Для разработчиков', devSub: 'Стабильные id, адреса API и сырой JSON этой страницы. Бесплатно, только чтение, CORS открыт.', ids: 'Стабильные id', api: 'API', rawJson: 'Сырой JSON страницы', techView: 'Техническое представление',
-    missingBtn: 'Нет данных', missingAll: 'Все', missingHelp: 'В этих записях чего-то не хватает. Знаете? Откройте и предложите — валидатор проверит.', gapBanner: 'На этой странице не хватает: {list}. Есть данные?', gapGive: 'Отправить', tierSrc: 'Ступени: tlidb.com', tierN: 'Ступень {n}', tierBest: 'лучшая', tiersT: 'Ступени', progSrc: 'Текст на каждом уровне 1 – {n}: tlidb.com (на английском)', copy: 'Копировать', copied: 'Скопировано', otherNames: 'Другие языки', tlidbText: 'Текст игры: tlidb.com (на английском)', seePrice: 'Цена', seePriceGo: 'Смотреть цену', tlidbPage: 'Страница на tlidb.com', gameText: 'Текст игры (через Torchlight of Building)', community: 'Текст предложен игроком и проверен валидатором',
+    missingBtn: 'Нет данных', missingAll: 'Все', missingHelp: 'В этих записях чего-то не хватает. Знаете? Откройте и предложите — валидатор проверит.', gapBanner: 'На этой странице не хватает: {list}. Есть данные?', gapGive: 'Отправить', tierSrc: 'Ступени: текст игры', tierN: 'Ступень {n}', tierBest: 'лучшая', tiersT: 'Ступени', progSrc: 'Текст на каждом уровне 1 – {n}: текст игры (на английском)', copy: 'Копировать', copied: 'Скопировано', otherNames: 'Другие языки', gameTextEn: 'Текст игры (на английском)', seePrice: 'Цена', seePriceGo: 'Смотреть цену', gameText: 'Текст игры (через Torchlight of Building)', community: 'Текст предложен игроком и проверен валидатором',
     levelNote: 'Оранжевые числа меняются с уровнем: двигайте ползунок.', kindHelp: 'Измерено в игре: проверено на персонаже или манекене. Файл игры: прочитано в данных игры. Оценка: расчёт, приблизительно.',
     gameNames: 'Названия и требуемые уровни (tli-game-names)', hiddenTags: '+{n} скрытых тегов', openPage: 'Открыть', rawTables: 'Сырые таблицы', rawTablesSub: 'Исходные таблицы как есть, для инструментов и калькуляторов.',
     devBand: 'Стройте на этих данных', devBandSub: 'Бесплатный API только для чтения (CORS), JSON каждой таблицы и всего сразу. У каждого значения стабильный id и история.',
@@ -370,7 +370,7 @@ const DX = {
     sources: '数值来源', sourcesSub: '每块数据、其来源表以及获取方式。', corrected: '已由玩家修正', waiting: '{n} 个修正等待审核',
     history: '已接受的修正', suggest: '提出修正', suggestSub: '页面上有错误或缺失？告诉我们：验证者审核后才会修改。',
     devTitle: '开发者', devSub: '稳定 id、API 地址和本页原始 JSON。免费、只读、开放 CORS。', ids: '稳定 id', api: 'API', rawJson: '本页原始 JSON', techView: '技术视图',
-    missingBtn: '缺少数据', missingAll: '全部', missingHelp: '这些条目缺少数据。你知道吗？打开一条并提交信息，验证者审核后上线。', gapBanner: '本页缺少数据：{list}。你有吗？', gapGive: '提交信息', tierSrc: '阶级：tlidb.com（英文）', tierN: '{n} 阶', tierBest: '最佳', tiersT: '阶级', progSrc: '每个等级 1 – {n} 的文本：tlidb.com（英文）', copy: '复制', copied: '已复制', otherNames: '其他语言', tlidbText: '游戏文本：tlidb.com（英文）', seePrice: '市场价格', seePriceGo: '查看价格', tlidbPage: 'tlidb.com 页面', gameText: '游戏文本（来自 Torchlight of Building）', community: '由玩家提出并经验证者审核的文本',
+    missingBtn: '缺少数据', missingAll: '全部', missingHelp: '这些条目缺少数据。你知道吗？打开一条并提交信息，验证者审核后上线。', gapBanner: '本页缺少数据：{list}。你有吗？', gapGive: '提交信息', tierSrc: '阶级：游戏英文文本', tierN: '{n} 阶', tierBest: '最佳', tiersT: '阶级', progSrc: '每个等级 1 – {n} 的文本：游戏英文文本', copy: '复制', copied: '已复制', otherNames: '其他语言', gameTextEn: '游戏文本（英文）', seePrice: '市场价格', seePriceGo: '查看价格', gameText: '游戏文本（来自 Torchlight of Building）', community: '由玩家提出并经验证者审核的文本',
     levelNote: '橙色数字随等级变化：拖动滑块查看任意等级。', kindHelp: '游戏内实测：在角色或木桩上验证。游戏文件：读取自游戏数据。估算：推算，近似值。',
     gameNames: '名称与需求等级（tli-game-names）', hiddenTags: '+{n} 个隐藏标签', openPage: '打开', rawTables: '原始表', rawTablesSub: '原样的来源表，供工具和计算器使用。',
     devBand: '基于这些数据开发', devBandSub: '免费只读 API（CORS），每张表及全部数据的 JSON 下载。每个数值都有稳定 id 和历史记录。',
@@ -728,7 +728,7 @@ function fillDesc(text, i) {
   }
   return out + esc(text.slice(at));
 }
-// Texte de chaque niveau (tlidb) : modèle commun + valeurs ; les valeurs qui changent d'un niveau à l'autre en orange.
+// Texte de chaque niveau : modèle commun + valeurs ; les valeurs qui changent d'un niveau à l'autre en orange.
 let PROG = null;
 let NDEF = 0; // niveau affiché par défaut (20 : le plus haut sans bonus)
 let PROG_INDEX = null;
@@ -864,7 +864,7 @@ function sectionHtml(sec) {
   return `<section class="card dx-sec${sec.cls ? ` ${esc(sec.cls)}` : ''}"><h2>${esc(sec.title)}</h2><ul class="dx-lines">${sec.items.map((it) => `<li>${it.note ? `<span class="dx-note">${esc(it.note)}</span>` : ''}<span class="dx-ltext">${esc(it.text)}${it.alt ? `<span class="dx-alt">${it.alt.map((a) => `<span><em>${esc(sec.altLabel || '/')}</em> ${esc(a)}</span>`).join('')}</span>` : ''}</span></li>`).join('')}</ul>
     ${sec.hiddenText ? `<p class="small muted">${esc(sec.hiddenText)}</p>` : ''}</section>`;
 }
-// Systèmes du jeu (craft, corrosion…) : tables de tlidb lues dans notre copie, un onglet à la fois.
+// Systèmes du jeu (craft, corrosion…) : tables lues dans notre copie, un onglet à la fois.
 const SYS_PAGE = 100;
 // Guide d'un système en un seul bloc -> blocs (même découpage que guideBlocks dans datahub-entities.js).
 function guideSplit(text, title) {
@@ -884,7 +884,7 @@ function guideSplit(text, title) {
   if (cur.length) blocks.push(cur);
   return blocks.map((b) => b.join('\n'));
 }
-// Texte d'une carte de tlidb, souvent recollé (« Micro Nether King Talent Node0/1+9% damage », « BanishmentEffect: … »,
+// Texte d'une carte, souvent recollé (« Micro Nether King Talent Node0/1+9% damage », « BanishmentEffect: … »,
 // « Medium NodeCost: … », « Gear Armor0 gear Evasion ») : remis en lignes ; sans nom, la 1re ligne devient le nom ;
 // « 0/1 » (points du nœud) à part ; « (Max Active … ) » à part, en gris.
 // Règles de recollage (mêmes que unglue dans datahub-entities.js) : « ResistanceInstall », « begins.When »,
@@ -940,7 +940,7 @@ async function systemMount(e) {
   // Onglets de texte seul (guide) : déjà montrés en description au-dessus, donc retirés (s'il reste d'autres onglets).
   const tables = data.tabs.filter((t) => !t.parts.every((pt) => pt.type === 'text'));
   if (e.description && e.description.blocks.length && tables.length) data.tabs = tables;
-  // Onglets de même titre (tlidb en a deux « TOWER Sequence », deux « Path of Achievements ») : un seul onglet.
+  // Onglets de même titre (la source en a deux « TOWER Sequence », deux « Path of Achievements ») : un seul onglet.
   const byTitle = new Map();
   data.tabs = data.tabs.filter((t) => { const o = byTitle.get(t.title); if (o) { o.parts = o.parts.concat(t.parts); return false; } byTitle.set(t.title, t); return true; });
   // Objets liés au système que ses tables ne montrent pas (organes pour Graft…) : un onglet de cartes vers leurs fiches.
@@ -960,12 +960,12 @@ async function systemMount(e) {
     if (m) { const i = +m.dataset.sysmore; shown[i] = (shown[i] || SYS_PAGE) + SYS_PAGE * 5; body(); }
   });
 }
-// ---------------- Pactspirits : nœuds, paliers (tlidb, relu par scripts/pactspirits-tlidb.js -> /pactprog/) ----------------
+// ---------------- Pactspirits : nœuds, paliers (relus par scripts/pactspirits-tlidb.js -> /pactprog/) ----------------
 const PX = {
-  en: { nodes: 'Pact nodes', tiers: 'Upgrade Reward', tier: 'Tier', tierN: 'Tier {n}', overview: 'Pactspirit overview', inner: 'Inner ring effect', mid: 'Mid ring effect', outer: 'Outer ring effect', destiny: 'Destiny', isNew: 'new', src: 'Nodes and tiers: tlidb.com (English)', destinyNote: '# : the value depends on the destiny installed in the slot.', changes: 'Orange: what changes from the tier before. # in the text: the value of the column.', pointN: 'Point {n}', sameAll: 'Same at every tier', byTier: 'What changes with the tier', effect: 'Effect' },
-  fr: { nodes: 'Nœuds du pacte', tiers: 'Effet par palier (Upgrade Reward)', tier: 'Palier', tierN: 'Palier {n}', overview: 'Aperçu du pactspirit', inner: 'Anneau intérieur', mid: 'Anneau du milieu', outer: 'Anneau extérieur', destiny: 'Destin', isNew: 'nouveau', src: 'Nœuds et paliers : tlidb.com (en anglais)', destinyNote: '# : la valeur dépend du destin installé dans l’emplacement.', changes: 'En orange : ce qui change par rapport au palier d’avant. # dans le texte : la valeur de la colonne.', pointN: 'Point {n}', sameAll: 'Pareil à chaque palier', byTier: 'Ce qui change avec le palier', effect: 'Effet' },
-  ru: { nodes: 'Узлы договора', tiers: 'Награда за улучшение', tier: 'Ступень', tierN: 'Ступень {n}', overview: 'Обзор', inner: 'Внутреннее кольцо', mid: 'Среднее кольцо', outer: 'Внешнее кольцо', destiny: 'Судьба', isNew: 'новое', src: 'Узлы и ступени: tlidb.com (на английском)', destinyNote: '# : значение зависит от установленной судьбы.', changes: 'Оранжевым: изменения от прошлой ступени. # в тексте: значение из столбца.', pointN: 'Очко {n}', sameAll: 'Одинаково на всех ступенях', byTier: 'Что меняется со ступенью', effect: 'Эффект' },
-  zh: { nodes: '契约节点', tiers: '升阶奖励', tier: '阶级', tierN: '{n} 阶', overview: '契灵概览', inner: '内环效果', mid: '中环效果', outer: '外环效果', destiny: '命运', isNew: '新', src: '节点与阶级：tlidb.com（英文）', destinyNote: '#：数值取决于槽位中安装的命运。', changes: '橙色：相比上一阶的变化。文本中的 #：该列的数值。', pointN: '第 {n} 点', sameAll: '各阶相同', byTier: '随阶级变化', effect: '效果' },
+  en: { nodes: 'Pact nodes', tiers: 'Upgrade Reward', tier: 'Tier', tierN: 'Tier {n}', overview: 'Pactspirit overview', inner: 'Inner ring effect', mid: 'Mid ring effect', outer: 'Outer ring effect', destiny: 'Destiny', isNew: 'new', src: 'Nodes and tiers: in-game text (English)', destinyNote: '# : the value depends on the destiny installed in the slot.', changes: 'Orange: what changes from the tier before. # in the text: the value of the column.', pointN: 'Point {n}', sameAll: 'Same at every tier', byTier: 'What changes with the tier', effect: 'Effect' },
+  fr: { nodes: 'Nœuds du pacte', tiers: 'Effet par palier (Upgrade Reward)', tier: 'Palier', tierN: 'Palier {n}', overview: 'Aperçu du pactspirit', inner: 'Anneau intérieur', mid: 'Anneau du milieu', outer: 'Anneau extérieur', destiny: 'Destin', isNew: 'nouveau', src: 'Nœuds et paliers : texte du jeu (en anglais)', destinyNote: '# : la valeur dépend du destin installé dans l’emplacement.', changes: 'En orange : ce qui change par rapport au palier d’avant. # dans le texte : la valeur de la colonne.', pointN: 'Point {n}', sameAll: 'Pareil à chaque palier', byTier: 'Ce qui change avec le palier', effect: 'Effet' },
+  ru: { nodes: 'Узлы договора', tiers: 'Награда за улучшение', tier: 'Ступень', tierN: 'Ступень {n}', overview: 'Обзор', inner: 'Внутреннее кольцо', mid: 'Среднее кольцо', outer: 'Внешнее кольцо', destiny: 'Судьба', isNew: 'новое', src: 'Узлы и ступени: текст игры (на английском)', destinyNote: '# : значение зависит от установленной судьбы.', changes: 'Оранжевым: изменения от прошлой ступени. # в тексте: значение из столбца.', pointN: 'Очко {n}', sameAll: 'Одинаково на всех ступенях', byTier: 'Что меняется со ступенью', effect: 'Эффект' },
+  zh: { nodes: '契约节点', tiers: '升阶奖励', tier: '阶级', tierN: '{n} 阶', overview: '契灵概览', inner: '内环效果', mid: '中环效果', outer: '外环效果', destiny: '命运', isNew: '新', src: '节点与阶级：游戏英文文本', destinyNote: '#：数值取决于槽位中安装的命运。', changes: '橙色：相比上一阶的变化。文本中的 #：该列的数值。', pointN: '第 {n} 点', sameAll: '各阶相同', byTier: '随阶级变化', effect: '效果' },
 };
 const px = (k, v) => String((PX[LANG] || PX.en)[k] ?? PX.en[k] ?? k).replace(/\{(\w+)\}/g, (m, n) => (v && v[n] != null ? v[n] : m));
 let PACT = null;
@@ -980,8 +980,8 @@ async function pactProg(e) {
     return p && p.nodes && p.nodes.length ? p : null;
   } catch (_) { return null; }
 }
-// Une ligne de palier en morceaux : texte, et nombres (ceux que tlidb met en avant entre \u0001, et tous les autres
-// nombres de la ligne, que tlidb ne marque pas toujours : « 0% chance », « attempts +0 »). Un nombre qui change d'un
+// Une ligne de palier en morceaux : texte, et nombres (ceux que la source met en avant entre \u0001, et tous les autres
+// nombres de la ligne, que la source ne marque pas toujours : « 0% chance », « attempts +0 »). Un nombre qui change d'un
 // palier à l'autre est mis en orange (hot = ses indices).
 const PACT_NUM = /\u0001([^\u0001]*)\u0001|[+-]?\d+(?:\.\d+)?%?/g;
 function pactParts(l) {
@@ -1081,7 +1081,7 @@ function pactHtml() {
     <section class="card"><h2>${esc(px('nodes'))}</h2><div class="px-nodes">${p.nodes.map(node).join('')}</div>
       ${hasDestiny ? `<p class="small muted">${esc(px('destinyNote'))}</p>` : ''}</section>
     ${tiers.length ? `<section class="card"><h2>${esc(px('tiers'))}</h2>${pactTierTable()}
-      <p class="small muted">${esc(px('changes'))} · ${esc(px('src'))}${p.source && p.source.url ? ` · <a href="${esc(p.source.url)}" target="_blank" rel="noopener">${esc(xt('tlidbPage'))}</a>` : ''}</p></section>` : `<p class="small muted">${esc(px('src'))}</p>`}`;
+      <p class="small muted">${esc(px('changes'))} · ${esc(px('src'))}</p></section>` : `<p class="small muted">${esc(px('src'))}</p>`}`;
 }
 function pactMount() {
   const box = $('dxPact');
@@ -1131,7 +1131,7 @@ async function pageEntity(kind, id) {
       <div class="dx-main">
         ${HT ? HT.top : ''}
         ${PROG || (e.description && e.description.blocks.length) ? `<section class="card dx-descard"><div class="dx-sechead"><h2>${esc(xt('description'))}</h2><button class="dx-linkbtn" type="button" data-suggest="desc">✎</button></div><div id="dxDesc"></div>
-          <p class="small muted">${esc(PROG ? (PROG.tier ? xt('tierSrc') : xt('progSrc', { n: PROG.n })) : e.description.source === 'community' ? xt('community') : e.description.source === 'tlidb' ? xt('tlidbText') : xt('gameText'))}${n > 1 ? ` · ${esc(xt('levelNote'))}` : ''}</p></section>` : ''}
+          <p class="small muted">${esc(PROG ? (PROG.tier ? xt('tierSrc') : xt('progSrc', { n: PROG.n })) : e.description.source === 'community' ? xt('community') : e.description.source === 'game' ? xt('gameTextEn') : xt('gameText'))}${n > 1 ? ` · ${esc(xt('levelNote'))}` : ''}</p></section>` : ''}
         ${n > 1 && ps.some(varies) ? `<section class="card"><div class="dx-sechead"><h2>${esc(xt('byLevel'))}</h2>${lvHasHub ? `<button class="dx-linkbtn" type="button" data-suggest="level">✎ ${esc(xt('suggest'))}</button>` : ''}</div>
           <div class="dx-charts" id="dxCharts"></div><details class="dx-tbl"><summary class="btn small">${esc(xt('showTable'))}</summary>${levelTableHtml()}</details></section>` : ''}
         ${e.shapes ? `<section class="card dx-shapes"><h2>${esc(e.shapes.title)}</h2><div class="dx-shapelist">${e.shapes.list.map((x) => `<figure>${pic(x.icon, 'dx-shapeimg', '◆')}<figcaption>${esc(x.name)}</figcaption></figure>`).join('')}</div></section>` : ''}
@@ -1145,7 +1145,6 @@ async function pageEntity(kind, id) {
         ${e.price ? `<section class="card"><h2>${esc(xt('seePrice'))}</h2><a class="btn small" href="${esc(e.price.url)}">${esc(xt('seePriceGo'))} →</a></section>` : ''}
         <section class="card dx-sources"><h2>${esc(xt('sources'))}</h2>
           <ul>${[...new Set(e.rows.map((r) => r.table))].map((tb) => { const rs = e.rows.filter((r) => r.table === tb); const pend = rs.reduce((a, r) => a + r.pending, 0); return `<li><span>${kindBadge(rs[0].kind, rs[0].kindLabel)}</span><span><b>${esc(tblTitle(tb))}</b>${rs.length > 1 ? ` <span class="muted small">×${rs.length}</span>` : ''}${rs.some((r) => r.corrected) ? ` <span class="dx-ok">✓ ${esc(xt('corrected'))}</span>` : ''}${pend ? `<br><span class="small dx-wait">⏳ ${esc(xt('waiting', { n: pend }))}</span>` : ''}</span></li>`; }).join('')}
-            ${e.source && e.source.url ? `<li><span></span><span><a href="${esc(e.source.url)}" target="_blank" rel="noopener"><b>${esc(xt('tlidbPage'))}</b></a></span></li>` : ''}
             ${[...extSrc.values()].map((x) => `<li><span>${kindBadge(x.kind, x.kindLabel)}</span><span><b>${esc(x.ref === 'tob' ? xt('gameText') : xt('gameNames'))}</b></span></li>`).join('')}</ul>
           <p class="small muted">${esc(xt('kindHelp'))}</p>
           ${e.rows.some((r) => r.history.length) ? `<details><summary class="small">${esc(xt('history'))} (${e.rows.reduce((a, r) => a + r.history.length, 0)})</summary><ul class="dh-hist">${e.rows.flatMap((r) => r.history.map((h) => `<li>${h.status === 'reverted' || h.revertOf ? `<b>${esc(dt('reverted'))}</b> · ` : ''}<b>${esc(pathLabel(r.table, null, h.path))}</b> : ${esc(short(fmt(h.old) ?? h.old, 60))} → <b>${esc(short(fmt(h.new) ?? h.new, 60))}</b><div class="small muted">${esc(dt('correctedBy', { v: h.version, by: h.by || '?', rev: h.reviewer || '?' }))} · ${esc(when(h.decidedAt))}</div></li>`)).join('')}</ul></details>` : ''}

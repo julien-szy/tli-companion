@@ -62,7 +62,7 @@ function main() {
     const key = p.name.toLowerCase();
     if (index[key]) continue; // même nom sur deux pages : la première suffit
     index[key] = slug;
-    p.source = { site: 'tlidb.com', url: `https://tlidb.com/en/${slug.replace(/~([0-9a-f]{2})/g, (m, x) => encodeURIComponent(String.fromCharCode(parseInt(x, 16))))}` };
+    // Pas de lien vers le site d'origine dans les fichiers servis (décision du 4/12/2026).
     fs.writeFileSync(path.join(OUT, slug + '.json'), JSON.stringify(p));
     n++;
   }

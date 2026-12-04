@@ -10,7 +10,7 @@ Promise.all([api('/api/builds/' + encodeURIComponent(id)), heroes()]).then(([{ b
         ${portrait(h, 56)}
         <div><div class="title">${esc(b.title)}</div>
           <div class="muted">${esc(heroLabel(h))} · ${esc(t('by'))} <b>${esc(author)}</b> · ${new Date(updatedAt).toLocaleDateString(LOCALE)}
-          ${h ? ` · <a href="${esc(h.url)}" rel="noopener" target="_blank">${esc(t('seeTlidb'))}</a>` : ''}</div></div>
+          ${h ? `` : ''}</div></div>
       </div>
       ${b.description ? `<div class="notes" style="margin-top:14px">${esc(b.description)}</div>` : ''}
       <p class="muted" style="margin-top:14px">${esc(t('getApp'))}</p>

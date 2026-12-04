@@ -39,7 +39,7 @@ const T = {
   slateShapes: { en: 'Shapes it can have', fr: 'Formes possibles', ru: 'Возможные формы', zh: '可能的形状' },
   slateGod: { en: 'Craftable affixes — god', fr: 'Affixes craftables — dieu', ru: 'Создаваемые аффиксы — бог', zh: '可制作词缀 — 神' },
   slateClass: { en: 'Craftable affixes — class', fr: 'Affixes craftables — classe', ru: 'Создаваемые аффиксы — класс', zh: '可制作词缀 — 职业' },
-  slateAny: { en: 'Craftable affixes — no god given (tlidb)', fr: 'Affixes craftables — sans dieu indiqué (tlidb)', ru: 'Создаваемые аффиксы — без бога (tlidb)', zh: '可制作词缀 — 未注明神（tlidb）' },
+  slateAny: { en: 'Craftable affixes — no god given', fr: 'Affixes craftables — sans dieu indiqué', ru: 'Создаваемые аффиксы — без бога', zh: '可制作词缀 — 未注明神' },
   goodsBound: { en: 'Bound (can’t be traded), same as', fr: 'Lié (non échangeable), identique à', ru: 'Привязан (нельзя обменять), как', zh: '绑定（不可交易），同' },
   goodsDrops: { en: 'Where to get it', fr: 'Où l’obtenir', ru: 'Где получить', zh: '获取途径' },
   nkSockets: { en: 'Brand slots', fr: 'Emplacements de marque', ru: 'Ячейки клейма', zh: '烙印槽位' },
@@ -628,10 +628,10 @@ module.exports = function entities(ctx) {
     return {
       kind: 'goods', kindTitle: tx('goodsOne', lang), id: String(x.id), table: null, name: x.name_en, names, ...(c && c.n.icon ? { icon: iconFor('goods', c.n) } : {}),
       type: c ? c.facet : null, facts, ...(slate && slate.shapes.length ? { shapes: { title: tx('slateShapes', lang), list: slate.shapes } } : {}),
-      description: descBlocks.length ? { blocks: descBlocks, source: 'tlidb', editable: null } : null,
+      description: descBlocks.length ? { blocks: descBlocks, source: 'game', editable: null } : null,
       ...(G.priced[x.id] ? { price: { url: `/prices/${encodeURIComponent(x.id)}`, label: tx('priceSee', lang), title: tx('price', lang) } } : {}),
       sections, links, rows: [],
-      source: pg.slug ? { name: 'tlidb.com', url: `https://tlidb.com/en/${encodeURIComponent(pg.slug)}` } : null,
+      source: pg.slug ? { name: 'Torchlight: Infinite (in-game text)', url: null } : null,
     };
   }
   // ---------- Systèmes du jeu (craft, corrosion…) : tables de tlidb lues dans notre copie (scripts/tlidb-sections.js) ----------
@@ -706,10 +706,10 @@ module.exports = function entities(ctx) {
       kind: 'system', kindTitle: tx('systemOne', lang), id: x.slug, table: null, name: x.title, names: { en: x.title },
       ...(S.extra[x.slug].icon ? { icon: iconUrl(S.extra[x.slug].icon) } : {}),
       facts: [{ key: 'tabs', label: tx('systemTabs', lang), value: String(x.tabs.length) }, { key: 'rows', label: tx('systemRows', lang), value: total.toLocaleString('en') }],
-      description: help.length ? { blocks: help.slice(0, 6).flatMap((h) => guideBlocks(h, x.title)), source: 'tlidb', editable: null } : null,
+      description: help.length ? { blocks: help.slice(0, 6).flatMap((h) => guideBlocks(h, x.title)), source: 'game', editable: null } : null,
       system: { file: `/tlidb-sections/${encodeURIComponent(x.slug)}.json`, tabs: x.tabs, goodsLinks, ...(items.length ? { items, itemsTitle: tx('sysItems', lang) } : {}) },
       sections: [], links: [], rows: [],
-      source: { name: 'tlidb.com', url: `https://tlidb.com/en/${encodeURIComponent(x.slug)}` },
+      source: { name: 'Torchlight: Infinite (in-game text)', url: null },
     };
   }
   // ---------- Catalogue (cartes de la liste, refait quand une table ou les noms changent) ----------

@@ -1,7 +1,7 @@
 /* Copié depuis src/ui/planner.js par scripts/sync-site.js : ne pas modifier ici. */
 // Planificateur de builds façon jeu : sections repliables, choix du héros, emplacements de compétences
 // (principale + 5 soutiens), équipement. Utilisé par l'éditeur (modifiable) et par les fiches (lecture seule).
-// Données des compétences : tlidb.com (data/builddata.json), reliées à nos objets pour les prix.
+// Données des compétences : data/builddata.json, reliées à nos objets pour les prix.
 const Planner = (() => {
   const closed = new Set(); // sections repliées (gardé tant que l'app est ouverte)
   let skills = [];
@@ -13,9 +13,9 @@ const Planner = (() => {
     skills = d.skills;
     for (const s of skills) { bySlug.set(s.slug, s); if (s.itemId) byItem.set(s.itemId, s); }
   }
-  // Compétence d'un emplacement : { id, skill } -> fiche tlidb (nom, icône, tags), sinon ce que l'emplacement porte.
+  // Compétence d'un emplacement : { id, skill } -> fiche (nom, icône, tags), sinon ce que l'emplacement porte.
   const info = (x) => (x && ((x.skill && bySlug.get(x.skill)) || (x.id && byItem.get(x.id)))) || (x && (x.name || x.img) ? { name: x.name, icon: x.img, tags: [] } : null);
-  // Initiales sous l'icône : visibles si tlidb refuse l'image.
+  // Initiales sous l'icône : visibles si l'image manque.
   const ini = (n) => '<span class="sk-ini">' + esc(String(n || '?').split(/s+/).map((w) => w[0]).join('').slice(0, 2)) + '</span>';
   const ico = (src, cls = '') => (src ? `<img class="${cls}" src="${esc(src)}" alt="" onerror="this.style.visibility='hidden'">` : '');
 
@@ -162,7 +162,7 @@ const Planner = (() => {
   }
 
   // ---------- Équipement ----------
-  // Données (tlidb.com) : pour chaque emplacement les types d'objets possibles ; pour chaque type, bases,
+  // Données : pour chaque emplacement les types d'objets possibles ; pour chaque type, bases,
   // légendaires et affixes craftables. Un objet choisi garde son nom, son icône et ses lignes de stats.
   const GEAR = ['helmet', 'chest', 'necklace', 'gloves', 'belt', 'boots', 'ring1', 'ring2', 'weapon1', 'weapon2'];
   let gear = null;

@@ -53,9 +53,9 @@
     { "id": "xchg-affix-refers", "title": "Auction House search refers → item affix", "source": "tlicompanion-game-log", "file": "data/xchg-affixes.json", "select": "refers", "kind": "game-file" }
   ],
   "held": [
-    { "what": "data/geardata.json, data/gear_affixes.json, data/builddata.json, data/voidchart.json, data/heroes.json, data/loot_pacts.json", "source": "tlidb.com (scraped by scripts/geardata.js, gearaffixes.js, buildsdata.js, voidchart.js)", "reason": "tlidb.com publishes no licence for its data: unclear licence." },
-    { "what": "../tli-pob/src/data/* (skills, supports, legendary, gear-base, gear-affix, talent, hero-memory, hero-trait, pactspirit, prism, destiny, core-talent, blend, vorax)", "source": "Torchlight of Building (aclinia, MIT code) — the data is generated from tlidb.com pages", "reason": "MIT covers the code; the data itself comes from tlidb.com, whose licence is unclear." },
-    { "what": "data/xchg-affixes.json goldBases", "source": "../tli-pob game-ids.json + Legendaries (tlidb.com)", "reason": "Same as tli-pob data: tlidb.com, unclear licence. Only the refers part (read from the game log) is published." },
+    { "what": "data/geardata.json, data/gear_affixes.json, data/builddata.json, data/voidchart.json, data/heroes.json, data/loot_pacts.json", "source": "a third-party game database (scraped by scripts/geardata.js, gearaffixes.js, buildsdata.js, voidchart.js)", "reason": "That database publishes no licence for its data: unclear licence." },
+    { "what": "../tli-pob/src/data/* (skills, supports, legendary, gear-base, gear-affix, talent, hero-memory, hero-trait, pactspirit, prism, destiny, core-talent, blend, vorax)", "source": "Torchlight of Building (aclinia, MIT code) — the data is generated from that third-party game database", "reason": "MIT covers the code; the data itself comes from that database, whose licence is unclear." },
+    { "what": "data/xchg-affixes.json goldBases", "source": "../tli-pob game-ids.json + Legendaries (third-party game database)", "reason": "Same as tli-pob data: unclear licence. Only the refers part (read from the game log) is published." },
     { "what": "data/zone_names.json", "source": "TITrack (github.com/astockman99/TITrack)", "reason": "The TITrack repository has no licence file: all rights reserved by default." },
     { "what": "data/game_names.json", "source": "Hero Ranking read by the app joined with tliherorank.com public exports", "reason": "tliherorank.com exports carry no licence: unclear." }
   ],

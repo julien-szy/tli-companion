@@ -14,7 +14,7 @@ const heroOf = (key) => (HEROES || []).find((h) => h.key === key) || null;
 function plannerHtml(b, ro) {
   const hero = heroOf(b.heroKey);
   return `<div class="pl">
-    ${Planner.section('hero', t('pl.hero'), `<div class="pl-herow">${Planner.heroCard(hero, ro)}${hero ? `<a href="${esc(hero.url)}" target="_blank" rel="noopener" class="small">${esc(t('b.seeTlidb'))}</a>` : ''}</div><div id="pTraits"></div>`)}
+    ${Planner.section('hero', t('pl.hero'), `<div class="pl-herow">${Planner.heroCard(hero, ro)}</div><div id="pTraits"></div>`)}
     ${Planner.section('trees', t('tal.title'), `<div id="pTrees"></div>`)}
     <div class="pl-2">${Planner.section('skills', t('pl.skillsTitle'), `<div id="pSkills"></div>`)}${Planner.section('gear', t('pl.gear'), `<div id="pGear"></div>`)}</div>
   </div>`;

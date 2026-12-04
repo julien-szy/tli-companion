@@ -106,6 +106,8 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
   let NAME_INDEX = [];
   function loadNames(dir) {
     try { NAMES = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir, 'names.json.gz'))).toString('utf8')); } catch { return null; }
+    // Notice des noms : sans mention de site tiers (une table faite avant le retrait en garde une).
+    if (NAMES.notice) NAMES.notice = String(NAMES.notice).split(' (from tlidb.com)').join('');
     NAME_INDEX = [];
     for (const [tbl, rows] of Object.entries(NAMES.tables || {})) {
       for (const [id, n] of Object.entries(rows)) NAME_INDEX.push({ tbl, id, n, low: `${NAME_LANGS.map((l) => n[l] || '').join(' ')} ${n.sub || ''}`.toLowerCase() });
