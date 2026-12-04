@@ -205,6 +205,8 @@ let BD = { heroes: [], trees: [] };
 const loadData = Promise.all([
   fetch('/tob-icons.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) ICONS = j; }).catch(() => {}),
   fetch('/builddata.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) BD = j; }).catch(() => {}),
+  // Arbres des héros dessinés comme sur /data (trees.js).
+  typeof heroData === 'function' ? heroData().catch(() => null) : null,
   // Portrait de chaque trait (une tête par trait, comme en jeu).
   fetch('/heroes.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) for (const h of j.heroes || []) if (h.trait && h.portrait) PORTRAITS.set(h.trait.toLowerCase(), h.portrait); }).catch(() => {}),
 ]);
@@ -545,6 +547,17 @@ function memoryCard(m) {
   return `<div class="bv-mem r-mem${Number.isInteger(mem.rarity) ? mem.rarity : ''}"><div class="slot">${esc(m.slot || '')}</div><div class="iname">${esc(m.name || '?')}</div>
     ${meta.length ? `<div class="muted small">${esc(meta.filter(Boolean).join(' · '))}</div>` : ''}${linesHtml(m.lines)}</div>`;
 }
+// Arbre de traits de la variante du build (même dessin que /data) : les traits choisis ressortent, les autres s'effacent ;
+// au survol, l'effet du trait. Rien si l'arbre n'est pas connu (la liste des traits reste dessous).
+function heroTreeHtml(h, nodes) {
+  if (!h || typeof treeHtml !== 'function' || !Array.isArray(HX_HEROES)) return '';
+  const rootId = String((h.traits && h.traits[0] && h.traits[0].id) || '');
+  let t = null;
+  for (const x of HX_HEROES) for (const y of x.trees) if (y.nodes.some((n) => n.id === rootId)) t = y;
+  if (!t) return '';
+  const pick = new Set(nodes.map((n) => String(n.name || '').toLowerCase()).filter(Boolean));
+  return `<div class="bv-herotree">${treeHtml(t, { pick })}${typeof herbsHtml === 'function' ? herbsHtml(t) : ''}</div>`;
+}
 function heroHtml(v, b) {
   const tr = v.traits || {};
   const h = heroOf(v);
@@ -556,6 +569,7 @@ function heroHtml(v, b) {
   const spare = (Array.isArray(b.memory_inventory) ? b.memory_inventory : []).filter((m) => m && !worn.has(m.id));
   if (!nodes.length && !mems.length) return '';
   return `<section class="bv-sec" id="hero"><h2>${esc(vs('hero'))}</h2>
+    ${heroTreeHtml(h, nodes)}
     ${nodes.length ? `<h3>${esc(vs('traits'))}</h3><div class="bv-traits">${nodes.map((n) => `<div class="bv-trait" title="${esc(traitFx(n.name).join('\n'))}">${iconImg(traitIcon(n.name), 'tic')}<div><div class="sname">${esc(n.name)}</div>${n.level != null ? `<div class="muted small">${esc(vs('level', { n: n.level }))}</div>` : ''}</div></div>`).join('')}</div>` : ''}
     ${mems.length ? `<h3>${esc(vs('memories'))}</h3><div class="bv-mems">${mems.map(memoryCard).join('')}</div>` : ''}
     ${spare.length ? `<details class="bv-fold"><summary>${esc(vs('spareMem', { n: spare.length }))}</summary><div class="bv-mems">${spare.map(memoryCard).join('')}</div></details>` : ''}</section>`;
@@ -583,11 +597,15 @@ function talentPage(p, i) {
   }
   const cores = (Array.isArray(p.core) ? p.core : []).filter(Boolean);
   const coreInfo = (name) => (tree && tree.core.find((c) => c.name === name)) || null;
+  // Grille de /data (trees.js) quand l'arbre est connu : liaisons, points posés « x/max », infobulles.
+  if (tree && typeof talentBoardHtml === 'function') {
+    grid = talentBoardHtml(tree, { points: pts, prism: prismAt || null, inverse: invAt || null, prismName: p.prism && p.prism.name, inverseName: p.inverse && p.inverse.name });
+  }
   const pr = p.prism;
   return `<div class="bv-tpage">
     <div class="thead">${iconImg(tree && tree.icon ? tree.icon.replace('https://cdn.tlidb.com/', '/tlidb/') : '', 'bic')}<div><div class="slot">${esc(role)}</div><div class="sname">${esc(tree ? tree.name : slugName(p.board))}</div><div class="muted small">${esc(vs('points', { n: total }))}</div></div></div>
-    ${cores.length ? `<div class="cores">${cores.map((c) => { const ci = coreInfo(c); return `<span class="core" title="${esc(ci ? ci.effects.join('\n') : '')}">${ci && ci.icon ? `<img src="${esc(ci.icon.replace('https://cdn.tlidb.com/', '/tlidb/'))}" alt="">` : ''}${esc(c)}</span>`; }).join('')}</div>` : ''}
-    <div class="tgrid">${grid}</div>
+    ${cores.length ? `<div class="cores">${cores.map((c) => { const ci = coreInfo(c); return `<span class="core hx-n" tabindex="0">${ci && ci.icon ? `<img src="${esc(ci.icon.replace('https://cdn.tlidb.com/', '/tlidb/'))}" alt="">` : ''}${esc(c)}${ci ? `<span class="hx-tipsrc" hidden><b>${esc(ci.name)}</b><ul class="hx-fx">${(ci.effects || []).map((l) => `<li>${esc(l)}</li>`).join('')}</ul></span>` : ''}</span>`; }).join('')}</div>` : ''}
+    ${tree && typeof talentBoardHtml === 'function' ? grid : `<div class="tgrid">${grid}</div>`}
     ${pr ? `<div class="prismbox"><b>◆ ${esc(pr.name || vs('prism'))}</b>${pr.area ? ` <span class="muted small">${esc(pr.area)}</span>` : ''}${linesHtml([pr.base_text, ...(pr.lines || []), pr.slot2, pr.slot3, pr.core_add, pr.core_replace].filter(Boolean), 'lines small')}</div>` : ''}
     ${p.inverse ? `<div class="prismbox"><b>◇ ${esc(p.inverse.name || vs('inverse'))}</b> <span class="muted small">${esc(['micro', 'medium', 'legendary'].filter((k) => p.inverse[k] != null).map((k) => `${k} ${p.inverse[k] > 0 ? '+' : ''}${p.inverse[k]}%`).join(' · '))}</span></div>` : ''}
   </div>`;
@@ -851,6 +869,7 @@ function render() {
   if (nb) nb.onclick = () => pastePage();
   main.querySelectorAll('[data-lo]').forEach((x) => (x.onclick = () => { st.lo = Number(x.dataset.lo); render(); }));
   gearEvents(main);
+  if (typeof hxTipEvents === 'function') hxTipEvents(main);
 }
 
 // Partage : lien court (un lien déjà là est montré ; sinon titre et auteur facultatifs puis « Créer le lien »).

@@ -518,16 +518,30 @@ html:has(link[data-light]) .tx-colhead { background: #fff; }
 .dx-missbar .dx-pills { margin: 0; }
 .dx-gapbanner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 10px 0 14px; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(255, 180, 84, .35); background: rgba(255, 180, 84, .07); color: #ffd29a; font-size: 14px; }
 /* Squelettes de chargement */
-.sk { display: block; border-radius: 7px; margin: 0 0 10px; background: linear-gradient(90deg, rgba(255, 255, 255, .05) 25%, rgba(255, 255, 255, .11) 37%, rgba(255, 255, 255, .05) 63%); background-size: 400% 100%; animation: sk-shine 1.3s ease infinite; }
-.sk-big { width: 96px; height: 96px; border-radius: 22px; margin: 0; }
-.sk-pic { width: 52px; height: 52px; border-radius: 12px; margin: 0; flex: none; }
-.sk-card { pointer-events: none; }
-.sk-card .dx-cardbody { flex: 1; }
-.sk-wrap .card { min-height: 60px; }
-@keyframes sk-shine { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
-@media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
+.skel { display: block; border-radius: 7px; margin: 0 0 10px; background: linear-gradient(90deg, rgba(255, 255, 255, .05) 25%, rgba(255, 255, 255, .11) 37%, rgba(255, 255, 255, .05) 63%); background-size: 400% 100%; animation: skel-shine 1.3s ease infinite; }
+.skel-big { width: 96px; height: 96px; border-radius: 22px; margin: 0; }
+.skel-pic { width: 52px; height: 52px; border-radius: 12px; margin: 0; flex: none; }
+.skel-card { pointer-events: none; }
+.skel-card .dx-cardbody { flex: 1; }
+.skel-wrap .card { min-height: 60px; }
+@keyframes skel-shine { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+@media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
 /* Compétences à paliers (soutiens nobles / magnifiques) */
 .dx-tierbar { flex-wrap: wrap; }
 .dx-tierbar .dx-pills { margin: 0; }
 .hxe-tier[data-tierpick] { cursor: pointer; transition: border-color .15s, background .15s; }
 .hxe-tier[data-tierpick]:hover { border-color: rgba(var(--acc-rgb, 255, 138, 61), .3); }
+/* Fiche d'un build (/b) : traits choisis et points posés mis en avant, le reste effacé */
+.hx-haspick .hx-n:not(.hx-picked) { opacity: .32; filter: grayscale(.8); transition: opacity .15s, filter .15s; }
+.hx-haspick .hx-n:not(.hx-picked):hover { opacity: .85; filter: none; }
+.hx-hex.hx-picked .hx-hexin { background: var(--acc, #ff8a3d); }
+.hx-hex.hx-picked .hx-hexname { color: var(--accent, #ff8a3d); font-weight: 700; }
+.hx-rnode.hx-picked .hx-rpic { border-color: var(--acc, #ff8a3d); box-shadow: 0 0 16px rgba(255, 138, 61, .55); }
+.hx-root.hx-picked { box-shadow: 0 0 0 3px var(--acc, #ff8a3d), 0 0 32px rgba(255, 138, 61, .6); }
+.tx-haspts .tx-node:not(.tx-got):not(.tx-special) { opacity: .3; filter: grayscale(.85); }
+.tx-haspts .tx-node:not(.tx-got):not(.tx-special):hover { opacity: .9; filter: none; }
+.tx-node.tx-got { border-color: rgb(var(--k)); background: radial-gradient(circle at 50% 35%, rgba(var(--k), .4), #1b1e25 75%); box-shadow: 0 0 0 3px rgba(var(--k), .16), 0 0 16px rgba(var(--k), .3); }
+.tx-node.tx-got .tx-max { color: rgb(var(--k)); border-color: rgba(var(--k), .6); }
+.tx-links line.on { stroke: rgba(255, 190, 120, .7); }
+.tx-node.tx-special { cursor: help; font-size: 26px; color: #c9a7ff; border-color: rgba(201, 167, 255, .55); background: radial-gradient(circle at 50% 35%, rgba(201, 167, 255, .3), #1b1e25 75%); }
+.tx-node.tx-inverse { color: #8ad0ff; border-color: rgba(138, 208, 255, .55); background: radial-gradient(circle at 50% 35%, rgba(138, 208, 255, .28), #1b1e25 75%); }

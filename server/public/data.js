@@ -387,13 +387,11 @@ const xt = (k, v) => String(DXL[k] ?? DX.en[k] ?? k).replace(/\{(\w+)\}/g, (m, n
 // ================= Présentation joueurs : accueil, listes en cartes, fiches fusionnées =================
 // Adresses : /data (accueil), /data?k=skill (liste d'un genre, &q=&type=&tag=), /data?k=skill&id=1110 (fiche, &lv=).
 // Les tables brutes restent sous /data?t=<table> et /data?t=<table>&r=<ligne> (vue technique pour les développeurs).
-const entHref = (kind, id) => `/data?k=${encodeURIComponent(kind)}&id=${encodeURIComponent(id)}`;
 const ELEM = { fire: 'Fire', cold: 'Cold', lightning: 'Lightning', erosion: 'Erosion', physical: 'Physical' };
 const elemCls = (name) => { const k = Object.keys(ELEM).find((e) => ELEM[e] === name); return k ? ` el-${k}` : ''; };
 const tagChip = (name) => `<span class="dx-tag${elemCls(name)}">${esc(name)}</span>`;
 const typeBadge = (label, key) => (label ? `<span class="dx-type t-${esc(key || 'x')}">${esc(label)}</span>` : '');
 const kindBadge = (kind, label) => `<span class="dh-kind ${esc(kind)}">${esc(label || kind)}</span>`;
-const pic = (src, cls = 'dx-pic', fallback = '◆') => (src ? `<img class="${cls}" src="${esc(src)}" loading="lazy" alt="">` : `<span class="${cls} dx-nopic">${esc(fallback)}</span>`);
 const fmtNum = (v) => (typeof v === 'number' ? nf3.format(v) : v == null ? '–' : String(v));
 let KINDS = null; // /api/data/v1/entities
 const kindInfo = (k) => (KINDS || []).find((x) => x.id === k) || { id: k, title: k, one: k, icon: '◆' };
@@ -512,33 +510,6 @@ async function pageBrowse(kind, append = false) {
 }
 
 // ---------------- /data?k=hero-trait : les héros, puis leurs arbres de traits (&hero=<clé>) ----------------
-const HX = {
-  en: { scent: 'Scent Bottle ingredients', tier: 'tier {a}/{b}', tierPick: 'Trait level:', or: 'or', sub: 'Every hero variant and its trait tree.', trees: '{n} trait trees', tree1: '1 trait tree', lv: 'Lv {n}', pick: 'pick {n}', search: 'Search a hero or a trait…', fxSrc: 'Effect texts: tlidb.com (English).', noFx: 'Effects not known yet.', effects: 'Effects', byTier: 'Effect at each trait level', tierCol: 'Level', tierNote: 'The trait levels up in game (1 to 5). Numbers in colour change from one level to the next.', inTree: 'In the tree', fullTree: 'Open the whole tree →', unlocks: 'Unlocks', alts: 'Same level (pick one)', hero: 'Hero', treeF: 'Tree', tiersF: 'Trait levels', herbsAt: 'Scent ingredients at level {n}' },
-  fr: { scent: 'Ingrédients des flacons de parfum', tier: 'palier {a}/{b}', tierPick: 'Niveau des traits :', or: 'ou', sub: 'Chaque variante de héros et son arbre de traits.', trees: '{n} arbres de traits', tree1: '1 arbre de traits', lv: 'Niv. {n}', pick: '{n} au choix', search: 'Chercher un héros ou un trait…', fxSrc: 'Textes des effets : tlidb.com (en anglais).', noFx: 'Effets pas encore connus.', effects: 'Effets', byTier: 'Effet à chaque niveau du trait', tierCol: 'Niveau', tierNote: 'Le trait monte de niveau en jeu (1 à 5). Les nombres en couleur changent d’un niveau à l’autre.', inTree: 'Dans l’arbre', fullTree: 'Ouvrir l’arbre complet →', unlocks: 'Débloque', alts: 'Au même niveau (un seul au choix)', hero: 'Héros', treeF: 'Arbre', tiersF: 'Niveaux du trait', herbsAt: 'Ingrédients de parfum au niveau {n}' },
-  ru: { scent: 'Ингредиенты флаконов', tier: 'уровень {a}/{b}', tierPick: 'Уровень черт:', or: 'или', sub: 'Каждый вариант героя и его дерево черт.', trees: 'Деревьев черт: {n}', tree1: '1 дерево черт', lv: 'Ур. {n}', pick: 'выбор: {n}', search: 'Найти героя или черту…', fxSrc: 'Тексты эффектов: tlidb.com (на английском).', noFx: 'Эффекты пока неизвестны.', effects: 'Эффекты', byTier: 'Эффект на каждом уровне черты', tierCol: 'Ур.', tierNote: 'Черта повышает уровень в игре (1–5). Цветные числа меняются от уровня к уровню.', inTree: 'В дереве', fullTree: 'Открыть всё дерево →', unlocks: 'Открывает', alts: 'Тот же уровень (на выбор)', hero: 'Герой', treeF: 'Дерево', tiersF: 'Уровни черты', herbsAt: 'Ингредиенты на уровне {n}' },
-  zh: { scent: '香水瓶材料', tier: '等级 {a}/{b}', tierPick: '特性等级：', or: '或', sub: '每个英雄变体及其特性树。', trees: '{n} 个特性树', tree1: '1 个特性树', lv: '{n} 级', pick: '{n} 选 1', search: '搜索英雄或特性…', fxSrc: '效果文本：tlidb.com（英文）。', noFx: '效果暂未知。', effects: '效果', byTier: '特性各等级效果', tierCol: '等级', tierNote: '特性在游戏中可升级（1 至 5）。彩色数字随等级变化。', inTree: '所在特性树', fullTree: '打开完整特性树 →', unlocks: '解锁', alts: '同级（多选一）', hero: '英雄', treeF: '特性树', tiersF: '特性等级', herbsAt: '{n} 级香水材料' },
-};
-const hx = (k, v) => String((HX[LANG] || HX.en)[k] ?? HX.en[k]).replace(/\{(\w+)\}/g, (m, n) => (v && v[n] != null ? v[n] : m));
-let HX_HEROES = null;
-let TRAIT_FX = null; // id du trait -> lignes d'effet (builddata.json, copie tlidb)
-const TRAIT_ICON = new Map(); // id du trait -> vraie icône du trait
-const TRAIT_TIERS = new Map(); // id du trait -> effets de chaque palier (1 à 5)
-const TRAIT_HERBS = new Map(); // id du trait -> ingrédients (flacons de Sage) : { herbs, herbTiers }
-const TREE_DESC = new Map(); // id du trait de base -> texte de présentation de la variante (tlidb)
-let HX_TIER = Math.min(5, Math.max(1, +localStorage.getItem('hxTier') || 1)); // niveau des traits choisi (1 par défaut, comme en jeu)
-async function heroData() {
-  if (!HX_HEROES) {
-    const [h, bd] = await Promise.all([call('GET', withLang('/api/data/v1/hero-trees')), fetch('/builddata.json').then((r) => (r.ok ? r.json() : null)).catch(() => null)]);
-    HX_HEROES = h.heroes || [];
-    TRAIT_FX = new Map();
-    for (const x of (bd && bd.heroes) || []) if (x.desc && x.traits && x.traits[0]) TREE_DESC.set(String(x.traits[0].id), x.desc);
-    for (const x of (bd && bd.heroes) || []) for (const t of x.traits || []) { if (t.icon) TRAIT_ICON.set(String(t.id), String(t.icon).replace('https://cdn.tlidb.com/', '/tlidb/')); const fx = (t.effects || []).filter((l) => !/\$\(|function\s*\(/.test(l)).map((l) => l.replace(/\s*Skill Shop\s*\/.*$/, '').trim()).filter(Boolean); if (fx.length) TRAIT_FX.set(String(t.id), fx); if (Array.isArray(t.tiers) && t.tiers.length > 1) TRAIT_TIERS.set(String(t.id), t.tiers); if (t.herbs) TRAIT_HERBS.set(String(t.id), { herbs: t.herbs, herbTiers: t.herbTiers || null }); }
-  }
-  return HX_HEROES;
-}
-const heroHref = (key, tree) => `/data?k=hero-trait&hero=${encodeURIComponent(key)}${tree != null ? `#tree-${tree}` : ''}`;
-const treeHref = (id) => `/data?k=hero-trait&tree=${encodeURIComponent(id)}`;
-const treeRoot = (t) => t.nodes.find((n) => n.level === 1) || t.nodes[0];
 // Liste : une carte par variante (héros | trait), avec son portrait et sa présentation, comme en jeu.
 async function pageHeroes(q0 = '') {
   const heroes = await heroData();
@@ -561,113 +532,6 @@ async function pageHeroes(q0 = '') {
   };
   $('dxQ').oninput = draw;
   draw();
-}
-function treeHtml(t) {
-  const levels = [...new Set(t.nodes.map((n) => n.level))].sort((a, b) => (a ?? 0) - (b ?? 0));
-  const tip = (n) => {
-    const tiers = TRAIT_TIERS.get(n.id);
-    const ti = tiers ? Math.min(HX_TIER, tiers.length) - 1 : -1;
-    // Nombres qui changent d'un palier à l'autre : en couleur.
-    const mark = (l, i) => (tiers && tiers.some((x) => x[i] !== l) ? String(l).split(/([+-]?\d+(?:\.\d+)?)/).map((x, j) => (j % 2 ? `<b class="hx-var">${esc(x)}</b>` : esc(x))).join('') : esc(l));
-    const fx = tiers ? tiers[ti] : TRAIT_FX.get(n.id) || [];
-    return `<span class="hx-tipsrc" hidden><b>${esc(n.name)}</b><span class="hx-tiplv">${esc(hx('lv', { n: n.level ?? '?' }))}${tiers ? ` · ${esc(hx('tier', { a: ti + 1, b: tiers.length }))}` : ''}</span>
-      ${fx.length ? `<ul class="hx-fx">${fx.map((l, i) => `<li${/:$/.test(l) ? ' class="hx-fxh"' : ''}>${mark(l, i)}</li>`).join('')}</ul>` : `<span class="muted small">${esc(hx('noFx'))}</span>`}</span>`;
-  };
-  const icon = (n) => TRAIT_ICON.get(n.id) || n.icon;
-  const [root, ...rest] = levels;
-  const rootNodes = t.nodes.filter((n) => n.level === root);
-  // Arbre en branches (chaque trait a son propre parent, ex. Youga) : disposé en cercle autour du trait de base, comme en jeu.
-  const branchy = rest.some((lv) => new Set(t.nodes.filter((n) => n.level === lv).map((n) => n.requires.slice().sort().join(','))).size > 1);
-  if (branchy && rootNodes.length === 1) return radialHtml(t, rootNodes[0], tip, icon);
-  return `<section class="card hx-tree" id="tree-${esc(t.id)}"><h2>${pic(t.portrait, 'hx-treepic', '◆')} ${esc(t.trait)}</h2>
-    <div class="hx-board">
-      <div class="hx-rootcol">${rootNodes.map((n) => `<a class="hx-root hx-n" href="${entHref('hero-trait', n.id)}" aria-label="${esc(n.name)}">${pic(icon(n), 'hx-rootpic', '◆')}<span class="hx-lvtag">${esc(hx('lv', { n: n.level ?? '?' }))}</span>${tip(n)}</a>`).join('')}
-        <span class="hx-rootname">${esc(rootNodes.map((n) => n.name).join(' / '))}</span></div>
-      ${rest.map((lv) => {
-        const ns = t.nodes.filter((n) => n.level === lv);
-        return `<div class="hx-lcol"><span class="hx-lvhead">${esc(hx('lv', { n: lv ?? '?' }))}${ns.length > 1 ? ` · <span class="hx-pick">${esc(hx('pick', { n: 1 }))}</span>` : ''}</span>
-          <div class="hx-stack">${ns.map((n) => `<a class="hx-hex hx-n" href="${entHref('hero-trait', n.id)}" aria-label="${esc(n.name)}"><span class="hx-hexin">${pic(icon(n), 'hx-hexpic', '◆')}</span><span class="hx-hexname">${esc(n.name)}</span>${tip(n)}</a>`).join('')}</div></div>`;
-      }).join('')}
-    </div></section>`;
-}
-// Arbres en éventail (base en bas, branches vers le haut, comme en jeu) ; les autres arbres en branches font un cercle.
-const FAN_TREES = new Map([[7001, 'up'], [17002, 'down']]);
-// Ordre des branches de gauche à droite quand il diffère de l'ordre des ids (ids des traits de niveau 45).
-const BRANCH_ORDER = { 17002: ['1710031', '1710011', '1710041', '1710021'] };
-function radialHtml(t, rootNode, tip, icon) {
-  const fan = FAN_TREES.get(+t.id) || null;
-  const down = fan === 'down';
-  const y0 = down ? 15 : 85;
-  const kids = new Map();
-  for (const n of t.nodes) if (n !== rootNode) { const p = n.requires[0] || rootNode.id; if (!kids.has(p)) kids.set(p, []); kids.get(p).push(n); }
-  const order = BRANCH_ORDER[+t.id];
-  if (order && kids.has(rootNode.id)) kids.get(rootNode.id).sort((x, y) => order.indexOf(x.id) - order.indexOf(y.id));
-  // Angles : chaque feuille a sa part du cercle, un parent se place au milieu de ses enfants.
-  const pos = new Map();
-  let leaf = 0;
-  const leaves = (id) => { const k = kids.get(id) || []; return k.length ? k.reduce((a, c) => a + leaves(c.id), 0) : 1; };
-  const total = leaves(rootNode.id);
-  const R = [0, 19, 32, 45];
-  const place = (n, depth) => {
-    const k = kids.get(n.id) || [];
-    let ang;
-    if (!k.length) ang = fan ? 10 + 80 * ((leaf++ + 0.5) / total) : ((leaf++ + 0.5) / total) * Math.PI * 2 - Math.PI / 2 - Math.PI / total;
-    else { const a = k.map((c) => place(c, depth + 1)); ang = a.reduce((x, y) => x + y, 0) / a.length; }
-    const d = Math.min(depth, 3);
-    // Éventail : un étage par profondeur, ang = position en largeur (0-100).
-    pos.set(n.id, fan ? { x: ang, y: y0 + (down ? 1 : -1) * d * 23, depth, n }
-      : { x: 50 + Math.cos(ang) * R[d], y: 50 + Math.sin(ang) * R[d], depth, n });
-    return ang;
-  };
-  place(rootNode, 0);
-  if (!fan) pos.set(rootNode.id, { x: 50, y: 50, depth: 0, n: rootNode });
-  const lines = [...pos.values()].filter((p) => p.depth > 0).map((p) => { const q = pos.get(p.n.requires[0]) || pos.get(rootNode.id); return `<line x1="${q.x}" y1="${q.y}" x2="${p.x}" y2="${p.y}"/>`; }).join('');
-  const node = (p) => (p.depth === 0
-    ? `<a class="hx-rnode hx-rroot hx-n" style="left:${p.x}%;top:${p.y}%" href="${entHref('hero-trait', p.n.id)}" aria-label="${esc(p.n.name)}">${pic(icon(p.n), 'hx-rootpic', '◆')}<span class="hx-lvtag">${esc(hx('lv', { n: p.n.level ?? '?' }))}</span>${tip(p.n)}</a>`
-    : `<a class="hx-rnode hx-n" style="left:${p.x}%;top:${p.y}%" href="${entHref('hero-trait', p.n.id)}" aria-label="${esc(p.n.name)}">${pic(icon(p.n), 'hx-rpic', '◆')}<span class="hx-rlv">${esc(String(p.n.level ?? ''))}</span><span class="hx-rname">${esc(p.n.name)}</span>${tip(p.n)}</a>`);
-  return `<section class="card hx-tree" id="tree-${esc(t.id)}"><h2>${pic(t.portrait, 'hx-treepic', '◆')} ${esc(t.trait)}</h2>
-    <div class="hx-board hx-radialbox"><div class="hx-radial${fan ? ' hx-fan' : ''}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${fan ? '' : [19, 32, 45].map((r) => `<circle cx="50" cy="50" r="${r}"/>`).join('')}${lines}</svg>${[...pos.values()].map(node).join('')}</div></div></section>`;
-}
-// Flacons de parfum (Sage) : les ingrédients du trait qui en donne, au palier choisi.
-function herbsHtml(t) {
-  const groups = [];
-  for (const n of t.nodes) {
-    const h = TRAIT_HERBS.get(n.id);
-    if (!h) continue;
-    const list = h.herbTiers ? h.herbTiers[Math.min(HX_TIER, h.herbTiers.length) - 1] : h.herbs;
-    for (const g of list) groups.push({ ...g, from: n });
-  }
-  if (!groups.length) return '';
-  return `<section class="card hx-tree hx-herbs"><h2>⚗️ ${esc(hx('scent'))} <span class="muted small">· ${esc(hx('tierPick'))} ${esc(String(HX_TIER))}</span></h2>
-    <div class="hx-herbgrid">${groups.map((g) => `<div class="hx-herbgroup"><h3>${esc(g.group)}</h3><p class="hx-herbfrom">${pic(TRAIT_ICON.get(g.from.id) || g.from.icon, 'hx-mini', '◆')} ${esc(g.from.name)} · ${esc(hx('lv', { n: g.from.level ?? '?' }))}</p>
-      ${g.items.map((it) => `<div class="hx-herb"><b>${esc(it.name)}</b><span>${esc(it.effect)}</span></div>`).join('')}</div>`).join('')}</div></section>`;
-}
-// Infobulle des nœuds : une seule, flottante (le cadre de l'arbre défile et couperait une infobulle interne).
-function hxTipEvents(box) {
-  let tipEl = document.getElementById('hxTip');
-  if (!tipEl) { tipEl = document.createElement('div'); tipEl.id = 'hxTip'; tipEl.className = 'hx-tip'; document.body.appendChild(tipEl); }
-  const show = (n) => {
-    tipEl.innerHTML = n.querySelector('.hx-tipsrc').innerHTML;
-    tipEl.className = `hx-tip${['k-micro', 'k-medium', 'k-legendary'].filter((k) => n.classList.contains(k)).map((k) => ` ${k}`).join('')}`;
-    tipEl.style.display = 'block';
-    const r = n.getBoundingClientRect();
-    const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
-    let x = r.right + 10;
-    if (x + w > innerWidth - 8) x = r.left - w - 10;
-    if (x < 8) x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
-    let y = r.top;
-    if (y + h > innerHeight - 8) y = Math.max(8, innerHeight - h - 8);
-    tipEl.style.left = `${x}px`;
-    tipEl.style.top = `${y}px`;
-  };
-  const hide = () => { tipEl.style.display = 'none'; };
-  box.querySelectorAll('.hx-n').forEach((n) => {
-    n.addEventListener('mouseenter', () => show(n));
-    n.addEventListener('focus', () => show(n));
-    n.addEventListener('mouseleave', hide);
-    n.addEventListener('blur', hide);
-  });
-  window.addEventListener('scroll', hide, { passive: true });
 }
 // Page d'une variante : son arbre ; les autres variantes du même héros en onglets.
 async function pageTree(id) {
@@ -739,20 +603,6 @@ async function pageHero(key) {
 }
 
 // ---------------- /data?k=talent : les dieux et leurs classes, puis l'arbre de chacun (&tree=<slug>) ----------------
-const TLX = {
-  en: { needPts: 'unlocks at {n} points in the tree', per1: 'With 1 point', atMax: 'At max ({n} points)', sub: 'Each god and class, then its whole talent tree.', gods: 'Gods', classes: 'Classes of {g}', search: 'Search a god, a class or a talent…', core: 'Core talents', coreAt: 'at {n} points', pts: '{n} pts', max: 'up to {n} points', src: 'Talent trees: tlidb.com (English).', allNodes: 'Every talent node (list)', micro: 'Micro talent', medium: 'Medium talent', legendary: 'Legendary talent', from: 'Needs the linked talent' },
-  fr: { needPts: 's’ouvre à {n} points dans l’arbre', per1: 'Avec 1 point', atMax: 'Au maximum ({n} points)', sub: 'Chaque dieu et chaque classe, puis tout son arbre de talents.', gods: 'Dieux', classes: 'Classes de {g}', search: 'Chercher un dieu, une classe ou un talent…', core: 'Talents principaux', coreAt: 'à {n} points', pts: '{n} pts', max: 'jusqu’à {n} points', src: 'Arbres de talents : tlidb.com (en anglais).', allNodes: 'Tous les nœuds de talents (liste)', micro: 'Petit talent', medium: 'Talent moyen', legendary: 'Talent légendaire', from: 'Demande le talent relié' },
-  ru: { needPts: 'открывается при {n} очках в дереве', per1: 'За 1 очко', atMax: 'На максимуме ({n} очк.)', sub: 'Каждый бог и класс, затем всё его дерево талантов.', gods: 'Боги', classes: 'Классы: {g}', search: 'Найти бога, класс или талант…', core: 'Главные таланты', coreAt: 'при {n} очках', pts: '{n} оч.', max: 'до {n} очков', src: 'Деревья талантов: tlidb.com (на английском).', allNodes: 'Все узлы талантов (список)', micro: 'Малый талант', medium: 'Средний талант', legendary: 'Легендарный талант', from: 'Требует связанный талант' },
-  zh: { needPts: '树中投入 {n} 点解锁', per1: '1 点', atMax: '满级（{n} 点）', sub: '每个神与职业，以及完整的天赋树。', gods: '神', classes: '{g}的职业', search: '搜索神、职业或天赋…', core: '核心天赋', coreAt: '{n} 点', pts: '{n} 点', max: '最多 {n} 点', src: '天赋树：tlidb.com（英文）。', allNodes: '全部天赋节点（列表）', micro: '小天赋', medium: '中天赋', legendary: '传奇天赋', from: '需要相连的天赋' },
-};
-const tx2 = (k, v) => String((TLX[LANG] || TLX.en)[k] ?? TLX.en[k]).replace(/\{(\w+)\}/g, (m, n) => (v && v[n] != null ? v[n] : m));
-let BD_TREES = null;
-const tdb = (u) => String(u || '').replace('https://cdn.tlidb.com/', '/tlidb/');
-async function talentTrees() {
-  if (!BD_TREES) { const bd = await fetch('/builddata.json').then((r) => (r.ok ? r.json() : null)).catch(() => null); BD_TREES = (bd && bd.trees) || []; }
-  return BD_TREES;
-}
-const talentHref = (slug) => `/data?k=talent&tree=${encodeURIComponent(slug)}`;
 function talentCard(t, big) {
   return `<a class="tx-card${big ? ' tx-god' : ''}" href="${talentHref(t.slug)}"><span class="tx-ic">${pic(tdb(t.icon), 'tx-icimg', '🌟')}</span>
     <span class="tx-body"><b>${esc(t.name)}</b>${(t.about || []).map((l, i) => `<span class="${i === (t.about.length - 1) ? 'tx-tag-line' : 'tx-about'}">${esc(l)}</span>`).join('')}
@@ -785,21 +635,6 @@ async function pageTalents(q0 = '') {
   $('dxQ').oninput = draw;
   draw();
 }
-// Valeur d'une ligne d'effet pour k points : le premier nombre multiplié (les deux pour « Adds X - Y »).
-const nfx = (v) => String(Math.round(v * 100) / 100);
-function effAt(line, k) {
-  if (k === 1) return line;
-  const m = /^Adds ([\d.]+) - ([\d.]+)/.exec(line);
-  if (m) return line.replace(m[0], `Adds ${nfx(+m[1] * k)} - ${nfx(+m[2] * k)}`);
-  return line.replace(/[\d.]*\d/, (x) => nfx(+x * k));
-}
-const hiNum = (l) => esc(l).replace(/[+-]?\d+(?:\.\d+)?%?/g, '<b class="hx-var">$&</b>');
-function talentTip(n, extra) {
-  const fx = (n.effects || []).filter((l) => l !== n.name);
-  const block = (title, k) => `<span class="tx-tipsec">${esc(title)}</span><ul class="hx-fx">${fx.map((l) => `<li>${hiNum(effAt(l, k))}</li>`).join('')}</ul>`;
-  return `<span class="hx-tipsrc" hidden><b>${esc(n.name)}</b><span class="hx-tiplv">${esc(extra)}</span>
-    ${n.max > 1 ? block(tx2('per1'), 1) + block(tx2('atMax', { n: n.max }), n.max) : `<ul class="hx-fx">${fx.map((l) => `<li>${hiNum(l)}</li>`).join('')}</ul>`}</span>`;
-}
 async function pageTalentTree(slug) {
   const trees = await talentTrees();
   const t = trees.find((x) => x.slug === slug);
@@ -807,17 +642,7 @@ async function pageTalentTree(slug) {
   const title = kindInfo('talent').title;
   const god = t.god ? null : trees.find((x) => x.name === t.parent);
   const sibs = trees.filter((x) => (t.god ? x.parent === t.name : x.parent === t.parent));
-  const cols = Math.max(7, ...t.nodes.map((n) => n.col + 1));
-  const rows = Math.max(5, ...t.nodes.map((n) => n.row + 1));
-  const colPts = Array.from({ length: cols }, (_, c) => (t.nodes.find((n) => n.col === c) || { pts: c * 3 }).pts);
   const coreGroups = [...new Set(t.core.map((c) => c.pts))].sort((a, b) => a - b).map((p) => ({ p, list: t.core.filter((c) => c.pts === p) }));
-  const byId = new Map(t.nodes.map((n) => [n.id, n]));
-  // Liaisons : un calque SVG aux dimensions de la grille (colonnes de 92, en-tête de 44, lignes de 84), diagonales comprises.
-  const W = cols * 92, H = 44 + rows * 84;
-  const cx = (c) => c * 92 + 46, cy = (r) => 44 + r * 84 + 42;
-  const links = `<svg class="tx-links" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${t.nodes.filter((n) => n.req && byId.has(n.req)).map((n) => { const r = byId.get(n.req); return `<line x1="${cx(r.col)}" y1="${cy(r.row)}" x2="${cx(n.col)}" y2="${cy(n.row)}"/>`; }).join('')}</svg>`;
-  const nodes = t.nodes.map((n) => `<span class="tx-node k-${esc(n.kind)} hx-n" tabindex="0" style="grid-row:${n.row + 2};grid-column:${n.col + 1}" aria-label="${esc(n.name)}">${pic(tdb(n.icon), 'tx-nodeimg', '◆')}<span class="tx-max">${esc(String(n.max))}</span>
-    ${talentTip(n, `${tx2(n.kind)} · ${tx2('needPts', { n: n.pts })}${n.req ? ` · ${tx2('from')}` : ''}`)}</span>`).join('');
   root.innerHTML = `${crumbs([{ label: title, href: '/data?k=talent' }, ...(god ? [{ label: god.name, href: talentHref(god.slug) }] : []), { label: t.name }])}
     <section class="pagehead tx-head"><span class="tx-ic tx-ic-big">${pic(tdb(t.icon), 'tx-icimg', '🌟')}</span><div>
       <h1>${esc(t.name)}</h1>${(t.about || []).map((l) => `<p class="tx-about">${esc(l)}</p>`).join('')}
@@ -826,9 +651,7 @@ async function pageTalentTree(slug) {
     ${t.core.length ? `<section class="card tx-core"><h2>${esc(tx2('core'))}</h2><div class="tx-corewrap"><div class="tx-coregroups">${coreGroups.map((g) => `<div class="tx-coregroup"><span class="tx-coreat">${esc(tx2('coreAt', { n: g.p }))}</span>
       <div class="tx-corelist">${g.list.map((c) => `<button type="button" class="tx-corenode" data-core="${esc(c.id)}" aria-label="${esc(c.name)}">${pic(tdb(c.icon), 'tx-coreimg', '✦')}<span class="tx-corename">${esc(c.name)}</span></button>`).join('')}</div></div>`).join('')}</div>
       <div class="tx-coredetail" id="txCoreDetail"></div></div></section>` : ''}
-    <section class="card tx-treecard"><div class="tx-scroll"><div class="tx-grid" style="--cols:${cols};--rows:${rows}">
-      ${colPts.map((p, c) => `<span class="tx-colhead" style="grid-row:1;grid-column:${c + 1}">${esc(String(p))}</span>`).join('')}
-      ${links}${nodes}</div></div></section>
+    <section class="card tx-treecard">${talentBoardHtml(t)}</section>
     <p class="muted small">${esc(tx2('src'))}</p>`;
   hxTipEvents(root);
   // Talents principaux : l'encadré de droite suit l'icône survolée (ou touchée).
@@ -1435,15 +1258,15 @@ async function renderAdmin() {
 // La page pré-remplie par le serveur (dans la même langue) reste affichée à la place.
 function skeleton() {
   const q = new URLSearchParams(location.search);
-  const bar = (w, h = 14) => `<span class="sk" style="width:${w};height:${h}px"></span>`;
-  const cardsk = (n) => `<div class="dx-grid">${Array.from({ length: n }, () => `<div class="dx-card sk-card"><span class="sk sk-pic"></span><span class="dx-cardbody">${bar('70%', 15)}${bar('45%', 11)}</span></div>`).join('')}</div>`;
+  const bar = (w, h = 14) => `<span class="skel" style="width:${w};height:${h}px"></span>`;
+  const cardsk = (n) => `<div class="dx-grid">${Array.from({ length: n }, () => `<div class="dx-card skel-card"><span class="skel skel-pic"></span><span class="dx-cardbody">${bar('70%', 15)}${bar('45%', 11)}</span></div>`).join('')}</div>`;
   if (q.get('k') && (q.get('id') || q.get('tree'))) {
-    return `<div class="sk-wrap">${bar('220px', 12)}<section class="dx-ehead"><span class="sk sk-big"></span><div class="dx-etitle">${bar('120px', 12)}${bar('340px', 34)}${bar('220px', 12)}</div></section>
+    return `<div class="skel-wrap">${bar('220px', 12)}<section class="dx-ehead"><span class="skel skel-big"></span><div class="dx-etitle">${bar('120px', 12)}${bar('340px', 34)}${bar('220px', 12)}</div></section>
       <div class="dx-cols"><div class="dx-main"><section class="card">${bar('140px', 18)}${bar('100%')}${bar('92%')}${bar('80%')}${bar('86%')}</section><section class="card">${bar('160px', 18)}${bar('100%', 120)}</section></div>
       <aside class="dx-side"><section class="card">${bar('90px', 16)}${bar('100%')}${bar('70%')}${bar('85%')}</section></aside></div></div>`;
   }
-  if (q.get('k')) return `<div class="sk-wrap">${bar('160px', 12)}<section class="pagehead">${bar('260px', 34)}${bar('60%')}</section>${bar('100%', 40)}${cardsk(12)}</div>`;
-  return `<div class="sk-wrap"><section class="pagehead">${bar('140px', 12)}${bar('420px', 40)}${bar('70%')}${bar('100%', 46)}</section>${cardsk(6)}</div>`;
+  if (q.get('k')) return `<div class="skel-wrap">${bar('160px', 12)}<section class="pagehead">${bar('260px', 34)}${bar('60%')}</section>${bar('100%', 40)}${cardsk(12)}</div>`;
+  return `<div class="skel-wrap"><section class="pagehead">${bar('140px', 12)}${bar('420px', 40)}${bar('70%')}${bar('100%', 46)}</section>${cardsk(6)}</div>`;
 }
 {
   const ssr = root.querySelector('.dx-ssr');

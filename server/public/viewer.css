@@ -229,3 +229,7 @@
 .bv-skill .sk-n { flex: 1; min-width: 0; }
 .bv-skill .sk-lv { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media (max-width: 560px) { .bv-skills { grid-template-columns: minmax(0, 1fr); } .bv-skill .sk-big { display: none; } }
+/* Arbres de /data dans la fiche d'un build */
+.bv-tpages { grid-template-columns: minmax(0, 1fr); }
+.bv-herotree .card.hx-tree { margin: 6px 0 14px; }
+.bv-tpage .tx-scroll { margin-top: 6px; }
