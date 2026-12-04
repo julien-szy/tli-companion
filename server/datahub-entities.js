@@ -14,6 +14,7 @@ const T = {
   talent: { en: 'Talents', fr: 'Talents', ru: 'Таланты', zh: '天赋' },
   'hero-trait': { en: 'Heroes', fr: 'Héros', ru: 'Герои', zh: '英雄' },
   pactspirit: { en: 'Pactspirits', fr: 'Pactes', ru: 'Духи договора', zh: '契灵' },
+  goods: { en: 'Items & currency', fr: 'Objets et monnaies', ru: 'Предметы и валюта', zh: '道具与货币' },
   affix: { en: 'Affixes', fr: 'Affixes', ru: 'Аффиксы', zh: '词缀' },
   skillOne: { en: 'Skill', fr: 'Compétence', ru: 'Умение', zh: '技能' },
   legendaryOne: { en: 'Legendary', fr: 'Légendaire', ru: 'Легендарный предмет', zh: '传奇' },
@@ -21,6 +22,7 @@ const T = {
   talentOne: { en: 'Talent', fr: 'Talent', ru: 'Талант', zh: '天赋' },
   'hero-traitOne': { en: 'Hero trait', fr: 'Trait de héros', ru: 'Черта героя', zh: '英雄特性' },
   pactspiritOne: { en: 'Pactspirit', fr: 'Pacte', ru: 'Дух договора', zh: '契灵' },
+  goodsOne: { en: 'Item', fr: 'Objet', ru: 'Предмет', zh: '道具' },
   affixOne: { en: 'Affix', fr: 'Affixe', ru: 'Аффикс', zh: '词缀' },
   skillDesc: { en: 'Every active, passive and support skill: tags, description, damage by level.', fr: 'Toutes les compétences actives, passives et de soutien : tags, description, dégâts par niveau.' },
   legendaryDesc: { en: 'Every legendary item with its base and the affixes each line can roll.', fr: 'Chaque objet légendaire avec sa base et les affixes possibles sur chaque ligne.' },
@@ -28,6 +30,13 @@ const T = {
   talentDesc: { en: 'Talent nodes of every god and class, with their effects.', fr: 'Les nœuds de talents de chaque dieu et classe, avec leurs effets.' },
   'hero-traitDesc': { en: 'Every hero and their trait trees, level by level.', fr: 'Chaque héros et ses arbres de traits, niveau par niveau.' },
   pactspiritDesc: { en: 'Pactspirits and the bonus of each point.', fr: 'Les pactes et le bonus de chaque point.' },
+  goodsDesc: { en: 'Every other item: currency, prisms, compasses, beacons, fate cards, materials… with what it does and where it drops.', fr: 'Tous les autres objets : monnaies, prismes, boussoles, balises, cartes du destin, matériaux… ce qu’ils font et où les trouver.', ru: 'Все остальные предметы: валюта, призмы, компасы, маяки, материалы…', zh: '其他所有道具：货币、棱镜、罗盘、信标、命运卡、材料……' },
+  goodsDrops: { en: 'Where to get it', fr: 'Où l’obtenir', ru: 'Где получить', zh: '获取途径' },
+  goodsEffects: { en: 'Effects', fr: 'Effets', ru: 'Эффекты', zh: '效果' },
+  goodsAbout: { en: 'Description', fr: 'Description', ru: 'Описание', zh: '描述' },
+  season: { en: 'Season', fr: 'Saison', ru: 'Сезон', zh: '赛季' },
+  price: { en: 'Market price', fr: 'Prix du marché', ru: 'Цена', zh: '市场价格' },
+  priceSee: { en: 'See the price →', fr: 'Voir le prix →', ru: 'Смотреть цену →', zh: '查看价格 →' },
   affixDesc: { en: 'Gear affixes with the values they can roll.', fr: 'Les affixes d’équipement et les valeurs qu’ils peuvent avoir.' },
   // Types de compétence
   active: { en: 'Active', fr: 'Active', ru: 'Активное', zh: '主动' },
@@ -141,6 +150,7 @@ module.exports = function entities(ctx) {
     { id: 'talent', tables: ['talents'], icon: '🌟' },
     { id: 'hero-trait', tables: ['hero-traits'], icon: '🦸' },
     { id: 'pactspirit', tables: ['pactspirits'], icon: '🐾' },
+    { id: 'goods', tables: [], icon: '💎' },
     { id: 'affix', tables: ['affixes', 'affixes-2'], icon: '📜' },
   ];
   const SKILL_ORDER = ['active', 'passive', 'support', 'magnificent', 'noble', 'activation', 'triggered', 'module', 'tartarus', 'originTartarus'];
@@ -284,6 +294,55 @@ module.exports = function entities(ctx) {
     return { label: pick.label, value: txt, level: i + 1 };
   }
 
+  // ---------- Objets du jeu (monnaies, prismes, boussoles…) : catalogue de l'app + pages tlidb ----------
+  const GOODS_SKIP = new Set(['主动技能', '辅助技能', '崇高辅助技能', '华贵辅助技能', '被动技能', '触媒技能', '塔罗斯技能', '始源塔罗斯技能', '传奇装备']);
+  let GOODS = null;
+  function goodsSrc() {
+    if (GOODS) return GOODS;
+    const fs = require('fs');
+    const path = require('path');
+    const read = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+    const seed = ((read(path.join(__dirname, '..', 'data', 'items_seed_en.json')) || {}).items || []).filter((x) => x.name_en && !GOODS_SKIP.has(x.type_cn));
+    const pages = read(path.join(__dirname, 'public', 'goods.json')) || {};
+    const priced = read(path.join(__dirname, 'item_names_seed.json')) || {};
+    GOODS = { seed, pages, priced, byId: new Map(seed.map((x) => [String(x.id), x])) };
+    return GOODS;
+  }
+  function goodsCards() {
+    const G = goodsSrc();
+    return G.seed.map((x) => {
+      const pg = G.pages[x.id] || {};
+      const pr = G.priced[x.id];
+      const icon = ((pr && pr[1]) || x.img) ? String((pr && pr[1]) || x.img).replace(/^https:\/\/tlicompanion\.com\//, '/').replace('https://cdn.tlidb.com/', '/tlidb/') : null;
+      const facet = (pg.tags && pg.tags[0]) || 'Item';
+      return { id: String(x.id), table: null, n: { en: x.name_en, zh: x.name_cn || undefined, icon, sub: facet }, facet };
+    });
+  }
+  function goodsEntity(id, lang) {
+    const G = goodsSrc();
+    const x = G.byId.get(String(id));
+    if (!x) return null;
+    const c = (catalog().cards.goods || []).find((y) => y.id === String(id));
+    const pg = G.pages[x.id] || {};
+    const desc = (pg.blocks || []).filter((b) => /^(description|detail)/.test(b.k));
+    const fx = (pg.blocks || []).filter((b) => !/^(description|detail)/.test(b.k));
+    const sections = [];
+    if (fx.length) sections.push({ id: 'effects', title: tx('goodsEffects', lang), items: fx.flatMap((b) => b.lines.map((t) => ({ text: t }))) });
+    if ((pg.drops || []).length) sections.push({ id: 'drops', title: tx('goodsDrops', lang), items: pg.drops.map((t) => ({ text: t })) });
+    for (const e of pg.extra || []) sections.push({ id: 'x-' + e.title, title: e.title, items: e.rows.map((t) => ({ text: t })), ...(e.more ? { hiddenText: `+${e.more}` } : {}) });
+    const facts = [];
+    if (c && c.facet) facts.push({ key: 'type', label: tx('type', lang), value: c.facet });
+    if (pg.ver) facts.push({ key: 'season', label: tx('season', lang), value: pg.ver.replace(/Season$/, '') });
+    const names = { en: x.name_en, ...(x.name_cn ? { zh: x.name_cn } : {}) };
+    return {
+      kind: 'goods', kindTitle: tx('goodsOne', lang), id: String(x.id), table: null, name: x.name_en, names, ...(c && c.n.icon ? { icon: c.n.icon } : {}),
+      type: c ? c.facet : null, facts,
+      description: desc.length ? { blocks: desc.map((b) => b.lines.join('\n')), source: 'tlidb', editable: null } : null,
+      ...(G.priced[x.id] ? { price: { url: `/prices/${encodeURIComponent(x.id)}`, label: tx('priceSee', lang), title: tx('price', lang) } } : {}),
+      sections, links: [], rows: [],
+      source: pg.slug ? { name: 'tlidb.com', url: `https://tlidb.com/en/${encodeURIComponent(pg.slug)}` } : null,
+    };
+  }
   // ---------- Catalogue (cartes de la liste, refait quand une table ou les noms changent) ----------
   let CAT = { key: null };
   function catalog() {
@@ -329,6 +388,7 @@ module.exports = function entities(ctx) {
     }
     cards['hero-trait'] = simple('hero-trait', 'hero-traits', (n) => (n.sub || '').split(' · ')[0] || null);
     cards.pactspirit = simple('pactspirit', 'pactspirits', null);
+    cards.goods = goodsCards();
     cards.affix = [...simple('affix', 'affixes', null), ...simple('affix', 'affixes-2', null).filter((x) => !(((N.tables || {}).affixes || {})[x.id]))];
     // Légendaires par base (fiche d'une base : « Légendaires sur cette base »).
     const byBase = {};
@@ -362,6 +422,7 @@ module.exports = function entities(ctx) {
       if (!prog && !desc) g.push('desc');
     }
     if (kind === 'hero-trait' && !G.fx.has(String(c.id))) g.push('effects');
+    if (kind === 'goods') { const pg = goodsSrc().pages[c.id]; if (!pg || !(pg.blocks || []).length) g.push('desc'); }
     if (!iconFor(kind, c.n)) g.push('icon');
     c.gaps = g;
     return g;
@@ -391,7 +452,7 @@ module.exports = function entities(ctx) {
   const SAMPLE_PREF = {
     skill: ['Chain Lightning', 'Frost Nova', 'Thunder Slash', 'Blade Ring', 'Fireball'],
     legendary: ['Hammer of Ash', 'Iron Nest', 'Phantom'],
-    talent: [], item: [], pactspirit: [], affix: [],
+    talent: [], item: [], pactspirit: [], affix: [], goods: ['Inverse Image Echo', 'Flame Elementium', 'Fallen Starlight'],
   };
   function sampleIcons(kind, C) {
     if (kind === 'hero-trait') return [...new Set(HEROES.map((h) => h.portrait).filter(Boolean))].filter((x, i) => i % 3 === 0).slice(0, 5).map((x) => String(x).replace('https://cdn.tlidb.com/', '/tlidb/'));
@@ -678,7 +739,7 @@ module.exports = function entities(ctx) {
     }
     return { lang, heroes };
   }
-  const BUILD = { skill: skillEntity, legendary: legendaryEntity, item: itemEntity, talent: talentEntity, 'hero-trait': heroTraitEntity, pactspirit: pactEntity, affix: affixEntity };
+  const BUILD = { skill: skillEntity, legendary: legendaryEntity, item: itemEntity, talent: talentEntity, 'hero-trait': heroTraitEntity, pactspirit: pactEntity, affix: affixEntity, goods: goodsEntity };
   // GET /api/data/v1/entities/<kind>/<id> : la fiche complète.
   function entity(kind, id, lang) {
     needKind(kind);

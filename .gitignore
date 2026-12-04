@@ -32,3 +32,6 @@ src/pricekey.js
 
 # Tables de la base de données du jeu, préparées avant déploiement (node scripts/datahub-seed.js)
 server/datahub-seed/
+
+# Copie locale de tlidb.com (node scripts/tlidb-mirror.js), jamais publiée
+data/tlidb-mirror/

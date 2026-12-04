@@ -224,8 +224,68 @@ if (process.argv[2] === '--skill-prog') {
     console.log(`progression : ${ok} compétences (${mixed} au texte qui change), ${miss} sans`);
   })().catch((e) => { console.error(e.message); process.exit(1); });
 }
+// Objets du jeu (monnaies, prismes, boussoles, cartes du destin…) : page tlidb de chaque objet du catalogue
+// data/items_seed_en.json hors compétences et légendaires (déjà sur /data). Catégorie, lignes, description,
+// sources d'obtention, saison, sections en plus (tableaux). Écrit server/public/goods.json (id -> fiche).
+function parseGood(html) {
+  const h1 = html.indexOf('<h1');
+  if (h1 < 0) return null;
+  const end = html.indexOf('Show Description', h1);
+  const main = html.slice(h1, end > 0 ? end : undefined);
+  const card = main.slice(0, Math.max(0, main.indexOf('<div class="col">', main.indexOf('popupItem') + 20)) || undefined);
+  const clean = (x) => text(String(x).replace(/&ndash;/g, '–').replace(/&nbsp;/g, ' ')).replace(/%s/g, ' ').replace(/  +/g, ' ').trim();
+  const tags = [...card.matchAll(/<span class="border p-1 mb-1 tag tlborder">([\s\S]*?)<\/span>/g)].map((m) => clean(m[1])).filter(Boolean);
+  const blocks = [...card.matchAll(/<div data-block="([a-z0-9]+)">([\s\S]*?)<\/div>/g)]
+    .map((m) => ({ k: m[1], lines: m[2].split(/<br\s*\/?>|<hr[^>]*>/).map(clean).filter(Boolean) })).filter((b) => b.lines.length);
+  const ver = clean((/<div class="item_ver">([\s\S]*?)<\/div>/.exec(card) || [])[1] || '');
+  const di = main.indexOf('Func_Tips_DropSource');
+  const drops = di < 0 ? [] : [...main.slice(di, main.indexOf('</div>\n</div>', di)).matchAll(/<li>[\s\S]*?<a [^>]*>([\s\S]*?)<\/a>/g)].map((m) => clean(m[1])).filter(Boolean);
+  // Sections en plus (onglets du bas : recettes, échanges, contenus…) : titre + lignes de tableau, 80 au plus.
+  const extra = [];
+  for (const m of html.slice(end > 0 ? end : h1).matchAll(/<div class="card-header">([^<]+?)\s*(?:\/\d+)?\s*<\/div>([\s\S]*?)(?=<div class="card-header">|<footer)/g)) {
+    const title = clean(m[1]);
+    if (!title || /^Info$/i.test(title) || title === clean((/<h1>([\s\S]*?)<\/h1>/.exec(main) || [])[1] || '')) continue;
+    const rows = [...m[2].matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((r) => [...r[1].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/g)].map((c) => clean(c[1])).filter(Boolean).join(' · ')).filter(Boolean);
+    const items = rows.length ? rows : [...m[2].matchAll(/<div class="flex-grow-1 mx-2 my-1">([\s\S]*?)<\/div><\/div><\/div>/g)].map((r) => clean(r[1].replace(/<\/div><div>/g, ' · '))).filter(Boolean);
+    if (items.length) extra.push({ title, rows: items.slice(0, 80), more: Math.max(0, items.length - 80) });
+  }
+  return { tags, blocks, ver, drops, extra };
+}
+if (process.argv[2] === '--goods') {
+  (async () => {
+    const seed = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'items_seed_en.json'), 'utf8')).items;
+    const SKIP = new Set(['主动技能', '辅助技能', '崇高辅助技能', '华贵辅助技能', '被动技能', '触媒技能', '塔罗斯技能', '始源塔罗斯技能', '传奇装备']);
+    const file = path.join(__dirname, '..', 'server', 'public', 'goods.json');
+    const out = fs.existsSync(file) && process.argv.includes('--resume') ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
+    let ok = 0, miss = 0;
+    for (const it of seed) {
+      if (SKIP.has(it.type_cn) || !it.name_en || out[it.id]) continue;
+      const slugs = [...new Set([it.url_en ? decodeURIComponent(it.url_en.replace(/^.*\/en\//, '')) : null, it.name_en.replace(/[:'’!?,.()\[\]]/g, '').trim().replace(/\s+/g, '_')].filter(Boolean))];
+      let g = null, used = null;
+      for (const sl of slugs) {
+        // D'abord notre copie locale de tlidb (scripts/tlidb-mirror.js) : pas de requête si la page y est.
+        const mf = path.join(__dirname, '..', 'data', 'tlidb-mirror', 'en', 'pages', sl.replace(/[<>:"/\\|?*%]/g, (c) => '~' + c.charCodeAt(0).toString(16)) + '.html.gz');
+        if (fs.existsSync(mf)) { g = parseGood(require('zlib').gunzipSync(fs.readFileSync(mf)).toString('utf8')); if (g) { used = sl; break; } continue; }
+        if (process.argv.includes('--offline')) continue;
+        try {
+          const res = await fetch(BASE + encodeURIComponent(sl), { headers: UA, signal: AbortSignal.timeout(30000) });
+          await sleep(400);
+          if (!res.ok) continue;
+          g = parseGood(await res.text());
+          if (g) { used = sl; break; }
+        } catch { await sleep(2000); }
+      }
+      if (!g) { miss++; console.log('introuvable', it.id, it.name_en); continue; }
+      out[it.id] = { slug: used, ...g };
+      ok++;
+      if (ok % 50 === 0) { fs.writeFileSync(file, JSON.stringify(out)); console.log(ok, 'objets'); }
+    }
+    fs.writeFileSync(file, JSON.stringify(out));
+    console.log(`objets : ${ok} lus, ${miss} introuvables, ${Object.keys(out).length} dans goods.json`);
+  })().catch((e) => { console.error(e.message); process.exit(1); });
+}
 // --heroes : relit seulement les pages des héros (traits, icônes, effets) et garde le reste de builddata.json.
-if (['--talent-info', '--skill-prog'].includes(process.argv[2])) { /* plus haut */ } else if (process.argv[2] === '--heroes') {
+if (['--talent-info', '--skill-prog', '--goods'].includes(process.argv[2])) { /* plus haut */ } else if (process.argv[2] === '--heroes') {
   (async () => {
     const file = path.join(__dirname, '..', 'data', 'builddata.json');
     const out = JSON.parse(fs.readFileSync(file, 'utf8'));
