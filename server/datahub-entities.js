@@ -48,6 +48,9 @@ const T = {
   nkNodes: { en: 'Brand talent nodes only for {t}', fr: 'Nœuds de marque propres à {t}', ru: 'Узлы клейма только для {t}', zh: '仅限{t}的烙印天赋' },
   goodsEffects: { en: 'Effects', fr: 'Effets', ru: 'Эффекты', zh: '效果' },
   goodsAbout: { en: 'Description', fr: 'Description', ru: 'Описание', zh: '描述' },
+  goodsSystem: { en: 'Game system', fr: 'Système du jeu', ru: 'Игровая система', zh: '游戏系统' },
+  goodsLegendary: { en: 'Its legendary gear', fr: 'Son équipement légendaire', ru: 'Его легендарный предмет', zh: '对应传奇装备' },
+  goodsMentioned: { en: 'Also in {s}', fr: 'Aussi dans {s}', ru: 'Также в {s}', zh: '另见 {s}' },
   season: { en: 'Season', fr: 'Saison', ru: 'Сезон', zh: '赛季' },
   price: { en: 'Market price', fr: 'Prix du marché', ru: 'Цена', zh: '市场价格' },
   priceSee: { en: 'See the price →', fr: 'Voir le prix →', ru: 'Смотреть цену →', zh: '查看价格 →' },
@@ -336,13 +339,64 @@ module.exports = function entities(ctx) {
     GOODS = { seed, pages, priced, byId: new Map(seed.map((x) => [String(x.id), x])) };
     return GOODS;
   }
+  // Catégorie d'un objet : la 1re étiquette tlidb, sauf quand c'est une phrase (« Require lv 58 », « Used in the TOWER
+  // Sequence system. Consumed after use. ») : alors la catégorie la plus courante des objets du même type en jeu (type_cn).
+  const badFacet = (t) => !t || /[.。]|^Require lv|obtained by|^Used (in|to)\b/i.test(t);
+  let FACET = null;
+  function facetOf(x) {
+    const G = goodsSrc();
+    if (!FACET) {
+      const cnt = new Map();
+      for (const y of G.seed) { const t = ((G.pages[y.id] || {}).tags || [])[0]; if (badFacet(t)) continue; const m = cnt.get(y.type_cn) || new Map(); m.set(t, (m.get(t) || 0) + 1); cnt.set(y.type_cn, m); }
+      FACET = new Map([...cnt].map(([k, m]) => [k, [...m].sort((a, b) => b[1] - a[1])[0][0]]));
+    }
+    const tags = (G.pages[x.id] || {}).tags || [];
+    return tags.find((t) => !badFacet(t)) || FACET.get(x.type_cn) || 'Item';
+  }
+  // Cartes des pages système (tlidb-sections, sauf Tip) qui parlent d'un objet : par lien (slug tlidb) ou par nom.
+  // La carte au nom de l'objet est la sienne (son effet : Destiny, prismes, boussoles…) ; les autres le mentionnent
+  // (rituels de mélange qui l'utilisent, nœuds du Void Chart qui le font tomber…). L'onglet « Drops everywhere in
+  // Netherrealm » n'est que la liste des objets : ignoré.
+  let MENTIONS = null;
+  function mentionSrc() {
+    if (MENTIONS) return MENTIONS;
+    const bySlug = new Map();
+    const byName = new Map();
+    const add = (m, k, v) => { if (!m.has(k)) m.set(k, []); m.get(k).push(v); };
+    for (const x of systemSrc().index) {
+      if (x.slug === 'Tip') continue;
+      let f = null;
+      try { f = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'public', 'tlidb-sections', `${x.slug}.json`), 'utf8')); } catch { f = null; }
+      for (const t of (f && f.tabs) || []) {
+        if (/^Drops everywhere/i.test(t.title)) continue;
+        for (const pt of t.parts) for (const r of pt.items || []) {
+          const e = { sys: x.slug, title: x.title, tab: t.title, name: r.name || '', text: r.text || '' };
+          if (r.link) add(bySlug, r.link, e);
+          if (r.name) add(byName, r.name, e);
+        }
+      }
+    }
+    MENTIONS = { bySlug, byName };
+    return MENTIONS;
+  }
+  // Texte recollé d'une carte tlidb (« ResistanceInstall to… », « Lv.0Sage ») -> lignes (même règle que sysCard dans data.js).
+  const unglue = (t) => String(t || '').replace(/([a-z0-9\])%])([A-Z][a-z])/g, '$1\n$2').replace(/\.(?=[+-]\d)/g, '.\n').replace(/([a-z])(\d+ gear )/gi, '$1\n$2')
+    .split('\n').map((l) => l.trim()).filter(Boolean);
+  const normTxt = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9%]+/g, '');
+  function goodsMentions(x) {
+    const M = mentionSrc();
+    const pg = goodsSrc().pages[x.id] || {};
+    const seen = new Set();
+    const all = [...((pg.slug && M.bySlug.get(pg.slug)) || []), ...(M.byName.get(x.name_en) || [])].filter((e) => { const k = `${e.sys}|${e.tab}|${e.name}|${e.text}`; if (seen.has(k)) return false; seen.add(k); return true; });
+    return { own: all.filter((e) => e.name === x.name_en), other: all.filter((e) => e.name !== x.name_en) };
+  }
   function goodsCards() {
     const G = goodsSrc();
     return G.seed.map((x) => {
       const pg = G.pages[x.id] || {};
       const pr = G.priced[x.id];
       const icon = ((pr && pr[1]) || x.img) ? String((pr && pr[1]) || x.img).replace(/^https:\/\/tlicompanion\.com\//, '/').replace('https://cdn.tlidb.com/UI/Textures/Common/Icon/UI/Textures/', '/tlidb/UIV2/Common/Icon/UI/Textures/').replace('https://cdn.tlidb.com/', '/tlidb/') : null;
-      const facet = (pg.tags && pg.tags[0]) || 'Item';
+      const facet = facetOf(x);
       return { id: String(x.id), table: null, n: { en: x.name_en, zh: x.name_cn || undefined, icon, sub: facet }, facet };
     });
   }
@@ -433,6 +487,37 @@ module.exports = function entities(ctx) {
     const sections = [];
     if (fx.length) sections.push({ id: 'effects', title: tx('goodsEffects', lang), items: fx.flatMap((b) => b.lines.map((t) => ({ text: t }))) });
     if ((pg.drops || []).length) sections.push({ id: 'drops', title: tx('goodsDrops', lang), items: pg.drops.map((t) => ({ text: t })) });
+    // Recoupement avec les pages système : l'effet de sa propre carte quand la fiche tlidb ne le dit pas (186 Destiny
+    // sur 190 n'ont que « Can be installed… »), puis les cartes qui le mentionnent, par système et onglet.
+    const men = goodsMentions(x);
+    const have = normTxt((pg.blocks || []).flatMap((b) => b.lines).join(' '));
+    const ownLines = [];
+    // Le texte de la carte recolle souvent la description de la fiche (« …with One For All(Up to 1 Ethereal Prism…) ») : retirée.
+    const descLines = (pg.blocks || []).flatMap((b) => b.lines).flatMap((l) => l.split('\n')).map((l) => l.trim()).filter((l) => l.length > 12);
+    for (const e of men.own) {
+      let t = String(e.text || '');
+      for (const l of descLines) t = t.split(l).join('\n');
+      for (const l of unglue(t)) if (!have.includes(normTxt(l)) && !ownLines.includes(l)) ownLines.push(l);
+    }
+    if (ownLines.length) {
+      const fxs = sections.find((s) => s.id === 'effects');
+      if (fxs) fxs.items.unshift(...ownLines.map((t) => ({ text: t })));
+      else sections.unshift({ id: 'effects', title: tx('goodsEffects', lang), items: ownLines.map((t) => ({ text: t })) });
+    }
+    const groups = new Map();
+    for (const e of men.other) {
+      const k = `${e.title} · ${e.tab}`;
+      if (!groups.has(k)) groups.set(k, { sys: e.sys, items: [] });
+      // Rituel de mélange : « effet Medium Talent Lv.0Sage Lv. 1 x3, … » -> note « Medium Talent », effet ← recette.
+      const br = /^([\s\S]*?)\s*((?:Micro|Medium|Legendary Medium|Core) Talents?) Lv\.\d+([\s\S]*)$/.exec(e.text || '');
+      if (br) { groups.get(k).items.push({ note: br[2], text: `${unglue(br[1]).join(' · ')} ← ${br[3].trim()}` }); continue; }
+      const L = unglue(e.text);
+      if (L.length) groups.get(k).items.push({ ...(e.name ? { note: e.name } : {}), text: L.join(' · ') });
+    }
+    for (const [k, g] of groups) if (g.items.length) {
+      const MAXM = 30;
+      sections.push({ id: `m-${g.sys}-${sections.length}`, title: tx('goodsMentioned', lang, { s: k }), items: g.items.slice(0, MAXM), ...(g.items.length > MAXM ? { hiddenText: `+${g.items.length - MAXM}` } : {}) });
+    }
     const slate = slateExtra(x, lang);
     if (slate) sections.unshift(...slate.sections);
     for (const e of pg.extra || []) sections.push({ id: 'x-' + e.title, title: e.title, items: e.rows.map((t) => ({ text: t })), ...(e.more ? { hiddenText: `+${e.more}` } : {}) });
@@ -440,6 +525,25 @@ module.exports = function entities(ctx) {
     if (c && c.facet) facts.push({ key: 'type', label: tx('type', lang), value: c.facet });
     if (pg.ver) facts.push({ key: 'season', label: tx('season', lang), value: pg.ver.replace(/Season$/, '') });
     if (pg.boundOf) { const u = G.byId.get(pg.boundOf); facts.push({ key: 'bound', label: tx('goodsBound', lang), value: u ? u.name_en : pg.boundOf, link: { kind: 'goods', id: pg.boundOf } }); }
+    // Système nommé dans son texte (« …Darkness Corrosion », « Used during Grafting… ») : lien vers sa page aussi.
+    const SYS_WORDS = [['Graft', /\bGraft/], ['Corrosion', /Corrosion/], ['TOWER_Sequence', /TOWER Sequence/], ['Memory_Revival', /Memory Revival/], ['Blending_Rituals', /\bBlending/],
+      ['Ethereal_Prism', /Ethereal Prism/], ['Destiny', /\bDestin(y|ies)\b/], ['Compass', /\bCompass/], ['Void_Chart', /Void Chart/], ['Nether_Kings_Divinity', /Nether King/], ['Probe', /\bProbe/],
+      ['Path_of_the_Brave', /Path of the Brave/], ['Path_of_Progression', /Path of Progression/], ['Confusion_Card_Library', /Confusion Card/]];
+    const ownTxt = [x.name_en, c && c.facet, ...(pg.blocks || []).flatMap((b) => b.lines)].join('\n');
+    const named = SYS_WORDS.filter(([sy, re]) => re.test(ownTxt) && systemSrc().index.some((y) => y.slug === sy)).map(([sy]) => sy);
+    for (const sy of [...new Set([...men.own, ...men.other].map((e) => e.sys).concat(named))]) {
+      const t = (systemSrc().index.find((y) => y.slug === sy) || {}).title || sy;
+      if (!facts.some((f) => f.link && f.link.kind === 'system' && f.link.id === sy)) facts.push({ key: `system-${sy}`, label: tx('goodsSystem', lang), value: t, link: { kind: 'system', id: sy } });
+    }
+    // Organe (« affixes related to [Siren Faceguard] ») : le légendaire dont il vient, avec ses lignes.
+    const links = [];
+    const legNames = [...new Set((pg.blocks || []).flatMap((b) => b.lines).flatMap((l) => [...l.matchAll(/\[([^\]]+)\]/g)].map((m) => m[1])))];
+    if (legNames.length) {
+      const legs = (catalog().cards.legendary || []).filter((c) => legNames.includes(c.n.en));
+      const seenN = new Set();
+      const items = legs.filter((c) => (seenN.has(c.n.en) ? false : seenN.add(c.n.en))).map((c) => cardOut('legendary', c, lang));
+      if (items.length) links.push({ id: 'legendary', title: tx('goodsLegendary', lang), items });
+    }
     const nk = netherKingInfo(x.name_en);
     if (nk) {
       facts.push({ key: 'sockets', label: tx('nkSockets', lang), value: nk.broken ? '2' : '3' }, { key: 'maxActive', label: tx('nkMax', lang), value: '1' },
@@ -453,7 +557,7 @@ module.exports = function entities(ctx) {
       type: c ? c.facet : null, facts, ...(slate && slate.shapes.length ? { shapes: { title: tx('slateShapes', lang), list: slate.shapes } } : {}),
       description: descBlocks.length ? { blocks: descBlocks, source: 'tlidb', editable: null } : null,
       ...(G.priced[x.id] ? { price: { url: `/prices/${encodeURIComponent(x.id)}`, label: tx('priceSee', lang), title: tx('price', lang) } } : {}),
-      sections, links: [], rows: [],
+      sections, links, rows: [],
       source: pg.slug ? { name: 'tlidb.com', url: `https://tlidb.com/en/${encodeURIComponent(pg.slug)}` } : null,
     };
   }
@@ -605,7 +709,7 @@ module.exports = function entities(ctx) {
       if (!prog && !desc) g.push('desc');
     }
     if (kind === 'hero-trait' && !G.fx.has(String(c.id))) g.push('effects');
-    if (kind === 'goods') { const pg = goodsSrc().pages[c.id]; const x = goodsSrc().byId.get(c.id); if ((!pg || !(pg.blocks || []).length) && !(x && slateExtra(x, 'en')) && !(x && (netherKingInfo(x.name_en) || {blocks:[]}).blocks.length)) g.push('desc'); }
+    if (kind === 'goods') { const pg = goodsSrc().pages[c.id]; const x = goodsSrc().byId.get(c.id); if ((!pg || !(pg.blocks || []).length) && !(x && slateExtra(x, 'en')) && !(x && goodsMentions(x).own.some((e) => e.text)) && !(x && (netherKingInfo(x.name_en) || {blocks:[]}).blocks.length)) g.push('desc'); }
     if (!iconFor(kind, c.n)) g.push('icon');
     c.gaps = g;
     return g;
