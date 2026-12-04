@@ -310,7 +310,7 @@ const DX = {
     sources: 'Where the numbers come from', sourcesSub: 'Each block of data, the table it comes from and how it was obtained.', corrected: 'corrected by players', waiting: '{n} correction(s) waiting for a check',
     history: 'Accepted corrections', suggest: 'Suggest a correction', suggestSub: 'Something wrong or missing on this page? Tell us: a validator checks it before anything changes.',
     devTitle: 'For developers', devSub: 'Stable ids, the API endpoints and the raw JSON of this page. Free, read-only, CORS open.', ids: 'Stable ids', api: 'API', rawJson: 'Raw JSON of this page', techView: 'Technical view',
-    copy: 'Copy', copied: 'Copied', otherNames: 'Other languages', gameText: 'Game text (via Torchlight of Building)', community: 'Text proposed by a player and checked by a validator',
+    missingBtn: 'Missing data', missingAll: 'All', missingHelp: 'These entries are missing something. Know it? Open one and suggest the info: a validator checks it before it goes live.', gapBanner: 'Missing data on this page: {list}. Do you have it?', gapGive: 'Send the info', tierSrc: 'Tiers: tlidb.com (English)', tierN: 'Tier {n}', tierBest: 'best', tiersT: 'Tiers', progSrc: 'Text at each level 1 – {n}: tlidb.com (English)', copy: 'Copy', copied: 'Copied', otherNames: 'Other languages', gameText: 'Game text (via Torchlight of Building)', community: 'Text proposed by a player and checked by a validator',
     levelNote: 'Numbers in orange change with the level: move the slider to see them at any level.',
     kindHelp: 'Measured in game: checked on a character or the training dummy. Game file: read in the game data. Estimate: worked out, approximate.',
     gameNames: 'Names and required levels (tli-game-names)', hiddenTags: '+{n} hidden tags', openPage: 'Open', rawTables: 'Raw tables', rawTablesSub: 'The source tables as they are, for tools and calculators.',
@@ -331,7 +331,7 @@ const DX = {
     sources: 'D’où viennent les chiffres', sourcesSub: 'Chaque bloc de données, la table d’où il vient et comment il a été obtenu.', corrected: 'corrigé par des joueurs', waiting: '{n} correction(s) en attente de vérification',
     history: 'Corrections acceptées', suggest: 'Proposer une correction', suggestSub: 'Quelque chose de faux ou qui manque sur cette page ? Dis-le-nous : un validateur vérifie avant que rien ne change.',
     devTitle: 'Pour les développeurs', devSub: 'Ids stables, adresses de l’API et JSON brut de cette page. Gratuit, en lecture seule, CORS ouvert.', ids: 'Ids stables', api: 'API', rawJson: 'JSON brut de cette page', techView: 'Vue technique',
-    copy: 'Copier', copied: 'Copié', otherNames: 'Autres langues', gameText: 'Texte du jeu (via Torchlight of Building)', community: 'Texte proposé par un joueur et vérifié par un validateur',
+    missingBtn: 'Données manquantes', missingAll: 'Toutes', missingHelp: 'Il manque quelque chose à ces fiches. Tu sais ? Ouvre-en une et propose l’info : un validateur la vérifie avant la mise en ligne.', gapBanner: 'Il manque des données sur cette fiche : {list}. Tu les as ?', gapGive: 'Envoyer l’info', tierSrc: 'Paliers : tlidb.com (en anglais)', tierN: 'Palier {n}', tierBest: 'le meilleur', tiersT: 'Paliers', progSrc: 'Texte à chaque niveau 1 – {n} : tlidb.com (en anglais)', copy: 'Copier', copied: 'Copié', otherNames: 'Autres langues', gameText: 'Texte du jeu (via Torchlight of Building)', community: 'Texte proposé par un joueur et vérifié par un validateur',
     levelNote: 'Les nombres en orange changent avec le niveau : bouge le curseur pour les voir à n’importe quel niveau.',
     kindHelp: 'Mesuré en jeu : vérifié sur un personnage ou le mannequin. Fichier du jeu : lu dans les données du jeu. Estimation : calculé, approximatif.',
     gameNames: 'Noms et niveaux requis (tli-game-names)', hiddenTags: '+{n} tags cachés', openPage: 'Ouvrir', rawTables: 'Tables brutes', rawTablesSub: 'Les tables sources telles quelles, pour les outils et les calculateurs.',
@@ -351,7 +351,7 @@ const DX = {
     sources: 'Откуда цифры', sourcesSub: 'Каждый блок данных, его таблица и способ получения.', corrected: 'исправлено игроками', waiting: 'Ожидают проверки: {n}',
     history: 'Принятые исправления', suggest: 'Предложить исправление', suggestSub: 'Что-то неверно или отсутствует? Сообщите нам: валидатор проверит, прежде чем что-то изменится.',
     devTitle: 'Для разработчиков', devSub: 'Стабильные id, адреса API и сырой JSON этой страницы. Бесплатно, только чтение, CORS открыт.', ids: 'Стабильные id', api: 'API', rawJson: 'Сырой JSON страницы', techView: 'Техническое представление',
-    copy: 'Копировать', copied: 'Скопировано', otherNames: 'Другие языки', gameText: 'Текст игры (через Torchlight of Building)', community: 'Текст предложен игроком и проверен валидатором',
+    missingBtn: 'Нет данных', missingAll: 'Все', missingHelp: 'В этих записях чего-то не хватает. Знаете? Откройте и предложите — валидатор проверит.', gapBanner: 'На этой странице не хватает: {list}. Есть данные?', gapGive: 'Отправить', tierSrc: 'Ступени: tlidb.com', tierN: 'Ступень {n}', tierBest: 'лучшая', tiersT: 'Ступени', progSrc: 'Текст на каждом уровне 1 – {n}: tlidb.com (на английском)', copy: 'Копировать', copied: 'Скопировано', otherNames: 'Другие языки', gameText: 'Текст игры (через Torchlight of Building)', community: 'Текст предложен игроком и проверен валидатором',
     levelNote: 'Оранжевые числа меняются с уровнем: двигайте ползунок.', kindHelp: 'Измерено в игре: проверено на персонаже или манекене. Файл игры: прочитано в данных игры. Оценка: расчёт, приблизительно.',
     gameNames: 'Названия и требуемые уровни (tli-game-names)', hiddenTags: '+{n} скрытых тегов', openPage: 'Открыть', rawTables: 'Сырые таблицы', rawTablesSub: 'Исходные таблицы как есть, для инструментов и калькуляторов.',
     devBand: 'Стройте на этих данных', devBandSub: 'Бесплатный API только для чтения (CORS), JSON каждой таблицы и всего сразу. У каждого значения стабильный id и история.',
@@ -370,7 +370,7 @@ const DX = {
     sources: '数值来源', sourcesSub: '每块数据、其来源表以及获取方式。', corrected: '已由玩家修正', waiting: '{n} 个修正等待审核',
     history: '已接受的修正', suggest: '提出修正', suggestSub: '页面上有错误或缺失？告诉我们：验证者审核后才会修改。',
     devTitle: '开发者', devSub: '稳定 id、API 地址和本页原始 JSON。免费、只读、开放 CORS。', ids: '稳定 id', api: 'API', rawJson: '本页原始 JSON', techView: '技术视图',
-    copy: '复制', copied: '已复制', otherNames: '其他语言', gameText: '游戏文本（来自 Torchlight of Building）', community: '由玩家提出并经验证者审核的文本',
+    missingBtn: '缺少数据', missingAll: '全部', missingHelp: '这些条目缺少数据。你知道吗？打开一条并提交信息，验证者审核后上线。', gapBanner: '本页缺少数据：{list}。你有吗？', gapGive: '提交信息', tierSrc: '阶级：tlidb.com（英文）', tierN: '{n} 阶', tierBest: '最佳', tiersT: '阶级', progSrc: '每个等级 1 – {n} 的文本：tlidb.com（英文）', copy: '复制', copied: '已复制', otherNames: '其他语言', gameText: '游戏文本（来自 Torchlight of Building）', community: '由玩家提出并经验证者审核的文本',
     levelNote: '橙色数字随等级变化：拖动滑块查看任意等级。', kindHelp: '游戏内实测：在角色或木桩上验证。游戏文件：读取自游戏数据。估算：推算，近似值。',
     gameNames: '名称与需求等级（tli-game-names）', hiddenTags: '+{n} 个隐藏标签', openPage: '打开', rawTables: '原始表', rawTablesSub: '原样的来源表，供工具和计算器使用。',
     devBand: '基于这些数据开发', devBandSub: '免费只读 API（CORS），每张表及全部数据的 JSON 下载。每个数值都有稳定 id 和历史记录。',
@@ -406,7 +406,7 @@ document.addEventListener('click', async (e) => {
 function card(c) {
   const stat = c.stat ? `<span class="dx-cardstat"><span>${esc(c.stat.label)}</span> <b>${esc(c.stat.value)}</b></span>` : '';
   const tags = (c.tags || []).slice(0, 4).map(tagChip).join('');
-  return `<a class="dx-card" href="${entHref(c.kind, c.id)}">${pic(c.icon, 'dx-pic', kindInfo(c.kind).icon)}<span class="dx-cardbody"><b class="dx-cardname">${esc(c.name)}</b>
+  return `<a class="dx-card" href="${entHref(c.kind, c.id)}">${pic(c.icon, 'dx-pic', kindInfo(c.kind).icon)}<span class="dx-cardbody"><b class="dx-cardname">${esc(c.name)}${c.gaps ? ` <span class="dx-gapflag" title="${esc(c.gaps.map((g) => g.label).join(' · '))}">⚑</span>` : ''}</b>
     <span class="dx-cardmeta">${c.kind === 'skill' ? typeBadge(c.type, c.typeKey) : c.type ? `<span class="dx-sub">${esc(c.type)}</span>` : ''}${tags}</span>${stat}</span></a>`;
 }
 const crumbs = (parts) => `<nav class="dx-crumbs"><a href="/data">${esc(xt('home'))}</a>${parts.map((p) => ` <span>›</span> ${p.href ? `<a href="${esc(p.href)}">${esc(p.label)}</a>` : `<span class="dx-here">${esc(p.label)}</span>`}`).join('')}</nav>`;
@@ -474,19 +474,19 @@ async function pageHome() {
 document.addEventListener('keydown', (e) => { if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && $('dxQ')) { e.preventDefault(); $('dxQ').focus(); } });
 
 // ---------------- /data?k=<genre> : liste en cartes, recherche et filtres ----------------
-const bst = { q: '', type: '', tag: '', offset: 0, moreTags: false };
+const bst = { q: '', type: '', tag: '', missing: '', offset: 0, moreTags: false };
 async function pageBrowse(kind, append = false) {
   const p = new URLSearchParams({ offset: bst.offset, limit: 48 });
-  for (const k of ['q', 'type', 'tag']) if (bst[k]) p.set(k, bst[k]);
+  for (const k of ['q', 'type', 'tag', 'missing']) if (bst[k]) p.set(k, bst[k]);
   const r = await call('GET', withLang(`/api/data/v1/entities/${encodeURIComponent(kind)}?${p}`));
   const url = new URLSearchParams({ k: kind });
-  for (const k of ['q', 'type', 'tag']) if (bst[k]) url.set(k, bst[k]);
+  for (const k of ['q', 'type', 'tag', 'missing']) if (bst[k]) url.set(k, bst[k]);
   history.replaceState(null, '', `/data?${url}`);
   if (!$('dxGrid')) {
     root.innerHTML = `${crumbs([{ label: r.title }])}
       <section class="pagehead dx-listhead"><h1>${esc(kindInfo(kind).icon)} ${esc(r.title)}</h1><p>${esc(r.description || '')}</p></section>
-      <div class="dx-toolbar"><label class="dx-search small"><span class="dx-search-ic" aria-hidden="true">⌕</span><input id="dxQ" type="search" value="${esc(bst.q)}" placeholder="${esc(xt('filterIn', { t: r.title.toLowerCase() }))}" autocomplete="off"></label><div id="dxTypes" class="dx-pills"></div></div>
-      <div id="dxTags" class="dx-tagbar"></div><p class="muted small" id="dxCount"></p><div class="dx-grid" id="dxGrid"></div><div class="dx-more" id="dxMore"></div>`;
+      <div class="dx-toolbar"><label class="dx-search small"><span class="dx-search-ic" aria-hidden="true">⌕</span><input id="dxQ" type="search" value="${esc(bst.q)}" placeholder="${esc(xt('filterIn', { t: r.title.toLowerCase() }))}" autocomplete="off"></label><div id="dxTypes" class="dx-pills"></div><div id="dxMiss" class="dx-pills"></div></div>
+      <div id="dxMissBar" class="dx-missbar"></div><div id="dxTags" class="dx-tagbar"></div><p class="muted small" id="dxCount"></p><div class="dx-grid" id="dxGrid"></div><div class="dx-more" id="dxMore"></div>`;
     let timer;
     $('dxQ').oninput = (e) => { clearTimeout(timer); timer = setTimeout(() => { bst.q = e.target.value.trim(); bst.offset = 0; pageBrowse(kind); }, 250); };
   }
@@ -497,6 +497,10 @@ async function pageBrowse(kind, append = false) {
   $('dxTags').innerHTML = tags.length ? `<span class="muted small">${esc(xt('tags'))}</span> ${shownTags.map((t) => `<button type="button" class="dx-tag${elemCls(t.name)}${bst.tag === t.id ? ' on' : ''}" data-tag="${esc(t.id)}">${esc(t.name)} <span>${esc(nf0.format(t.count))}</span></button>`).join('')}${tags.length > 14 ? ` <button type="button" class="dx-linkbtn" data-moretags>${esc(xt(bst.moreTags ? 'lessTags' : 'moreTags'))}</button>` : ''}` : '';
   $('dxTypes').querySelectorAll('[data-type]').forEach((b) => (b.onclick = () => { bst.type = b.dataset.type; bst.offset = 0; pageBrowse(kind); }));
   $('dxTags').querySelectorAll('[data-tag]').forEach((b) => (b.onclick = () => { bst.tag = bst.tag === b.dataset.tag ? '' : b.dataset.tag; bst.offset = 0; pageBrowse(kind); }));
+  const M = r.missing || { total: 0, kinds: [] };
+  $('dxMiss').innerHTML = M.total || bst.missing ? `<button type="button" class="dx-pill dx-misspill${bst.missing ? ' on' : ''}" data-miss="${bst.missing ? '' : '1'}">⚑ ${esc(xt('missingBtn'))} <span>${esc(nf0.format(M.total))}</span></button>` : '';
+  $('dxMissBar').innerHTML = bst.missing ? `<p class="small">${esc(xt('missingHelp'))}</p>${M.kinds.length > 1 ? `<div class="dx-pills">${pill('data-miss', '1', xt('missingAll'), M.total, bst.missing === '1')}${M.kinds.map((g) => pill('data-miss', g.id, g.label, g.count, bst.missing === g.id)).join('')}</div>` : ''}` : '';
+  root.querySelectorAll('[data-miss]').forEach((b) => (b.onclick = () => { bst.missing = b.dataset.miss; bst.offset = 0; pageBrowse(kind); }));
   const mt = $('dxTags').querySelector('[data-moretags]');
   if (mt) mt.onclick = () => { bst.moreTags = !bst.moreTags; pageBrowse(kind); };
   const html = r.items.map(card).join('');
@@ -542,7 +546,7 @@ async function pageHeroes(q0 = '') {
   const variants = heroes.flatMap((h) => h.trees.map((t) => ({ h, t, desc: TREE_DESC.get(treeRoot(t).id) || '' })));
   root.innerHTML = `${crumbs([{ label: title }])}
     <section class="pagehead dx-listhead"><h1>${esc(kindInfo('hero-trait').icon)} ${esc(title)}</h1><p>${esc(hx('sub'))}</p></section>
-    <div class="dx-toolbar"><label class="dx-search small"><span class="dx-search-ic" aria-hidden="true">⌕</span><input id="dxQ" type="search" value="${esc(q0)}" placeholder="${esc(hx('search'))}" autocomplete="off"></label></div>
+    <div class="dx-toolbar"><label class="dx-search small"><span class="dx-search-ic" aria-hidden="true">⌕</span><input id="dxQ" type="search" value="${esc(q0)}" placeholder="${esc(hx('search'))}" autocomplete="off"></label><a class="dx-pill dx-misspill" href="/data?k=hero-trait&missing=1">⚑ ${esc(xt('missingBtn'))}</a></div>
     <div class="hx-vgrid" id="hxGrid"></div>`;
   const norm = (x) => String(x || '').toLowerCase();
   const draw = () => {
@@ -760,7 +764,7 @@ async function pageTalents(q0 = '') {
   root.innerHTML = `${crumbs([{ label: title }])}
     <section class="pagehead dx-listhead"><h1>${esc(kindInfo('talent').icon)} ${esc(title)}</h1><p>${esc(tx2('sub'))}</p></section>
     <div class="dx-toolbar"><label class="dx-search small"><span class="dx-search-ic" aria-hidden="true">⌕</span><input id="dxQ" type="search" value="${esc(q0)}" placeholder="${esc(tx2('search'))}" autocomplete="off"></label>
-      <a class="btn small" href="/data?k=talent&all=1">${esc(tx2('allNodes'))}</a></div>
+      <a class="btn small" href="/data?k=talent&all=1">${esc(tx2('allNodes'))}</a><a class="dx-pill dx-misspill" href="/data?k=talent&missing=1">⚑ ${esc(xt('missingBtn'))}</a></div>
     <div id="txList"></div>`;
   const norm = (x) => String(x || '').toLowerCase();
   const draw = () => {
@@ -851,6 +855,7 @@ const playerSeries = () => lvSeries().filter((s) => !s.tech);
 const varies = (s) => s.values.some((v) => JSON.stringify(v) !== JSON.stringify(s.values[0]));
 const unitTxt = (s, v) => (v == null ? '–' : `${fmtNum(v)}${s.unit === '%' ? '%' : s.unit ? ` ${s.unit}` : ''}`);
 function seriesVal(s, i) {
+  if (i >= s.values.length && varies(s)) return '–';
   const v = s.values[Math.min(i, s.values.length - 1)];
   if (s.type === 'range') return Array.isArray(v) ? (v[0] === v[1] ? fmtNum(v[0]) : `${fmtNum(v[0])}–${fmtNum(v[1])}`) : '–';
   return unitTxt(s, v);
@@ -877,7 +882,58 @@ function fillDesc(text, i) {
   }
   return out + esc(text.slice(at));
 }
+// Texte de chaque niveau (tlidb) : modèle commun + valeurs ; les valeurs qui changent d'un niveau à l'autre en orange.
+let PROG = null;
+let NDEF = 0; // niveau affiché par défaut (20 : le plus haut sans bonus)
+let PROG_INDEX = null;
+async function skillProg(e) {
+  try {
+    if (!PROG_INDEX) PROG_INDEX = await fetch('/skillprog/index.json').then((r) => (r.ok ? r.json() : {}));
+    const slug = PROG_INDEX[String((e.names && e.names.en) || e.name).toLowerCase()];
+    if (!slug) return null;
+    const p = await fetch(`/skillprog/${encodeURIComponent(slug)}.json`).then((r) => (r.ok ? r.json() : null));
+    if (!p || !p.n) return null;
+    if (p.tpl) p.varies = p.vals[0].map((v, k) => p.vals.some((row) => row[k] !== v));
+    return p;
+  } catch (_) { return null; }
+}
+function progHtml(i) {
+  const p = PROG;
+  const k = Math.min(i, p.n - 1);
+  const mark = (v, on) => (on ? `<mark class="dx-var">${esc(v)}</mark>` : esc(v));
+  let blocks;
+  if (p.tpl) blocks = p.tpl.map((b) => b.map((l) => esc(l).replace(/\{(\d+)\}/g, (m, j) => mark(p.vals[k][+j] ?? '', p.varies[+j]))));
+  else blocks = p.levels[k].map((b) => b.map((l) => l.split('\u0001').map((x, j) => (j % 2 ? `<mark class="dx-var">${esc(x)}</mark>` : esc(x))).join('')));
+  // Phrase d'introduction du jeu (écrite au niveau 20) : ses nombres suivent aussi le niveau choisi.
+  let lead = '';
+  const tob = ((ENT.description && ENT.description.blocks) || [])[0];
+  if (tob && p.tpl && p.n >= 20) {
+    const swap = new Map();
+    p.varies.forEach((on, j) => { if (on) { const a = String(p.vals[19][j]).replace(/^\+/, ''); if (!swap.has(a)) swap.set(a, String(p.vals[k][j]).replace(/^\+/, '')); } });
+    const keys = [...swap.keys()].sort((a, b) => b.length - a.length).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    const re = keys.length ? new RegExp(`(?<![\\d.])(${keys.join('|')})(?![\\d.])`, 'g') : null;
+    lead = `<div class="dx-dblock lead">${tob.split('\n').map((l) => `<p>${re ? esc(l).replace(re, (m) => mark(swap.get(m), true)) : esc(l)}</p>`).join('')}</div>`;
+  }
+  const eff = p.eff && p.eff[k] ? `<p class="dx-eff">${esc(p.eff[k])}</p>` : '';
+  return lead + blocks.map((b, bi) => {
+    const lines = b.slice();
+    const head = lines.length > 1 && /:\s*$/.test(lines[0]) ? lines.shift().replace(/:\s*$/, '') : null;
+    return `<div class="dx-dblock">${bi === 0 ? eff : ''}${head ? `<h3>${head}</h3>` : ''}${lines.map((l) => `<p>${l}</p>`).join('')}</div>`;
+  }).join('');
+}
+// Paliers (soutiens nobles / magnifiques) : tous montrés, du moins bon au meilleur (0).
+function tiersHtml() {
+  const p = PROG;
+  const rows = p.lvs.map((lv, r) => {
+    const line = (b) => b.map((l) => `<p>${esc(l).replace(/\{(\d+)\}/g, (m, j) => `<mark class="dx-var">${esc(p.vals[r][+j] ?? '')}</mark>`)}</p>`).join('');
+    const body = p.tpl ? p.tpl.map(line).join('') : p.levels[r].map((b) => b.map((l) => `<p>${l.split('\u0001').map((x, j) => (j % 2 ? `<mark class="dx-var">${esc(x)}</mark>` : esc(x))).join('')}</p>`).join('')).join('');
+    return `<div class="hxe-tier${lv === 0 ? ' on' : ''}"><span class="hxe-tn">${esc(xt('tierN', { n: lv }))}${lv === 0 ? ` · ${esc(xt('tierBest'))}` : ''}</span>${body}</div>`;
+  }).join('');
+  return `<div class="dx-dblock"><h3>${esc(xt('tiersT'))}</h3><div class="hxe-tiers">${rows}</div></div>`;
+}
 function descHtml(i) {
+  if (PROG && !PROG.tier) return progHtml(i);
+  if (PROG && PROG.tier) { const keep = PROG; PROG = null; const base = descHtml(i); PROG = keep; return base + tiersHtml(); }
   const blocks = (ENT.description && ENT.description.blocks) || [];
   return blocks.map((b, bi) => {
     const lines = b.split('\n');
@@ -918,7 +974,6 @@ function srcBadges(s) {
 }
 function renderLevel() {
   const i = LV;
-  const n = ENT.levels.max;
   if ($('dxLvN')) $('dxLvN').textContent = String(i + 1);
   if ($('dxLv')) $('dxLv').value = String(i + 1);
   const ps = playerSeries();
@@ -932,7 +987,7 @@ function renderLevel() {
   if ($('dxCharts')) $('dxCharts').innerHTML = cs.map((s) => `<figure class="dx-fig"><figcaption>${esc(seriesLabel(s))} <b>${esc(seriesVal(s, i))}</b></figcaption>${chartSvg(s, i, cs.length === 1)}</figure>`).join('');
   document.querySelectorAll('#dxTable tr[data-lv]').forEach((tr) => tr.classList.toggle('on', +tr.dataset.lv === i));
   const u = new URL(location.href);
-  if (i + 1 === n) u.searchParams.delete('lv'); else u.searchParams.set('lv', i + 1);
+  if (i + 1 === NDEF) u.searchParams.delete('lv'); else u.searchParams.set('lv', i + 1);
   history.replaceState(null, '', u.pathname + u.search);
 }
 function levelTableHtml() {
@@ -955,9 +1010,12 @@ async function pageEntity(kind, id) {
   let HT = null;
   if (kind === 'hero-trait') { try { await heroData(); HT = heroTraitInfo(e); } catch (_) { HT = null; } }
   document.title = `${e.name} — ${e.kindTitle} · TLI Companion`;
-  const n = (e.levels && e.levels.max) || 0;
+  PROG = kind === 'skill' ? await skillProg(e) : null;
+  const nSer = (e.levels && e.levels.max) || 0;
+  const n = PROG && !PROG.tier ? Math.max(nSer, PROG.n) : nSer;
+  NDEF = nSer || n;
   const qlv = +new URLSearchParams(location.search).get('lv');
-  LV = n ? Math.max(0, Math.min(n - 1, (qlv || n) - 1)) : 0;
+  LV = n ? Math.max(0, Math.min(n - 1, (qlv || NDEF) - 1)) : 0;
   const others = e.names ? Object.entries(e.names).filter(([l, v]) => v && v !== e.name) : [];
   const ps = n ? playerSeries() : [];
   const tblTitle = (t) => ((IDX.tables.find((x) => x.id === t) || {}).title || t);
@@ -975,12 +1033,13 @@ async function pageEntity(kind, id) {
         ${e.pendingChanges ? `<p class="small dx-wait">⏳ ${esc(xt('waiting', { n: e.pendingChanges }))}</p>` : ''}</div>
     </section>
     ${n > 1 ? `<div class="dx-lvbar"><label for="dxLv">${esc(xt('level'))} <b id="dxLvN">${LV + 1}</b></label><input type="range" id="dxLv" min="1" max="${n}" value="${LV + 1}" step="1"><span class="muted small">1 – ${n}</span></div>` : ''}
+    ${e.gaps && !(PROG && e.gaps.every((g) => g.id === 'levels' || g.id === 'desc')) ? `<div class="dx-gapbanner"><span>⚑ ${esc(xt('gapBanner', { list: e.gaps.map((g) => g.label.toLowerCase()).join(', ') }))}</span><button class="btn small" type="button" data-suggest>✎ ${esc(xt('gapGive'))}</button></div>` : ''}
     ${ps.length ? `<div class="dx-tiles" id="dxTiles"></div>` : ''}
     <div class="dx-cols">
       <div class="dx-main">
         ${HT ? HT.top : ''}
-        ${e.description && e.description.blocks.length ? `<section class="card dx-descard"><div class="dx-sechead"><h2>${esc(xt('description'))}</h2><button class="dx-linkbtn" type="button" data-suggest="desc">✎</button></div><div id="dxDesc"></div>
-          <p class="small muted">${esc(e.description.source === 'community' ? xt('community') : xt('gameText'))}${n > 1 ? ` · ${esc(xt('levelNote'))}` : ''}</p></section>` : ''}
+        ${PROG || (e.description && e.description.blocks.length) ? `<section class="card dx-descard"><div class="dx-sechead"><h2>${esc(xt('description'))}</h2><button class="dx-linkbtn" type="button" data-suggest="desc">✎</button></div><div id="dxDesc"></div>
+          <p class="small muted">${esc(PROG ? (PROG.tier ? xt('tierSrc') : xt('progSrc', { n: PROG.n })) : e.description.source === 'community' ? xt('community') : xt('gameText'))}${n > 1 ? ` · ${esc(xt('levelNote'))}` : ''}</p></section>` : ''}
         ${n > 1 && ps.some(varies) ? `<section class="card"><div class="dx-sechead"><h2>${esc(xt('byLevel'))}</h2>${lvHasHub ? `<button class="dx-linkbtn" type="button" data-suggest="level">✎ ${esc(xt('suggest'))}</button>` : ''}</div>
           <div class="dx-charts" id="dxCharts"></div><details class="dx-tbl"><summary class="btn small">${esc(xt('showTable'))}</summary>${levelTableHtml()}</details></section>` : ''}
         ${(e.sections || []).map(sectionHtml).join('')}
@@ -1350,6 +1409,24 @@ async function renderAdmin() {
     if (reason) run(() => call('POST', '/api/datahub/revert', { changeIds: [+b.dataset.rv], reason }), 'rvOut');
   }));
 }
+// Squelette de chargement : la forme de la page arrive tout de suite, le contenu après les appels à l'API.
+// La page pré-remplie par le serveur (dans la même langue) reste affichée à la place.
+function skeleton() {
+  const q = new URLSearchParams(location.search);
+  const bar = (w, h = 14) => `<span class="sk" style="width:${w};height:${h}px"></span>`;
+  const cardsk = (n) => `<div class="dx-grid">${Array.from({ length: n }, () => `<div class="dx-card sk-card"><span class="sk sk-pic"></span><span class="dx-cardbody">${bar('70%', 15)}${bar('45%', 11)}</span></div>`).join('')}</div>`;
+  if (q.get('k') && (q.get('id') || q.get('tree'))) {
+    return `<div class="sk-wrap">${bar('220px', 12)}<section class="dx-ehead"><span class="sk sk-big"></span><div class="dx-etitle">${bar('120px', 12)}${bar('340px', 34)}${bar('220px', 12)}</div></section>
+      <div class="dx-cols"><div class="dx-main"><section class="card">${bar('140px', 18)}${bar('100%')}${bar('92%')}${bar('80%')}${bar('86%')}</section><section class="card">${bar('160px', 18)}${bar('100%', 120)}</section></div>
+      <aside class="dx-side"><section class="card">${bar('90px', 16)}${bar('100%')}${bar('70%')}${bar('85%')}</section></aside></div></div>`;
+  }
+  if (q.get('k')) return `<div class="sk-wrap">${bar('160px', 12)}<section class="pagehead">${bar('260px', 34)}${bar('60%')}</section>${bar('100%', 40)}${cardsk(12)}</div>`;
+  return `<div class="sk-wrap"><section class="pagehead">${bar('140px', 12)}${bar('420px', 40)}${bar('70%')}${bar('100%', 46)}</section>${cardsk(6)}</div>`;
+}
+{
+  const ssr = root.querySelector('.dx-ssr');
+  if (!ssr || ssr.dataset.lang !== API_LANG) root.innerHTML = skeleton();
+}
 (async () => {
   try { ME = await call('GET', '/api/datahub/me'); } catch { /* hors ligne : lecture seule */ }
   try {
@@ -1363,10 +1440,10 @@ async function renderAdmin() {
       if (q.get('id')) await pageEntity(k, q.get('id'));
       else if (k === 'hero-trait' && q.get('tree')) await pageTree(q.get('tree'));
       else if (k === 'hero-trait' && q.get('hero')) await pageHero(q.get('hero'));
-      else if (k === 'hero-trait') await pageHeroes(q.get('q') || '');
+      else if (k === 'hero-trait' && !q.get('missing')) await pageHeroes(q.get('q') || '');
       else if (k === 'talent' && q.get('tree')) await pageTalentTree(q.get('tree'));
-      else if (k === 'talent' && !q.get('all') && !q.get('type') && !q.get('tag')) await pageTalents(q.get('q') || '');
-      else { bst.q = q.get('q') || ''; bst.type = q.get('type') || ''; bst.tag = q.get('tag') || ''; await pageBrowse(k); }
+      else if (k === 'talent' && !q.get('all') && !q.get('type') && !q.get('tag') && !q.get('missing')) await pageTalents(q.get('q') || '');
+      else { bst.q = q.get('q') || ''; bst.type = q.get('type') || ''; bst.tag = q.get('tag') || ''; bst.missing = q.get('missing') || ''; await pageBrowse(k); }
     } else if (t && IDX.tables.some((x) => x.id === t)) await (q.get('r') ? pageRow(t, q.get('r')) : pageTable(t));
     else await pageHome();
   } catch (e) { root.innerHTML = `<div class="card"><p class="muted">${esc(e.message)}</p><p><a href="/data">${esc(dt('back'))}</a></p></div>`; }

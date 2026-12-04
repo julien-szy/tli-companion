@@ -507,3 +507,22 @@ html:has(link[data-light]) .tx-colhead { background: #fff; }
 .hx-hex.hx-here .hx-hexname { color: var(--accent, #ff8a3d); font-weight: 700; }
 .hx-rnode.hx-here .hx-rpic { border-color: var(--acc, #ff8a3d); box-shadow: 0 0 18px rgba(255, 138, 61, .6); transform: scale(1.1); }
 .hx-root.hx-here { box-shadow: 0 0 0 3px var(--acc, #ff8a3d), 0 0 32px rgba(255, 138, 61, .6); }
+.dx-eff { color: var(--muted); font-size: 13px; margin: 0 0 6px; }
+/* Données manquantes */
+.dx-gapflag { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; font-size: 11px; color: #ffb454; background: rgba(255, 180, 84, .14); border: 1px solid rgba(255, 180, 84, .4); vertical-align: 1px; cursor: help; }
+.dx-misspill { color: #ffb454; border-color: rgba(255, 180, 84, .4) !important; text-decoration: none; }
+.dx-misspill.on { background: rgba(255, 180, 84, .16) !important; color: #ffd29a; }
+.dx-missbar:empty { display: none; }
+.dx-missbar { margin: 6px 0 12px; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(255, 180, 84, .3); background: rgba(255, 180, 84, .06); }
+.dx-missbar p { margin: 0 0 8px; color: var(--text); }
+.dx-missbar .dx-pills { margin: 0; }
+.dx-gapbanner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 10px 0 14px; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(255, 180, 84, .35); background: rgba(255, 180, 84, .07); color: #ffd29a; font-size: 14px; }
+/* Squelettes de chargement */
+.sk { display: block; border-radius: 7px; margin: 0 0 10px; background: linear-gradient(90deg, rgba(255, 255, 255, .05) 25%, rgba(255, 255, 255, .11) 37%, rgba(255, 255, 255, .05) 63%); background-size: 400% 100%; animation: sk-shine 1.3s ease infinite; }
+.sk-big { width: 96px; height: 96px; border-radius: 22px; margin: 0; }
+.sk-pic { width: 52px; height: 52px; border-radius: 12px; margin: 0; flex: none; }
+.sk-card { pointer-events: none; }
+.sk-card .dx-cardbody { flex: 1; }
+.sk-wrap .card { min-height: 60px; }
+@keyframes sk-shine { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+@media (prefers-reduced-motion: reduce) { .sk { animation: none; } }

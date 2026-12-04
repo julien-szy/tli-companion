@@ -1,0 +1,1 @@
+{"slug":"Activation_Medium_Minion","name":"Activation Medium: Minion","n":4,"eff":null,"tier":true,"lvs":[3,2,1,0],"tpl":[["{0}% additional damage for Minions summoned by the supported skillTriggers the supported skill and replenishes the Minions of the supported skill to the maximum upon entering the stage"]],"vals":[["+(18–24)"],["+(24–30)"],["+(30–36)"],["+(36–42)"]]}

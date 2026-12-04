@@ -71,6 +71,11 @@ const T = {
   e5108: { en: 'Lightning', fr: 'Foudre', ru: 'Молния', zh: '闪电' },
   e5109: { en: 'Cold', fr: 'Froid', ru: 'Холод', zh: '冰冷' },
   e5402: { en: 'Erosion', fr: 'Érosion', ru: 'Эрозия', zh: '腐蚀' },
+  // Données manquantes (drapeau sur les cartes, filtre de la liste)
+  gapIcon: { en: 'No icon', fr: 'Pas d’icône', ru: 'Нет иконки', zh: '缺少图标' },
+  gapLevels: { en: 'No text per level', fr: 'Pas de texte par niveau', ru: 'Нет текста по уровням', zh: '缺少各等级文本' },
+  gapDesc: { en: 'No description', fr: 'Pas de description', ru: 'Нет описания', zh: '缺少描述' },
+  gapEffects: { en: 'No effects', fr: 'Pas d’effets', ru: 'Нет эффектов', zh: '缺少效果' },
   // Faits et sections
   type: { en: 'Type', fr: 'Type', ru: 'Тип', zh: '类型' },
   tags: { en: 'Tags', fr: 'Tags', ru: 'Теги', zh: '标签' },
@@ -335,6 +340,34 @@ module.exports = function entities(ctx) {
     CAT = { ...CAT, key, cards, byBase, heads: {} };
     return CAT;
   }
+  // Ce qui manque à une fiche : texte par niveau (tlidb, public/skillprog), description, effets, icône.
+  let GAPSRC = null;
+  function gapSrc() {
+    if (GAPSRC) return GAPSRC;
+    const read = (f) => { try { return JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'public', f), 'utf8')); } catch { return null; } };
+    const prog = read('skillprog/index.json') || {};
+    const fx = new Set();
+    for (const h of ((read('builddata.json') || {}).heroes || [])) for (const t of h.traits || []) if ((t.effects || []).length) fx.add(String(t.id));
+    GAPSRC = { prog, fx };
+    return GAPSRC;
+  }
+  function gapsOf(kind, c) {
+    if (c.gaps) return c.gaps;
+    const g = [];
+    const G = gapSrc();
+    if (kind === 'skill') {
+      const prog = !!G.prog[String(c.n.en || '').toLowerCase()];
+      const desc = !!(c.sk && c.sk.tob && (c.sk.tob.description || []).length);
+      if (!prog) g.push('levels');
+      if (!prog && !desc) g.push('desc');
+    }
+    if (kind === 'hero-trait' && !G.fx.has(String(c.id))) g.push('effects');
+    if (!iconFor(kind, c.n)) g.push('icon');
+    c.gaps = g;
+    return g;
+  }
+  const GAP_KEY = { levels: 'gapLevels', desc: 'gapDesc', effects: 'gapEffects', icon: 'gapIcon' };
+  const gapOut = (g, lang) => g.map((id) => ({ id, label: tx(GAP_KEY[id], lang) }));
   function cardOut(kind, c, lang) {
     const o = { kind, id: c.id, name: nm(c.n, lang), ...(iconFor(kind, c.n) ? { icon: iconFor(kind, c.n) } : {}), ...(c.n.sub ? { sub: c.n.sub } : {}), url: `/api/data/v1/entities/${kind}/${encodeURIComponent(c.id)}` };
     if (kind === 'skill') {
@@ -345,6 +378,8 @@ module.exports = function entities(ctx) {
       if (!(hk in CAT.heads)) CAT.heads[hk] = headline(skillSeries(c.sk, c.id, c.n.en, lang), lang);
       if (CAT.heads[hk]) o.stat = CAT.heads[hk];
     } else if (c.facet) o.type = c.facet;
+    const g = gapsOf(kind, c);
+    if (g.length) o.gaps = gapOut(g, lang);
     return o;
   }
   function score(c, low) {
@@ -396,6 +431,12 @@ module.exports = function entities(ctx) {
     const tagCount = new Map();
     if (kind === 'skill') for (const c of hits) for (const t of c.tags) tagCount.set(t, (tagCount.get(t) || 0) + 1);
     if (tag && kind === 'skill') hits = hits.filter((c) => c.tags.includes(String(tag)));
+    // Données manquantes : leur nombre par sorte, puis le filtre (missing=1 : toutes, missing=<sorte> : une seule).
+    const gapCount = new Map();
+    for (const c of hits) for (const g of gapsOf(kind, c)) gapCount.set(g, (gapCount.get(g) || 0) + 1);
+    const missingAll = hits.filter((c) => gapsOf(kind, c).length).length;
+    const missing = q.get('missing');
+    if (missing) hits = hits.filter((c) => (missing === '1' ? gapsOf(kind, c).length : gapsOf(kind, c).includes(missing)));
     const rank = (c) => (kind === 'skill' ? (SKILL_ORDER.indexOf(c.facet) + 1 || 99) : 0);
     hits = [...hits].sort((a, b) => (s ? score(a, s) - score(b, s) : 0) || rank(a) - rank(b) || a.n.en.localeCompare(b.n.en));
     const facetLabel = (f) => (kind === 'skill' ? tx(f, lang) : String(f));
@@ -403,6 +444,7 @@ module.exports = function entities(ctx) {
       kind, title: tx(kind, lang), one: tx(kind + 'One', lang), description: tx(kind + 'Desc', lang), lang, q: s, total: hits.length, offset, limit,
       types: [...facetCount].sort((a, b) => b[1] - a[1]).map(([id, n]) => ({ id: String(id), label: facetLabel(id), count: n })),
       ...(kind === 'skill' ? { tags: [...tagCount].map(([id, n]) => ({ id, name: tagName(id, lang), count: n })).filter((t) => t.name).sort((a, b) => b.count - a.count) } : {}),
+      missing: { total: missingAll, kinds: [...gapCount].map(([id, n]) => ({ id, label: tx(GAP_KEY[id], lang), count: n })) },
       items: hits.slice(offset, offset + limit).map((c) => cardOut(kind, c, lang)),
     };
   }
@@ -643,9 +685,13 @@ module.exports = function entities(ctx) {
     const e = BUILD[kind](String(id), lang);
     if (!e) throw new HttpError(404, `unknown ${kind} "${String(id).slice(0, 40)}"`);
     const pending = e.rows.reduce((a, r) => a + r.pending, 0);
-    return { ...e, lang, pendingChanges: pending, api: { self: `/api/data/v1/entities/${kind}/${encodeURIComponent(e.id)}`, rows: e.rows.map((r) => r.api) },
+    const c = (catalog().cards[kind] || []).find((x) => x.id === String(e.id));
+    const gaps = c ? gapOut(gapsOf(kind, c), lang) : [];
+    return { ...e, lang, ...(gaps.length ? { gaps } : {}), pendingChanges: pending, api: { self: `/api/data/v1/entities/${kind}/${encodeURIComponent(e.id)}`, rows: e.rows.map((r) => r.api) },
       namesNotice: (names().notice) || null };
   }
-  return { kinds, list, search, entity, entityOf, heroTrees, KINDS: KINDS.map((k) => k.id) };
+  // Toutes les fiches (plan du site).
+  const allIds = () => { const C = catalog(); return KINDS.flatMap((k) => (C.cards[k.id] || []).map((c) => ({ kind: k.id, id: c.id }))); };
+  return { kinds, list, search, entity, entityOf, heroTrees, allIds, KINDS: KINDS.map((k) => k.id) };
 };
 module.exports.MAX_LV = MAX_LV;

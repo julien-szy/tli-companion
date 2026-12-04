@@ -159,8 +159,71 @@ if (process.argv[2] === '--link') {
   console.log('relié', out.skills.filter((x) => x.itemId).length, '/', out.skills.length);
   process.exit(0);
 }
+// Progression d'une compétence (tlidb, tableau « Progression ») : le texte de chaque niveau. Les nombres qui
+// changent (span.text-mod) deviennent {0}, {1}… dans un modèle commun ; on garde leurs valeurs niveau par niveau.
+function parseProg(html) {
+  const i = html.indexOf('Progression /');
+  if (i < 0) return null;
+  const t = html.slice(i, html.indexOf('</table>', i));
+  const rows = [...t.matchAll(/<tr><td>(\d+)<\/td><td>([\s\S]*?)<\/td><\/tr>/g)];
+  if (!rows.length) return null;
+  const clean = (h) => decode(h.replace(/&ndash;/g, '–').replace(/&mdash;/g, '—').replace(/&nbsp;/g, ' ').replace(/<e [^>]*>([\s\S]*?)<\/e>/g, '$1').replace(/<span class="text-mod">([\s\S]*?)<\/span>/g, '\u0001$1\u0002').replace(/<[^>]+>/g, '')).replace(/[ \t]+/g, ' ').trim();
+  const levels = rows.map((m) => {
+    const cell = m[2];
+    const eff = /<div data-source="damage_effective">([\s\S]*?)<\/div>/.exec(cell);
+    const des = /<div data-source="des">([\s\S]*)<\/div>/.exec(cell);
+    const body = des ? des[1] : cell.replace(/<div data-source="damage_effective">[\s\S]*?<\/div>/, '');
+    const blocks = body.split(/<hr[^>]*>/).map((b) => b.split(/<br\s*\/?>|<\/div>\s*<div[^>]*>/).map(clean).filter(Boolean)).filter((b) => b.length);
+    return { lv: +m[1], eff: eff ? clean(eff[1]) : null, blocks };
+  });
+  // Modèle commun : même texte à tous les niveaux une fois les nombres changeants retirés.
+  const tplOf = (l) => { const vals = []; const tpl = l.blocks.map((b) => b.map((x) => x.replace(/\u0001([\s\S]*?)\u0002/g, (_, v) => { vals.push(v); return `{${vals.length - 1}}`; }))); return { tpl, vals }; };
+  const first = tplOf(levels[0]);
+  const same = levels.every((l) => JSON.stringify(tplOf(l).tpl) === JSON.stringify(first.tpl));
+  const effs = levels.map((l) => l.eff);
+  // Soutiens nobles / magnifiques : des paliers (2, 1, 0 ; 0 = le meilleur) au lieu de niveaux.
+  const head = ((/<th[^>]*>\s*([^<]*?)\s*<\/th>/.exec(t) || [])[1] || '').toLowerCase();
+  const out = { n: levels.length, eff: effs.some(Boolean) ? effs : null, ...(head === 'tier' ? { tier: true, lvs: levels.map((l) => l.lv) } : {}) };
+  if (same) { out.tpl = first.tpl; out.vals = levels.map((l) => tplOf(l).vals); } else out.levels = levels.map((l) => l.blocks.map((b) => b.map((x) => x.replace(/\u0001|\u0002/g, '\u0001'))));
+  return out;
+}
+// --skill-prog : relit la page de chaque compétence et écrit server/public/skillprog/<slug>.json + index.json (nom -> slug).
+if (process.argv[2] === '--skill-prog') {
+  (async () => {
+    const bd = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'server', 'public', 'builddata.json'), 'utf8'));
+    const dir = path.join(__dirname, '..', 'server', 'public', 'skillprog');
+    fs.mkdirSync(dir, { recursive: true });
+    const index = {};
+    const only = process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3].split(',') : null;
+    let ok = 0, miss = 0, mixed = 0;
+    // Pages de liste en plus de builddata (soutiens magnifiques / nobles, médiums, modules, Tartare).
+    const all = process.argv.includes('--extra') ? [] : bd.skills.map((x) => ({ slug: x.slug, name: x.name }));
+    if (process.argv.includes('--extra')) Object.assign(index, fs.existsSync(path.join(dir, 'index.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8')) : {});
+    if (!only) for (const pg of ['Magnificent_Support_Skill', 'Noble_Support_Skill', 'Activation_Medium_Skill', 'Modularization_Skill', 'Tartarus_Skill', 'Origin_Tartarus_Skill']) {
+      const h = await get(pg);
+      let n = 0;
+      for (const m of h.matchAll(/<div class="flex-grow-1 mx-2 my-1"><a [^>]*href="([^"#/]+)">([^<]+)<\/a>/g)) if (!all.some((x) => x.slug === m[1])) { all.push({ slug: m[1], name: decode(m[2]).trim() }); n++; }
+      console.log(pg, n);
+    }
+    const skip = process.argv.includes('--new') ? new Set(fs.readdirSync(dir).map((f) => f.replace(/\.json$/, ''))) : new Set();
+    for (const s of all) {
+      if (only && !only.includes(s.slug)) continue;
+      if (skip.has(s.slug)) { index[s.name.toLowerCase()] = s.slug; ok++; continue; }
+      try {
+        const p = parseProg(await get(s.slug));
+        if (!p) { miss++; console.log('sans progression', s.slug); continue; }
+        if (!p.tpl) mixed++;
+        fs.writeFileSync(path.join(dir, `${s.slug}.json`), JSON.stringify({ slug: s.slug, name: s.name, ...p }));
+        index[s.name.toLowerCase()] = s.slug;
+        ok++;
+      } catch (e) { miss++; console.log('erreur', s.slug, e.message); }
+    }
+    if (!only) fs.writeFileSync(path.join(dir, 'index.json'), JSON.stringify(index));
+    console.log(`progression : ${ok} compétences (${mixed} au texte qui change), ${miss} sans`);
+  })().catch((e) => { console.error(e.message); process.exit(1); });
+}
 // --heroes : relit seulement les pages des héros (traits, icônes, effets) et garde le reste de builddata.json.
-if (process.argv[2] === '--talent-info') { /* plus haut */ } else if (process.argv[2] === '--heroes') {
+if (['--talent-info', '--skill-prog'].includes(process.argv[2])) { /* plus haut */ } else if (process.argv[2] === '--heroes') {
   (async () => {
     const file = path.join(__dirname, '..', 'data', 'builddata.json');
     const out = JSON.parse(fs.readFileSync(file, 'utf8'));

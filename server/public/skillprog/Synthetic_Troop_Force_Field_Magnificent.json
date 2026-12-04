@@ -1,0 +1,1 @@
+{"slug":"Synthetic_Troop_Force_Field_Magnificent","name":"Synthetic Troop: Force Field (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% Max Life as Energy Shield for Minions summoned by the supported skill when having at least {1} Command"]],"vals":[["+(65–70)","30"],["+(75–80)","30"],["+(86–100)","30"]]}

@@ -1336,6 +1336,10 @@ function serveStatic(req, res, pathname) {
   }
   // Guides de build : pages du TOB (même application, autre écran).
   if (pathname === '/guides' || /^\/guides\/[a-z0-9-]{1,80}(\/edit)?$/.test(pathname)) return servePob(res, 'builds', '/builds/index.html');
+  // /data : contenu pré-rempli par le serveur (fiche, liste, accueil) ; plan du site des données ; robots.txt.
+  if (pathname === '/data') return Datahub.servePage(req, res, new URL(req.url, 'http://localhost'));
+  if (pathname === '/sitemap-data.xml') return send(res, 200, Datahub.sitemap(), { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+  if (pathname === '/robots.txt') return send(res, 200, 'User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin/\nSitemap: https://tlicompanion.com/sitemap-data.xml\n', { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=86400' });
   if (PAGES[pathname]) pathname = PAGES[pathname];
   else if (/^\/s\/[0-9a-f-]{36}$/.test(pathname)) pathname = '/strategy.html';
   else if (/^\/b\/[0-9a-f-]{36}$/.test(pathname)) pathname = '/build.html';

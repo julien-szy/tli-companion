@@ -1146,7 +1146,95 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
   }
 
   try { const r = syncSeed(); if (r.imported.length || r.proposed.length) console.log('datahub:', JSON.stringify(r)); } catch (e) { console.error('datahub seed', e); }
-  return { handle, syncSeed, writePack };
+  // ---------- Page /data pré-remplie par le serveur ----------
+  // Le contenu principal (fiche, liste, accueil) arrive dans le HTML : Google l'indexe et personne ne voit de page vide
+  // pendant les appels à l'API ; data.js le remplace ensuite par la page complète (filtres, curseur, courbes…).
+  const SITE = 'https://tlicompanion.com';
+  const h = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const cut = (t, n) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t; };
+  const dataHref = (k, id) => `/data?k=${encodeURIComponent(k)}${id != null ? `&id=${encodeURIComponent(id)}` : ''}`;
+  let BD = { at: 0, fx: new Map() };
+  function traitFx(id) {
+    const f = path.join(__dirname, 'public', 'builddata.json');
+    try {
+      const st = fs.statSync(f);
+      if (st.mtimeMs !== BD.at) {
+        const fx = new Map();
+        for (const x of JSON.parse(fs.readFileSync(f, 'utf8')).heroes || []) for (const t of x.traits || []) fx.set(String(t.id), (t.effects || []).filter((l) => !/\$\(|function\s*\(/.test(l)));
+        BD = { at: st.mtimeMs, fx };
+      }
+    } catch { /* pas de builddata */ }
+    return BD.fx.get(String(id)) || [];
+  }
+  const cardA = (c) => `<a class="dx-card" href="${h(dataHref(c.kind, c.id))}">${c.icon ? `<img class="dx-pic" src="${h(c.icon)}" alt="" loading="lazy">` : ''}<span class="dx-cardbody"><b class="dx-cardname">${h(c.name)}</b><span class="dx-cardmeta">${c.type ? `<span class="dx-sub">${h(c.type)}</span>` : ''}</span></span></a>`;
+  function prerender(q) {
+    const lang = langOf(q);
+    const k = q.get('k');
+    const id = q.get('id');
+    const home = `<nav class="dx-crumbs"><a href="/data">Game data</a>`;
+    if (k && id) {
+      const e = Entities.entity(k, id, lang);
+      const blocks = ((e.description && e.description.blocks) || []).map((b) => b.split('\n').filter((l) => l.trim()));
+      if (k === 'hero-trait') { const fx = traitFx(e.id); if (fx.length) blocks.push(fx); }
+      const text = blocks.flat().join(' ');
+      const title = `${e.name} — ${e.kindTitle} · Torchlight: Infinite · TLI Companion`;
+      const desc = cut(`${e.name} (${e.kindTitle}${e.type ? `, ${e.type}` : ''}) in Torchlight: Infinite. ${text}`, 158);
+      const others = Object.entries(e.names || {}).filter(([, v]) => v && v !== e.name);
+      const html = `${home} <span>›</span> <a href="${h(dataHref(k))}">${h(e.kindTitle)}</a> <span>›</span> <span class="dx-here">${h(e.name)}</span></nav>
+<section class="dx-ehead"><div class="dx-eicon">${e.icon ? `<img class="dx-bigpic" src="${h(e.icon)}" alt="${h(e.name)}">` : ''}</div><div class="dx-etitle"><p class="dx-kicker">${h(e.kindTitle)}${e.type ? ` · ${h(e.type)}` : ''}</p><h1>${h(e.name)}</h1>${others.length ? `<p class="dx-other">${others.map(([l, v]) => `<span lang="${h(l)}">${h(v)}</span>`).join('')}</p>` : ''}${(e.tags || []).length ? `<div class="dx-badges">${e.tags.map((t) => `<span class="dx-tag">${h(t.name)}</span>`).join('')}</div>` : ''}</div></section>
+<div class="dx-cols"><div class="dx-main">${blocks.length ? `<section class="card dx-descard"><h2>Description</h2>${blocks.map((b) => `<div class="dx-dblock">${b.map((l) => `<p>${h(l)}</p>`).join('')}</div>`).join('')}</section>` : ''}
+${(e.sections || []).map((sec) => `<section class="card dx-sec"><h2>${h(sec.title)}</h2><ul class="dx-lines">${sec.items.map((it) => `<li>${h(it.text)}</li>`).join('')}</ul></section>`).join('')}
+${(e.links || []).map((l) => `<section class="dx-linkgroup"><h2>${h(l.title)}</h2><div class="dx-grid">${l.items.map(cardA).join('')}</div></section>`).join('')}</div>
+<aside class="dx-side">${(e.facts || []).length ? `<section class="card"><h2>Details</h2><dl class="dx-facts-dl">${e.facts.map((f) => `<dt>${h(f.label)}</dt><dd>${h(f.chips ? f.chips.join(', ') : f.value)}</dd>`).join('')}</dl></section>` : ''}</aside></div>`;
+      return { title, desc, html, canon: dataHref(k, e.id), image: e.icon || null };
+    }
+    if (k && !['hero-trait', 'talent'].includes(k) || (k && q.get('all'))) {
+      const r = Entities.list(k, new URLSearchParams({ limit: '60' }), lang);
+      const title = `${r.title} — Torchlight: Infinite game data · TLI Companion`;
+      const html = `${home} <span>›</span> <span class="dx-here">${h(r.title)}</span></nav>
+<section class="pagehead dx-listhead"><h1>${h(r.title)}</h1><p>${h(r.description || '')}</p></section>
+<p class="muted small">${h(r.total)} entries</p><div class="dx-grid">${r.items.map(cardA).join('')}</div>`;
+      return { title, desc: cut(`${r.description || r.title} ${r.total} entries, free API.`, 158), html, canon: dataHref(k) };
+    }
+    if (!k) {
+      const K = Entities.kinds(lang).kinds;
+      const html = `<section class="dx-hero pagehead"><div class="dx-hero-in"><div class="dx-hero-main"><h1>Torchlight: Infinite game data</h1><p class="dx-lead">Every skill, legendary, item base, talent, hero trait and pactspirit with its real numbers level by level, its sources and a free API.</p></div></div></section>
+<h2 class="dx-h2">Browse the data</h2><div class="dx-cats">${K.map((x) => `<a class="dx-cat card" href="${h(dataHref(x.id))}"><span class="dx-cat-body"><b>${h(x.title)}</b><span class="muted small">${h(x.description || '')}</span><span class="dx-cat-n">${h(x.shown ?? x.count)}</span></span></a>`).join('')}</div>`;
+      return { title: null, desc: null, html, canon: '/data' };
+    }
+    return null;
+  }
+  let PAGE = { at: 0, html: '' };
+  function servePage(req, res, url) {
+    const f = path.join(__dirname, 'public', 'data.html');
+    const st = fs.statSync(f);
+    if (st.mtimeMs !== PAGE.at) PAGE = { at: st.mtimeMs, html: fs.readFileSync(f, 'utf8') };
+    let out = PAGE.html;
+    let pr = null;
+    try { pr = url.pathname === '/data' ? prerender(url.searchParams) : null; } catch { pr = null; } // fiche inconnue : la page fait son message
+    if (pr) {
+      if (pr.title) out = out.replace(/<title>[^<]*<\/title>/, `<title>${h(pr.title)}</title>`);
+      if (pr.desc) out = out.replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${h(pr.desc)}">`);
+      const t = pr.title || 'TLI Companion — Game data';
+      out = out.replace('</head>', `<link rel="canonical" href="${h(SITE + pr.canon)}">\n<meta property="og:title" content="${h(t)}">\n${pr.desc ? `<meta property="og:description" content="${h(pr.desc)}">\n` : ''}${pr.image ? `<meta property="og:image" content="${h(/^https?:/.test(pr.image) ? pr.image : SITE + pr.image)}">\n` : ''}</head>`);
+      out = out.replace('<main id="content"></main>', `<main id="content"><div class="dx-ssr" data-lang="${h(langOf(url.searchParams))}">${pr.html}</div></main>`);
+    }
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
+    res.end(req.method === 'HEAD' ? undefined : out);
+  }
+  // Plan du site des données : chaque fiche, les arbres des héros et des talents.
+  let SMAP = { key: null, xml: '' };
+  function sitemap() {
+    const ids = Entities.allIds();
+    const key = ids.length;
+    if (SMAP.key === key) return SMAP.xml;
+    const urls = ['/data', ...Entities.KINDS.map((k) => dataHref(k)), ...ids.map((x) => dataHref(x.kind, x.id))];
+    try { for (const x of JSON.parse(fs.readFileSync(path.join(__dirname, 'public', 'builddata.json'), 'utf8')).trees || []) urls.push(`/data?k=talent&tree=${encodeURIComponent(x.slug)}`); } catch { /* rien */ }
+    try { for (const hh of Entities.heroTrees('en').heroes || []) for (const t of hh.trees) urls.push(`/data?k=hero-trait&tree=${encodeURIComponent(t.id)}`); } catch { /* rien */ }
+    SMAP = { key, xml: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${h(SITE + u)}</loc></url>`).join('\n')}\n</urlset>\n` };
+    return SMAP.xml;
+  }
+  return { handle, syncSeed, writePack, servePage, sitemap };
 };
 module.exports.diffValues = diffValues;
 module.exports.same = same;

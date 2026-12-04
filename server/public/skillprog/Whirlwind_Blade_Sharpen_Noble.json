@@ -1,0 +1,1 @@
+{"slug":"Whirlwind_Blade_Sharpen_Noble","name":"Whirlwind Blade: Sharpen (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["For every 0.2s duration of the supported skill's Projectiles, {0}% additional Hit Damage, stacking up to {1} time(s)"]],"vals":[["+(3.0–3.2)","25"],["+(3.3–3.5)","25"],["+(3.6–4.0)","25"]]}

@@ -1,0 +1,1 @@
+{"slug":"Modularization_Calibrate_Noble","name":"Modularization: Calibrate (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["For each hit the summoner landed in the last {0} s, {1}% additional damage for Minions summoned by the supported skill. Stacks up to {2} time(s)"]],"vals":[["2","+(4.0–4.5)","15"],["2","+(5.0–5.5)","15"],["2","+(6.0–7.0)","15"]]}
