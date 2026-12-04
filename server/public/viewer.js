@@ -612,6 +612,12 @@ function heroHtml(v, b) {
     ${spare.length ? `<details class="bv-fold"><summary>${esc(vs('spareMem', { n: spare.length }))}</summary><div class="bv-mems">${spare.map(memoryCard).join('')}</div></details>` : ''}</section>`;
 }
 
+// Traits de héros du build (minuscules) : certains remplacent des talents (Prophecy of Revelation : 4e panneau activé).
+function buildTraits() {
+  const tr = (st.build && st.build.traits) || {};
+  const names = [...(Array.isArray(tr.nodes) ? tr.nodes.map((n) => n && n.name) : []), ...(Array.isArray(tr.picks) ? tr.picks : [])];
+  return new Set(names.filter(Boolean).map((x) => String(x).toLowerCase()));
+}
 // Une page de talents : nom du plateau, cœurs, grille 7 × 5 (points posés sur chaque nœud), prisme, image inversée.
 function talentPage(p, i) {
   const role = vs('page')[i] || '';
@@ -639,7 +645,7 @@ function talentPage(p, i) {
     const pTip = p.prism ? `<b>${esc(p.prism.name || vs('prism'))}</b>${p.prism.area ? `<span class="hx-tiplv">${esc(p.prism.area)}</span>` : ''}<ul class="hx-fx">${[p.prism.base_text, ...(p.prism.lines || []), p.prism.slot2, p.prism.slot3].filter(Boolean).flatMap((l) => String(l).split(' | ')).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : '';
     const iTip = p.inverse ? `<b>${esc(p.inverse.name || vs('inverse'))}</b><ul class="hx-fx">${['micro', 'medium', 'legendary'].filter((k) => p.inverse[k] != null).map((k) => `<li>${esc(k)} ${p.inverse[k] > 0 ? '+' : ''}${esc(p.inverse[k])}%</li>`).join('')}</ul>` : '';
     grid = talentBoardHtml(tree, { points: pts, prism: prismAt || null, inverse: invAt || null, prismName: p.prism && p.prism.name, prismInfo: p.prism || null, inverseName: p.inverse && p.inverse.name,
-      prismIcon: p.prism ? prismIcon(p.prism) : null, prismTip: pTip, inverseIcon: INVERSE_ICON, inverseTip: iTip, inverseInfo: p.inverse || null });
+      prismIcon: p.prism ? prismIcon(p.prism) : null, prismTip: pTip, inverseIcon: INVERSE_ICON, inverseTip: iTip, inverseInfo: p.inverse || null, traits: i === 3 ? buildTraits() : new Set() });
   }
   const pr = p.prism;
   return `<div class="bv-tpage">

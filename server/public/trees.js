@@ -145,10 +145,10 @@ function hxTipEvents(box) {
   window.addEventListener('scroll', hide, { passive: true });
 }
 const TLX = {
-  en: { mirrored: 'Reflected by the Inverse Image: effect {p}', withPts: 'With {n}/{m} points', inPrism: 'In the prism’s area', inInverse: 'In the Inverse Image’s area', needPts: 'unlocks at {n} points in the tree', per1: 'With 1 point', atMax: 'At max ({n} points)', sub: 'Each god and class, then its whole talent tree.', gods: 'Gods', classes: 'Classes of {g}', search: 'Search a god, a class or a talent…', core: 'Core talents', coreAt: 'at {n} points', pts: '{n} pts', max: 'up to {n} points', src: 'Talent trees: tlidb.com (English).', allNodes: 'Every talent node (list)', micro: 'Micro talent', medium: 'Medium talent', legendary: 'Legendary talent', from: 'Needs the linked talent' },
-  fr: { mirrored: 'Reflet de l’image inversée : effet {p}', withPts: 'Avec {n}/{m} points', inPrism: 'Dans la zone du prisme', inInverse: 'Dans la zone de l’image inversée', needPts: 's’ouvre à {n} points dans l’arbre', per1: 'Avec 1 point', atMax: 'Au maximum ({n} points)', sub: 'Chaque dieu et chaque classe, puis tout son arbre de talents.', gods: 'Dieux', classes: 'Classes de {g}', search: 'Chercher un dieu, une classe ou un talent…', core: 'Talents principaux', coreAt: 'à {n} points', pts: '{n} pts', max: 'jusqu’à {n} points', src: 'Arbres de talents : tlidb.com (en anglais).', allNodes: 'Tous les nœuds de talents (liste)', micro: 'Petit talent', medium: 'Talent moyen', legendary: 'Talent légendaire', from: 'Demande le talent relié' },
-  ru: { mirrored: 'Отражение обратного образа: эффект {p}', withPts: '{n}/{m} очков', inPrism: 'В зоне призмы', inInverse: 'В зоне обратного образа', needPts: 'открывается при {n} очках в дереве', per1: 'За 1 очко', atMax: 'На максимуме ({n} очк.)', sub: 'Каждый бог и класс, затем всё его дерево талантов.', gods: 'Боги', classes: 'Классы: {g}', search: 'Найти бога, класс или талант…', core: 'Главные таланты', coreAt: 'при {n} очках', pts: '{n} оч.', max: 'до {n} очков', src: 'Деревья талантов: tlidb.com (на английском).', allNodes: 'Все узлы талантов (список)', micro: 'Малый талант', medium: 'Средний талант', legendary: 'Легендарный талант', from: 'Требует связанный талант' },
-  zh: { mirrored: '逆像映射：效果 {p}', withPts: '{n}/{m} 点', inPrism: '在棱镜范围内', inInverse: '在逆像范围内', needPts: '树中投入 {n} 点解锁', per1: '1 点', atMax: '满级（{n} 点）', sub: '每个神与职业，以及完整的天赋树。', gods: '神', classes: '{g}的职业', search: '搜索神、职业或天赋…', core: '核心天赋', coreAt: '{n} 点', pts: '{n} 点', max: '最多 {n} 点', src: '天赋树：tlidb.com（英文）。', allNodes: '全部天赋节点（列表）', micro: '小天赋', medium: '中天赋', legendary: '传奇天赋', from: '需要相连的天赋' },
+  en: { altOnly: 'Only with the hero trait {t}:', altOn: 'Replaced by the hero trait {t}', mirrored: 'Reflected by the Inverse Image: effect {p}', withPts: 'With {n}/{m} points', inPrism: 'In the prism’s area', inInverse: 'In the Inverse Image’s area', needPts: 'unlocks at {n} points in the tree', per1: 'With 1 point', atMax: 'At max ({n} points)', sub: 'Each god and class, then its whole talent tree.', gods: 'Gods', classes: 'Classes of {g}', search: 'Search a god, a class or a talent…', core: 'Core talents', coreAt: 'at {n} points', pts: '{n} pts', max: 'up to {n} points', src: 'Talent trees: tlidb.com (English).', allNodes: 'Every talent node (list)', micro: 'Micro talent', medium: 'Medium talent', legendary: 'Legendary talent', from: 'Needs the linked talent' },
+  fr: { altOnly: 'Seulement avec le trait de héros {t} :', altOn: 'Remplacé par le trait de héros {t}', mirrored: 'Reflet de l’image inversée : effet {p}', withPts: 'Avec {n}/{m} points', inPrism: 'Dans la zone du prisme', inInverse: 'Dans la zone de l’image inversée', needPts: 's’ouvre à {n} points dans l’arbre', per1: 'Avec 1 point', atMax: 'Au maximum ({n} points)', sub: 'Chaque dieu et chaque classe, puis tout son arbre de talents.', gods: 'Dieux', classes: 'Classes de {g}', search: 'Chercher un dieu, une classe ou un talent…', core: 'Talents principaux', coreAt: 'à {n} points', pts: '{n} pts', max: 'jusqu’à {n} points', src: 'Arbres de talents : tlidb.com (en anglais).', allNodes: 'Tous les nœuds de talents (liste)', micro: 'Petit talent', medium: 'Talent moyen', legendary: 'Talent légendaire', from: 'Demande le talent relié' },
+  ru: { altOnly: 'Только с чертой героя {t}:', altOn: 'Заменено чертой героя {t}', mirrored: 'Отражение обратного образа: эффект {p}', withPts: '{n}/{m} очков', inPrism: 'В зоне призмы', inInverse: 'В зоне обратного образа', needPts: 'открывается при {n} очках в дереве', per1: 'За 1 очко', atMax: 'На максимуме ({n} очк.)', sub: 'Каждый бог и класс, затем всё его дерево талантов.', gods: 'Боги', classes: 'Классы: {g}', search: 'Найти бога, класс или талант…', core: 'Главные таланты', coreAt: 'при {n} очках', pts: '{n} оч.', max: 'до {n} очков', src: 'Деревья талантов: tlidb.com (на английском).', allNodes: 'Все узлы талантов (список)', micro: 'Малый талант', medium: 'Средний талант', legendary: 'Легендарный талант', from: 'Требует связанный талант' },
+  zh: { altOnly: '仅限英雄特性 {t}：', altOn: '已被英雄特性 {t} 替换', mirrored: '逆像映射：效果 {p}', withPts: '{n}/{m} 点', inPrism: '在棱镜范围内', inInverse: '在逆像范围内', needPts: '树中投入 {n} 点解锁', per1: '1 点', atMax: '满级（{n} 点）', sub: '每个神与职业，以及完整的天赋树。', gods: '神', classes: '{g}的职业', search: '搜索神、职业或天赋…', core: '核心天赋', coreAt: '{n} 点', pts: '{n} 点', max: '最多 {n} 点', src: '天赋树：tlidb.com（英文）。', allNodes: '全部天赋节点（列表）', micro: '小天赋', medium: '中天赋', legendary: '传奇天赋', from: '需要相连的天赋' },
 };
 const tx2 = (k, v) => String((TLX[LANG] || TLX.en)[k] ?? TLX.en[k]).replace(/\{(\w+)\}/g, (m, n) => (v && v[n] != null ? v[n] : m));
 let BD_TREES = null;
@@ -169,13 +169,33 @@ function effAt(line, k) {
 }
 const hiNum = (l) => esc(l).replace(/[+-]?\d+(?:\.\d+)?%?/g, '<b class="hx-var">$&</b>');
 // add : lignes données par le prisme (par point, comme les effets du nœud) ; got : points posés dans un build.
-function talentTip(n, extra, add = [], got = 0, note = '', mul = 1) {
-  const fx = (n.effects || []).filter((l) => l !== n.name);
+// Un nœud peut avoir une variante donnée par un trait de héros (tlidb : « … Source:Hero Trait -Prophecy of Revelation »,
+// après une ligne répétant le nom du nœud). -> { base: [lignes], alts: [{ src: 'Prophecy of Revelation', lines: [...] }] }.
+function talentVariants(n) {
+  const segs = [[]];
+  for (const l of n.effects || []) { if (l === n.name) segs.push([]); else segs[segs.length - 1].push(l); }
+  const base = [], alts = [];
+  for (const sg of segs) {
+    let src = null;
+    const lines = sg.map((l) => { const m = /\s*Source:\s*Hero Trait\s*-\s*(.+)$/i.exec(l); if (m) { src = m[1].trim(); return l.slice(0, m.index).trim(); } return l; })
+      .map((l) => l.replace(/\s*\(Max Active Divinity:\s*\d+\)\s*$/i, '').trim()).filter(Boolean);
+    if (src) alts.push({ src, lines }); else base.push(...lines);
+  }
+  return { base, alts };
+}
+// traits : null = page de données (la variante est montrée à part, « seulement avec le trait ») ; Set des traits du
+// build (minuscules) = fiche de build (la variante remplace le texte si le build a le trait, sinon elle est cachée).
+function talentTip(n, extra, add = [], got = 0, note = '', mul = 1, traits = null) {
+  const V = talentVariants(n);
+  const alt = traits ? V.alts.find((a) => traits.has(a.src.toLowerCase())) : null;
+  const fx = alt ? alt.lines : V.base;
+  const altNote = alt ? tx2('altOn', { t: alt.src }) : '';
+  const altShow = !traits && V.alts.length ? V.alts.map((a) => `<span class="tx-tipsec tx-altsec">${esc(tx2('altOnly', { t: a.src }))}</span><ul class="hx-fx tx-altfx">${a.lines.map((l) => `<li>${hiNum(l)}</li>`).join('')}</ul>`).join('') : '';
   const li = (k) => fx.map((l) => `<li>${hiNum(effAt(l, k * mul))}</li>`).join('') + add.map((l) => `<li class="tx-addfx">${hiNum(effAt(l, k))}</li>`).join('');
   const block = (title, k) => `<span class="tx-tipsec">${esc(title)}</span><ul class="hx-fx">${li(k)}</ul>`;
   const body = got ? block(tx2('withPts', { n: got, m: n.max }), got) : n.max > 1 ? block(tx2('per1'), 1) + block(tx2('atMax', { n: n.max }), n.max) : `<ul class="hx-fx">${li(1)}</ul>`;
   return `<span class="hx-tipsrc" hidden><b>${esc(n.name)}</b><span class="hx-tiplv">${esc(extra)}</span>
-    ${body}${note ? `<span class="tx-tipnote">${esc(note)}</span>` : ''}</span>`;
+    ${body}${altShow}${altNote ? `<span class="tx-tipnote tx-altnote">${esc(altNote)}</span>` : ''}${note ? `<span class="tx-tipnote">${esc(note)}</span>` : ''}</span>`;
 }
 // Effets d'un prisme (code TOB) : « All Micro Talent within the area also gain: a | b » -> { micro: [a, b] }.
 function prismAdds(pr) {
@@ -247,8 +267,9 @@ function talentBoardHtml(t, opts = {}) {
     const g = got(n);
     const inP = inZ(prismZ, n);
     const note = n.mirror ? tx2('mirrored', { p: pctTxt(n.mul) }) : inP ? tx2('inPrism') : inZ(invZ, n) ? tx2('inInverse') : '';
-    return `<span class="tx-node k-${esc(n.kind)} hx-n${g ? ' tx-got' : ''}${n.mirror ? ' tx-mirror' : ''}" tabindex="0" style="grid-row:${n.row + 2};grid-column:${n.col + 1}" aria-label="${esc(n.name)}">${pic(tdb(n.icon), 'tx-nodeimg', '◆')}<span class="tx-max">${esc(g ? `${g}/${n.max}` : String(n.max))}</span>
-    ${talentTip(n, `${tx2(n.kind)} · ${tx2('needPts', { n: n.pts })}${n.req ? ` · ${tx2('from')}` : ''}`, inP ? adds[n.kind] || [] : [], g, note, n.mirror ? n.mul : 1)}</span>`;
+    const hasAlt = !opts.traits && talentVariants(n).alts.length;
+    return `<span class="tx-node k-${esc(n.kind)} hx-n${g ? ' tx-got' : ''}${n.mirror ? ' tx-mirror' : ''}${hasAlt ? ' tx-hasalt' : ''}" tabindex="0" style="grid-row:${n.row + 2};grid-column:${n.col + 1}" aria-label="${esc(n.name)}">${pic(tdb(n.icon), 'tx-nodeimg', '◆')}<span class="tx-max">${esc(g ? `${g}/${n.max}` : String(n.max))}</span>
+    ${talentTip(n, `${tx2(n.kind)} · ${tx2('needPts', { n: n.pts })}${n.req ? ` · ${tx2('from')}` : ''}`, inP ? adds[n.kind] || [] : [], g, note, n.mirror ? n.mul : 1, opts.traits || null)}</span>`;
   }).join('');
   // Case du prisme / de l'image inversée : icône de l'objet quand on l'a, détails au survol (ou au clic) comme un talent.
   const slot = (at, cls, mark, name, icon, tip) => { if (!at) return ''; const [c, r] = at.split(',').map(Number); return `<span class="tx-node tx-special ${cls}${tip ? ' hx-n' : ''}" tabindex="0" style="grid-row:${r + 2};grid-column:${c + 1}"${tip ? '' : ` title="${esc(name || '')}"`} aria-label="${esc(name || '')}">${icon ? `<img class="tx-nodeimg" src="${esc(icon)}" alt="">` : mark}${tip ? `<span class="hx-tipsrc" hidden>${tip}</span>` : ''}</span>`; };
