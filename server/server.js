@@ -1302,6 +1302,11 @@ function serveStatic(req, res, pathname) {
   // Copie des images de tlidb (scripts mirror-tlidb.ts du TOB) : un chemin = une image, gardée en cache longtemps.
   const isTlidb = pathname.startsWith('/tlidb/');
   fs.readFile(file, (err, data) => {
+    // Image absente de notre copie (elle ne couvre que ce qu'utilisait le TOB) : renvoyée vers tlidb (CSP img-src l'accepte).
+    if (err && isTlidb && /^\/tlidb\/[\w./-]+\.(webp|png|jpg)$/.test(pathname) && !pathname.includes('..')) {
+      res.writeHead(302, { Location: 'https://cdn.tlidb.com/' + pathname.slice(7), 'Cache-Control': 'public, max-age=86400' });
+      return res.end();
+    }
     if (err) return send(res, 404, 'not found');
     if (TLIDB_JSON.has(pathname)) data = tlidbJson(pathname, data);
     send(res, 200, data, {
