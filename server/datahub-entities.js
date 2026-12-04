@@ -607,6 +607,8 @@ module.exports = function entities(ctx) {
       const d = JSON.parse(r.data);
       const n = nameOf('hero-traits', r.id);
       if (!n || d.tree == null) continue;
+      // Trait orphelin (niveau > 1 sans prérequis, ex. « Amazing Friends ») : absent de l'arbre en jeu, on ne le place pas.
+      if ((d.unlockLevel ?? 1) > 1 && !(d.requires || []).length) continue;
       if (!byTree.has(d.tree)) byTree.set(d.tree, []);
       byTree.get(d.tree).push({ id: String(r.id), name: nm(n, lang), icon: (n.icon || '').replace('https://cdn.tlidb.com/', '/tlidb/').replace(/^https:\/\/tlicompanion\.com\//, '/') || null,
         level: d.unlockLevel ?? null, requires: (d.requires || []).map(String) });
