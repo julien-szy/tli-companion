@@ -28,7 +28,7 @@ const VS = {
     newBuild: 'Another code', lv: 'Lv {n}', by: 'by {a}', dps: 'DPS', dpsFrom: 'recorded in the build', dpsTob: 'calculated by TorchOfBuilding {v}', dpsMain: 'main skill alone: {n}', noDps: 'no DPS in this build', mainSkill: 'Main skill',
     loadout: 'Loadout', warnLen: 'This code declares a wrong length: TorchOfBuilding’s next version may refuse it.',
     gear: 'Gear', spare: 'Spare gear ({n})', empty: 'empty', skills: 'Skills', active: 'Active skills', passive: 'Passive skills', off: 'off', grantedBy: 'granted by {x}', supports: 'Supports',
-    skActiveOne: 'Active Skill', skPassiveOne: 'Passive', locked: 'Locked', supOpen: 'Open the support page', memBase: 'Base stat', memFixed: 'Fixed affixes', memRandom: 'Random affixes', memRevival: 'Memory revival', skDetails: 'Details', skOpen: 'Open the skill page', skNoDesc: 'No description yet.', tierN: 'tier {n}',
+    dxOpen: 'Open in game data', skActiveOne: 'Active Skill', skPassiveOne: 'Passive', locked: 'Locked', supOpen: 'Open the support page', memBase: 'Base stat', memFixed: 'Fixed affixes', memRandom: 'Random affixes', memRevival: 'Memory revival', skDetails: 'Details', skOpen: 'Open the skill page', skNoDesc: 'No description yet.', tierN: 'tier {n}',
     hero: 'Hero', traits: 'Hero traits', memories: 'Hero memories', spareMem: 'Spare memories ({n})', rarity: ['Normal', 'Magic', 'Rare', 'Epic', 'Ultimate'],
     talents: 'Talents', page: ['God', 'Profession', 'Profession', 'Profession'], points: '{n} points', cores: 'Core talents', prism: 'Prism', inverse: 'Inverse Image', emptyPage: 'empty page', coreAdd: 'Added to the core talent', coreRep: 'Replaces the core talent', coreNone: 'No core talent picked on this page: the base effect does nothing',
     slates: 'Divinity slates', spareSlates: 'In the inventory ({n})', pacts: 'Pactspirits', follower: 'Follower', innate: 'Innate', playerLines: 'Gives the player', config: 'Configuration',
@@ -46,7 +46,7 @@ const VS = {
     newBuild: 'Un autre code', lv: 'Niv. {n}', by: 'par {a}', dps: 'DPS', dpsFrom: 'enregistré dans le build', dpsTob: 'calculé par TorchOfBuilding {v}', dpsMain: 'compétence principale seule : {n}', noDps: 'pas de DPS dans ce build', mainSkill: 'Compétence principale',
     loadout: 'Variante', warnLen: 'Ce code annonce une mauvaise longueur : la prochaine version de TorchOfBuilding pourrait le refuser.',
     gear: 'Équipement', spare: 'Équipement de rechange ({n})', empty: 'vide', skills: 'Compétences', active: 'Compétences actives', passive: 'Compétences passives', off: 'désactivée', grantedBy: 'donnée par {x}', supports: 'Soutiens',
-    skActiveOne: 'Compétence active', skPassiveOne: 'Passive', locked: 'Verrouillé', supOpen: 'Ouvrir la fiche du soutien', memBase: 'Stat de base', memFixed: 'Affixes fixes', memRandom: 'Affixes aléatoires', memRevival: 'Renaissance de la mémoire', skDetails: 'Détails', skOpen: 'Ouvrir la fiche de la compétence', skNoDesc: 'Pas encore de description.', tierN: 'palier {n}',
+    dxOpen: 'Ouvrir dans les données du jeu', skActiveOne: 'Compétence active', skPassiveOne: 'Passive', locked: 'Verrouillé', supOpen: 'Ouvrir la fiche du soutien', memBase: 'Stat de base', memFixed: 'Affixes fixes', memRandom: 'Affixes aléatoires', memRevival: 'Renaissance de la mémoire', skDetails: 'Détails', skOpen: 'Ouvrir la fiche de la compétence', skNoDesc: 'Pas encore de description.', tierN: 'palier {n}',
     hero: 'Héros', traits: 'Traits du héros', memories: 'Mémoires du héros', spareMem: 'Mémoires de rechange ({n})', rarity: ['Normale', 'Magique', 'Rare', 'Épique', 'Ultime'],
     talents: 'Talents', page: ['Dieu', 'Profession', 'Profession', 'Profession'], points: '{n} points', cores: 'Talents de base', prism: 'Prisme', inverse: 'Image inversée', emptyPage: 'page vide', coreAdd: 'Ajouté au talent principal', coreRep: 'Remplace le talent principal', coreNone: 'Aucun talent principal choisi sur cette page : l’effet de base ne fait rien',
     slates: 'Tablettes de Divinité', spareSlates: "Dans l'inventaire ({n})", pacts: 'Pactes', follower: 'Suivant', innate: 'Inné', playerLines: 'Donne au joueur', config: 'Configuration',
@@ -64,7 +64,7 @@ const VS = {
     newBuild: 'Другой код', lv: 'Ур. {n}', by: 'автор: {a}', dps: 'DPS', dpsFrom: 'записан в билде', dpsTob: 'рассчитано TorchOfBuilding {v}', dpsMain: 'только основное умение: {n}', noDps: 'в билде нет DPS', mainSkill: 'Основное умение',
     loadout: 'Вариант', warnLen: 'В коде указана неверная длина: следующая версия TorchOfBuilding может его отклонить.',
     gear: 'Снаряжение', spare: 'Запасное снаряжение ({n})', empty: 'пусто', skills: 'Умения', active: 'Активные умения', passive: 'Пассивные умения', off: 'выкл.', grantedBy: 'даёт {x}', supports: 'Поддержки',
-    skActiveOne: 'Активное умение', skPassiveOne: 'Пассивное', locked: 'Закрыто', supOpen: 'Открыть страницу поддержки', memBase: 'Базовый стат', memFixed: 'Фиксированные аффиксы', memRandom: 'Случайные аффиксы', memRevival: 'Возрождение воспоминания', skDetails: 'Подробнее', skOpen: 'Открыть страницу умения', skNoDesc: 'Описания пока нет.', tierN: 'ступень {n}',
+    dxOpen: 'Открыть в данных игры', skActiveOne: 'Активное умение', skPassiveOne: 'Пассивное', locked: 'Закрыто', supOpen: 'Открыть страницу поддержки', memBase: 'Базовый стат', memFixed: 'Фиксированные аффиксы', memRandom: 'Случайные аффиксы', memRevival: 'Возрождение воспоминания', skDetails: 'Подробнее', skOpen: 'Открыть страницу умения', skNoDesc: 'Описания пока нет.', tierN: 'ступень {n}',
     hero: 'Герой', traits: 'Черты героя', memories: 'Воспоминания героя', spareMem: 'Запасные воспоминания ({n})', rarity: ['Обычное', 'Магическое', 'Редкое', 'Эпическое', 'Предельное'],
     talents: 'Таланты', page: ['Бог', 'Профессия', 'Профессия', 'Профессия'], points: '{n} очков', cores: 'Ключевые таланты', prism: 'Призма', inverse: 'Обратный образ', emptyPage: 'пустая страница', coreAdd: 'Добавляется к ключевому таланту', coreRep: 'Заменяет ключевой талант', coreNone: 'На странице не выбран ключевой талант: базовый эффект не действует',
     slates: 'Скрижали божества', spareSlates: 'В инвентаре ({n})', pacts: 'Пакты', follower: 'Последователь', innate: 'Врождённое', playerLines: 'Даёт игроку', config: 'Настройки',
@@ -82,7 +82,7 @@ const VS = {
     newBuild: '换一个代码', lv: '{n} 级', by: '作者：{a}', dps: 'DPS', dpsFrom: '构筑中记录', dpsTob: '由 TorchOfBuilding {v} 计算', dpsMain: '仅主技能：{n}', noDps: '此构筑没有 DPS', mainSkill: '主技能',
     loadout: '方案', warnLen: '此代码声明的长度不正确：TorchOfBuilding 的下一版本可能会拒绝它。',
     gear: '装备', spare: '备用装备（{n}）', empty: '空', skills: '技能', active: '主动技能', passive: '被动技能', off: '未开启', grantedBy: '由 {x} 提供', supports: '辅助',
-    skActiveOne: '主动技能', skPassiveOne: '被动', locked: '未解锁', supOpen: '打开辅助技能页面', memBase: '基础属性', memFixed: '固定词缀', memRandom: '随机词缀', memRevival: '追忆复苏', skDetails: '详情', skOpen: '打开技能页面', skNoDesc: '暂无描述。', tierN: '{n} 阶',
+    dxOpen: '在游戏数据中打开', skActiveOne: '主动技能', skPassiveOne: '被动', locked: '未解锁', supOpen: '打开辅助技能页面', memBase: '基础属性', memFixed: '固定词缀', memRandom: '随机词缀', memRevival: '追忆复苏', skDetails: '详情', skOpen: '打开技能页面', skNoDesc: '暂无描述。', tierN: '{n} 阶',
     hero: '英雄', traits: '英雄特性', memories: '英雄追忆', spareMem: '备用追忆（{n}）', rarity: ['普通', '魔法', '稀有', '史诗', '至臻'],
     talents: '天赋', page: ['神', '职业', '职业', '职业'], points: '{n} 点', cores: '核心天赋', prism: '棱镜', inverse: '逆像', emptyPage: '空页', coreAdd: '附加到核心天赋', coreRep: '替换核心天赋', coreNone: '此页未选择核心天赋：基础效果无效',
     slates: '神格石板', spareSlates: '在背包中（{n}）', pacts: '契灵', follower: '追随者', innate: '天生', playerLines: '提供给玩家', config: '配置',
@@ -247,10 +247,13 @@ const heroOf = (b) => BD.heroes.find((h) => b.traits && h.slug === b.traits.tree
 const treeOf = (slug) => BD.trees.find((t) => t.slug === slug) || null;
 const slugName = (s) => String(s || '').replace(/_/g, ' ');
 const lineText = (l) => (typeof l === 'string' ? l : l && typeof l.text === 'string' ? l.text + (l.uptime != null ? ` (${Math.round(l.uptime * 100)}% uptime)` : '') : '');
-const linesHtml = (arr, cls = 'lines') => {
+// dx : lignes d'affixes (équipement, mémoires, prismes, tablettes) reliées à leur fiche /data au survol (voir dxWire).
+const linesHtml = (arr, cls = 'lines', dx = false) => {
   const a = (Array.isArray(arr) ? arr : []).map(lineText).filter(Boolean);
-  return a.length ? `<ul class="${cls}">${a.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : '';
+  return a.length ? `<ul class="${cls}">${a.map((l) => `<li${dx ? ' data-dxa' : ''}>${esc(l)}</li>`).join('')}</ul>` : '';
 };
+// Nom relié à sa fiche /data au survol : kinds = types de fiches acceptés, dans l'ordre de préférence (vide : tous).
+const dxAttr = (name, kinds = '') => (name ? ` data-dx="${esc(name)}"${kinds ? ` data-dxk="${esc(kinds)}"` : ''}` : '');
 function compact(n) {
   if (!Number.isFinite(n)) return '';
   try { return new Intl.NumberFormat(LOCALE, { notation: 'compact', maximumFractionDigits: 2 }).format(n); } catch { return String(Math.round(n)); }
@@ -425,7 +428,7 @@ function itemCard(it, slot) {
   const corr = it.craft && it.craft.corrosion && it.craft.corrosion !== 'none' ? String(it.craft.corrosion) : '';
   const cl = corrodedLines(it);
   const all = (Array.isArray(it.lines) ? it.lines : []).map((l, i) => ({ t: lineText(l), c: cl.has(i) }));
-  const li = (x) => (x.c ? `<li class="corr" title="${esc(vs('corroded'))}">${esc(x.t)}</li>` : `<li>${esc(x.t)}</li>`);
+  const li = (x) => (x.c ? `<li class="corr" title="${esc(vs('corroded'))}" data-dxa>${esc(x.t)}</li>` : `<li data-dxa>${esc(x.t)}</li>`);
   let secs = null;
   try { secs = itemSections(it, cl); } catch { secs = null; }
   // Organe greffé (pièce Vorax) : nom du légendaire, avec son image et un lien vers sa fiche /data (tob-icons.json, organ).
@@ -438,7 +441,7 @@ function itemCard(it, slot) {
   const shown = all.filter((x) => x.t);
   const tag = corr ? `<span class="tag corr">${esc(vs('corroded'))} · ${esc(corr)}</span>` : '';
   return `<div class="bv-item r-${r}">
-    <div class="ihead">${iconImg(ic, 'gic')}<div><div class="slot">${esc(slot || it.slot || '')}</div><div class="iname">${esc(it.name || '?')}</div>${base && base !== it.name ? `<div class="muted small">${esc(base)}</div>` : ''}${tag}</div></div>
+    <div class="ihead">${iconImg(ic, 'gic')}<div><div class="slot">${esc(slot || it.slot || '')}</div><div class="iname"><span${dxAttr(it.name, 'legendary,item,goods')}>${esc(it.name || '?')}</span></div>${base && base !== it.name ? `<div class="muted small"><span${dxAttr(base, 'item')}>${esc(base)}</span></div>` : ''}${tag}</div></div>
     ${body || (shown.length ? `<ul class="lines">${shown.map(li).join('')}</ul>` : '')}</div>`;
 }
 // Emplacements de l'équipement façon jeu : grille de 8 colonnes × 6 rangées (ligne, colonne de début / fin).
@@ -546,7 +549,7 @@ function supportHtml(s) {
   const extra = [];
   if (s.stars) extra.push('★'.repeat(Math.max(1, Math.min(5, Number(s.stars) || 1))));
   if (s.bonus) extra.push(String(s.bonus));
-  return `<li class="sk-row">${iconImg(skillIcon(s.name), 'sic')}<div class="sk-n"><span>${esc(s.name)}</span>${extra.length ? ` <span class="muted small">${esc(extra.join(' · '))}</span>` : ''}${linesHtml(s.lines, 'lines small')}</div><span class="sk-lv">${s.level != null ? esc(String(s.level)) : s.stars || /^Activation Medium/i.test(s.name || '') ? '' : '20'}</span></li>`;
+  return `<li class="sk-row">${iconImg(skillIcon(s.name), 'sic')}<div class="sk-n"><span${dxAttr(s.name, 'skill')}>${esc(s.name)}</span>${extra.length ? ` <span class="muted small">${esc(extra.join(' · '))}</span>` : ''}${linesHtml(s.lines, 'lines small')}</div><span class="sk-lv">${s.level != null ? esc(String(s.level)) : s.stars || /^Activation Medium/i.test(s.name || '') ? '' : '20'}</span></li>`;
 }
 // Compétences : liste à gauche (actives avec leur niveau, puis passives) ; la compétence choisie à droite, dans un
 // hexagone entouré de ses 5 emplacements de soutien (le 1er, en haut, reçoit l'Activation Medium). Survol ou clic sur
@@ -695,10 +698,10 @@ function memoryCard(m) {
   const nf = Array.isArray(mem.fixed) ? mem.fixed.length : 0, nr = Array.isArray(mem.random) ? mem.random.length : 0;
   let body = '';
   if (m.memory && L.length >= 1 + nf + nr) {
-    const grp = (title, arr, cls = '') => (arr.length ? `<div class="mem-grp ${cls}"><div class="mem-gt">${esc(title)}</div>${linesHtml(arr)}</div>` : '');
+    const grp = (title, arr, cls = '') => (arr.length ? `<div class="mem-grp ${cls}"><div class="mem-gt">${esc(title)}</div>${linesHtml(arr, 'lines', true)}</div>` : '');
     body = grp(vs('memBase'), L.slice(0, 1)) + grp(vs('memFixed'), L.slice(1, 1 + nf)) + grp(vs('memRandom'), L.slice(1 + nf, 1 + nf + nr), 'rnd') + grp(vs('memRevival'), L.slice(1 + nf + nr), 'rev');
-  } else body = linesHtml(m.lines);
-  return `<div class="bv-mem${rar >= 0 ? ` r-mem${rar}` : ''}"><div class="mem-head">${iconImg(memIcon(m.name), 'mic')}<div><div class="slot">${esc(m.slot || '')}</div><div class="iname">${esc(m.name || '?')}</div>
+  } else body = linesHtml(m.lines, 'lines', true);
+  return `<div class="bv-mem${rar >= 0 ? ` r-mem${rar}` : ''}"><div class="mem-head">${iconImg(memIcon(m.name), 'mic')}<div><div class="slot">${esc(m.slot || '')}</div><div class="iname"><span${dxAttr(m.name, 'goods')}>${esc(m.name || '?')}</span></div>
     ${meta.length ? `<div class="muted small">${esc(meta.filter(Boolean).join(' · '))}</div>` : ''}</div></div>${body}</div>`;
 }
 // Arbre de traits de la variante du build (même dessin que /data) : les traits choisis ressortent, les autres s'effacent ;
@@ -710,7 +713,7 @@ function heroTreeHtml(h, nodes) {
   for (const x of HX_HEROES) for (const y of x.trees) if (y.nodes.some((n) => n.id === rootId)) t = y;
   if (!t) return '';
   const pick = new Set(nodes.map((n) => String(n.name || '').toLowerCase()).filter(Boolean));
-  return `<div class="bv-herotree">${treeHtml(t, { pick })}${typeof herbsHtml === 'function' ? herbsHtml(t) : ''}</div>`;
+  return `<div class="bv-herotree" data-dxc${dxAttr(h.traits && h.traits[0] && h.traits[0].name, 'hero-trait')}>${treeHtml(t, { pick })}${typeof herbsHtml === 'function' ? herbsHtml(t) : ''}</div>`;
 }
 function heroHtml(v, b) {
   const tr = v.traits || {};
@@ -725,7 +728,7 @@ function heroHtml(v, b) {
   const treeH = heroTreeHtml(h, nodes);
   return `<section class="bv-sec" id="hero"><h2>${esc(vs('hero'))}</h2>
     ${treeH}
-    ${nodes.length && !treeH ? `<h3>${esc(vs('traits'))}</h3><div class="bv-traits">${nodes.map((n) => `<div class="bv-trait" title="${esc(traitFx(n.name).join('\n'))}">${iconImg(traitIcon(n.name), 'tic')}<div><div class="sname">${esc(n.name)}</div>${n.level != null ? `<div class="muted small">${esc(vs('level', { n: n.level }))}</div>` : ''}</div></div>`).join('')}</div>` : ''}
+    ${nodes.length && !treeH ? `<h3>${esc(vs('traits'))}</h3><div class="bv-traits">${nodes.map((n) => `<div class="bv-trait" title="${esc(traitFx(n.name).join('\n'))}">${iconImg(traitIcon(n.name), 'tic')}<div><div class="sname"><span${dxAttr(n.name, 'hero-trait')}>${esc(n.name)}</span></div>${n.level != null ? `<div class="muted small">${esc(vs('level', { n: n.level }))}</div>` : ''}</div></div>`).join('')}</div>` : ''}
     ${mems.length ? `<h3>${esc(vs('memories'))}</h3><div class="bv-mems">${mems.map(memoryCard).join('')}</div>` : ''}
     ${spare.length ? `<details class="bv-fold"><summary>${esc(vs('spareMem', { n: spare.length }))}</summary><div class="bv-mems">${spare.map(memoryCard).join('')}</div></details>` : ''}</section>`;
 }
@@ -783,11 +786,11 @@ function talentPage(p, i) {
   }
   const pr = p.prism;
   return `<div class="bv-tpage">
-    <div class="thead">${iconImg(tree && tree.icon ? tree.icon.replace('https://cdn.tlidb.com/', '/tlidb/') : '', 'bic')}<div><div class="slot">${esc(role)}</div><div class="sname">${esc(tree ? tree.name : slugName(p.board))}</div><div class="muted small">${esc(vs('points', { n: total }))}</div></div></div>
-    ${cores.length ? `<div class="cores">${cores.map((c) => { const ci = coreInfo(c); return `<span class="core hx-n" tabindex="0">${ci && ci.icon ? `<img src="${esc(ci.icon.replace('https://cdn.tlidb.com/', '/tlidb/'))}" alt="">` : ''}${esc(c)}${ci ? `<span class="hx-tipsrc" hidden><b>${esc(ci.name)}</b><ul class="hx-fx">${(ci.effects || []).map((l) => `<li>${esc(l)}</li>`).join('')}</ul></span>` : ''}</span>`; }).join('')}</div>` : ''}
+    <div class="thead">${iconImg(tree && tree.icon ? tree.icon.replace('https://cdn.tlidb.com/', '/tlidb/') : '', 'bic')}<div><div class="slot">${esc(role)}</div><div class="sname">${esc(tree ? tree.name : slugName(p.board))}${tree && tree.slug && typeof talentHref === 'function' ? ` <a class="dxl" href="${esc(talentHref(tree.slug))}" title="${esc(vs('dxOpen'))}" aria-label="${esc(vs('dxOpen'))}">↗</a>` : ''}</div><div class="muted small">${esc(vs('points', { n: total }))}</div></div></div>
+    ${cores.length ? `<div class="cores">${cores.map((c) => { const ci = coreInfo(c); return `<span class="core hx-n" tabindex="0"${dxAttr(c, 'talent')}>${ci && ci.icon ? `<img src="${esc(ci.icon.replace('https://cdn.tlidb.com/', '/tlidb/'))}" alt="">` : ''}${esc(c)}${ci ? `<span class="hx-tipsrc" hidden><b>${esc(ci.name)}</b><ul class="hx-fx">${(ci.effects || []).map((l) => `<li>${esc(l)}</li>`).join('')}</ul></span>` : ''}</span>`; }).join('')}</div>` : ''}
     ${tree && typeof talentBoardHtml === 'function' ? grid : `<div class="tgrid">${grid}</div>`}
-    ${pr ? `<div class="prismbox">${iconImg(prismIcon(pr), 'pic')}<b>${esc(pr.name || vs('prism'))}</b>${pr.area ? ` <span class="muted small">${esc(pr.area)}</span>` : ''}${linesHtml(prismLines(pr), 'lines small')}${prismCoreHtml(pr, cores.length)}</div>` : ''}
-    ${p.inverse ? `<div class="prismbox">${iconImg(INVERSE_ICON, 'pic')}<b>${esc(p.inverse.name || vs('inverse'))}</b> <span class="muted small">${esc(['micro', 'medium', 'legendary'].filter((k) => p.inverse[k] != null).map((k) => `${k} ${p.inverse[k] > 0 ? '+' : ''}${p.inverse[k]}%`).join(' · '))}</span></div>` : ''}
+    ${pr ? `<div class="prismbox">${iconImg(prismIcon(pr), 'pic')}<b${dxAttr(pr.name, 'goods')}>${esc(pr.name || vs('prism'))}</b>${pr.area ? ` <span class="muted small">${esc(pr.area)}</span>` : ''}${linesHtml(prismLines(pr), 'lines small', true)}${prismCoreHtml(pr, cores.length)}</div>` : ''}
+    ${p.inverse ? `<div class="prismbox">${iconImg(INVERSE_ICON, 'pic')}<b${dxAttr(p.inverse.name || 'Inverse Image', 'goods')}>${esc(p.inverse.name || vs('inverse'))}</b> <span class="muted small">${esc(['micro', 'medium', 'legendary'].filter((k) => p.inverse[k] != null).map((k) => `${k} ${p.inverse[k] > 0 ? '+' : ''}${p.inverse[k]}%`).join(' · '))}</span></div>` : ''}
   </div>`;
 }
 function talentsHtml(v) {
@@ -801,6 +804,12 @@ function slateName(s) {
   if (s.kind === 'netherking') return `${s.name || "Nether King's Divinity"}${s.divinity ? ` (${s.divinity})` : ''}`;
   if (s.kind === 'god') return s.name || `${s.god || ''} (${s.shape || ''})`;
   return s.name || s.slate || s.shape || '?';
+}
+// Nom de la fiche /data d'une tablette : divinité d'un dieu ou du Nether King (objets du jeu) ; sinon son propre nom.
+function slateDx(s) {
+  if (s.kind === 'netherking' && s.divinity) return `Nether King's Divinity: ${s.divinity}`;
+  if (s.kind === 'god' && s.god) return `${s.god}${/s$/.test(s.god) ? "'" : "'s"} Divinity`;
+  return slateName(s);
 }
 function slatesHtml(v) {
   const S = (Array.isArray(v.slates) ? v.slates : []).filter(Boolean);
@@ -828,8 +837,8 @@ function slatesHtml(v) {
   const card = (p, i) => {
     const s = p ? p.s : i;
     const lines = Array.isArray(s.effective_lines) && s.effective_lines.length ? s.effective_lines : s.lines;
-    return `<div class="bv-slate">${p ? `<span class="sw" style="--sc:${p.color}">${placed.indexOf(p) + 1}</span>` : ''}<div><div class="sname">${esc(slateName(s))}</div>
-      ${s.status ? `<div class="muted small">${esc(s.status)}</div>` : ''}${linesHtml(lines, 'lines small')}
+    return `<div class="bv-slate">${p ? `<span class="sw" style="--sc:${p.color}">${placed.indexOf(p) + 1}</span>` : ''}<div><div class="sname"><span${dxAttr(slateDx(s), 'goods')}>${esc(slateName(s))}</span></div>
+      ${s.status ? `<div class="muted small">${esc(s.status)}</div>` : ''}${linesHtml(lines, 'lines small', true)}
       ${Array.isArray(s.core_talents) && s.core_talents.length ? `<div class="muted small">${esc(vs('cores'))}: ${esc(s.core_talents.join(', '))}</div>` : ''}</div></div>`;
   };
   return `<section class="bv-sec" id="slates"><h2>${esc(vs('slates'))}</h2>
@@ -841,7 +850,7 @@ function pactsHtml(v) {
   const P = (Array.isArray(v.pactspirits) ? v.pactspirits : []).filter((p) => p && p.name);
   if (!P.length) return '';
   return `<section class="bv-sec" id="pacts"><h2>${esc(vs('pacts'))}</h2><div class="bv-pacts">${P.map((p) => `<div class="bv-pact">
-    <div class="shead">${iconImg(ICONS.pact && ICONS.pact[p.name], 'kic')}<div><div class="sname">${esc(p.name)}</div><div class="muted small">${esc([p.level != null ? vs('level', { n: p.level }) : '', p.active != null ? vs('active10', { n: p.active }) : ''].filter(Boolean).join(' · '))}</div></div></div>
+    <div class="shead">${iconImg(ICONS.pact && ICONS.pact[p.name], 'kic')}<div><div class="sname"><span${dxAttr(p.name, 'pactspirit')}>${esc(p.name)}</span></div><div class="muted small">${esc([p.level != null ? vs('level', { n: p.level }) : '', p.active != null ? vs('active10', { n: p.active }) : ''].filter(Boolean).join(' · '))}</div></div></div>
     ${linesHtml(sumLines(p.lines), 'lines small')}</div>`).join('')}</div></section>`;
 }
 
@@ -852,13 +861,17 @@ function followerHtml(v) {
     if (!s || !s.name) return '';
     const tb = tartarusBase(s.name);
     const ic = skillIcon(s.name) || skillIcon(tb.base);
-    return `<div class="bv-skill"><div class="shead">${iconImg(ic, 'kic')}<div><div class="sname">${esc(s.name)}</div>${tag ? `<div class="muted small">${esc(tag)}</div>` : ''}</div></div>
+    return `<div class="bv-skill"><div class="shead">${iconImg(ic, 'kic')}<div><div class="sname"><span${dxAttr(tb.base, 'skill')}>${esc(s.name)}</span></div>${tag ? `<div class="muted small">${esc(tag)}</div>` : ''}</div></div>
     ${(s.supports || []).filter(Boolean).length ? `<ul class="sups">${s.supports.filter(Boolean).map((x) => supportHtml(typeof x === 'string' ? { name: x } : x)).join('')}</ul>` : ''}
     <details class="bv-skdet" data-skill="${esc(tb.base)}"><summary class="small">${esc(vs('skDetails'))}</summary><div class="bv-skdesc muted small">…</div></details></div>`;
   };
   const letter = f.letter && f.letter.title ? [f.letter.title, f.letter.rarity].filter(Boolean).join(' · ') : '';
+  // Fiche /data du suivant : sa lettre de recommandation (« Ajax Iron Curtain » -> « Recommendation Letter - Iron Curtain »).
+  const fT = `${(f.letter && f.letter.title) || ''} ${f.name || ''}`;
+  const fKey = Object.keys(FOLLOWER_ICON).sort((a, b) => b.length - a.length).find((x) => fT.includes(x));
+  const fLetter = fKey ? `Recommendation Letter - ${fKey}` : '';
   return `<section class="bv-sec" id="follower"><h2>${esc(vs('follower'))}</h2>
-    <div class="bv-fhead">${iconImg(followerIcon(f), 'fic')}<div><div class="sname big">${esc(f.name || '')}</div>${letter && letter !== f.name ? `<div class="muted small">${esc(letter)}</div>` : ''}</div></div>
+    <div class="bv-fhead">${iconImg(followerIcon(f), 'fic')}<div><div class="sname big"><span${dxAttr(fLetter, 'goods')}>${esc(f.name || '')}</span></div>${letter && letter !== f.name ? `<div class="muted small"><span${dxAttr(fLetter, 'goods')}>${esc(letter)}</span></div>` : ''}</div></div>
     <div class="bv-skills">${sk(f.innate, vs('innate'))}${(f.skills || []).map((s) => sk(s)).join('')}</div>
     ${(f.player_lines || []).length ? `<h3>${esc(vs('playerLines'))}</h3>${linesHtml(f.player_lines)}` : ''}${linesHtml(f.custom_lines)}</section>`;
 }
@@ -1135,6 +1148,93 @@ function shareBox() {
     }
   };
 }
+
+// ---------------- Liens discrets vers les fiches /data ----------------
+// Un nom (data-dx, types data-dxk) ou une ligne d'affixe (data-dxa) reçoit un petit « ↗ » vers sa fiche quand on le
+// survole ou le touche : rien n'est demandé au chargement. Recherche par nom (/api/data/v1/entities/search, nom exact)
+// ou, pour un affixe, par son texte sans les nombres comparé aux modèles « +(15–20) Dexterity » de /entities/affix.
+// Une réponse par nom ou par modèle, gardée pour la page. Pas de fiche trouvée : pas de lien.
+const DXC = new Map();
+// Réponses déjà connues (href, ou '' : pas de fiche), gardées pour l'onglet : un retour sur le build ne redemande rien.
+let DXS = {};
+try { DXS = JSON.parse(sessionStorage.getItem('tlic.dx') || '{}') || {}; } catch { DXS = {}; }
+const dxKeep = (key, href) => { DXS[key] = href || ''; try { sessionStorage.setItem('tlic.dx', JSON.stringify(DXS)); } catch { /* plein : tant pis */ } };
+// File de 2 requêtes à la fois (l'API /data limite le débit par IP) ; une erreur (429…) n'est pas gardée.
+const dxQ = [];
+let dxRun = 0;
+function dxPump() {
+  while (dxRun < 2 && dxQ.length) {
+    const t = dxQ.shift();
+    dxRun++;
+    fetch(t.url).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }).then(t.res, t.rej).finally(() => { dxRun--; dxPump(); });
+  }
+}
+const dxGet = (url) => new Promise((res, rej) => { dxQ.push({ url, res, rej }); dxPump(); });
+const dxNorm = (s) => String(s || '').toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
+const dxHref = (kind, id) => `/data?k=${encodeURIComponent(kind)}&id=${encodeURIComponent(id)}`;
+const dxSearch = (q) => dxGet(`/api/data/v1/entities/search?q=${encodeURIComponent(q)}&limit=20`).then((j) => j.results || []);
+function dxMemo(key, fn) {
+  if (Object.prototype.hasOwnProperty.call(DXS, key)) return Promise.resolve(DXS[key] || null);
+  if (!DXC.has(key)) DXC.set(key, fn().then((h) => { dxKeep(key, h); return h; }, (e) => { DXC.delete(key); throw e; }));
+  return DXC.get(key);
+}
+function dxName(name, kinds) {
+  return dxMemo(`n|${kinds}|${name}`, async () => {
+    const ks = kinds ? kinds.split(',') : [];
+    const find = async (n) => {
+      const want = dxNorm(n);
+      const hit = (await dxSearch(n)).filter((x) => dxNorm(x.name) === want && (!ks.length || ks.includes(x.kind))).sort((a, b) => ks.indexOf(a.kind) - ks.indexOf(b.kind))[0];
+      return hit ? dxHref(hit.kind, hit.id) : null;
+    };
+    let h = await find(name);
+    // « Fallen Starlight (Lv86) », « Nether King's Divinity (Banishment) » : sans la précision entre parenthèses.
+    const bare = name.replace(/\s*\([^)]*\)\s*$/, '');
+    if (!h && bare !== name) h = await find(bare);
+    // Pièce Vorax : pas de fiche à elle, la page système de la greffe (Graft) les présente.
+    if (!h && /^vorax /i.test(name)) { const g = (await dxSearch('Graft')).find((x) => x.kind === 'system'); if (g) h = dxHref('system', g.id); }
+    return h;
+  });
+}
+// Modèle d'un affixe : nombres et fourchettes « +(15–20) » remplacés par # (signe compris).
+const dxTpl = (s) => dxNorm(s).replace(/[+-]?\(\s*[+-]?\d+(?:\.\d+)?\s*[–—-]\s*[+-]?\d+(?:\.\d+)?\s*\)/g, '#').replace(/[+-]?\d+(?:\.\d+)?/g, '#');
+const DXA = new Map(); // recherche d'affixes par mot-clé, partagée par toutes les lignes qui l'utilisent
+function dxAffix(line) {
+  const tpl = dxTpl(line);
+  return dxMemo(`a|${tpl}`, async () => {
+    // Le plus long morceau de texte sans nombre sert de recherche (« mana regeneration speed »).
+    const q = dxNorm(line).split(/[\d#+%().,:;–—]+/).map((x) => x.trim()).filter((x) => x.length >= 3).sort((a, b) => b.length - a.length)[0];
+    if (!q) return null;
+    if (!DXA.has(q)) DXA.set(q, dxGet(`/api/data/v1/entities/affix?q=${encodeURIComponent(q)}&limit=100`).then((j) => j.items || [], (e) => { DXA.delete(q); throw e; }));
+    const hit = (await DXA.get(q)).find((x) => dxTpl(x.name) === tpl);
+    return hit ? dxHref('affix', hit.id) : null;
+  });
+}
+function dxWire(el) {
+  if (el.dataset.dxs) return;
+  el.dataset.dxs = '1';
+  const p = el.hasAttribute('data-dxa') ? dxAffix(el.textContent) : dxName(el.dataset.dx, el.dataset.dxk || '');
+  p.then((href) => {
+    if (!href || !el.isConnected) return;
+    const a = document.createElement('a');
+    a.className = el.hasAttribute('data-dxc') ? 'dxl corner' : 'dxl';
+    a.href = href;
+    a.textContent = el.hasAttribute('data-dxc') ? '↗ /data' : '↗';
+    a.title = vs('dxOpen');
+    a.setAttribute('aria-label', vs('dxOpen'));
+    el.appendChild(a);
+  }, () => { delete el.dataset.dxs; }); // erreur réseau ou limite : nouvel essai au prochain survol
+}
+// Souris : après un court arrêt sur l'élément (pas en le traversant) ; toucher et focus clavier : tout de suite.
+const dxOf = (t) => t && t.closest && t.closest('[data-dx],[data-dxa]');
+document.addEventListener('pointerover', (e) => {
+  const el = dxOf(e.target);
+  if (!el || el.dataset.dxs) return;
+  if (e.pointerType !== 'mouse') { dxWire(el); return; }
+  clearTimeout(el._dxT);
+  el._dxT = setTimeout(() => dxWire(el), 200);
+}, { passive: true });
+document.addEventListener('pointerout', (e) => { const el = dxOf(e.target); if (el && !el.contains(e.relatedTarget)) clearTimeout(el._dxT); }, { passive: true });
+document.addEventListener('focusin', (e) => { const el = dxOf(e.target); if (el) dxWire(el); });
 
 // Retour au build depuis une fiche /data : au clic sur un lien vers /data, on garde dans sessionStorage (cet onglet)
 // l'adresse du build, le défilement, la variante, la compétence et l'élément choisis, l'objet épinglé, et la fiche
