@@ -60,6 +60,10 @@ for (let n = 0; n < 40; n++) assert.ok(toolCap(n + 1, 10) >= toolCap(n, 10), 'le
     // Objet H : aucun joueur de l'app, pour les clés illimitées.
     const H = 990008;
     db.prepare('INSERT INTO item_names (id, name, img) VALUES (?, ?, ?)').run(H, 'Toolkit Only', null);
+    // Objet I : 3 joueurs de l'app à 30 FE, pour un vrai décollage de prix (repêchage des prix refusés).
+    const I = 990009;
+    db.prepare('INSERT INTO item_names (id, name, img) VALUES (?, ?, ?)').run(I, 'Sudden Spike', null);
+    ['p1', 'p2', 'p3'].forEach((u) => { obs.run(u, I, 30, now - 4000); hist.run(I, u, 30, now - 4000); });
     // Objet E : vu par 3 joueurs il y a 10 jours, plus rien depuis (dernier prix connu). Objet F : vu il y a 90 jours (trop vieux).
     const E = 990005, F = 990006;
     db.prepare('INSERT INTO item_names (id, name, img) VALUES (?, ?, ?)').run(E, 'Iron Test Nest', null);
@@ -103,7 +107,7 @@ for (let n = 0; n < 40; n++) assert.ok(toolCap(n + 1, 10) >= toolCap(n, 10), 'le
     assert.match(r.h.get('cache-control'), /public, max-age=600/);
     checkMeta(r.json);
     assert.ok(!Number.isNaN(Date.parse(r.json.updatedAt)));
-    assert.deepStrictEqual(r.json.items.map((i) => i.id).sort(), [A, C, G], 'objet vu par moins de 3 joueurs absent');
+    assert.deepStrictEqual(r.json.items.map((i) => i.id).sort(), [A, C, G, I], 'objet vu par moins de 3 joueurs absent');
     const a = r.json.items.find((i) => i.id === A);
     assert.deepStrictEqual(Object.keys(a).sort(), ['category', 'change24h', 'change7d', 'icon', 'id', 'name', 'players7d', 'price', 'sources', 'updatedAt'].sort());
     assert.deepStrictEqual(a.sources, { app: 3, tools: 0 }, 'provenance agrégée');
@@ -369,7 +373,6 @@ for (let n = 0; n < 40; n++) assert.ok(toolCap(n + 1, 10) >= toolCap(n, 10), 'le
     await sendH(7.5);
     x = await item(H);
     assert.deepStrictEqual(x.sources, { app: 0, tools: 4 }, 'sans player : une seule voix pour la clé');
-    assert.strictEqual((await sendH(200, P(4))).json.rejected.length, 1, 'prix aberrant toujours refusé');
     assert.deepStrictEqual((await item(G)).sources, { app: 6, tools: 1 }, 'G : clé sans player, une voix');
     await call('POST', `/api/admin/apikeys/${k2id}`, { user: 'admin', body: { action: 'ignore' } });
     assert.strictEqual(await item(H), undefined, 'clé illimitée ignorée : toutes ses lignes retirées');
@@ -387,9 +390,34 @@ for (let n = 0; n < 40; n++) assert.ok(toolCap(n + 1, 10) >= toolCap(n, 10), 'le
       assert.ok(!dump.includes('toolkit-player'), 'player jamais gardé en clair');
     }
     assert.ok(!log.includes('toolkit-player'), 'ni dans les logs');
+    // Clé illimitée : pas de filtre des prix aberrants (×30 la médiane : compté).
+    r = await sendH(250, P(4));
+    assert.deepStrictEqual([r.json.counted, r.json.rejected.length], [1, 0], 'clé illimitée : ×30 compté');
+    assert.deepStrictEqual((await item(H)).sources, { app: 0, tools: 5 });
     await weight(k2id, 1);
     assert.strictEqual(await item(H), undefined, 'retour au poids 1 : une seule voix');
     assert.deepStrictEqual((await item(G)).sources, { app: 6, tools: 1 });
+
+    // Vrai décollage : l'objet I passe de 30 à ~1 000 FE.
+    const sendI = (key, price) => send(key, [{ itemId: I, price, league: 'ss14', observedAt: iso() }]);
+    assert.strictEqual((await item(I)).price, 30);
+    r = await sendI(k1, 900);
+    assert.deepStrictEqual([r.json.counted, r.json.rejected.length], [0, 1], 'clé de poids 1 : ×30 refusé');
+    assert.match(r.json.rejected[0].reason, /outlier/);
+    for (let n = 0; n < 2; n++) assert.strictEqual((await sendI(k1, 900)).json.rejected.length, 1, 'une seule source qui se répète : toujours refusé');
+    assert.strictEqual((await item(I)).price, 30);
+    assert.strictEqual((await sendI(k2, 1100)).json.rejected.length, 1, 'deux sources : pas assez');
+    assert.strictEqual((await item(I)).price, 30);
+    // Troisième source : un joueur de l'app (sans compte) voit ~1 000 FE.
+    r = await call('POST', '/api/prices/anon', { body: { anonId: crypto.randomUUID(), observations: [{ id: I, price: 1000, ts: Date.now() - 1000, league: 'ss14' }] } });
+    assert.strictEqual(r.json.accepted, 1, r.text);
+    assert.strictEqual((await item(I)).price, 30, 'pas encore repêché (au prochain envoi d un outil)');
+    r = await sendI(k1, 950);
+    assert.deepStrictEqual([r.json.counted, r.json.rejected.length], [1, 0], 'trois sources : le prix de ce lot est compté');
+    assert.ok(r.json.rescued >= 2, 'et les prix refusés de k2 repêchés : ' + r.text);
+    x = await item(I);
+    assert.deepStrictEqual(x.sources, { app: 4, tools: 2 });
+    assert.ok(x.price > 300, 'la médiane bouge : ' + x.price);
 
     // Limite par clé : 60 envois par heure (chaque requête vient d'une adresse différente).
     let n = 0;

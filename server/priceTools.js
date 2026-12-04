@@ -16,7 +16,8 @@
 //   Ces voix peuvent atteindre minPlayers sans joueur de l'app : c'est voulu, réservé aux outils de confiance. Rien dans price_hist :
 //   l'historique et les tendances restent ceux des joueurs de l'app.
 // - Anti-manipulation : poids limité des outils dans la médiane (toolCap, poids par clé réglé par un admin), prix très loin de la médiane actuelle
-//   refusés (gardés de côté, statut « outlier »), objets avec affixes gardés sans compter, et un admin peut ignorer
+//   refusés (gardés de côté, statut « outlier ») sauf pour les clés illimitées, et repêchés quand plusieurs sources
+//   confirment (vrai décollage de prix, voir rescue), objets avec affixes gardés sans compter, et un admin peut ignorer
 //   d'un coup toutes les observations d'une clé (et les remettre).
 // - Données du jeu : la lecture reste ouverte sans clé. Avec une clé data ou both (dataKey, appelé par server.js avant
 //   datahub.js), l'outil est identifié (dernier usage, nombre de requêtes) et a une limite de débit plus haute.
@@ -28,6 +29,13 @@ const MAX_AGE = 7 * 86400000;
 const FUTURE_SLACK = 5 * 60000;
 const OUTLIER_RATIO = 4; // plus de ×4 ou moins de ÷4 de la médiane actuelle : refusé
 const OUTLIER_MIN_N = 3; // seulement quand la médiane actuelle repose sur au moins 3 relevés
+// Repêchage d'un prix refusé : un objet à 30 FE qui décolle d'un coup à 1 000 FE ne doit pas rester collé à l'ancien
+// prix jusqu'à 7 jours. Un prix refusé de moins de 6 h compte quand au moins 3 sources distinctes (joueur de l'app,
+// clé d'outil, ou joueur d'une clé illimitée) ont vu un prix proche (÷1,5 à ×1,5) dans les 6 dernières heures. La
+// source qui a envoyé le prix compte pour une : à elle seule, même en répétant le même prix, elle ne repêche rien.
+const RESCUE_WINDOW = 6 * 3600000;
+const RESCUE_RATIO = 1.5;
+const RESCUE_SOURCES = 3;
 const KEY_RE = /^Bearer (tlic_[A-Za-z0-9_-]{43})$/;
 const SCOPES = ['prices', 'data', 'both'];
 const hasScope = (scope, need) => scope === 'both' || scope === need;
@@ -252,6 +260,40 @@ module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, it
     }
     return { id, price, qty, league: o.league, ts: Math.min(ts, now), rarity, affixes, player };
   }
+  // Sources distinctes qui ont vu un prix proche de price pour un objet depuis since (voir RESCUE_*). Les clés mises de
+  // côté ne confirment rien ; les observations d'outils refusées comptent (c'est tout l'intérêt : plusieurs outils qui
+  // voient le même décollage).
+  const nearApp = db.prepare('SELECT user_id AS s FROM price_obs WHERE league = ? AND item_id = ? AND ts > ? AND price BETWEEN ? AND ?');
+  const nearAnon = db.prepare("SELECT contributor AS s FROM price_obs_anon WHERE league = ? AND item_id = ? AND ts > ? AND price BETWEEN ? AND ? AND contributor NOT LIKE 't:%'");
+  const nearTool = db.prepare(`SELECT DISTINCT t.key_id, t.player, k.weight FROM price_obs_tool t JOIN api_keys k ON k.id = t.key_id
+    WHERE t.league = ? AND t.item_id = ? AND t.ts > ? AND t.price BETWEEN ? AND ? AND t.status IN ('counted', 'outlier') AND k.ignored = 0`);
+  function sourcesNear(league, id, price, since) {
+    const a = [league, id, since, price / RESCUE_RATIO, price * RESCUE_RATIO];
+    const s = new Set();
+    for (const r of nearApp.all(...a)) s.add('u:' + r.s);
+    for (const r of nearAnon.all(...a)) s.add('a:' + r.s);
+    for (const r of nearTool.all(...a)) s.add(r.weight === UNLIMITED && r.player ? `k:${r.key_id}:${r.player}` : 'k:' + r.key_id);
+    return s;
+  }
+  // Repêche les prix refusés récents des objets donnés (league|id) quand ils sont confirmés : statut counted et recopiés
+  // dans price_obs_anon comme s'ils avaient été acceptés. Renvoie les ids repêchés ; lgs reçoit les ligues touchées.
+  const outliersOf = db.prepare(`SELECT t.id, t.key_id, t.league, t.item_id, t.price, t.ts, t.player, k.weight FROM price_obs_tool t JOIN api_keys k ON k.id = t.key_id
+    WHERE t.league = ? AND t.item_id = ? AND t.status = 'outlier' AND t.ts > ? AND k.ignored = 0 ORDER BY t.ts`);
+  const markCounted = db.prepare("UPDATE price_obs_tool SET status = 'counted' WHERE id = ?");
+  function rescue(items, now, lgs) {
+    const since = now - RESCUE_WINDOW, done = new Set();
+    for (const li of items) {
+      const [league, id] = [li.slice(0, li.lastIndexOf('|')), +li.slice(li.lastIndexOf('|') + 1)];
+      for (const r of outliersOf.all(league, id, since)) {
+        if (sourcesNear(league, id, r.price, since).size < RESCUE_SOURCES) continue;
+        markCounted.run(r.id);
+        project.run(league, whoObs(r.key_id, r.weight, r.player), id, r.price, r.ts);
+        lgs.add(league);
+        done.add(r.id);
+      }
+    }
+    return done;
+  }
   // Médiane actuelle (et groupes lo / hi) d'un objet : sert à refuser les prix aberrants.
   function outlier(league, id, price) {
     const cur = currentPrices(league).prices[id];
@@ -270,8 +312,10 @@ module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, it
     const now = Date.now();
     const ins0 = db.prepare('INSERT INTO price_obs_tool (key_id, league, item_id, price, qty, ts, rarity, affixes, status, received_at, player) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
     const rejected = [];
-    let accepted = 0, counted = 0, stored = 0;
+    let accepted = 0, counted = 0, stored = 0, rescued = 0;
     const lgs = new Set();
+    const items = new Set(); // league|id des prix comptés ou refusés de ce lot : repêchage
+    const ownOut = new Map(); // id de ligne refusée de ce lot -> place dans rejected
     db.exec('BEGIN');
     try {
       list.forEach((o, index) => {
@@ -284,9 +328,12 @@ module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, it
           accepted++; stored++;
           return;
         }
-        const far = outlier(c.league, c.id, c.price);
+        items.add(c.league + '|' + c.id);
+        // Clés illimitées : pas de filtre (outil de confiance ; « Ignorer » reste le filet de sécurité).
+        const far = k.weight === UNLIMITED ? null : outlier(c.league, c.id, c.price);
         if (far != null) {
-          ins.run(k.id, c.league, c.id, c.price, c.qty, c.ts, c.rarity, null, 'outlier', now);
+          const row = ins.run(k.id, c.league, c.id, c.price, c.qty, c.ts, c.rarity, null, 'outlier', now);
+          ownOut.set(Number(row.lastInsertRowid), rejected.length);
           rejected.push({ index, itemId: c.id, reason: `outlier: too far from the current median (${far} FE)` });
           return;
         }
@@ -294,11 +341,20 @@ module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, it
         if (!k.ignored) { project.run(c.league, whoObs(k.id, k.weight, ph), c.id, c.price, c.ts); lgs.add(c.league); }
         accepted++; counted++;
       });
+      // Repêchage (ce lot et les prix refusés récents d'autres envois, sur les mêmes objets).
+      const back = rescue(items, now, lgs);
+      for (const id of back) {
+        rescued++;
+        if (!ownOut.has(id)) continue;
+        rejected[ownOut.get(id)] = null; // prix de ce lot repêché tout de suite : compté
+        accepted++; counted++;
+      }
+      for (let i = rejected.length - 1; i >= 0; i--) if (!rejected[i]) rejected.splice(i, 1);
       db.prepare('UPDATE api_keys SET last_used = ? WHERE id = ?').run(now, k.id);
       db.exec('COMMIT');
     } catch (e) { db.exec('ROLLBACK'); throw e; }
     for (const lg of lgs) invalidate(lg);
-    return { accepted, counted, stored, rejected };
+    return { accepted, counted, stored, rejected, rescued };
   }
 
   return { request, mine, newKey, adminList, adminAct, submit, dataKey, flushData, anyKey: (req) => keyOf(req, 'any') };
