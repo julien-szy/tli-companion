@@ -80,9 +80,19 @@ function parseTraits(html) {
     const tiers = [...body.matchAll(/data-tier-content="(\d+)"[^>]*>([\s\S]*?)(?=<div[^>]*data-tier-content=|$)/g)];
     const effOf = (b) => lines(b.replace(/<hr[^>]*>/g, '<br>').replace(/Level \d+/g, '')).filter((l) => !/^Require lv/.test(l) && !/\$\(|function\s*\(/.test(l)).map((l) => l.replace(/\s*Skill Shop\s*\/.*$/, '').trim()).filter(Boolean).slice(0, 12);
     // effects : le palier le plus haut (ce que lisent les anciens écrans) ; tiers : chaque palier, du niveau 1 au dernier.
-    const byTier = tiers.map((t) => effOf(t[2]));
-    const eff = tiers.length ? byTier[byTier.length - 1] : effOf(body.slice(body.indexOf('<hr')));
-    out.push({ id, name, lv, icon, effects: eff, ...(byTier.length > 1 ? { tiers: byTier } : {}) });
+    // Ingrédients (flacons de parfum de Sage) : bloc « herbList » à part, groupe -> [{ name, effect }].
+    const herbsOf = (b) => {
+      const blk = (/<div class="herbList">([\s\S]*?)<\/div>/.exec(b) || [])[1];
+      if (!blk) return null;
+      return [...blk.matchAll(/<li>([^<]+)<ul>([\s\S]*?)<\/ul>/g)].map((g) => ({ group: text(g[1]),
+        items: [...g[2].matchAll(/<li>([\s\S]*?)<\/li>/g)].map((x) => { const t = text(x[1]); const c = t.indexOf(':'); return c > 0 ? { name: t.slice(0, c).trim(), effect: t.slice(c + 1).replace(/^\s*This skill gains an additional base effect:\s*/i, '').trim() } : { name: t, effect: '' }; }) }));
+    };
+    const noHerbs = (b) => b.replace(/<div class="herbList">[\s\S]*?<\/div>/, '');
+    const byTier = tiers.map((t) => effOf(noHerbs(t[2])));
+    const herbTiers = tiers.map((t) => herbsOf(t[2])).filter(Boolean);
+    const eff = tiers.length ? byTier[byTier.length - 1] : effOf(noHerbs(body.slice(body.indexOf('<hr'))));
+    const herbs = herbTiers.length ? herbTiers[herbTiers.length - 1] : herbsOf(body);
+    out.push({ id, name, lv, icon, effects: eff, ...(byTier.length > 1 ? { tiers: byTier } : {}), ...(herbs ? { herbs } : {}), ...(herbTiers.length > 1 ? { herbTiers } : {}) });
   }
   return out;
 }
@@ -96,6 +106,10 @@ function parseSkills(html, kind) {
   return out;
 }
 
+if (process.argv[2] === '--test-traits') {
+  console.log(JSON.stringify(parseTraits(fs.readFileSync(process.argv[3], 'utf8')), null, 1).slice(0, 5000));
+  process.exit(0);
+}
 if (process.argv[2] === '--test') {
   const t = parseTree('x', fs.readFileSync(process.argv[3], 'utf8'));
   console.log(JSON.stringify(t, null, 1).slice(0, 3000), t.nodes.filter((n) => n.req).length);

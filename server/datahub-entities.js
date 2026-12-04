@@ -352,12 +352,27 @@ module.exports = function entities(ctx) {
   }
 
   // GET /api/data/v1/entities : les genres de fiches avec leur nombre.
+  // Quelques vraies icônes du jeu par genre (vitrine de l'accueil /data) : des noms connus d'abord, puis les premières cartes.
+  const SAMPLE_PREF = {
+    skill: ['Chain Lightning', 'Frost Nova', 'Thunder Slash', 'Blade Ring', 'Fireball'],
+    legendary: ['Hammer of Ash', 'Iron Nest', 'Phantom'],
+    talent: [], item: [], pactspirit: [], affix: [],
+  };
+  function sampleIcons(kind, C) {
+    if (kind === 'hero-trait') return [...new Set(HEROES.map((h) => h.portrait).filter(Boolean))].filter((x, i) => i % 3 === 0).slice(0, 5).map((x) => String(x).replace('https://cdn.tlidb.com/', '/tlidb/'));
+    const cards = (C.cards[kind] || []).filter((c) => iconFor(kind, c.n));
+    const pref = SAMPLE_PREF[kind] || [];
+    const picked = pref.map((n) => cards.find((c) => c.n.en === n)).filter(Boolean);
+    const step = Math.max(1, Math.floor(cards.length / 9));
+    for (let i = 0; picked.length < 5 && i < cards.length; i += step) if (!picked.includes(cards[i])) picked.push(cards[i]);
+    return [...new Set(picked.map((c) => String(iconFor(kind, c.n)).replace('https://cdn.tlidb.com/', '/tlidb/').replace(/^https:\/\/tlicompanion\.com\//, '/')))].slice(0, 5);
+  }
   function kinds(lang) {
     const C = catalog();
     return {
       lang,
       kinds: KINDS.filter((k) => (C.cards[k.id] || []).length).map((k) => ({ id: k.id, title: tx(k.id, lang), one: tx(k.id + 'One', lang), description: tx(k.id + 'Desc', lang), icon: k.icon,
-        count: C.cards[k.id].length, tables: k.tables, url: `/api/data/v1/entities/${k.id}` })),
+        count: C.cards[k.id].length, ...(k.id === 'hero-trait' ? { shown: new Set(HEROES.map((h) => h.hero)).size } : {}), sample: sampleIcons(k.id, C), tables: k.tables, url: `/api/data/v1/entities/${k.id}` })),
     };
   }
   function needKind(kind) {
@@ -593,7 +608,7 @@ module.exports = function entities(ctx) {
       const n = nameOf('hero-traits', r.id);
       if (!n || d.tree == null) continue;
       if (!byTree.has(d.tree)) byTree.set(d.tree, []);
-      byTree.get(d.tree).push({ id: String(r.id), name: nm(n, lang), icon: (n.icon || '').replace('https://cdn.tlidb.com/', '/tlidb/') || null,
+      byTree.get(d.tree).push({ id: String(r.id), name: nm(n, lang), icon: (n.icon || '').replace('https://cdn.tlidb.com/', '/tlidb/').replace(/^https:\/\/tlicompanion\.com\//, '/') || null,
         level: d.unlockLevel ?? null, requires: (d.requires || []).map(String) });
     }
     const heroes = [];

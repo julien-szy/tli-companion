@@ -302,7 +302,7 @@ let ME = { user: null, validator: false, admin: false };
 // Textes de la nouvelle présentation (accueil, listes, fiches, tiroir de correction, zone développeurs).
 const DX = {
   en: {
-    heroTitle: 'Torchlight: Infinite game data', heroSub: 'Every skill, legendary, item base, talent and pactspirit with its real numbers, level by level. Checked by players, free to reuse, open to developers.',
+    statEntries: 'Entries', statKinds: 'Categories', statPatch: 'Game patch', statLicence: 'Licence', browse: 'Browse the data', heroTitle: 'Torchlight: Infinite game data', heroSub: 'Every skill, legendary, item base, talent and pactspirit with its real numbers, level by level. Checked by players, free to reuse, open to developers.',
     searchPh: 'Search a skill, a legendary, a talent… e.g. Chain Lightning', tryL: 'Try', entries: '{n} entries', patch: 'Patch {p}', cc0: 'Values free to reuse (CC0)',
     results: '{n} results', noResults: 'Nothing found for “{q}”.', loadMore: 'Show more', all: 'All', tags: 'Tags', moreTags: 'More tags', lessTags: 'Fewer tags',
     shown: '{a} of {n}', filterIn: 'Search in {t}…', home: 'Game data', level: 'Level', atLevel: 'Level {n}', details: 'Details', description: 'Description',
@@ -323,7 +323,7 @@ const DX = {
     dwTagPick: 'Which tag?', noOption: 'Nothing to correct here yet: use “Another value”.',
   },
   fr: {
-    heroTitle: 'Données du jeu Torchlight: Infinite', heroSub: 'Chaque compétence, légendaire, base d’objet, talent et pacte avec ses vrais chiffres, niveau par niveau. Vérifié par des joueurs, libre de réutilisation, ouvert aux développeurs.',
+    statEntries: 'Entrées', statKinds: 'Catégories', statPatch: 'Patch du jeu', statLicence: 'Licence', browse: 'Parcourir les données', heroTitle: 'Données du jeu Torchlight: Infinite', heroSub: 'Chaque compétence, légendaire, base d’objet, talent et pacte avec ses vrais chiffres, niveau par niveau. Vérifié par des joueurs, libre de réutilisation, ouvert aux développeurs.',
     searchPh: 'Cherche une compétence, un légendaire, un talent… ex. Chain Lightning', tryL: 'Essaie', entries: '{n} entrées', patch: 'Patch {p}', cc0: 'Valeurs libres de réutilisation (CC0)',
     results: '{n} résultats', noResults: 'Rien trouvé pour « {q} ».', loadMore: 'Afficher plus', all: 'Tout', tags: 'Tags', moreTags: 'Plus de tags', lessTags: 'Moins de tags',
     shown: '{a} sur {n}', filterIn: 'Chercher dans {t}…', home: 'Données du jeu', level: 'Niveau', atLevel: 'Niveau {n}', details: 'Détails', description: 'Description',
@@ -343,7 +343,7 @@ const DX = {
     dwTagPick: 'Quel tag ?', noOption: 'Rien à corriger ici pour l’instant : utilise « Une autre valeur ».',
   },
   ru: {
-    heroTitle: 'Игровые данные Torchlight: Infinite', heroSub: 'Каждое умение, легендарный предмет, базовый предмет, талант и дух договора с реальными цифрами по уровням. Проверено игроками, свободно для использования, открыто для разработчиков.',
+    statEntries: 'Записей', statKinds: 'Категорий', statPatch: 'Патч игры', statLicence: 'Лицензия', browse: 'Разделы', heroTitle: 'Игровые данные Torchlight: Infinite', heroSub: 'Каждое умение, легендарный предмет, базовый предмет, талант и дух договора с реальными цифрами по уровням. Проверено игроками, свободно для использования, открыто для разработчиков.',
     searchPh: 'Найти умение, легендарку, талант… например Chain Lightning', tryL: 'Попробуйте', entries: '{n} записей', patch: 'Патч {p}', cc0: 'Значения свободны (CC0)',
     results: '{n} результатов', noResults: 'Ничего не найдено по «{q}».', loadMore: 'Показать ещё', all: 'Все', tags: 'Теги', moreTags: 'Больше тегов', lessTags: 'Меньше тегов',
     shown: '{a} из {n}', filterIn: 'Поиск: {t}…', home: 'Игровые данные', level: 'Уровень', atLevel: 'Уровень {n}', details: 'Подробности', description: 'Описание',
@@ -362,7 +362,7 @@ const DX = {
     dwTagPick: 'Какой тег?', noOption: 'Здесь пока нечего исправлять: используйте «Другое значение».',
   },
   zh: {
-    heroTitle: '火炬之光：无限 游戏数据', heroSub: '每个技能、传奇、装备基底、天赋和契灵的真实数值，逐级展示。由玩家核对，可自由使用，向开发者开放。',
+    statEntries: '条目', statKinds: '分类', statPatch: '游戏版本', statLicence: '许可', browse: '浏览数据', heroTitle: '火炬之光：无限 游戏数据', heroSub: '每个技能、传奇、装备基底、天赋和契灵的真实数值，逐级展示。由玩家核对，可自由使用，向开发者开放。',
     searchPh: '搜索技能、传奇、天赋…… 例如 Chain Lightning', tryL: '试试', entries: '{n} 条', patch: '版本 {p}', cc0: '数值可自由使用（CC0）',
     results: '{n} 个结果', noResults: '没有找到“{q}”。', loadMore: '显示更多', all: '全部', tags: '标签', moreTags: '更多标签', lessTags: '收起标签',
     shown: '{a} / {n}', filterIn: '在{t}中搜索…', home: '游戏数据', level: '等级', atLevel: '{n} 级', details: '详情', description: '描述',
@@ -419,13 +419,25 @@ async function pageHome() {
   const byId = new Map(I.tables.map((t) => [t.id, t]));
   root.innerHTML = `
     <section class="dx-hero pagehead"><div class="dx-hero-in">
-      <h1>${esc(xt('heroTitle'))}</h1><p class="dx-lead">${esc(xt('heroSub'))}</p>
-      <label class="dx-search"><span class="dx-search-ic" aria-hidden="true">⌕</span><input id="dxQ" type="search" placeholder="${esc(xt('searchPh'))}" autocomplete="off" aria-label="${esc(xt('searchPh'))}"></label>
-      <p class="dx-try">${esc(xt('tryL'))} : ${tries.map((x) => `<a href="/data?q=${encodeURIComponent(x)}" data-try="${esc(x)}">${esc(x)}</a>`).join('')}</p>
-      <p class="dx-facts"><span>${esc(xt('entries', { n: nf0.format(total) }))}</span><span>${esc(xt('patch', { p: I.patch }))}</span><span>${esc(xt('cc0'))}</span></p>
-      ${ME.validator ? `<p><a class="btn small" href="/data/review">${esc(dt('reviewLink', { n: ME.pending || 0 }))}</a></p>` : ''}</div></section>
+      <div class="dx-hero-main">
+        <span class="dx-eyebrow">${esc(xt('home'))} · ${esc(xt('patch', { p: I.patch }))}</span>
+        <h1>${esc(xt('heroTitle'))}</h1><p class="dx-lead">${esc(xt('heroSub'))}</p>
+        <label class="dx-search"><span class="dx-search-ic" aria-hidden="true">⌕</span><input id="dxQ" type="search" placeholder="${esc(xt('searchPh'))}" autocomplete="off" aria-label="${esc(xt('searchPh'))}"><kbd class="dx-kbd">/</kbd></label>
+        <p class="dx-try">${esc(xt('tryL'))} ${tries.map((x) => `<a href="/data?q=${encodeURIComponent(x)}" data-try="${esc(x)}">${esc(x)}</a>`).join('')}</p>
+        ${ME.validator ? `<p><a class="btn small" href="/data/review">${esc(dt('reviewLink', { n: ME.pending || 0 }))}</a></p>` : ''}
+      </div>
+      <dl class="dx-stats">
+        <div><dt>${esc(xt('statEntries'))}</dt><dd>${esc(nf0.format(total))}</dd></div>
+        <div><dt>${esc(xt('statKinds'))}</dt><dd>${esc(nf0.format(KINDS.length))}</dd></div>
+        <div><dt>${esc(xt('statPatch'))}</dt><dd>${esc(I.patch)}</dd></div>
+        <div><dt>${esc(xt('statLicence'))}</dt><dd>CC0</dd></div>
+      </dl></div></section>
     <div id="dxResults"></div>
-    <div class="dx-cats" id="dxCats">${KINDS.map((k) => `<a class="dx-cat" href="/data?k=${esc(k.id)}"><span class="dx-cat-ic">${esc(k.icon)}</span><span><b>${esc(k.title)}</b><span class="dx-cat-n">${esc(nf0.format(k.count))}</span><span class="dx-cat-d">${esc(k.description || '')}</span></span></a>`).join('')}</div>
+    <div id="dxCats"><h2 class="dx-h2">${esc(xt('browse'))}</h2>
+    <div class="dx-cats">${KINDS.map((k) => `<a class="dx-cat k-${esc(k.id)}" href="/data?k=${esc(k.id)}">
+      <span class="dx-cat-art">${(k.sample || []).length ? k.sample.map((src) => `<img src="${esc(src)}" alt="" loading="lazy">`).join('') : `<span class="dx-cat-glyph">${esc(k.icon)}</span>`}</span>
+      <span class="dx-cat-body"><span class="dx-cat-top"><b>${esc(k.title)}</b><span class="dx-cat-n">${esc(nf0.format(k.shown ?? k.count))}</span></span>
+      <span class="dx-cat-d">${esc(k.description || '')}</span><span class="dx-cat-go">${esc(xt('openPage'))} →</span></span></a>`).join('')}</div></div>
     <section class="dx-devband"><div><h2>🔧 ${esc(xt('devBand'))}</h2><p class="muted">${esc(xt('devBandSub'))}</p></div>
       <div class="dx-devbtns"><a class="btn" href="/api#data">${esc(xt('apiDoc'))}</a><a class="btn" href="${esc(I.pack.latest)}" download>⬇ ${esc(xt('dlAll'))}</a></div>
       <details class="dx-raw"><summary>${esc(xt('rawTables'))} <span class="muted small">— ${esc(xt('rawTablesSub'))}</span></summary>
@@ -497,23 +509,24 @@ async function pageBrowse(kind, append = false) {
 
 // ---------------- /data?k=hero-trait : les héros, puis leurs arbres de traits (&hero=<clé>) ----------------
 const HX = {
-  en: { tier: 'tier {a}/{b}', tierPick: 'Trait level:', or: 'or', sub: 'Pick a hero to see all their trait trees.', trees: '{n} trait trees', tree1: '1 trait tree', lv: 'Lv {n}', pick: 'pick {n}', search: 'Search a hero or a trait…', fxSrc: 'Effect texts: tlidb.com (English).', noFx: 'Effects not known yet.' },
-  fr: { tier: 'palier {a}/{b}', tierPick: 'Niveau des traits :', or: 'ou', sub: 'Choisis un héros pour voir tous ses arbres de traits.', trees: '{n} arbres de traits', tree1: '1 arbre de traits', lv: 'Niv. {n}', pick: '{n} au choix', search: 'Chercher un héros ou un trait…', fxSrc: 'Textes des effets : tlidb.com (en anglais).', noFx: 'Effets pas encore connus.' },
-  ru: { tier: 'уровень {a}/{b}', tierPick: 'Уровень черт:', or: 'или', sub: 'Выберите героя, чтобы увидеть все его деревья черт.', trees: 'Деревьев черт: {n}', tree1: '1 дерево черт', lv: 'Ур. {n}', pick: 'выбор: {n}', search: 'Найти героя или черту…', fxSrc: 'Тексты эффектов: tlidb.com (на английском).', noFx: 'Эффекты пока неизвестны.' },
-  zh: { tier: '等级 {a}/{b}', tierPick: '特性等级：', or: '或', sub: '选择一个英雄，查看其全部特性树。', trees: '{n} 个特性树', tree1: '1 个特性树', lv: '{n} 级', pick: '{n} 选 1', search: '搜索英雄或特性…', fxSrc: '效果文本：tlidb.com（英文）。', noFx: '效果暂未知。' },
+  en: { scent: 'Scent Bottle ingredients', tier: 'tier {a}/{b}', tierPick: 'Trait level:', or: 'or', sub: 'Pick a hero to see all their trait trees.', trees: '{n} trait trees', tree1: '1 trait tree', lv: 'Lv {n}', pick: 'pick {n}', search: 'Search a hero or a trait…', fxSrc: 'Effect texts: tlidb.com (English).', noFx: 'Effects not known yet.' },
+  fr: { scent: 'Ingrédients des flacons de parfum', tier: 'palier {a}/{b}', tierPick: 'Niveau des traits :', or: 'ou', sub: 'Choisis un héros pour voir tous ses arbres de traits.', trees: '{n} arbres de traits', tree1: '1 arbre de traits', lv: 'Niv. {n}', pick: '{n} au choix', search: 'Chercher un héros ou un trait…', fxSrc: 'Textes des effets : tlidb.com (en anglais).', noFx: 'Effets pas encore connus.' },
+  ru: { scent: 'Ингредиенты флаконов', tier: 'уровень {a}/{b}', tierPick: 'Уровень черт:', or: 'или', sub: 'Выберите героя, чтобы увидеть все его деревья черт.', trees: 'Деревьев черт: {n}', tree1: '1 дерево черт', lv: 'Ур. {n}', pick: 'выбор: {n}', search: 'Найти героя или черту…', fxSrc: 'Тексты эффектов: tlidb.com (на английском).', noFx: 'Эффекты пока неизвестны.' },
+  zh: { scent: '香水瓶材料', tier: '等级 {a}/{b}', tierPick: '特性等级：', or: '或', sub: '选择一个英雄，查看其全部特性树。', trees: '{n} 个特性树', tree1: '1 个特性树', lv: '{n} 级', pick: '{n} 选 1', search: '搜索英雄或特性…', fxSrc: '效果文本：tlidb.com（英文）。', noFx: '效果暂未知。' },
 };
 const hx = (k, v) => String((HX[LANG] || HX.en)[k] ?? HX.en[k]).replace(/\{(\w+)\}/g, (m, n) => (v && v[n] != null ? v[n] : m));
 let HX_HEROES = null;
 let TRAIT_FX = null;
 const TRAIT_ICON = new Map();
-const TRAIT_TIERS = new Map(); // id du trait -> effets de chaque palier (1 à 5)
+const TRAIT_TIERS = new Map();
+const TRAIT_HERBS = new Map(); // id du trait -> ingrédients (flacons de Sage) : { herbs, herbTiers } // id du trait -> effets de chaque palier (1 à 5)
 let HX_TIER = Math.min(5, Math.max(1, +localStorage.getItem('hxTier') || 5)); // id du trait -> vraie icône du trait (builddata.json) // id du trait -> lignes d'effet (builddata.json, copie tlidb)
 async function heroData() {
   if (!HX_HEROES) {
     const [h, bd] = await Promise.all([call('GET', withLang('/api/data/v1/hero-trees')), fetch('/builddata.json').then((r) => (r.ok ? r.json() : null)).catch(() => null)]);
     HX_HEROES = h.heroes || [];
     TRAIT_FX = new Map();
-    for (const x of (bd && bd.heroes) || []) for (const t of x.traits || []) { if (t.icon) TRAIT_ICON.set(String(t.id), String(t.icon).replace('https://cdn.tlidb.com/', '/tlidb/')); const fx = (t.effects || []).filter((l) => !/\$\(|function\s*\(/.test(l)).map((l) => l.replace(/\s*Skill Shop\s*\/.*$/, '').trim()).filter(Boolean); if (fx.length) TRAIT_FX.set(String(t.id), fx); if (Array.isArray(t.tiers) && t.tiers.length > 1) TRAIT_TIERS.set(String(t.id), t.tiers); }
+    for (const x of (bd && bd.heroes) || []) for (const t of x.traits || []) { if (t.icon) TRAIT_ICON.set(String(t.id), String(t.icon).replace('https://cdn.tlidb.com/', '/tlidb/')); const fx = (t.effects || []).filter((l) => !/\$\(|function\s*\(/.test(l)).map((l) => l.replace(/\s*Skill Shop\s*\/.*$/, '').trim()).filter(Boolean); if (fx.length) TRAIT_FX.set(String(t.id), fx); if (Array.isArray(t.tiers) && t.tiers.length > 1) TRAIT_TIERS.set(String(t.id), t.tiers); if (t.herbs) TRAIT_HERBS.set(String(t.id), { herbs: t.herbs, herbTiers: t.herbTiers || null }); }
   }
   return HX_HEROES;
 }
@@ -552,6 +565,9 @@ function treeHtml(t) {
   const icon = (n) => TRAIT_ICON.get(n.id) || n.icon;
   const [root, ...rest] = levels;
   const rootNodes = t.nodes.filter((n) => n.level === root);
+  // Arbre en branches (chaque trait a son propre parent, ex. Youga) : disposé en cercle autour du trait de base, comme en jeu.
+  const branchy = rest.some((lv) => new Set(t.nodes.filter((n) => n.level === lv).map((n) => n.requires.slice().sort().join(','))).size > 1);
+  if (branchy && rootNodes.length === 1) return radialHtml(t, rootNodes[0], tip, icon);
   return `<section class="card hx-tree" id="tree-${esc(t.id)}"><h2>${pic(t.portrait, 'hx-treepic', '◆')} ${esc(t.trait)}</h2>
     <div class="hx-board">
       <div class="hx-rootcol">${rootNodes.map((n) => `<a class="hx-root hx-n" href="${entHref('hero-trait', n.id)}" aria-label="${esc(n.name)}">${pic(icon(n), 'hx-rootpic', '◆')}<span class="hx-lvtag">${esc(hx('lv', { n: n.level ?? '?' }))}</span>${tip(n)}</a>`).join('')}
@@ -562,6 +578,54 @@ function treeHtml(t) {
           <div class="hx-stack">${ns.map((n) => `<a class="hx-hex hx-n" href="${entHref('hero-trait', n.id)}" aria-label="${esc(n.name)}"><span class="hx-hexin">${pic(icon(n), 'hx-hexpic', '◆')}</span><span class="hx-hexname">${esc(n.name)}</span>${tip(n)}</a>`).join('')}</div></div>`;
       }).join('')}
     </div></section>`;
+}
+// Arbres en éventail (base en bas, branches vers le haut, comme en jeu) ; les autres arbres en branches font un cercle.
+const FAN_TREES = new Map([[7001, 'up'], [17002, 'down']]);
+function radialHtml(t, rootNode, tip, icon) {
+  const fan = FAN_TREES.get(+t.id) || null;
+  const down = fan === 'down';
+  const y0 = down ? 15 : 85;
+  const kids = new Map();
+  for (const n of t.nodes) if (n !== rootNode) { const p = n.requires[0] || rootNode.id; if (!kids.has(p)) kids.set(p, []); kids.get(p).push(n); }
+  // Angles : chaque feuille a sa part du cercle, un parent se place au milieu de ses enfants.
+  const pos = new Map();
+  let leaf = 0;
+  const leaves = (id) => { const k = kids.get(id) || []; return k.length ? k.reduce((a, c) => a + leaves(c.id), 0) : 1; };
+  const total = leaves(rootNode.id);
+  const R = [0, 19, 32, 45];
+  const place = (n, depth) => {
+    const k = kids.get(n.id) || [];
+    let ang;
+    if (!k.length) ang = fan ? 10 + 80 * ((leaf++ + 0.5) / total) : ((leaf++ + 0.5) / total) * Math.PI * 2 - Math.PI / 2 - Math.PI / total;
+    else { const a = k.map((c) => place(c, depth + 1)); ang = a.reduce((x, y) => x + y, 0) / a.length; }
+    const d = Math.min(depth, 3);
+    // Éventail : un étage par profondeur, ang = position en largeur (0-100).
+    pos.set(n.id, fan ? { x: ang, y: y0 + (down ? 1 : -1) * d * 23, depth, n }
+      : { x: 50 + Math.cos(ang) * R[d], y: 50 + Math.sin(ang) * R[d], depth, n });
+    return ang;
+  };
+  place(rootNode, 0);
+  if (!fan) pos.set(rootNode.id, { x: 50, y: 50, depth: 0, n: rootNode });
+  const lines = [...pos.values()].filter((p) => p.depth > 0).map((p) => { const q = pos.get(p.n.requires[0]) || pos.get(rootNode.id); return `<line x1="${q.x}" y1="${q.y}" x2="${p.x}" y2="${p.y}"/>`; }).join('');
+  const node = (p) => (p.depth === 0
+    ? `<a class="hx-rnode hx-rroot hx-n" style="left:${p.x}%;top:${p.y}%" href="${entHref('hero-trait', p.n.id)}" aria-label="${esc(p.n.name)}">${pic(icon(p.n), 'hx-rootpic', '◆')}<span class="hx-lvtag">${esc(hx('lv', { n: p.n.level ?? '?' }))}</span>${tip(p.n)}</a>`
+    : `<a class="hx-rnode hx-n" style="left:${p.x}%;top:${p.y}%" href="${entHref('hero-trait', p.n.id)}" aria-label="${esc(p.n.name)}">${pic(icon(p.n), 'hx-rpic', '◆')}<span class="hx-rlv">${esc(String(p.n.level ?? ''))}</span><span class="hx-rname">${esc(p.n.name)}</span>${tip(p.n)}</a>`);
+  return `<section class="card hx-tree" id="tree-${esc(t.id)}"><h2>${pic(t.portrait, 'hx-treepic', '◆')} ${esc(t.trait)}</h2>
+    <div class="hx-board hx-radialbox"><div class="hx-radial${fan ? ' hx-fan' : ''}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${fan ? '' : [19, 32, 45].map((r) => `<circle cx="50" cy="50" r="${r}"/>`).join('')}${lines}</svg>${[...pos.values()].map(node).join('')}</div></div></section>`;
+}
+// Flacons de parfum (Sage) : les ingrédients du trait qui en donne, au palier choisi.
+function herbsHtml(t) {
+  const groups = [];
+  for (const n of t.nodes) {
+    const h = TRAIT_HERBS.get(n.id);
+    if (!h) continue;
+    const list = h.herbTiers ? h.herbTiers[Math.min(HX_TIER, h.herbTiers.length) - 1] : h.herbs;
+    for (const g of list) groups.push({ ...g, from: n });
+  }
+  if (!groups.length) return '';
+  return `<section class="card hx-tree hx-herbs"><h2>⚗️ ${esc(hx('scent'))} <span class="muted small">· ${esc(hx('tierPick'))} ${esc(String(HX_TIER))}</span></h2>
+    <div class="hx-herbgrid">${groups.map((g) => `<div class="hx-herbgroup"><h3>${esc(g.group)}</h3><p class="hx-herbfrom">${pic(TRAIT_ICON.get(g.from.id) || g.from.icon, 'hx-mini', '◆')} ${esc(g.from.name)} · ${esc(hx('lv', { n: g.from.level ?? '?' }))}</p>
+      ${g.items.map((it) => `<div class="hx-herb"><b>${esc(it.name)}</b><span>${esc(it.effect)}</span></div>`).join('')}</div>`).join('')}</div></section>`;
 }
 // Infobulle des nœuds : une seule, flottante (le cadre de l'arbre défile et couperait une infobulle interne).
 function hxTipEvents(box) {
@@ -598,7 +662,7 @@ async function pageHero(key) {
     <section class="pagehead hx-head">${pic(h.portrait, 'hx-bigportrait', '🦸')}<div><h1>${esc(h.name)}</h1>
       <div class="hx-tiers"><span class="muted small">${esc(hx('tierPick'))}</span>${[1, 2, 3, 4, 5].map((i) => `<button type="button" class="dx-pill${i === HX_TIER ? ' on' : ''}" data-tier="${i}">${i}</button>`).join('')}</div>
       <nav class="hx-jump">${h.trees.map((t) => `<a class="hx-chip" href="#tree-${esc(t.id)}">${pic(t.portrait, 'hx-mini', '◆')}${esc(t.trait)}</a>`).join('')}</nav></div></section>
-    ${h.trees.map(treeHtml).join('')}
+    ${h.trees.map((t) => treeHtml(t) + herbsHtml(t)).join('')}
     <p class="muted small">${esc(hx('fxSrc'))}</p>`;
   hxTipEvents(root);
   root.querySelectorAll('[data-tier]').forEach((b) => (b.onclick = () => { HX_TIER = +b.dataset.tier; localStorage.setItem('hxTier', HX_TIER); const y = scrollY; pageHero(key).then(() => scrollTo(0, y)); }));
