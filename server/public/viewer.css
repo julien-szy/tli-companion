@@ -166,3 +166,11 @@
 .bv-tob > div { flex: 1 1 360px; min-width: 0; }
 .bv-tob p { margin: 4px 0 0; }
 .bv-tob .btn { flex: none; }
+/* Mods corrodés : marqués ◆ et teintés, comme en jeu. */
+.bv { --corr: color-mix(in srgb, #ff4d6d 72%, var(--text)); }
+.bv .lines li.corr { color: var(--corr); border-left-color: var(--corr); position: relative; }
+.bv .lines li.corr::before { content: '◆'; position: absolute; left: -16px; font-size: 10px; top: 2px; color: var(--corr); }
+.bv .bv-item .lines { padding-left: 14px; }
+.bv-item .tag.corr { color: var(--corr); border-color: color-mix(in srgb, var(--corr) 55%, transparent); }
+.bv .corr-mark { color: var(--corr); }
+.bv .bv-corr-note { margin: -4px 0 10px; }

@@ -32,7 +32,7 @@ const VS = {
     talents: 'Talents', page: ['God', 'Profession', 'Profession', 'Profession'], points: '{n} points', cores: 'Core talents', prism: 'Prism', inverse: 'Inverse Image', emptyPage: 'empty page',
     slates: 'Divinity slates', spareSlates: 'In the inventory ({n})', pacts: 'Pactspirits', follower: 'Follower', innate: 'Innate', playerLines: 'Gives the player', config: 'Configuration',
     enemy: 'Enemy', res: 'Resistance', armorP: 'Physical armor', armorNP: 'Non-physical armor', flagsOn: 'On', flagsOff: 'Forced off', vars: 'Values', extra: 'Extra modifiers', notes: 'Notes', dummy: 'Dummy runs',
-    none: 'nothing', lines: '{n} lines', level: 'level {n}', active10: '{n}/10 active',
+    none: 'nothing', lines: '{n} lines', level: 'level {n}', active10: '{n}/10 active', corroded: 'Corroded', corrLegend: 'corroded mod',
   },
   fr: {
     publish: 'Rendre ce build public', pubTitle: 'Rendre ce build public', isPublic: 'Build public', seeList: 'Voir les builds publics', pubConfirm: 'Le rendre public', cancel: 'Annuler', unpublish: 'Rendre privé', unpubConfirm: 'Rendre ce build privé ? Il quitte la liste publique ; le lien marche toujours.', pubErr: 'Impossible de le rendre public',
@@ -49,7 +49,7 @@ const VS = {
     talents: 'Talents', page: ['Dieu', 'Profession', 'Profession', 'Profession'], points: '{n} points', cores: 'Talents de base', prism: 'Prisme', inverse: 'Image inversée', emptyPage: 'page vide',
     slates: 'Tablettes de Divinité', spareSlates: "Dans l'inventaire ({n})", pacts: 'Pactes', follower: 'Suivant', innate: 'Inné', playerLines: 'Donne au joueur', config: 'Configuration',
     enemy: 'Ennemi', res: 'Résistance', armorP: 'Armure physique', armorNP: 'Armure non physique', flagsOn: 'Activés', flagsOff: 'Forcés à non', vars: 'Valeurs', extra: 'Modificateurs en plus', notes: 'Notes', dummy: 'Essais sur mannequin',
-    none: 'rien', lines: '{n} lignes', level: 'niveau {n}', active10: '{n}/10 actifs',
+    none: 'rien', lines: '{n} lignes', level: 'niveau {n}', active10: '{n}/10 actifs', corroded: 'Corrodé', corrLegend: 'mod corrodé',
   },
   ru: {
     publish: 'Сделать билд публичным', pubTitle: 'Сделать билд публичным', isPublic: 'Публичный билд', seeList: 'Публичные билды', pubConfirm: 'Сделать публичным', cancel: 'Отмена', unpublish: 'Сделать приватным', unpubConfirm: 'Сделать билд приватным? Он исчезнет из публичного списка; ссылка продолжит работать.', pubErr: 'Не удалось сделать публичным',
@@ -66,7 +66,7 @@ const VS = {
     talents: 'Таланты', page: ['Бог', 'Профессия', 'Профессия', 'Профессия'], points: '{n} очков', cores: 'Ключевые таланты', prism: 'Призма', inverse: 'Обратный образ', emptyPage: 'пустая страница',
     slates: 'Скрижали божества', spareSlates: 'В инвентаре ({n})', pacts: 'Пакты', follower: 'Последователь', innate: 'Врождённое', playerLines: 'Даёт игроку', config: 'Настройки',
     enemy: 'Враг', res: 'Сопротивление', armorP: 'Физическая броня', armorNP: 'Нефизическая броня', flagsOn: 'Включено', flagsOff: 'Принудительно выкл.', vars: 'Значения', extra: 'Доп. модификаторы', notes: 'Заметки', dummy: 'Тесты на манекене',
-    none: 'ничего', lines: '{n} строк', level: 'уровень {n}', active10: 'активно {n}/10',
+    none: 'ничего', lines: '{n} строк', level: 'уровень {n}', active10: 'активно {n}/10', corroded: 'Коррозия', corrLegend: 'аффикс с коррозией',
   },
   zh: {
     publish: '公开此构筑', pubTitle: '公开此构筑', isPublic: '公开构筑', seeList: '查看公开构筑', pubConfirm: '设为公开', cancel: '取消', unpublish: '设为私密', unpubConfirm: '将此构筑设为私密？它会离开公开列表；链接仍然有效。', pubErr: '无法公开',
@@ -83,7 +83,7 @@ const VS = {
     talents: '天赋', page: ['神', '职业', '职业', '职业'], points: '{n} 点', cores: '核心天赋', prism: '棱镜', inverse: '逆像', emptyPage: '空页',
     slates: '神格石板', spareSlates: '在背包中（{n}）', pacts: '契灵', follower: '追随者', innate: '天生', playerLines: '提供给玩家', config: '配置',
     enemy: '敌人', res: '抗性', armorP: '物理护甲', armorNP: '非物理护甲', flagsOn: '开启', flagsOff: '强制关闭', vars: '数值', extra: '额外词缀', notes: '备注', dummy: '木桩测试',
-    none: '无', lines: '{n} 行', level: '{n} 级', active10: '已激活 {n}/10',
+    none: '无', lines: '{n} 行', level: '{n} 级', active10: '已激活 {n}/10', corroded: '腐化', corrLegend: '腐化词缀',
   },
 };
 const vs = (k, vars) => {
@@ -244,16 +244,87 @@ function rarityOf(it) {
   if (ic && /_Epic_/.test(ic)) return 'leg';
   return 'rare';
 }
+// Lignes corrodées d'un objet. Le code TOB marque chaque mod (craft.legendary.lines/choices, craft.organ.lines) mais
+// pas les lignes affichées (it.lines, qui ajoutent les stats de base, la mutation, le mélange…) : on les retrouve par
+// leurs valeurs, dans l'ordre, puis les mods sans valeur par leur place entre deux lignes retrouvées.
+const nums = (t) => (String(t).match(/\d+(?:\.\d+)?/g) || []).map(Number);
+const hasVals = (text, vals) => {
+  const ns = nums(text);
+  let k = 0;
+  for (const v of vals) {
+    const a = Math.abs(Number(v));
+    while (k < ns.length && Math.abs(ns[k] - a) > 0.011 && Math.round(ns[k]) !== Math.round(a)) k++;
+    if (k++ >= ns.length) return false;
+  }
+  return true;
+};
+function corrodedLines(it) {
+  const out = new Set();
+  const c = it.craft || {};
+  const lines = (Array.isArray(it.lines) ? it.lines : []).map(lineText);
+  const owner = new Array(lines.length).fill(null); // index du mod qui occupe la ligne
+  if (c.corrosion === 'mutation' && c.legendary && c.legendary.mutation && c.legendary.mutation.text) {
+    const j = lines.indexOf(c.legendary.mutation.text);
+    if (j >= 0) out.add(j);
+  }
+  if (c.organ && Array.isArray(c.organ.lines)) {
+    for (const l of c.organ.lines) if (l && l.corroded) for (const r of l.resolved || [l.text]) { const j = lines.indexOf(r); if (j >= 0) out.add(j); }
+  }
+  const leg = c.legendary;
+  if (!leg || !Array.isArray(leg.lines)) return out;
+  // Lignes ajoutées en fin d'objet (mélange, mutation, tour) : jamais des mods légendaires.
+  const tail = new Set([c.blending, leg.mutation, c.tower].filter((x) => x && x.text).map((x) => x.text));
+  const mods = leg.lines.map((l) => ({ vals: (l && Array.isArray(l.values) ? l.values : []), corroded: !!(l && l.corroded), at: [] }));
+  let p = 0;
+  mods.forEach((m, i) => {
+    if (!m.vals.length) return;
+    const ok = (j) => owner[j] == null && !tail.has(lines[j]);
+    for (let j = p; j < lines.length && !m.at.length; j++) if (ok(j) && hasVals(lines[j], m.vals)) m.at = [j];
+    // Un mod à plusieurs valeurs peut s'afficher sur deux lignes : chaque ligne porte une partie des valeurs.
+    for (let j = p; j + 1 < lines.length && !m.at.length && m.vals.length > 1; j++) {
+      if (!ok(j) || !ok(j + 1)) continue;
+      for (let k = 1; k < m.vals.length; k++) if (hasVals(lines[j], m.vals.slice(0, k)) && hasVals(lines[j + 1], m.vals.slice(k))) { m.at = [j, j + 1]; break; }
+    }
+    if (m.at.length) { for (const j of m.at) owner[j] = i; p = m.at[m.at.length - 1] + 1; }
+  });
+  for (const ch of Array.isArray(leg.choices) ? leg.choices : []) {
+    const vals = ch && Array.isArray(ch.values) ? ch.values : [];
+    if (!vals.length) continue;
+    const j = lines.findIndex((t, k) => owner[k] == null && !tail.has(t) && hasVals(t, vals));
+    if (j >= 0) { owner[j] = 'choice'; if (ch.corroded) out.add(j); }
+  }
+  // Mods sans valeur : remplissent, dans l'ordre, les lignes libres entre le mod retrouvé d'avant et celui d'après.
+  const free = (a, b) => { const r = []; for (let j = a; j < b; j++) if (owner[j] == null && !tail.has(lines[j])) r.push(j); return r; };
+  for (let i = 0; i < mods.length;) {
+    if (mods[i].at.length || mods[i].vals.length) { i++; continue; }
+    let e = i;
+    while (e < mods.length && !mods[e].at.length && !mods[e].vals.length) e++;
+    if (e < mods.length && !mods[e].at.length) { i = e; continue; } // mod d'après non retrouvé : on ne devine pas
+    const prev = i > 0 ? mods[i - 1].at : null;
+    if (i > 0 && !(prev && prev.length)) { i = e; continue; }
+    const from = prev ? prev[prev.length - 1] + 1 : 0;
+    const to = e < mods.length ? mods[e].at[0] : lines.length;
+    let slots = free(from, to);
+    const n = e - i;
+    if (!prev) slots = slots.slice(-n); // en tête : les stats de base viennent avant
+    if (slots.length === n) for (let k = 0; k < n; k++) { mods[i + k].at = [slots[k]]; owner[slots[k]] = i + k; }
+    i = e;
+  }
+  for (const m of mods) if (m.corroded) for (const j of m.at) out.add(j);
+  return out;
+}
 function itemCard(it, slot) {
   if (!it) return `<div class="bv-item empty"><div class="slot">${esc(slot)}</div><div class="muted">${esc(vs('empty'))}</div></div>`;
   const r = rarityOf(it);
   const base = it.craft && (it.craft.base || it.craft.type) ? it.craft.base || it.craft.type : it.type || '';
   const ic = (ICONS.gear && ICONS.gear[it.name]) || (ICONS.type && ICONS.type[base]) || '';
-  const tags = [];
-  if (it.craft && it.craft.corrosion && it.craft.corrosion !== 'none') tags.push(String(it.craft.corrosion));
+  const corr = it.craft && it.craft.corrosion && it.craft.corrosion !== 'none' ? String(it.craft.corrosion) : '';
+  const cl = corrodedLines(it);
+  const shown = (Array.isArray(it.lines) ? it.lines : []).map((l, i) => ({ t: lineText(l), c: cl.has(i) })).filter((x) => x.t);
+  const tag = corr ? `<span class="tag corr">${esc(vs('corroded'))} · ${esc(corr)}</span>` : '';
   return `<div class="bv-item r-${r}">
-    <div class="ihead">${iconImg(ic, 'gic')}<div><div class="slot">${esc(slot || it.slot || '')}</div><div class="iname">${esc(it.name || '?')}</div>${base && base !== it.name ? `<div class="muted small">${esc(base)}</div>` : ''}${tags.map((x) => `<span class="tag">${esc(x)}</span>`).join('')}</div></div>
-    ${linesHtml(it.lines)}</div>`;
+    <div class="ihead">${iconImg(ic, 'gic')}<div><div class="slot">${esc(slot || it.slot || '')}</div><div class="iname">${esc(it.name || '?')}</div>${base && base !== it.name ? `<div class="muted small">${esc(base)}</div>` : ''}${tag}</div></div>
+    ${shown.length ? `<ul class="lines">${shown.map((x) => (x.c ? `<li class="corr" title="${esc(vs('corroded'))}">${esc(x.t)}</li>` : `<li>${esc(x.t)}</li>`)).join('')}</ul>` : ''}</div>`;
 }
 function gearHtml(v, b) {
   const items = Array.isArray(v.items) ? v.items.filter(Boolean) : [];
@@ -262,7 +333,9 @@ function gearHtml(v, b) {
   const worn = new Set(items.map((i) => i.id));
   const equippedIds = new Set(Object.values(v.equipped || {}));
   const spare = (Array.isArray(b.inventory) ? b.inventory : []).filter((i) => i && !worn.has(i.id) && !equippedIds.has(i.id));
+  const anyCorr = [...items, ...spare].some((i) => corrodedLines(i).size);
   return `<section class="bv-sec" id="gear"><h2>${esc(vs('gear'))}</h2>
+    ${anyCorr ? `<p class="muted small bv-corr-note"><span class="corr-mark">◆</span> ${esc(vs('corrLegend'))}</p>` : ''}
     <div class="bv-gear">${SLOTS.map((s) => itemCard(bySlot.get(s), s)).join('')}${extra.map((i) => itemCard(i, i.slot)).join('')}</div>
     ${spare.length ? `<details class="bv-fold"><summary>${esc(vs('spare', { n: spare.length }))}</summary><div class="bv-gear">${spare.map((i) => itemCard(i, i.slot)).join('')}</div></details>` : ''}</section>`;
 }
