@@ -251,10 +251,12 @@ const heroOf = (b) => BD.heroes.find((h) => b.traits && h.slug === b.traits.tree
 const treeOf = (slug) => BD.trees.find((t) => t.slug === slug) || null;
 const slugName = (s) => String(s || '').replace(/_/g, ' ');
 const lineText = (l) => (typeof l === 'string' ? l : l && typeof l.text === 'string' ? l.text + (l.uptime != null ? ` (${Math.round(l.uptime * 100)}% uptime)` : '') : '');
-// dx : lignes d'affixes (équipement, mémoires, prismes, tablettes) reliées à leur fiche /data (voir dxScan).
+// dx : lignes d'affixes (équipement, mémoires, prismes, tablettes) reliées à leur fiche /data (voir dxScan) ; un objet
+// { src, sec… } donne leur contexte à /api/data/v1/resolve (où elles roulent).
 const linesHtml = (arr, cls = 'lines', dx = false) => {
   const a = (Array.isArray(arr) ? arr : []).map(lineText).filter(Boolean);
-  return a.length ? `<ul class="${cls}">${a.map((l) => `<li${dx ? ' data-dxa' : ''}>${esc(l)}</li>`).join('')}</ul>` : '';
+  const ctx = dx && typeof dx === 'object' ? ` data-dxo="${esc(JSON.stringify(dx))}"` : '';
+  return a.length ? `<ul class="${cls}">${a.map((l) => `<li${dx ? ` data-dxa${ctx}` : ''}>${esc(l)}</li>`).join('')}</ul>` : '';
 };
 // Nom relié à sa fiche /data au survol : kinds = types de fiches acceptés, dans l'ordre de préférence (vide : tous).
 const dxAttr = (name, kinds = '') => (name ? ` data-dx="${esc(name)}"${kinds ? ` data-dxk="${esc(kinds)}"` : ''}` : '');
@@ -470,10 +472,30 @@ function itemCard(it, slot) {
       const next = at.slice(i + 1).find((y) => y != null);
       if (x < T.length && (next == null || x < next) && !at.includes(x)) at[i] = x;
     });
-    mods.forEach((m, i) => { const L = m && m.family != null ? CRAFT_LV.get(String(m.family)) : null; const k = at[i] != null ? I[at[i]] : null; if (L && k != null && all[k]) all[k].lv = L; });
+    mods.forEach((m, i) => {
+      const L = m && m.family != null ? CRAFT_LV.get(String(m.family)) : null;
+      const k = at[i] != null ? I[at[i]] : null;
+      if (L && k != null && all[k]) all[k].lv = L;
+      // Famille du mod sur ses lignes, pour le lien /data (resolve, ctx.fam).
+      if (at[i] != null && m && m.family != null) for (let x = at[i]; x < Math.min(T.length, at[i] + span(m)); x++) if (all[I[x]] && all[I[x]].fam == null) all[I[x]].fam = m.family;
+    });
   }
+  // Contexte de chaque ligne pour son lien /data : l'objet (type de base, ou nom du légendaire), la section, la famille
+  // du mod, corrompue ou non. /api/data/v1/resolve ne garde que les affixes qui roulent à cet endroit.
+  for (const sct of secs || []) for (const k of sct.idx) if (all[k]) all[k].sec = sct.key;
+  const isLeg = !!(it.craft && it.craft.kind === 'legendary');
+  const ctxOf = (x) => {
+    const o = {};
+    if (isLeg && x.sec !== 'base') o.leg = it.name || '';
+    if (!o.leg && it.craft && it.craft.type) o.src = it.craft.type;
+    else if (it.slot) o.slot = it.slot;
+    if (x.sec) o.sec = x.sec;
+    if (x.fam != null) o.fam = x.fam;
+    if (x.c) o.corr = 1;
+    return ` data-dxo="${esc(JSON.stringify(o))}"`;
+  };
   const lvb = (x) => (x.lv ? `<span class="lvb lv-${x.lv}" title="${esc(vs('lvl')[x.lv])}">${x.lv}</span>` : '');
-  const li = (x) => (x.c ? `<li class="corr${x.lv ? ' haslv' : ''}" title="${esc(vs('corroded'))}" data-dxa>${lvb(x)}${esc(x.t)}</li>` : `<li${x.lv ? ' class="haslv"' : ''} data-dxa>${lvb(x)}${esc(x.t)}</li>`);
+  const li = (x) => (x.c ? `<li class="corr${x.lv ? ' haslv' : ''}" title="${esc(vs('corroded'))}" data-dxa${ctxOf(x)}>${lvb(x)}${esc(x.t)}</li>` : `<li${x.lv ? ' class="haslv"' : ''} data-dxa${ctxOf(x)}>${lvb(x)}${esc(x.t)}</li>`);
   // Organe greffé (pièce Vorax) : nom du légendaire, avec son image et un lien vers sa fiche /data (tob-icons.json, organ).
   const oName = it.craft && it.craft.organ && it.craft.organ.legendary ? String(it.craft.organ.legendary) : '';
   const oInfo = oName && ICONS.organ && ICONS.organ[oName];
@@ -741,9 +763,10 @@ function memoryCard(m) {
   const nf = Array.isArray(mem.fixed) ? mem.fixed.length : 0, nr = Array.isArray(mem.random) ? mem.random.length : 0;
   let body = '';
   if (m.memory && L.length >= 1 + nf + nr) {
-    const grp = (title, arr, cls = '') => (arr.length ? `<div class="mem-grp ${cls}"><div class="mem-gt">${esc(title)}</div>${linesHtml(arr, 'lines', true)}</div>` : '');
-    body = grp(vs('memBase'), L.slice(0, 1)) + grp(vs('memFixed'), L.slice(1, 1 + nf)) + grp(vs('memRandom'), L.slice(1 + nf, 1 + nf + nr), 'rnd') + grp(vs('memRevival'), L.slice(1 + nf + nr), 'rev');
-  } else body = linesHtml(m.lines, 'lines', true);
+    const grp = (title, arr, cls, ctx) => (arr.length ? `<div class="mem-grp ${cls}"><div class="mem-gt">${esc(title)}</div>${linesHtml(arr, 'lines', ctx)}</div>` : '');
+    const src = m.name || '';
+    body = grp(vs('memBase'), L.slice(0, 1), '', { src, sec: 'base' }) + grp(vs('memFixed'), L.slice(1, 1 + nf), '', { src, sec: 'fixed' }) + grp(vs('memRandom'), L.slice(1 + nf, 1 + nf + nr), 'rnd', { src, sec: 'random' }) + grp(vs('memRevival'), L.slice(1 + nf + nr), 'rev', { src: 'Memory Revival', sec: 'revival' });
+  } else body = linesHtml(m.lines, 'lines', { src: m.name || '' });
   return `<div class="bv-mem${rar >= 0 ? ` r-mem${rar}` : ''}"><div class="mem-head">${iconImg(memIcon(m.name), 'mic')}<div><div class="slot">${esc(m.slot || '')}</div><div class="iname"><span${dxAttr(m.name, 'goods')}>${esc(m.name || '?')}</span></div>
     ${meta.length ? `<div class="muted small">${esc(meta.filter(Boolean).join(' · '))}</div>` : ''}</div></div>${body}</div>`;
 }
@@ -832,7 +855,7 @@ function talentPage(p, i) {
     <div class="thead">${iconImg(tree && tree.icon ? tree.icon.replace('https://cdn.tlidb.com/', '/tlidb/') : '', 'bic')}<div><div class="slot">${esc(role)}</div><div class="sname">${esc(tree ? tree.name : slugName(p.board))}${tree && tree.slug && typeof talentHref === 'function' ? ` <a class="dxl" href="${esc(talentHref(tree.slug))}" title="${esc(vs('dxOpen'))}" aria-label="${esc(vs('dxOpen'))}">↗</a>` : ''}</div><div class="muted small">${esc(vs('points', { n: total }))}</div></div></div>
     ${cores.length ? `<div class="cores">${cores.map((c) => { const ci = coreInfo(c); return `<span class="core hx-n" tabindex="0"${dxAttr(c, 'talent')}>${ci && ci.icon ? `<img src="${esc(ci.icon.replace('https://cdn.tlidb.com/', '/tlidb/'))}" alt="">` : ''}${esc(c)}${ci ? `<span class="hx-tipsrc" hidden><b>${esc(ci.name)}</b><ul class="hx-fx">${(ci.effects || []).map((l) => `<li>${esc(l)}</li>`).join('')}</ul></span>` : ''}</span>`; }).join('')}</div>` : ''}
     ${tree && typeof talentBoardHtml === 'function' ? grid : `<div class="tgrid">${grid}</div>`}
-    ${pr ? `<div class="prismbox">${iconImg(prismIcon(pr), 'pic')}<b${dxAttr(pr.name, 'goods')}>${esc(pr.name || vs('prism'))}</b>${pr.area ? ` <span class="muted small">${esc(pr.area)}</span>` : ''}${linesHtml(prismLines(pr), 'lines small', true)}${prismCoreHtml(pr, cores.length)}</div>` : ''}
+    ${pr ? `<div class="prismbox">${iconImg(prismIcon(pr), 'pic')}<b${dxAttr(pr.name, 'goods')}>${esc(pr.name || vs('prism'))}</b>${pr.area ? ` <span class="muted small">${esc(pr.area)}</span>` : ''}${linesHtml(prismLines(pr), 'lines small', { src: 'Ethereal Prism' })}${prismCoreHtml(pr, cores.length)}</div>` : ''}
     ${p.inverse ? `<div class="prismbox">${iconImg(INVERSE_ICON, 'pic')}<b${dxAttr(p.inverse.name || 'Inverse Image', 'goods')}>${esc(p.inverse.name || vs('inverse'))}</b> <span class="muted small">${esc(['micro', 'medium', 'legendary'].filter((k) => p.inverse[k] != null).map((k) => `${k} ${p.inverse[k] > 0 ? '+' : ''}${p.inverse[k]}%`).join(' · '))}</span></div>` : ''}
   </div>`;
 }
@@ -881,7 +904,7 @@ function slatesHtml(v) {
     const s = p ? p.s : i;
     const lines = Array.isArray(s.effective_lines) && s.effective_lines.length ? s.effective_lines : s.lines;
     return `<div class="bv-slate">${p ? `<span class="sw" style="--sc:${p.color}">${placed.indexOf(p) + 1}</span>` : ''}<div><div class="sname"><span${dxAttr(slateDx(s), 'goods')}>${esc(slateName(s))}</span></div>
-      ${s.status ? `<div class="muted small">${esc(s.status)}</div>` : ''}${linesHtml(lines, 'lines small', true)}
+      ${s.status ? `<div class="muted small">${esc(s.status)}</div>` : ''}${linesHtml(lines, 'lines small', { src: 'slate' })}
       ${Array.isArray(s.core_talents) && s.core_talents.length ? `<div class="muted small">${esc(vs('cores'))}: ${esc(s.core_talents.join(', '))}</div>` : ''}</div></div>`;
   };
   return `<section class="bv-sec" id="slates"><h2>${esc(vs('slates'))}</h2>
@@ -1210,7 +1233,13 @@ const dxTpl = (s) => dxNorm(s).replace(/[+-]?\(\s*[+-]?\d+(?:\.\d+)?\s*[–—-]
 const dxText = (el) => [...el.childNodes].filter((n) => !(n.nodeType === 1 && n.matches('.lvb,.dxl'))).map((n) => n.textContent).join('');
 // Clé de cache et question pour l'API.
 function dxItem(el) {
-  if (el.hasAttribute('data-dxa')) { const t = dxText(el); const tpl = dxTpl(t); return tpl.replace(/[#\s]/g, '') ? { key: `a|${tpl}`, q: { text: t, type: 'affix' } } : null; }
+  if (el.hasAttribute('data-dxa')) {
+    const t = dxText(el), o = el.dataset.dxo || '';
+    let ctx = null;
+    try { ctx = o ? JSON.parse(o) : null; } catch { ctx = null; }
+    // Le palier dépend des valeurs et de l'endroit : clé = contexte + texte entier.
+    return dxTpl(t).replace(/[#\s]/g, '') ? { key: `a|${o}|${dxNorm(t)}`, q: { text: t, type: 'affix', ...(ctx ? { ctx } : {}) } } : null;
+  }
   const n = el.dataset.dx, k = el.dataset.dxk || '';
   return n ? { key: `n|${k}|${n}`, q: { text: n, type: 'name', kinds: k ? k.split(',') : [] } } : null;
 }

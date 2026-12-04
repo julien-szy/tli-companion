@@ -1368,11 +1368,112 @@ module.exports = function entities(ctx) {
   // POST /api/data/v1/resolve : beaucoup de noms et de lignes d'affixe -> leur fiche, en une fois (liens de /b, /v).
   // Nom : égal au nom anglais de la fiche (casse, espaces et apostrophes ignorés), genres préférés d'abord ; sans la
   // précision finale entre parenthèses s'il le faut (« Fallen Starlight (Lv86) ») ; une pièce Vorax renvoie à la page
-  // système de la greffe. Ligne d'affixe : son texte, nombres et fourchettes remplacés par #, égal au modèle d'un affixe
-  // (« +(15–20) Dexterity »). Index refaits avec le catalogue.
+  // système de la greffe. Ligne d'affixe : voir resolveAffix. Index refaits avec le catalogue.
   const RES_MAX = 400;
   const rNorm = (s) => String(s || '').toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
-  const rTpl = (s) => rNorm(s).replace(/[+-]?\(\s*[+-]?\d+(?:\.\d+)?\s*[–—-]\s*[+-]?\d+(?:\.\d+)?\s*\)/g, '#').replace(/[+-]?\d+(?:\.\d+)?/g, '#');
+  // Un nombre ou une fourchette « +(15–20) », « (-20–-10) » ; le modèle d'une ligne les remplace par #.
+  const R_NUM = /([+-]?)\(\s*([+-]?\d+(?:\.\d+)?)\s*[–—-]\s*([+-]?\d+(?:\.\d+)?)\s*\)|[+-]?\d+(?:\.\d+)?/g;
+  const rTpl = (s) => rNorm(s).replace(R_NUM, '#');
+  // Valeurs d'une ligne : [min, max] par nombre (un nombre seul : [n, n]), signe compris.
+  const rVals = (s) => [...rNorm(s).matchAll(R_NUM)].map((m) => {
+    if (m[2] == null) return [+m[0], +m[0]];
+    const k = m[1] === '-' ? -1 : 1;
+    const a = k * +m[2], b = k * +m[3];
+    return [Math.min(a, b), Math.max(a, b)];
+  });
+  // Lignes « où il apparaît » (tables Craft, Graft, Corrosion, prismes, Memory Revival, TOWER) qui ont une fiche
+  // d'affixe : une entrée par ligne de texte (un affixe de deux lignes en donne deux), avec ses fourchettes.
+  let RES_ROWS = null;
+  function resolveRows() {
+    if (RES_ROWS) return RES_ROWS;
+    const byTpl = new Map();
+    for (const [mod, list] of craftSrc().byMod) {
+      if (!['affixes', 'affixes-2'].some((t) => nameOf(t, mod))) continue;
+      for (const e of list) {
+        // Corrosion : 1re colonne vide, le texte en 2e, l'emplacement en 3e.
+        const text = e.sys === 'Corrosion' ? e.src : e.text;
+        const src = e.sys === 'Corrosion' ? e.type : e.src;
+        const type0 = e.sys === 'Corrosion' ? 'Corrosion Base' : e.type;
+        const corr = / Corroded$/.test(type0);
+        const row = { id: mod, fam: Math.floor(+mod / 100), sys: e.sys, type: type0.replace(/ Corroded$/, ''), corr, srcs: new Set(String(src).split(',').map(srcKey).filter(Boolean)) };
+        const parts = new Set();
+        for (const l of String(text).split('\n').map((x) => x.trim()).filter(Boolean)) {
+          // « [Artificial Moon: Discipline] Base Traits… », « [Ultimate Nether King Talent Node] Immune… » : le build montre
+          // la ligne sans le nom entre crochets (gardé aussi : « [Gale] 60%… » le montre).
+          for (const v of new Set([l, l.replace(/^\[[^\]]+\]\s*/, '')])) {
+            parts.add(v);
+            for (const p of v.split(/\.\s+(?=[+\-(\d])/)) if (p.trim()) parts.add(p.trim().replace(/\.$/, ''));
+          }
+        }
+        for (const p of parts) {
+          const t = rTpl(p);
+          if (!byTpl.has(t)) byTpl.set(t, []);
+          byTpl.get(t).push({ ...row, vals: rVals(p) });
+        }
+      }
+    }
+    RES_ROWS = { byTpl };
+    return RES_ROWS;
+  }
+  // Ligne d'affixe -> le palier qui roule vraiment à cet endroit. Contexte (ctx, facultatif mais conseillé) :
+  //   src  objet où est la ligne : type de base (« INT Gloves », « One-Handed Sword », « Vorax Limb: Chest »), nom de
+  //        mémoire (« Memory of Progress »), « Memory Revival », « Ethereal Prism », « slate » (tablettes de divinité) ;
+  //   sec  section : base, prefix, suffix, legendary, corroded, tower, blend, mutation, organ, fixed, random, revival ;
+  //   leg  nom du légendaire (lignes d'un objet légendaire) ; corr : ligne corrompue ; fam : famille du mod (code TOB) ;
+  //   slot emplacement quand le type de base manque (« Gloves », « Amulet ») : base d'un légendaire.
+  // Les lignes « où il apparaît » qui ne vont pas avec le contexte sont écartées ; parmi les autres, le palier dont les
+  // fourchettes contiennent les valeurs, sinon le plus proche de même signe (valeurs d'une mémoire selon son niveau) ;
+  // jamais un signe contraire. Rien qui aille : pas de fiche (ni de lien). Sans contexte : toutes les lignes, puis le
+  // modèle de la carte d'affixe, de même signe.
+  const SEC_TYPES = {
+    base: (r) => /^(Base Affix|Base Stats|Corrosion Base)$/.test(r.type), prefix: (r) => /Pre-fix$/.test(r.type), suffix: (r) => /Suffix$/.test(r.type),
+    fixed: (r) => r.type === 'Fixed Affix', random: (r) => /Random Affix$/.test(r.type), tower: (r) => r.sys === 'TOWER_Sequence',
+    blend: (r) => r.type === 'Blending Rituals', corroded: (r) => r.type === 'Corrosion Base', mutation: (r) => /Mutat/.test(r.type),
+    organ: (r) => r.sys === 'Graft', revival: (r) => r.sys === 'Memory_Revival' || r.srcs.has('memory revival'),
+  };
+  function valScore(vals, want) {
+    if (vals.length !== want.length) return null;
+    let d = 0;
+    for (let i = 0; i < vals.length; i++) {
+      const [a, b] = vals[i], v = want[i];
+      if (v >= a - 1e-9 && v <= b + 1e-9) continue;
+      if ((v > 0 && b < 0) || (v < 0 && a > 0) || (v === 0 && (a > 0 || b < 0))) return null; // signe contraire
+      d += Math.min(Math.abs(v - a), Math.abs(v - b)) / Math.max(1, Math.abs(v));
+    }
+    return d;
+  }
+  function resolveAffix(text, ctx, R) {
+    const tpl = rTpl(text);
+    if (!tpl.replace(/[#\s]/g, '')) return null;
+    const want = rVals(text).map((x) => x[0]);
+    const has = ctx && Object.keys(ctx).length;
+    let rows = resolveRows().byTpl.get(tpl) || [];
+    if (has) {
+      const src = ctx.src ? srcKey(ctx.src) : '';
+      const leg = ctx.leg ? rNorm(ctx.leg) : '';
+      // Emplacement seul (base d'un légendaire) : « Gloves » va avec STR / DEX / INT Gloves ; Amulet = Necklace.
+      const slot = ({ amulet: 'necklace', 'ring 1': 'ring', 'ring 2': 'ring', 'main hand': '', 'off hand': '' })[srcKey(ctx.slot)] ?? srcKey(ctx.slot);
+      rows = rows.filter((r) => {
+        // Légendaire : ses propres lignes (version corrompue pour une ligne corrompue), ou une corrosion de base.
+        const inSlot = () => (src ? r.srcs.has(src) : !!slot && [...r.srcs].some((x) => x.split(' ').includes(slot)));
+        if (leg) return (rNorm(r.type) === leg && !!r.corr === !!ctx.corr) || (!!ctx.corr && r.type === 'Corrosion Base' && inSlot());
+        if (src === 'slate') { if (![...r.srcs].some((s) => /divinity slate/.test(s)) && !/^(Nether King|New God)$/.test(r.type)) return false; }
+        else if (src && !r.srcs.has(src)) return false;
+        else if (!src && slot && !inSlot()) return false;
+        const sec = SEC_TYPES[ctx.sec];
+        if (sec && !leg && !(sec(r) || (ctx.corr && SEC_TYPES.corroded(r)))) return false;
+        return true;
+      });
+      const fam = ctx.fam != null && ctx.fam !== '' ? +ctx.fam : null;
+      if (fam != null && rows.some((r) => r.fam === fam)) rows = rows.filter((r) => r.fam === fam);
+    }
+    let best = null, bestD = Infinity;
+    for (const r of rows) { const d = valScore(r.vals, want); if (d != null && d < bestD) { best = r; bestD = d; } }
+    if (best) return { kind: 'affix', id: best.id };
+    if (has) return null;
+    const c = R.byTpl.get(tpl);
+    return c && valScore(c.vals, want) != null ? { kind: 'affix', id: c.id } : null;
+  }
   function resolveIndex() {
     const C = catalog();
     if (C.res && C.res.key === C.key) return C.res; // CAT est recopié à chaque nouvelle version : clé à vérifier
@@ -1390,7 +1491,7 @@ module.exports = function entities(ctx) {
     const byTpl = new Map();
     for (const c of [...(C.cards.affix || [])].sort((a, b) => String(a.n.en || '').localeCompare(String(b.n.en || '')))) {
       const t = rTpl(nm(c.n, 'en'));
-      if (t && !byTpl.has(t)) byTpl.set(t, { kind: 'affix', id: c.id });
+      if (t && !byTpl.has(t)) byTpl.set(t, { kind: 'affix', id: c.id, vals: rVals(nm(c.n, 'en')) });
     }
     const sys = (C.cards.system || []).filter((c) => c.low.includes('graft'));
     const g = sys.find((c) => rNorm(c.n.en) === 'graft') || sys[0];
@@ -1412,7 +1513,7 @@ module.exports = function entities(ctx) {
       const o = typeof it === 'string' ? { text: it } : it || {};
       const text = String(o.text == null ? '' : o.text).slice(0, 300);
       if (!text.trim()) return null;
-      if (o.type === 'affix') return R.byTpl.get(rTpl(text)) || null;
+      if (o.type === 'affix') return resolveAffix(text, o.ctx && typeof o.ctx === 'object' ? o.ctx : null, R);
       const ks = (Array.isArray(o.kinds) ? o.kinds : String(o.kinds || '').split(',')).map((k) => String(k).trim()).filter((k) => KIND[k]);
       let hit = named(text, ks);
       const bare = text.replace(/\s*\([^)]*\)\s*$/, '');
