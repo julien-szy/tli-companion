@@ -305,7 +305,7 @@ const DX = {
     statEntries: 'Entries', statKinds: 'Categories', statPatch: 'Game patch', statLicence: 'Licence', browse: 'Browse the data', heroTitle: 'Torchlight: Infinite game data', heroSub: 'Every skill, legendary, item base, talent and pactspirit with its real numbers, level by level. Checked by players, free to reuse, open to developers.',
     searchPh: 'Search a skill, a legendary, a talent… e.g. Chain Lightning', tryL: 'Try', entries: '{n} entries', patch: 'Patch {p}', cc0: 'Values free to reuse (CC0)',
     results: '{n} results', noResults: 'Nothing found for “{q}”.', loadMore: 'Show more', all: 'All', tags: 'Tags', moreTags: 'More tags', lessTags: 'Fewer tags',
-    catAll: 'All categories', catPick: 'Pick a category, or search every item above.', catN: '{n} items', catPickAffix: 'Pick a category, or search every affix above. Prefix / suffix filters combine with a category.', catNAffix: '{n} affixes', posAll: 'Prefix & suffix', shown: '{a} of {n}', sysMore: 'Show {n} more', sysNone: 'Nothing matches.', sysLoading: 'Loading the tables…', filterIn: 'Search in {t}…', home: 'Game data', level: 'Level', atLevel: 'Level {n}', details: 'Details', description: 'Description',
+    catAll: 'All categories', catPick: 'Pick a category, or search every item above.', catN: '{n} items', catPickAffix: 'Pick a category, or search every affix above. Prefix / suffix filters combine with a category.', catNAffix: '{n} affixes', posAll: 'Prefix & suffix', shown: '{a} of {n}', sysMore: 'Show {n} more', sysNone: 'Nothing matches.', sysLoading: 'Loading the tables…', filterIn: 'Search in {t}…', backBuild: '← Back to the build', home: 'Game data', level: 'Level', atLevel: 'Level {n}', details: 'Details', description: 'Description',
     byLevel: 'Level by level', showTable: 'Show every level', hideTable: 'Hide the table', lv: 'Lv',
     sources: 'Where the numbers come from', sourcesSub: 'Each block of data, the table it comes from and how it was obtained.', corrected: 'corrected by players', waiting: '{n} correction(s) waiting for a check',
     history: 'Accepted corrections', suggest: 'Suggest a correction', suggestSub: 'Something wrong or missing on this page? Tell us: a validator checks it before anything changes.',
@@ -326,7 +326,7 @@ const DX = {
     statEntries: 'Entrées', statKinds: 'Catégories', statPatch: 'Patch du jeu', statLicence: 'Licence', browse: 'Parcourir les données', heroTitle: 'Données du jeu Torchlight: Infinite', heroSub: 'Chaque compétence, légendaire, base d’objet, talent et pacte avec ses vrais chiffres, niveau par niveau. Vérifié par des joueurs, libre de réutilisation, ouvert aux développeurs.',
     searchPh: 'Cherche une compétence, un légendaire, un talent… ex. Chain Lightning', tryL: 'Essaie', entries: '{n} entrées', patch: 'Patch {p}', cc0: 'Valeurs libres de réutilisation (CC0)',
     results: '{n} résultats', noResults: 'Rien trouvé pour « {q} ».', loadMore: 'Afficher plus', all: 'Tout', tags: 'Tags', moreTags: 'Plus de tags', lessTags: 'Moins de tags',
-    catAll: 'Toutes les catégories', catPick: 'Choisis une catégorie, ou cherche dans tous les objets ci-dessus.', catN: '{n} objets', catPickAffix: 'Choisis une catégorie, ou cherche dans tous les affixes ci-dessus. Le filtre préfixe / suffixe se combine avec une catégorie.', catNAffix: '{n} affixes', posAll: 'Préfixe et suffixe', shown: '{a} sur {n}', sysMore: 'En montrer {n} de plus', sysNone: 'Rien ne correspond.', sysLoading: 'Chargement des tables…', filterIn: 'Chercher dans {t}…', home: 'Données du jeu', level: 'Niveau', atLevel: 'Niveau {n}', details: 'Détails', description: 'Description',
+    catAll: 'Toutes les catégories', catPick: 'Choisis une catégorie, ou cherche dans tous les objets ci-dessus.', catN: '{n} objets', catPickAffix: 'Choisis une catégorie, ou cherche dans tous les affixes ci-dessus. Le filtre préfixe / suffixe se combine avec une catégorie.', catNAffix: '{n} affixes', posAll: 'Préfixe et suffixe', shown: '{a} sur {n}', sysMore: 'En montrer {n} de plus', sysNone: 'Rien ne correspond.', sysLoading: 'Chargement des tables…', filterIn: 'Chercher dans {t}…', backBuild: '← Revenir au build', home: 'Données du jeu', level: 'Niveau', atLevel: 'Niveau {n}', details: 'Détails', description: 'Description',
     byLevel: 'Niveau par niveau', showTable: 'Voir chaque niveau', hideTable: 'Masquer le tableau', lv: 'Niv.',
     sources: 'D’où viennent les chiffres', sourcesSub: 'Chaque bloc de données, la table d’où il vient et comment il a été obtenu.', corrected: 'corrigé par des joueurs', waiting: '{n} correction(s) en attente de vérification',
     history: 'Corrections acceptées', suggest: 'Proposer une correction', suggestSub: 'Quelque chose de faux ou qui manque sur cette page ? Dis-le-nous : un validateur vérifie avant que rien ne change.',
@@ -346,7 +346,7 @@ const DX = {
     statEntries: 'Записей', statKinds: 'Категорий', statPatch: 'Патч игры', statLicence: 'Лицензия', browse: 'Разделы', heroTitle: 'Игровые данные Torchlight: Infinite', heroSub: 'Каждое умение, легендарный предмет, базовый предмет, талант и дух договора с реальными цифрами по уровням. Проверено игроками, свободно для использования, открыто для разработчиков.',
     searchPh: 'Найти умение, легендарку, талант… например Chain Lightning', tryL: 'Попробуйте', entries: '{n} записей', patch: 'Патч {p}', cc0: 'Значения свободны (CC0)',
     results: '{n} результатов', noResults: 'Ничего не найдено по «{q}».', loadMore: 'Показать ещё', all: 'Все', tags: 'Теги', moreTags: 'Больше тегов', lessTags: 'Меньше тегов',
-    catAll: 'Все категории', catPick: 'Выберите категорию или ищите по всем предметам выше.', catN: '{n} предм.', catPickAffix: 'Выберите категорию или ищите по всем аффиксам выше. Фильтр префикс / суффикс сочетается с категорией.', catNAffix: '{n} аффикс.', posAll: 'Префикс и суффикс', shown: '{a} из {n}', sysMore: 'Показать ещё {n}', sysNone: 'Ничего не найдено.', sysLoading: 'Загрузка таблиц…', filterIn: 'Поиск: {t}…', home: 'Игровые данные', level: 'Уровень', atLevel: 'Уровень {n}', details: 'Подробности', description: 'Описание',
+    catAll: 'Все категории', catPick: 'Выберите категорию или ищите по всем предметам выше.', catN: '{n} предм.', catPickAffix: 'Выберите категорию или ищите по всем аффиксам выше. Фильтр префикс / суффикс сочетается с категорией.', catNAffix: '{n} аффикс.', posAll: 'Префикс и суффикс', shown: '{a} из {n}', sysMore: 'Показать ещё {n}', sysNone: 'Ничего не найдено.', sysLoading: 'Загрузка таблиц…', filterIn: 'Поиск: {t}…', backBuild: '← Вернуться к билду', home: 'Игровые данные', level: 'Уровень', atLevel: 'Уровень {n}', details: 'Подробности', description: 'Описание',
     byLevel: 'По уровням', showTable: 'Показать все уровни', hideTable: 'Скрыть таблицу', lv: 'Ур.',
     sources: 'Откуда цифры', sourcesSub: 'Каждый блок данных, его таблица и способ получения.', corrected: 'исправлено игроками', waiting: 'Ожидают проверки: {n}',
     history: 'Принятые исправления', suggest: 'Предложить исправление', suggestSub: 'Что-то неверно или отсутствует? Сообщите нам: валидатор проверит, прежде чем что-то изменится.',
@@ -365,7 +365,7 @@ const DX = {
     statEntries: '条目', statKinds: '分类', statPatch: '游戏版本', statLicence: '许可', browse: '浏览数据', heroTitle: '火炬之光：无限 游戏数据', heroSub: '每个技能、传奇、装备基底、天赋和契灵的真实数值，逐级展示。由玩家核对，可自由使用，向开发者开放。',
     searchPh: '搜索技能、传奇、天赋…… 例如 Chain Lightning', tryL: '试试', entries: '{n} 条', patch: '版本 {p}', cc0: '数值可自由使用（CC0）',
     results: '{n} 个结果', noResults: '没有找到“{q}”。', loadMore: '显示更多', all: '全部', tags: '标签', moreTags: '更多标签', lessTags: '收起标签',
-    catAll: '全部分类', catPick: '选择一个分类，或在上方搜索全部道具。', catN: '{n} 个道具', catPickAffix: '选择一个分类，或在上方搜索全部词缀。前缀 / 后缀筛选可与分类组合。', catNAffix: '{n} 个词缀', posAll: '前缀与后缀', shown: '{a} / {n}', sysMore: '再显示 {n} 条', sysNone: '没有匹配项。', sysLoading: '正在加载数据表…', filterIn: '在{t}中搜索…', home: '游戏数据', level: '等级', atLevel: '{n} 级', details: '详情', description: '描述',
+    catAll: '全部分类', catPick: '选择一个分类，或在上方搜索全部道具。', catN: '{n} 个道具', catPickAffix: '选择一个分类，或在上方搜索全部词缀。前缀 / 后缀筛选可与分类组合。', catNAffix: '{n} 个词缀', posAll: '前缀与后缀', shown: '{a} / {n}', sysMore: '再显示 {n} 条', sysNone: '没有匹配项。', sysLoading: '正在加载数据表…', filterIn: '在{t}中搜索…', backBuild: '← 返回构筑', home: '游戏数据', level: '等级', atLevel: '{n} 级', details: '详情', description: '描述',
     byLevel: '逐级数值', showTable: '显示每一级', hideTable: '隐藏表格', lv: '级',
     sources: '数值来源', sourcesSub: '每块数据、其来源表以及获取方式。', corrected: '已由玩家修正', waiting: '{n} 个修正等待审核',
     history: '已接受的修正', suggest: '提出修正', suggestSub: '页面上有错误或缺失？告诉我们：验证者审核后才会修改。',
@@ -383,6 +383,48 @@ const DX = {
 };
 const DXL = DX[LANG] || DX.en;
 const xt = (k, v) => String(DXL[k] ?? DX.en[k] ?? k).replace(/\{(\w+)\}/g, (m, n) => (v && v[n] != null ? v[n] : m));
+// « ← Revenir au build » : seulement quand on vient d'un build (/b, /v). viewer.js garde dans sessionStorage (cet
+// onglet) l'adresse du build et la fiche ouverte (trail) ; un clic sur un lien /data du contenu de la page ajoute la
+// fiche suivante au trail. Une fiche ouverte par le menu, la recherche ou un lien direct n'est pas dans le trail :
+// pas de bouton. Au clic, back: true dit au build de reprendre le même endroit (défilement, compétence…).
+(function buildReturn() {
+  const KEY = 'tlic.buildReturn';
+  let r = null;
+  try { r = JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch { return; }
+  if (!r || !r.url || !Array.isArray(r.trail)) return;
+  let back;
+  try { back = new URL(r.url); } catch { return; }
+  if (back.origin !== location.origin || !/^\/(b\/[A-Za-z0-9]{8}|v)$/.test(back.pathname)) return;
+  const here = location.pathname + location.search;
+  if (!r.trail.includes(here)) return;
+  const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(r)); } catch { /* rien */ } };
+  const follow = (e) => {
+    const a = e.target && e.target.closest && e.target.closest('a[href]');
+    if (!a || !root.contains(a)) return;
+    let u;
+    try { u = new URL(a.getAttribute('href'), location.href); } catch { return; }
+    if (u.origin !== location.origin || u.pathname !== '/data') return;
+    const p = u.pathname + u.search;
+    if (!r.trail.includes(p)) { r.trail.push(p); if (r.trail.length > 200) r.trail.splice(1, r.trail.length - 200); save(); }
+  };
+  document.addEventListener('click', follow, true);
+  document.addEventListener('auxclick', follow, true);
+  const bar = document.createElement('div');
+  bar.className = 'dx-backbar';
+  const a = document.createElement('a');
+  a.className = 'btn small dx-backbuild';
+  a.href = r.url;
+  a.textContent = xt('backBuild');
+  a.addEventListener('click', (e) => {
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    r.back = true;
+    save();
+    location.href = r.url;
+  });
+  bar.appendChild(a);
+  root.parentNode.insertBefore(bar, root);
+})();
 
 // ================= Présentation joueurs : accueil, listes en cartes, fiches fusionnées =================
 // Adresses : /data (accueil), /data?k=skill (liste d'un genre, &q=&type=&tag=), /data?k=skill&id=1110 (fiche, &lv=).

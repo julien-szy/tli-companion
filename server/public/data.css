@@ -628,3 +628,7 @@ html:has(link[data-light]) .px-num { color: #3c8a1c; }
 .px-ttab .px-none { color: var(--muted); }
 .px-slot { color: var(--accent2, #ffb07a); }
 html:has(link[data-light]) .px-slot, html:has(link[data-light]) .px-ttab th.on { color: #c2530f; }
+
+/* « ← Revenir au build » (vient d'un build /b, /v : voir buildReturn dans data.js) : au-dessus du contenu. */
+.dx-backbar { max-width: 1200px; margin: 0 auto; padding: 14px 16px 0; }
+.dx-backbar + main { padding-top: 10px; }
