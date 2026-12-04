@@ -923,6 +923,68 @@ async function systemMount(e) {
     if (m) { const i = +m.dataset.sysmore; shown[i] = (shown[i] || SYS_PAGE) + SYS_PAGE * 5; body(); }
   });
 }
+// ---------------- Pactspirits : nœuds, paliers (tlidb, relu par scripts/pactspirits-tlidb.js -> /pactprog/) ----------------
+const PX = {
+  en: { nodes: 'Pact nodes', tiers: 'Upgrade Reward', tier: 'Tier', tierN: 'Tier {n}', overview: 'Pactspirit overview', inner: 'Inner ring effect', mid: 'Mid ring effect', outer: 'Outer ring effect', destiny: 'Destiny', isNew: 'new', src: 'Nodes and tiers: tlidb.com (English)', destinyNote: '# : the value depends on the destiny installed in the slot.', changes: 'Orange: what changes from the tier before.', pointN: 'Point {n}' },
+  fr: { nodes: 'Nœuds du pacte', tiers: 'Effet par palier (Upgrade Reward)', tier: 'Palier', tierN: 'Palier {n}', overview: 'Aperçu du pactspirit', inner: 'Anneau intérieur', mid: 'Anneau du milieu', outer: 'Anneau extérieur', destiny: 'Destin', isNew: 'nouveau', src: 'Nœuds et paliers : tlidb.com (en anglais)', destinyNote: '# : la valeur dépend du destin installé dans l’emplacement.', changes: 'En orange : ce qui change par rapport au palier d’avant.', pointN: 'Point {n}' },
+  ru: { nodes: 'Узлы договора', tiers: 'Награда за улучшение', tier: 'Ступень', tierN: 'Ступень {n}', overview: 'Обзор', inner: 'Внутреннее кольцо', mid: 'Среднее кольцо', outer: 'Внешнее кольцо', destiny: 'Судьба', isNew: 'новое', src: 'Узлы и ступени: tlidb.com (на английском)', destinyNote: '# : значение зависит от установленной судьбы.', changes: 'Оранжевым: изменения от прошлой ступени.', pointN: 'Очко {n}' },
+  zh: { nodes: '契约节点', tiers: '升阶奖励', tier: '阶级', tierN: '{n} 阶', overview: '契灵概览', inner: '内环效果', mid: '中环效果', outer: '外环效果', destiny: '命运', isNew: '新', src: '节点与阶级：tlidb.com（英文）', destinyNote: '#：数值取决于槽位中安装的命运。', changes: '橙色：相比上一阶的变化。', pointN: '第 {n} 点' },
+};
+const px = (k, v) => String((PX[LANG] || PX.en)[k] ?? PX.en[k] ?? k).replace(/\{(\w+)\}/g, (m, n) => (v && v[n] != null ? v[n] : m));
+let PACT = null;
+let PTIER = 1;
+let PACT_INDEX = null;
+async function pactProg(e) {
+  try {
+    if (!PACT_INDEX) PACT_INDEX = await fetch('/pactprog/index.json').then((r) => (r.ok ? r.json() : {}));
+    const slug = PACT_INDEX[String((e.names && e.names.en) || e.name).toLowerCase()];
+    if (!slug) return null;
+    const p = await fetch(`/pactprog/${encodeURIComponent(slug)}.json`).then((r) => (r.ok ? r.json() : null));
+    return p && p.nodes && p.nodes.length ? p : null;
+  } catch (_) { return null; }
+}
+// Une ligne de tlidb : les nombres mis en avant sont entre \u0001 ; `hot` = indices de ces nombres à mettre en orange.
+const pactTpl = (l) => l.replace(/\u0001[^\u0001]*\u0001/g, '{}').replace(/[\d.]+/g, '#');
+const pactNums = (l) => l.split('\u0001').filter((x, j) => j % 2);
+function pactLine(l, hot) {
+  let k = -1;
+  return l.split('\u0001').map((x, j) => (j % 2 ? (k++, hot && hot.has(k) ? `<mark class="dx-var">${esc(x)}</mark>` : `<span class="px-num">${esc(x)}</span>`) : esc(x))).join('');
+}
+// Lignes d'un palier comparées au palier d'avant : nouvelles lignes et nombres qui changent.
+function pactTierLines(t) {
+  const prev = PACT.tiers.find((x) => x.tier === t - 1);
+  return (PACT.tiers.find((x) => x.tier === t) || { lines: [] }).lines.map((l) => {
+    if (!prev) return `<p>${pactLine(l)}</p>`;
+    const same = prev.lines.find((p) => pactTpl(p) === pactTpl(l));
+    if (!same) return `<p class="px-new">${pactLine(l, new Set(pactNums(l).map((x, i) => i)))} <span class="px-badge">${esc(px('isNew'))}</span></p>`;
+    const a = pactNums(same);
+    return `<p>${pactLine(l, new Set(pactNums(l).map((x, i) => i).filter((i) => a[i] !== pactNums(l)[i])))}</p>`;
+  }).join('');
+}
+function pactHtml() {
+  const p = PACT;
+  const tiers = p.tiers.map((t) => t.tier);
+  const node = (n) => {
+    const body = n.ring === 'outer' && tiers.length ? pactTierLines(PTIER) : n.lines.map((l) => `<p>${pactLine(l)}</p>`).join('');
+    return `<div class="px-node px-${esc(n.ring || 'x')}" title="${esc(px('pointN', { n: n.point }))}">${pic(n.icon, 'px-nic', '◆')}<div><b>${esc(n.name)}</b>${body}<span class="px-ring">${esc(n.ring && PX.en[n.ring] ? px(n.ring) : n.ring || '')}</span></div></div>`;
+  };
+  const hasDestiny = p.nodes.some((n) => n.ring === 'destiny');
+  return `${tiers.length ? `<div class="dx-lvbar dx-tierbar px-tierbar"><label>${esc(px('tier'))} <b>${PTIER}</b></label><div class="dx-pills">${tiers.map((t) => `<button type="button" class="dx-pill${t === PTIER ? ' on' : ''}" data-ptier="${t}">${t}</button>`).join('')}</div></div>` : ''}
+    <section class="card px-over"><h2>${esc(px('overview'))}</h2>
+      ${p.tags && p.tags.length ? `<div class="dx-badges">${p.tags.map((t) => `<span class="dx-chipg">${esc(t)}</span>`).join('')}</div>` : ''}
+      ${p.desc.map((l) => `<p>${pactLine(l)}</p>`).join('')}${p.point ? `<p class="muted">${esc(p.point)}</p>` : ''}
+      ${p.nodes.filter((n) => n.ring === 'outer').map(node).join('')}</section>
+    <section class="card"><h2>${esc(px('nodes'))}</h2><div class="px-nodes">${p.nodes.map(node).join('')}</div>
+      ${hasDestiny ? `<p class="small muted">${esc(px('destinyNote'))}</p>` : ''}</section>
+    ${tiers.length ? `<section class="card"><h2>${esc(px('tiers'))}</h2><div class="hxe-tiers px-tiers">${tiers.map((t) => `<div class="hxe-tier${t === PTIER ? ' on' : ''}" data-ptier="${t}"><span class="hxe-tn">${esc(px('tierN', { n: t }))}</span>${pactTierLines(t)}</div>`).join('')}</div>
+      <p class="small muted">${esc(px('changes'))} · ${esc(px('src'))}${p.source && p.source.url ? ` · <a href="${esc(p.source.url)}" target="_blank" rel="noopener">${esc(xt('tlidbPage'))}</a>` : ''}</p></section>` : `<p class="small muted">${esc(px('src'))}</p>`}`;
+}
+function pactMount() {
+  const box = $('dxPact');
+  if (!box || !PACT) return;
+  box.innerHTML = pactHtml();
+  box.onclick = (ev) => { const b = ev.target.closest('[data-ptier]'); if (b) { PTIER = +b.dataset.ptier; pactMount(); } };
+}
 async function pageEntity(kind, id) {
   ENT = await call('GET', withLang(`/api/data/v1/entities/${encodeURIComponent(kind)}/${encodeURIComponent(id)}`));
   const e = ENT;
@@ -930,6 +992,8 @@ async function pageEntity(kind, id) {
   if (kind === 'hero-trait') { try { await heroData(); HT = heroTraitInfo(e); } catch (_) { HT = null; } }
   document.title = `${e.name} — ${e.kindTitle} · TLI Companion`;
   PROG = kind === 'skill' ? await skillProg(e) : null;
+  PACT = kind === 'pactspirit' ? await pactProg(e) : null;
+  if (PACT) PTIER = Math.max(1, Math.min(...(PACT.tiers.length ? PACT.tiers.map((t) => t.tier) : [1])));
   const nSer = (e.levels && e.levels.max) || 0;
   const tierMode = !!(PROG && PROG.tier);
   if (tierMode) TIER = Math.min(...PROG.lvs);
@@ -965,7 +1029,8 @@ async function pageEntity(kind, id) {
         ${n > 1 && ps.some(varies) ? `<section class="card"><div class="dx-sechead"><h2>${esc(xt('byLevel'))}</h2>${lvHasHub ? `<button class="dx-linkbtn" type="button" data-suggest="level">✎ ${esc(xt('suggest'))}</button>` : ''}</div>
           <div class="dx-charts" id="dxCharts"></div><details class="dx-tbl"><summary class="btn small">${esc(xt('showTable'))}</summary>${levelTableHtml()}</details></section>` : ''}
         ${e.shapes ? `<section class="card dx-shapes"><h2>${esc(e.shapes.title)}</h2><div class="dx-shapelist">${e.shapes.list.map((x) => `<figure>${pic(x.icon, 'dx-shapeimg', '◆')}<figcaption>${esc(x.name)}</figcaption></figure>`).join('')}</div></section>` : ''}
-        ${(e.sections || []).filter((sec) => !(tierMode && sec.id === 'fixed')).map(sectionHtml).join('')}
+        ${PACT ? '<div id="dxPact"></div>' : ''}
+        ${(e.sections || []).filter((sec) => !(tierMode && sec.id === 'fixed') && !(PACT && /^tier\d/.test(sec.id))).map(sectionHtml).join('')}
         ${(HT && HT.links.length ? HT.links : e.links || []).map((l) => `<section class="dx-linkgroup"><h2>${esc(l.title)}</h2><div class="dx-grid">${l.items.map(card).join('')}</div></section>`).join('')}
       </div>
       <aside class="dx-side">
@@ -1002,6 +1067,7 @@ async function pageEntity(kind, id) {
     root.querySelectorAll('[data-tier]').forEach((b) => (b.onclick = () => { HX_TIER = +b.dataset.tier; localStorage.setItem('hxTier', HX_TIER); const y = scrollY; pageEntity(kind, id).then(() => scrollTo(0, y)); }));
   }
   if (e.system) systemMount(e);
+  pactMount();
   if (n) renderLevel();
   else if (!tierMode && $('dxDesc')) $('dxDesc').innerHTML = descHtml(0);
   if (tierMode) {
