@@ -47,6 +47,7 @@ $('prismPurple').onclick = () => prismId && tli.action('prismRarity', { id: pris
 $('prismGold').onclick = () => prismId && tli.action('prismRarity', { id: prismId, gold: true });
 let recording = false;
 $('btnRec').onclick = () => tli.action(recording ? 'stopFarm' : 'startFarm');
+$('slBtn').onclick = (e) => { e.stopPropagation(); tli.action('sandlordStart'); }; // minuteur Sandlord : démarrer ou relancer
 // Double-clic sur la barre = réduire / agrandir
 document.querySelector('.mini').ondblclick = () => tli.action('collapse');
 // Mode ultra minimal : double-clic = ouvrir le tableau de bord.
@@ -196,6 +197,21 @@ tli.onState((s) => {
     $('tart').classList.toggle('full', tt.value >= tt.max);
     $('tart').classList.toggle('ready', tt.value < tt.max && tt.value >= tt.entry);
     $('tart').title = t('tart.tip', { entry: tt.entry, max: tt.max });
+  }
+
+  // Minuteur Sandlord : affiché dès que le joueur est passé par le Sandlord (ou l'a lancé), ou s'il tourne.
+  const sl = s.sandlord;
+  const slOn = !!sl && (sl.seen || sl.state !== 'idle');
+  $('sland').hidden = !slOn;
+  if (slOn) {
+    $('slVal').textContent = sl.state === 'ready' ? t('sl.ready.short') : sl.state === 'inside' ? t('sl.inside') : slClock(sl.leftMs);
+    $('slFill').style.width = `${sl.state === 'idle' || sl.state === 'inside' ? 0 : Math.min(100, (1 - sl.leftMs / Math.max(1, sl.totalMs)) * 100)}%`;
+    $('sland').classList.toggle('ready', sl.state === 'ready');
+    $('sland').classList.toggle('inside', sl.state === 'inside');
+    const running = sl.state === 'running' || sl.state === 'ready';
+    $('slIc').setAttribute('d', running ? 'M12 4a8 8 0 1 0 8 8h-2.5A5.5 5.5 0 1 1 12 6.5V10l5-4.5L12 1z' : 'M7 4l13 8-13 8z');
+    $('slBtn').title = t(running ? 'sl.restartTip' : 'sl.startTip', { n: sl.min });
+    $('sland').title = t(sl.auto ? 'sl.tipAuto' : 'sl.tipManual', { n: sl.min });
   }
 
   // Carte en cours (ou dernière carte quand on est au repaire)

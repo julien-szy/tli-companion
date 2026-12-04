@@ -665,6 +665,11 @@ $('sTartarus').onchange = (e) => tli.action('tartarusAlerts', e.target.checked);
 $('sStar').onchange = (e) => tli.action('starAlerts', e.target.checked);
 $('sGlider').onchange = (e) => tli.action('gliderAlerts', e.target.checked);
 $('sIdle').onchange = (e) => tli.action('idleAlert', e.target.checked);
+// Minuteur Sandlord (widget) : démarrage auto en quittant le Sandlord, durée, démarrer / relancer, arrêter.
+$('sSlAuto').onchange = (e) => tli.action('sandlordAuto', e.target.checked);
+$('sSlMin').onchange = (e) => tli.action('sandlordMin', e.target.value);
+$('sSlStart').onclick = () => tli.action('sandlordStart');
+$('sSlStop').onclick = () => tli.action('sandlordStop');
 $('sIdleSec').onchange = (e) => tli.action('idleAlertSec', e.target.value);
 $('sMapSummary').onchange = (e) => tli.action('mapSummary', e.target.checked);
 $('sSmart').onchange = (e) => tli.action('smartAlerts', e.target.checked);
@@ -716,7 +721,7 @@ document.querySelectorAll('[data-sndtest]').forEach((b) => (b.onclick = async ()
   // Stock : chaque clic fait entendre le palier suivant (1, 2 puis 3 bips).
   if (k === 'stock' || k === 'beacon') testLevel = testLevel === 10 ? 5 : testLevel === 5 ? 1 : 10;
   const volEl = document.querySelector(`[data-sndvol="${k}"]`);
-  alertSound({ volume: volEl ? +volEl.value / 100 : 1, soundSpec: await tli.soundSpec(k), kind: k === 'gliders' ? 'gliders' : k === 'idle' ? 'idle' : k === 'starFull' ? 'star-full' : ['stock', 'beacon', 'beaconEmpty'].includes(k) ? 'stock' : k === 'tartarusFull' ? 'tartarus-full' : 'tartarus-ready', level: k === 'beaconEmpty' ? 0 : ['stock', 'beacon'].includes(k) ? testLevel : 5 });
+  alertSound({ volume: volEl ? +volEl.value / 100 : 1, soundSpec: await tli.soundSpec(k), kind: k === 'gliders' ? 'gliders' : k === 'sandlord' ? 'sandlord' : k === 'idle' ? 'idle' : k === 'starFull' ? 'star-full' : ['stock', 'beacon', 'beaconEmpty'].includes(k) ? 'stock' : k === 'tartarusFull' ? 'tartarus-full' : 'tartarus-ready', level: k === 'beaconEmpty' ? 0 : ['stock', 'beacon'].includes(k) ? testLevel : 5 });
 }));
 $('saveHub').onclick = () => tli.action('hubPatterns', $('sHub').value);
 $('sOpacity').onchange = (e) => tli.action('opacity', +e.target.value);
@@ -755,7 +760,7 @@ const WIDGET_GROUPS = [
   ['wc.g.map', ['now']],
   ['wc.g.stats', ['session', 'perHour', 'maps']],
   ['wc.g.line', ['avg', 'avgTime', 'cost', 'total']],
-  ['wc.g.other', ['tartarus', 'drops']],
+  ['wc.g.other', ['tartarus', 'sandlord', 'drops']],
 ];
 function renderWidgetCfg(s) {
   const box = $('wCfg');
@@ -987,6 +992,13 @@ tli.onState((s) => {
     $('sStar').checked = s.settings.starAlerts !== false;
     $('sGlider').checked = s.settings.gliderAlerts !== false;
     $('sIdle').checked = !!s.settings.idleAlert;
+    if (s.sandlord) {
+      $('sSlAuto').checked = s.sandlord.auto;
+      if (document.activeElement !== $('sSlMin')) $('sSlMin').value = s.sandlord.min;
+      const on = s.sandlord.state === 'running' || s.sandlord.state === 'ready';
+      $('sSlStart').textContent = t(on ? 'sl.restart' : 'sl.start') + (s.sandlord.state === 'running' ? ` (${slClock(s.sandlord.leftMs)})` : '');
+      $('sSlStop').hidden = !on;
+    }
     if (document.activeElement !== $('sIdleSec')) $('sIdleSec').value = s.settings.idleAlertSec || 60;
     $('sMapSummary').checked = s.settings.mapSummary !== false;
     $('sSmart').checked = s.settings.smartAlerts !== false;

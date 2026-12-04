@@ -163,6 +163,12 @@
   .tbar { position: relative; flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.08); overflow: visible; }
   .tbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: #c0843a; }
   .tart.ready .tbar i { background: var(--accent); } .tart.full .tbar i { background: var(--neg); }
+  /* Minuteur Sandlord : même ligne que Tartarus ; la barre se remplit jusqu'à 0, verte (accent) quand c'est prêt. */
+  .tart > .k { min-width: 56px; } .tart.sl b { min-width: 48px; }
+  .tart.sl.inside b { color: var(--muted); font-weight: 500; }
+  .slbtn { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border-radius: 5px; border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.06); color: inherit; cursor: pointer; }
+  .slbtn:hover { background: rgba(255,255,255,.14); }
+  .slbtn svg { width: 11px; height: 11px; fill: currentColor; stroke: none; }
   .tbar em { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--text); opacity: .6; }
   /* Verrouillé : épingle visible, coin de redimensionnement masqué, bulle de rappel du raccourci */
   .lockmark { display: none; color: var(--accent); }
@@ -239,6 +245,7 @@
       <span data-w="total"><span data-i18n="ov.totalShort"></span> <b id="sTime">0:00</b></span>
     </div>
     <div class="tart" id="tart" data-w="tartarus" hidden><span class="k">Tartarus</span><div class="tbar"><i id="tartFill"></i><em id="tartMark"></em></div><b id="tartVal"></b></div>
+    <div class="tart sl" id="sland" data-w="sandlord" hidden><span class="k">Sandlord</span><div class="tbar"><i id="slFill"></i></div><b id="slVal"></b><button class="slbtn" id="slBtn"><svg viewBox="0 0 24 24"><path id="slIc" d="M7 4l13 8-13 8z"/></svg></button></div>
 
     <div class="dhead" data-w="drops"><div class="k" id="dropsTitle" data-i18n="ov.recentDrops"></div>
       <button class="dsw" id="dropsSwitch" data-i18n-title="ov.dropsSwitch"><svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span id="dropsMode"></span></button></div>

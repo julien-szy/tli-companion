@@ -160,6 +160,11 @@ function tartarusSound(kind, vol = 1) {
     setTimeout(() => ctx.close(), end * 1000 + 300);
   } catch { /* pas de son disponible */ }
 }
+// Temps restant du minuteur Sandlord : « 29:59 », « 1:05:00 » au-delà d'une heure (arrondi à la seconde supérieure).
+function slClock(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`;
+}
 // Son d'une alerte : Tartarus ou stock.
 // Son d'une alerte : vrai son (Windows ou fichier du joueur), sinon les sons synthétiques.
 let playing = null;
@@ -185,7 +190,7 @@ async function alertSound(a) {
   }
   if (a.kind === 'star-full') tartarusSound('tartarus-ready', vol); // son de secours si la voix ne se lit pas
   else if (a.kind === 'idle') tartarusSound('tartarus-full', vol); // alarme bien audible pour réveiller
-  else if (a.kind && (a.kind.startsWith('tartarus') || a.kind === 'gliders')) tartarusSound(a.kind === 'gliders' ? 'tartarus-ready' : a.kind, vol);
+  else if (a.kind && (a.kind.startsWith('tartarus') || a.kind === 'gliders' || a.kind === 'sandlord')) tartarusSound(a.kind === 'gliders' || a.kind === 'sandlord' ? 'tartarus-ready' : a.kind, vol);
   else stockBeep(a.level, vol);
 }
 

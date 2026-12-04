@@ -491,7 +491,12 @@ class Tracker extends EventEmitter {
       if (i < 0) { run.segs.push({ zone: name, path, loot: {}, ms: 0 }); i = run.segs.length - 1; }
       run.seg = i;
     }
+    // Sandlord (Cloud Oasis, Quicksand Treasure Stash) : entrée et sortie, pour le minuteur du widget.
+    // Passer d'une zone Sandlord à une autre (oasis -> trésor) n'est ni une entrée ni une sortie.
+    const wasSand = !!(this.zone && this.zone.path) && modeOf(shortName(this.zone.path, this.zone.levelId)) === 'Sandlord';
+    const isSand = modeOf(shortName(path, ev.levelId)) === 'Sandlord';
     this.zone = { path, hub, since: ev.ts, levelId: ev.levelId };
+    if (!this.replay && wasSand !== isSand) this.emit('sandlord', { inside: isSand, ts: ev.ts });
     if (!this.replay) this.emit('changed');
   }
 
