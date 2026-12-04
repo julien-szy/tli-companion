@@ -1189,12 +1189,22 @@ ${(e.links || []).map((l) => `<section class="dx-linkgroup"><h2>${h(l.title)}</h
       return { title, desc, html, canon: dataHref(k, e.id), image: e.icon || null };
     }
     if (k && !['hero-trait', 'talent'].includes(k) || (k && q.get('all'))) {
-      const r = Entities.list(k, new URLSearchParams({ limit: '60' }), lang);
-      const title = `${r.title} — Torchlight: Infinite game data · TLI Companion`;
-      const html = `${home} <span>›</span> <span class="dx-here">${h(r.title)}</span></nav>
+      // Mêmes filtres que la page (catégorie, type, recherche) : le HTML montre déjà ce que data.js va afficher.
+      const lq = new URLSearchParams({ limit: '60' });
+      for (const p of ['q', 'cat', 'type', 'tag', 'missing']) if (q.get(p)) lq.set(p, q.get(p));
+      const r = Entities.list(k, lq, lang);
+      const C = r.cats;
+      const cur = C && C.find((g) => g.id === r.cat);
+      const title = `${cur ? `${cur.label} — ` : ''}${r.title} — Torchlight: Infinite game data · TLI Companion`;
+      // Objets et monnaies sans catégorie ni recherche : les tuiles des catégories, pas la liste à plat.
+      const landing = C && !r.cat && !q.get('q') && !q.get('missing');
+      const body = landing
+        ? `<p class="muted small">Pick a category, or search every item.</p><div class="dx-catgrid">${C.map((g) => `<a class="dx-cattile" href="${h(dataHref(k))}&amp;cat=${h(encodeURIComponent(g.id))}">${g.icon ? `<img class="dx-catimg" src="${h(g.icon)}" loading="lazy" alt="">` : `<span class="dx-catimg dx-nopic">${h(g.emoji)}</span>`}<b>${h(g.label)}</b><span class="muted small">${h(g.count)} items</span></a>`).join('')}</div>`
+        : `<p class="muted small">${h(r.total)} entries</p><div class="dx-grid">${r.items.map(cardA).join('')}</div>`;
+      const html = `${home} <span>›</span> ${cur ? `<a href="${h(dataHref(k))}">${h(r.title)}</a> <span>›</span> <span class="dx-here">${h(cur.label)}</span>` : `<span class="dx-here">${h(r.title)}</span>`}</nav>
 <section class="pagehead dx-listhead"><h1>${h(r.title)}</h1><p>${h(r.description || '')}</p></section>
-<p class="muted small">${h(r.total)} entries</p><div class="dx-grid">${r.items.map(cardA).join('')}</div>`;
-      return { title, desc: cut(`${r.description || r.title} ${r.total} entries, free API.`, 158), html, canon: dataHref(k) };
+${body}`;
+      return { title, desc: cut(`${r.description || r.title} ${r.total} entries, free API.`, 158), html, canon: dataHref(k) + (cur ? `&cat=${encodeURIComponent(cur.id)}` : '') };
     }
     if (!k) {
       const K = Entities.kinds(lang).kinds;
