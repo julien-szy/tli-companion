@@ -210,8 +210,9 @@ let ICONS = { gear: {}, skill: {}, pact: {}, trait: {}, type: {}, organ: {} };
 let BD = { heroes: [], trees: [] };
 // Niveau de craft de chaque famille d'affixe (B, A, U), fait par scripts/craft-levels.js depuis les tables Craft et Graft.
 const CRAFT_LV = new Map();
+const CRAFT_N = new Map(); // familles dont l'affixe fait plusieurs lignes en jeu : leur nombre de lignes
 const loadData = Promise.all([
-  fetch('/craft-levels.json?v=1').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) for (const L of ['B', 'A', 'U']) for (const f of j[L] || []) CRAFT_LV.set(String(f), L); }).catch(() => {}),
+  fetch('/craft-levels.json?v=2').then((r) => (r.ok ? r.json() : null)).then((j) => { if (!j) return; for (const L of ['B', 'A', 'U']) for (const f of j[L] || []) CRAFT_LV.set(String(f), L); for (const [f, n] of Object.entries(j.n || {})) CRAFT_N.set(String(f), n); }).catch(() => {}),
   fetch(`/tob-icons.json?v=${TOB_ICONS_V}`).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) ICONS = j; }).catch(() => {}),
   fetch('/builddata.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) BD = j; }).catch(() => {}),
   // Arbres des héros dessinés comme sur /data (trees.js).
@@ -434,11 +435,42 @@ function itemCard(it, slot) {
   let secs = null;
   try { secs = itemSections(it, cl); } catch { secs = null; }
   // Préfixes et suffixes craftés : badge B, A ou U (Basic, Advanced, Ultimate) d'après la famille du mod (code TOB),
-  // seulement quand la section compte autant de lignes que de mods (sinon on ne sait pas quelle ligne est quel mod).
+  // un badge par mod. Un mod peut faire plusieurs lignes (« Shadow Quantity +2 » puis « +15% additional Shadow Damage »),
+  // donc on ne compte pas les lignes : chaque mod à valeurs est retrouvé, dans l'ordre, sur la ligne qui porte ses
+  // nombres (plusieurs valeurs : sur deux lignes qui se suivent si besoin) ; un mod sans valeur prend la ligne qui suit le mod
+  // d'avant (nombre de lignes par famille : craft-levels.json, n), s'il en reste une avant le mod suivant.
   for (const sct of secs || []) {
     const mods = sct.key === 'prefix' ? (it.craft || {}).prefixes : sct.key === 'suffix' ? (it.craft || {}).suffixes : null;
-    if (!Array.isArray(mods) || mods.length !== sct.idx.length) continue;
-    sct.idx.forEach((k, i) => { const L = mods[i] && mods[i].family != null ? CRAFT_LV.get(String(mods[i].family)) : null; if (L && all[k]) all[k].lv = L; });
+    if (!Array.isArray(mods) || !mods.length) continue;
+    const I = sct.idx, T = I.map((k) => (all[k] ? all[k].t : ''));
+    const span = (m) => (m && m.family != null && CRAFT_N.get(String(m.family))) || 1;
+    const vals = (m) => (m && Array.isArray(m.values) ? m.values.filter((x) => x != null && x !== '') : []);
+    const at = new Array(mods.length).fill(null);
+    let p = 0;
+    mods.forEach((m, i) => {
+      const v = vals(m);
+      if (!v.length) return;
+      for (let x = p; x < T.length; x++) {
+        if (hasVals(T[x], v)) { at[i] = x; p = x + 1; return; }
+        if (v.length > 1 && x + 1 < T.length && hasVals(`${T[x]} ${T[x + 1]}`, v)) { at[i] = x; p = x + 2; return; }
+      }
+    });
+    // Mod de plusieurs lignes retrouvé par une ligne du bas : badge remonté sur sa première ligne, sans empiéter sur le
+    // mod d'avant (« Shadow Quantity +2 » plutôt que « +15% additional Shadow Damage »).
+    mods.forEach((m, i) => {
+      if (at[i] == null || span(m) < 2) return;
+      const floor = !i ? 0 : at[i - 1] != null ? at[i - 1] + span(mods[i - 1]) : null;
+      if (floor != null) at[i] = Math.max(floor, at[i] - (span(m) - 1));
+    });
+    mods.forEach((m, i) => {
+      if (at[i] != null || vals(m).length) return;
+      const prev = i ? at[i - 1] : -1;
+      if (i && prev == null) return;
+      const x = i ? prev + span(mods[i - 1]) : 0;
+      const next = at.slice(i + 1).find((y) => y != null);
+      if (x < T.length && (next == null || x < next) && !at.includes(x)) at[i] = x;
+    });
+    mods.forEach((m, i) => { const L = m && m.family != null ? CRAFT_LV.get(String(m.family)) : null; const k = at[i] != null ? I[at[i]] : null; if (L && k != null && all[k]) all[k].lv = L; });
   }
   const lvb = (x) => (x.lv ? `<span class="lvb lv-${x.lv}" title="${esc(vs('lvl')[x.lv])}">${x.lv}</span>` : '');
   const li = (x) => (x.c ? `<li class="corr${x.lv ? ' haslv' : ''}" title="${esc(vs('corroded'))}" data-dxa>${lvb(x)}${esc(x.t)}</li>` : `<li${x.lv ? ' class="haslv"' : ''} data-dxa>${lvb(x)}${esc(x.t)}</li>`);
