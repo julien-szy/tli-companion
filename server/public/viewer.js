@@ -212,7 +212,7 @@ let BD = { heroes: [], trees: [] };
 const CRAFT_LV = new Map();
 const CRAFT_N = new Map(); // familles dont l'affixe fait plusieurs lignes en jeu : leur nombre de lignes
 const loadData = Promise.all([
-  fetch('/craft-levels.json?v=2').then((r) => (r.ok ? r.json() : null)).then((j) => { if (!j) return; for (const L of ['B', 'A', 'U']) for (const f of j[L] || []) CRAFT_LV.set(String(f), L); for (const [f, n] of Object.entries(j.n || {})) CRAFT_N.set(String(f), n); }).catch(() => {}),
+  fetch('/craft-levels.json?v=3').then((r) => (r.ok ? r.json() : null)).then((j) => { if (!j) return; for (const L of ['B', 'A', 'U']) for (const f of j[L] || []) CRAFT_LV.set(String(f), L); for (const [f, n] of Object.entries(j.n || {})) CRAFT_N.set(String(f), n); }).catch(() => {}),
   fetch(`/tob-icons.json?v=${TOB_ICONS_V}`).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) ICONS = j; }).catch(() => {}),
   fetch('/builddata.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) BD = j; }).catch(() => {}),
   // Arbres des héros dessinés comme sur /data (trees.js).
