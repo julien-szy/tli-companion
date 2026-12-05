@@ -5,6 +5,18 @@
   },
   "releases": [
     {
+      "version": "2.4.2",
+      "date": "2026-12-05",
+      "en": [
+        "Widget: new Sandlord timer. It starts by itself when you leave the Sandlord (30 min by default, set it in Settings › Alerts & sounds), its ▶ button starts it by hand, and a chime plays when it reaches 0.",
+        "Website: build pages link every item, affix and skill to its Game data page, and crafted affixes show their B / A / U level."
+      ],
+      "fr": [
+        "Widget : nouveau minuteur Sandlord. Il démarre tout seul quand tu quittes le Sandlord (30 min par défaut, réglable dans Réglages › Alertes et sons), le bouton ▶ le lance à la main et un carillon sonne à 0.",
+        "Site : les pages de build renvoient chaque objet, affixe et compétence vers sa fiche Données du jeu, et les affixes craftés affichent leur niveau B / A / U."
+      ]
+    },
+    {
       "version": "2.4.1",
       "date": "2026-12-04",
       "en": [
