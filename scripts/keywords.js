@@ -44,11 +44,22 @@ const TERMS = [
   { k: 'Desecration' },
   { k: 'Condensed Frost' },
   { k: 'Ill Omen' },
+  { k: 'Intimidated' },
+  { k: 'Root', alt: ['Rooted'] },
+  { k: 'Severe Injury' },
+  // Malédictions
+  { k: 'Timid' },
+  { k: 'Biting Cold' },
+  { k: 'Corruption' },
+  { k: 'Vulnerability' },
+  { k: 'Entangled Pain' },
+  { k: 'Ominous' },
   // Dégâts sur la durée
   { k: 'Affliction', pick: 'Affliction inflicted per second is not 0' },
   { k: 'Torment' },
   { k: 'Reaping', alt: ['Reap', 'Reaps', 'Reaped'] },
   { k: 'Deterioration' },
+  { k: 'Obliterate' },
   // Bénédictions et états
   { k: 'Blessing', pick: 'Includes Focus Blessing', alt: ['Blessings'] },
   { k: 'Focus Blessing', alt: ['Focus Blessings'] },
@@ -99,6 +110,7 @@ const TERMS = [
   { k: 'Main-Hand Weapon', alt: ['Main-Hand Weapons'] },
   { k: 'Off-Hand Weapon', alt: ['Off-Hand Weapons'] },
   { k: 'Dual Wielding' },
+  { k: 'Unarmed' },
   { k: 'Fatal Damage' },
 ];
 
