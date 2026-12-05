@@ -60,7 +60,8 @@ const toolCap = (nApp, maxW = 1) => Math.max(1, Math.ceil(nApp / 2), Math.min(ma
 const weightOk = (w) => w === UNLIMITED || (Number.isInteger(w) && w >= WEIGHT_MIN && w <= WEIGHT_MAX);
 const isTool = (who) => typeof who === 'string' && who.startsWith('t:');
 
-module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, itemName, idByName, currentPrices, invalidate }) {
+// Tables des clés et des observations des outils, avec leurs ajouts (appelé au démarrage ; sert aussi aux tests).
+function schema(db) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS api_keys (
       id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -91,6 +92,9 @@ module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, it
       received_at INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS price_obs_tool_key ON price_obs_tool (key_id, ts);
+    -- 05/12/2026 : repêchage (outliersOf, nearTool) par ligue, objet, statut et date. Sans lui, chaque objet d'un lot
+    -- parcourait toute la table : un lot de 500 objets bloquait le serveur plusieurs secondes dès 300 000 lignes.
+    CREATE INDEX IF NOT EXISTS price_obs_tool_item ON price_obs_tool (league, item_id, status, ts);
   `);
   // Ajouts du 03/12/2026 : ce dont l'outil a besoin (les clés d'avant ne servaient qu'aux prix), usage des données du jeu.
   const cols = new Set(db.prepare('PRAGMA table_info(api_keys)').all().map((c) => c.name));
@@ -101,6 +105,39 @@ module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, it
   if (!cols.has('weight')) db.exec('ALTER TABLE api_keys ADD COLUMN weight INTEGER NOT NULL DEFAULT 1');
   // 04/12/2026 : joueur de l'outil (empreinte seulement), pour les clés illimitées.
   if (!new Set(db.prepare('PRAGMA table_info(price_obs_tool)').all().map((c) => c.name)).has('player')) db.exec('ALTER TABLE price_obs_tool ADD COLUMN player TEXT');
+}
+
+// Purge des observations reçues il y a plus de KEEP_MS (30 jours) : rien ne s'en sert après 7 jours (MAX_AGE, prix
+// et remise d'une clé ignorée) ni après 6 h (repêchage). Les ids croissent avec received_at : on retire par paquets de
+// `chunk` lignes prises au début de la table (jamais un parcours complet), en rendant la main entre deux paquets.
+// Renvoie (promesse) le nombre de lignes retirées.
+const KEEP_MS = 30 * 86400000;
+const PURGE_CHUNK = 5000;
+function purgeOld(db, now = Date.now(), chunk = PURGE_CHUNK) {
+  const del = db.prepare(`DELETE FROM price_obs_tool WHERE id IN (
+    SELECT id FROM (SELECT id, received_at FROM price_obs_tool ORDER BY id LIMIT ?) WHERE received_at < ?)`);
+  const cutoff = now - KEEP_MS;
+  return new Promise((resolve, reject) => {
+    let total = 0;
+    const step = () => {
+      try {
+        const n = Number(del.run(chunk, cutoff).changes);
+        total += n;
+        if (n < chunk) resolve(total);
+        else setImmediate(step);
+      } catch (e) { reject(e); }
+    };
+    step();
+  });
+}
+
+module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, itemName, idByName, currentPrices, invalidate }) {
+  schema(db);
+  // Purge au démarrage (un peu après, pour ne pas ralentir le lancement) puis une fois par jour.
+  const purge = () => purgeOld(db).then((n) => { if (n) console.log(new Date().toISOString(), 'price_obs_tool : ' + n + ' observations de plus de 30 jours retirées'); },
+    (e) => console.error(new Date().toISOString(), 'price_obs_tool purge', e.message));
+  setTimeout(purge, 60000).unref();
+  setInterval(purge, 86400000).unref();
   const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
   const who = (keyId) => 't:' + keyId;
   // Contributeur d'une observation : un joueur de l'outil seulement pour une clé illimitée qui l'a donné.
@@ -360,6 +397,9 @@ module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, it
   return { request, mine, newKey, adminList, adminAct, submit, dataKey, flushData, anyKey: (req) => keyOf(req, 'any') };
 };
 module.exports.toolCap = toolCap;
+module.exports.schema = schema;
+module.exports.purgeOld = purgeOld;
+module.exports.KEEP_MS = KEEP_MS;
 module.exports.isTool = isTool;
 module.exports.WEIGHT_MIN = WEIGHT_MIN;
 module.exports.WEIGHT_MAX = WEIGHT_MAX;

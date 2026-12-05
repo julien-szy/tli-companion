@@ -1029,7 +1029,7 @@ route('POST', /^\/api\/admin\/apikeys\/(\d+)$/, async (req, url, m) => { adminOn
 // d'outil) et lecture des builds partagés du TOB pour le planner du site (même site seulement) : voir publicApi.js.
 const publicApi = require('./publicApi')({
   db, priceTable: () => priceTable(L.DEFAULT), league: L.DEFAULT, ITEM_CATS, rateLimit, clientIp, send, HttpError, TobShare,
-  itemName: itemNameOf, PriceTools,
+  itemName: itemNameOf, PriceTools, L,
 });
 // Page d'un objet (/prices/<id>) : courbe du prix sur 24 h / 7 j / 30 j / tout (120 jours), par tranches de temps :
 // médiane, plus bas et plus haut de chaque tranche, nombre de relevés et de joueurs. Plus les stats de la page.

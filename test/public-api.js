@@ -6,6 +6,8 @@
 // poids par clé réglé par l'admin (médiane, plafond, clé ignorée, bornes), poids 0 = illimité (une voix par player).
 // Une clé pour les deux API : portée (prices, data, both), données du jeu sans clé ou avec (401, 403, limite plus haute,
 // usage compté) ; page /api (menu fixe des API, doc des données), lien API du menu Dev vers /api.
+// Observations des outils : index du repêchage (plan de requête), purge après 30 jours. Ligues publiques
+// (GET /api/public/v1/leagues : ligues visibles seulement, CORS *) et leur doc.
 // Serveur lancé sur une base vide. Lancé par npm test.
 const assert = require('assert');
 const fs = require('fs');
@@ -14,7 +16,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 const crypto = require('crypto');
 const { MIN_PLAYERS } = require('../server/publicApi');
-const { toolCap } = require('../server/priceTools');
+const { toolCap, schema, purgeOld, KEEP_MS } = require('../server/priceTools');
 
 assert.strictEqual(MIN_PLAYERS, 3, 'au moins 3 joueurs');
 assert.deepStrictEqual([0, 1, 2, 3, 4, 5].map((n) => toolCap(n)), [1, 1, 1, 2, 2, 3], 'outils : au plus la moitié des joueurs de l app, au moins 1');
@@ -26,6 +28,35 @@ for (let w = 1; w <= 10; w++) assert.ok(toolCap(0, w) < MIN_PLAYERS, 'des outils
 for (let n = 0; n < 40; n++) assert.ok(toolCap(n + 1, 10) >= toolCap(n, 10), 'le plafond ne baisse pas quand l app a plus de joueurs');
 
 (async () => {
+  // Observations des outils (base en mémoire, même schéma) : le repêchage passe par l'index (league, item_id, status,
+  // ts), jamais par un parcours de toute la table ; la purge retire ce qui a plus de 30 jours, par paquets.
+  {
+    const { DatabaseSync } = require('node:sqlite');
+    const mem = new DatabaseSync(':memory:');
+    mem.exec("CREATE TABLE users (id TEXT PRIMARY KEY); INSERT INTO users VALUES ('u')");
+    schema(mem);
+    schema(mem); // relancé au démarrage : rien ne casse
+    mem.exec("INSERT INTO api_keys (user_id, tool, url, contact, sends, status, created_at) VALUES ('u', 't', 'u', 'c', 's', 'active', 0)");
+    const plan = (sql, ...a) => mem.prepare('EXPLAIN QUERY PLAN ' + sql).all(...a).map((r) => r.detail).join(' ; ');
+    const out = plan(`SELECT t.id FROM price_obs_tool t JOIN api_keys k ON k.id = t.key_id
+      WHERE t.league = ? AND t.item_id = ? AND t.status = 'outlier' AND t.ts > ? AND k.ignored = 0 ORDER BY t.ts`, 'ss14', 1, 0);
+    assert.match(out, /SEARCH t USING INDEX price_obs_tool_item \(league=\? AND item_id=\? AND status=\? AND ts>\?\)/, 'repêchage : index ' + out);
+    assert.ok(!/SCAN t/.test(out), 'repêchage : pas de parcours complet');
+    const near = plan(`SELECT DISTINCT t.key_id FROM price_obs_tool t JOIN api_keys k ON k.id = t.key_id
+      WHERE t.league = ? AND t.item_id = ? AND t.ts > ? AND t.price BETWEEN ? AND ? AND t.status IN ('counted', 'outlier') AND k.ignored = 0`, 'ss14', 1, 0, 1, 2);
+    assert.match(near, /USING INDEX price_obs_tool_item/, 'sources proches : index ' + near);
+    const now = Date.now(), DAY = 86400000;
+    const ins = mem.prepare("INSERT INTO price_obs_tool (key_id, league, item_id, price, qty, ts, status, received_at) VALUES (1, 'ss14', 7, 1, 1, ?, 'counted', ?)");
+    for (let i = 0; i < 250; i++) { const at = now - (40 - i * 0.04) * DAY; ins.run(at, at); } // de 40 jours à 30,04 jours
+    for (let i = 0; i < 30; i++) { const at = now - (29 - i) * DAY; ins.run(at, at); } // moins de 30 jours
+    assert.strictEqual(await purgeOld(mem, now, 40), 250, 'purge : tout ce qui a plus de 30 jours, par paquets de 40');
+    const left = mem.prepare('SELECT COUNT(*) n, MIN(received_at) m FROM price_obs_tool').get();
+    assert.strictEqual(left.n, 30, 'purge : le reste est gardé');
+    assert.ok(now - left.m < KEEP_MS);
+    assert.strictEqual(await purgeOld(mem, now, 40), 0, 'purge : rien de plus la deuxième fois');
+    mem.close();
+  }
+
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tli-public-api-'));
   const port = 20000 + Math.floor(Math.random() * 20000);
   const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'server.js')], {
@@ -40,6 +71,7 @@ for (let n = 0; n < 40; n++) assert.ok(toolCap(n + 1, 10) >= toolCap(n, 10), 'le
     // Prix : objet A vu par 3 joueurs (dont 3 le même jour), objet B par 2 seulement.
     const { DatabaseSync } = require('node:sqlite');
     const db = new DatabaseSync(path.join(dir, 'tli.db'));
+    assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = 'price_obs_tool_item'").get(), 'index du repêchage créé au démarrage');
     const A = 990001, B = 990002, now = Date.now(), DAY = 86400000;
     db.prepare('INSERT INTO item_names (id, name, img) VALUES (?, ?, ?)').run(A, 'Test Sand', '/img/a.webp');
     db.prepare('INSERT INTO item_names (id, name, img) VALUES (?, ?, ?)').run(B, 'Rare Thing', null);
@@ -178,6 +210,26 @@ for (let n = 0; n < 40; n++) assert.ok(toolCap(n + 1, 10) >= toolCap(n, 10), 'le
     r = await get('/api/public/v1/builds/Abcdefgh', {}, 'OPTIONS');
     assert.strictEqual(r.status, 204);
     assert.ok(!/GET/.test(r.h.get('access-control-allow-methods') || ''), 'pré-vol sans GET');
+
+    // Ligues publiques : sans clé, CORS *, ligues visibles et ligue par défaut ; les ligues masquées (ss15) jamais.
+    r = await get('/api/public/v1/leagues', { Origin: 'https://other.example' });
+    assert.strictEqual(r.status, 200, r.text);
+    assert.strictEqual(r.h.get('access-control-allow-origin'), '*', 'ligues : CORS ouvert');
+    assert.match(r.h.get('cache-control'), /public, max-age=600/);
+    checkMeta(r.json);
+    assert.strictEqual(r.json.default, 'ss14');
+    assert.strictEqual(r.json.defaultHc, 'ss14-hc');
+    assert.deepStrictEqual(r.json.leagues, [
+      { id: 'ss14', season: 14, hc: false, name: 'SS14 Tartarus' },
+      { id: 'ss14-hc', season: 14, hc: true, name: 'SS14 Tartarus HC' },
+    ]);
+    assert.strictEqual(r.json.count, 2);
+    assert.ok(!/ss15/i.test(r.text), 'ss15 reste caché');
+    r = await get('/api/public/v1/leagues', { Origin: 'https://other.example', 'Access-Control-Request-Method': 'GET' }, 'OPTIONS');
+    assert.strictEqual(r.status, 204);
+    assert.strictEqual(r.h.get('access-control-allow-origin'), '*');
+    assert.strictEqual((await get('/api/public/v1/leagues', {}, 'POST')).status, 405);
+    assert.strictEqual((await get('/api/public/v1/leagues')).status, 200, 'sans Origin ni User-Agent de navigateur (scripts)');
 
     // ---------- Écriture par les outils ----------
     let ipN = 0;
@@ -504,6 +556,14 @@ for (let n = 0; n < 40; n++) assert.ok(toolCap(n + 1, 10) >= toolCap(n, 10), 'le
     for (const p of ['/api/data/v1/search', '/api/data/v1/tables/', '/api/data/v1/changes', '/api/data/v1/download/', 'CC0', 'XD Inc.']) assert.ok(r.text.includes(p), `doc des données : ${p}`);
     assert.match(r.text, /href="#data">Game data API<\/a><a href="#data-send">Send corrections<\/a>/, 'menu : envoyer des corrections');
     for (const p of ['id="data-send"', 'id="data-send-fr"', 'POST /api/data/v1/proposals', 'GET /api/data/v1/proposals?mine=1', 'DELETE /api/data/v1/proposals/']) assert.ok(r.text.includes(p), `doc des corrections : ${p}`);
+    // Ligues, réponse d'un envoi, exception de resolve, adresse d'une fiche /data.
+    for (const id of ['leagues', 'leagues-fr']) assert.match(r.text, new RegExp(`id="${id}"`), `ancre ${id}`);
+    assert.ok(r.text.includes('https://tlicompanion.com/api/public/v1/leagues'), 'doc : ligues publiques');
+    assert.ok(!r.text.includes('<code>/api/leagues</code>'), 'doc : plus de renvoi vers /api/leagues (réservé au site)');
+    assert.ok(r.text.includes('"rescued": 0'), 'doc : rescued dans l exemple');
+    for (const w of ['counted', 'stored', 'rescued']) assert.ok((r.text.match(new RegExp(`<li><code>${w}</code>`, 'g')) || []).length === 2, `doc : ${w} expliqué (en, fr)`);
+    assert.ok((r.text.match(/<code>405<\/code>[^<]*\(sauf <code>POST \/api\/data\/v1\/resolve<\/code>|<code>405<\/code>[^<]*\(except <code>POST \/api\/data\/v1\/resolve<\/code>/g) || []).length === 2, 'doc : 405 sauf resolve (en, fr)');
+    assert.ok((r.text.match(/https:\/\/tlicompanion\.com\/data\?k=&lt;kind&gt;&amp;id=&lt;id&gt;/g) || []).length === 2, 'doc : adresse d une fiche /data (en, fr)');
     const layout = fs.readFileSync(path.join(__dirname, '..', 'server', 'public', 'layout.js'), 'utf8');
     assert.match(layout, /href="\/api"/, 'lien /api dans le pied de page');
     assert.match(layout, /class="devmenu">.*<a href="\/api">/, 'menu Dev : un seul lien API vers /api');

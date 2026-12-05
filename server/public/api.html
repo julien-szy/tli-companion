@@ -97,6 +97,15 @@
   { "day": "2026-12-03", "median": 0.0125, "low": 0.0118, "high": 0.0131, "players": 17 }
 ]</code></pre>
 
+  <h2 id="leagues">Leagues</h2>
+  <pre><code>GET <a href="/api/public/v1/leagues">https://tlicompanion.com/api/public/v1/leagues</a></code></pre>
+  <p>The leagues open now, and the current one (<code>default</code>, the league of the price answers above) with its Hardcore twin (<code>defaultHc</code>). No key, any website (CORS), same limit as the prices. A league of the next season appears here only once it opens: use these ids for <code>league</code> when you <a href="#send">send prices</a>.</p>
+  <pre><code>{ "source": "TLI Companion", …, "default": "ss14", "defaultHc": "ss14-hc", "count": 2,
+  "leagues": [
+    { "id": "ss14", "season": 14, "hc": false, "name": "SS14 Tartarus" },
+    { "id": "ss14-hc", "season": 14, "hc": true, "name": "SS14 Tartarus HC" }
+  ] }</code></pre>
+
   <h2>Fields</h2>
   <div class="tbl"><table>
     <tr><th>Field</th><th>Meaning</th></tr>
@@ -138,14 +147,21 @@ Content-Type: application/json
     <tr><td><code>itemId</code> or <code>name</code></td><td>The game's item id, or its exact English name. Unknown item: rejected.</td></tr>
     <tr><td><code>price</code></td><td>Unit price in FE, above 0, at most 10 000 000.</td></tr>
     <tr><td><code>quantity</code></td><td>Optional, 1 by default (integer up to 1 000 000).</td></tr>
-    <tr><td><code>league</code></td><td>Required: <code>ss14</code>, <code>ss14-hc</code>… (same ids as <code>/api/leagues</code>).</td></tr>
+    <tr><td><code>league</code></td><td>Required: <code>ss14</code>, <code>ss14-hc</code>… (the ids of <a href="#leagues"><code>/api/public/v1/leagues</code></a>).</td></tr>
     <tr><td><code>observedAt</code></td><td>When the price was seen: ISO date or milliseconds. Not in the future, not older than 7 days.</td></tr>
     <tr><td><code>rarity</code>, <code>affixes</code></td><td>Optional, for items that have them. An item with affixes is kept but not counted in the shared price (one item, one price).</td></tr>
     <tr><td><code>player</code></td><td>Optional: an opaque id of the player who saw the price on your side (64 characters at most; never an account name or anything personal). We keep only a hash of it, never the value. It is used only for keys an admin has made unlimited: each player then counts as one voice. Otherwise it is ignored.</td></tr>
   </table></div>
   <p>Any other field is rejected. At most 500 observations per request, 60 requests per hour per key. The answer says what was taken and why the rest was not:</p>
-  <pre><code>{ "accepted": 2, "counted": 1, "stored": 1,
+  <pre><code>{ "accepted": 2, "counted": 1, "stored": 1, "rescued": 0,
   "rejected": [ { "index": 1, "reason": "unknown item name (exact English name, or use itemId)" } ] }</code></pre>
+  <ul>
+    <li><code>accepted</code> = <code>counted</code> + <code>stored</code>: the observations we saved.</li>
+    <li><code>counted</code>: saved and used as your key's price for that item and league (only your newest <code>observedAt</code> per item and league is used).</li>
+    <li><code>stored</code>: observations with <code>affixes</code>, saved but left out of the shared price (one item, one price). <code>0</code> just means you sent none.</li>
+    <li><code>rejected</code>: the <code>index</code> and <code>reason</code> of everything else. Invalid observations are not saved. Far-off prices (<code>outlier</code>, see <a href="#rules">the rules</a>) are kept aside and can still count later.</li>
+    <li><code>rescued</code>: far-off prices, from this request or earlier ones on the same items, counted after all because other sources confirmed them. A price of this request rescued at once is in <code>counted</code>, not in <code>rejected</code>.</li>
+  </ul>
   <p><code>401</code>: missing, wrong or revoked key. <code>413</code>: too many observations. <code>429</code>: too many requests.</p>
   <pre><code>curl -X POST https://tlicompanion.com/api/public/v1/prices \
   -H "Authorization: Bearer $TLIC_KEY" -H "Content-Type: application/json" \
@@ -197,6 +213,7 @@ const { accepted, rejected } = await r.json();</code></pre>
     <tr><td><code>GET /api/data/v1/entities/&lt;kind&gt;</code><br><code>?q=</code> <code>&amp;cat=</code> <code>&amp;type=</code> <code>&amp;pos=</code> <code>&amp;tag=</code> <code>&amp;offset=</code> <code>&amp;limit=</code> <code>&amp;lang=</code></td><td>The cards of one kind, with the filters and their counts (<code>types</code>, and <code>tags</code> for skills). <code>limit</code>: 1 to 200, 48 by default. For <code>goods</code>: <code>cats</code> lists the player categories (<code>id</code>, <code>label</code>, <code>emoji</code>, <code>icon</code>, <code>count</code> for the current search) and <code>cat</code> the one chosen; <code>cat=</code> (<code>currency</code>, <code>craft</code>, <code>graft</code>, <code>divinity</code>, <code>destiny</code>, <code>compass</code>, <code>memory</code>, <code>prism</code>, <code>season</code>) keeps its items and lists only its <code>types</code>. <code>type=</code> alone still works and answers the category of that type. For <code>affix</code>: the same <code>cats</code> / <code>cat=</code> (<code>weapon</code>, <code>armor</code>, <code>jewelry</code>, <code>legendary</code>, <code>corrosion</code>, <code>tower</code>, <code>graft</code>, <code>prism</code>, <code>memory</code>, <code>special</code> for Soul Candle, Blending Rituals and Divinity slates, <code>other</code> for affixes in no crafting table), taken from the crafting tables where the affix rolls; one affix can be in several categories. In a category, <code>types</code> are its slots (Claw, STR Helmet, Vorax Limb: Legs…) or kinds (Prism Gauge - Rare…) and <code>type=</code> filters on one. <code>positions</code> counts prefixes, suffixes, base affixes and others, <code>pos=</code> (<code>prefix</code>, <code>suffix</code>, <code>base</code>, <code>other</code>) keeps one, together with <code>cat=</code> and <code>type=</code>. Some kinds show one card per name: the other versions keep their id and page (see <code>links</code> below).</td></tr>
     <tr><td><code>GET /api/data/v1/entities/&lt;kind&gt;/&lt;id&gt;</code><br><code>?lang=</code></td><td>One thing, merged: <code>names</code>, <code>tags</code>, <code>facts</code>, <code>description</code> (game text with per-level values), <code>levels</code> (<code>max</code> and <code>series</code>: every number by level, with its unit, element and <code>sources</code>), <code>sections</code> (affix lines, talent effects…), <code>links</code> (supports, base item, legendaries on a base…), <code>rows</code> (every raw row used, with its URL, version, history and pending changes) and <code>api</code>.</td></tr>
   </table></div>
+  <p>Each merged page is a page of the site: <code>https://tlicompanion.com/data?k=&lt;kind&gt;&amp;id=&lt;id&gt;</code>, e.g. <a href="/data?k=goods&amp;id=100200">https://tlicompanion.com/data?k=goods&amp;id=100200</a>. Ids are stable: links from your site or tool are welcome. A price item id is not always the id of its page (legendaries and skills have their own): find the page with <code>POST /api/data/v1/resolve</code> rather than building the address from the item id.</p>
   <p>Other fields of a merged page, when they apply:</p>
   <ul>
     <li><code>facts[].link</code>: a fact that points somewhere, either another page (<code>{ "kind": "system", "id": "Graft" }</code>) or a page of the site (<code>{ "href": "/data?k=talent&amp;tree=..." }</code>), e.g. the talent tree of a talent, the system an item belongs to.</li>
@@ -269,7 +286,7 @@ const table = await (await fetch('https://tlicompanion.com/api/data/v1/download/
     <li>Tables: <code>offset</code> + <code>limit</code> (at most 100 rows per request); the answer gives <code>total</code>. For a whole table, the download is faster.</li>
     <li>Without a key: 120 requests per minute per address, and 30 downloads per minute. With a key that includes game data: 600 requests and 150 downloads per minute per key. Above that, <code>429</code>.</li>
     <li>Answers are cached 60 seconds, latest downloads 5 minutes, versioned downloads forever.</li>
-    <li>Errors come as <code>{ "error": "…" }</code>: <code>400</code> bad parameter, <code>404</code> unknown table, row or route, <code>405</code> anything but GET (except <a href="#data-send">sending corrections</a>), <code>401</code> wrong or revoked key, <code>403</code> a key not made for game data.</li>
+    <li>Errors come as <code>{ "error": "…" }</code>: <code>400</code> bad parameter, <code>404</code> unknown table, row or route, <code>405</code> anything but GET (except <code>POST /api/data/v1/resolve</code> and <a href="#data-send">sending corrections</a>), <code>401</code> wrong or revoked key, <code>403</code> a key not made for game data.</li>
   </ul>
 
   <h3>Licence</h3>
@@ -454,6 +471,10 @@ openUrl(link.url);</code></pre>
   <pre><code>GET <a href="/api/public/v1/prices/100200?days=30">https://tlicompanion.com/api/public/v1/prices/100200?days=30</a></code></pre>
   <p>Les mêmes champs, plus <code>days</code> (1 à 120, 30 par défaut) et <code>history</code> : un point par jour (UTC) avec <code>median</code>, <code>low</code>, <code>high</code> et <code>players</code>, d'après les joueurs de l'app.</p>
 
+  <h2 id="leagues-fr">Ligues</h2>
+  <pre><code>GET <a href="/api/public/v1/leagues">https://tlicompanion.com/api/public/v1/leagues</a></code></pre>
+  <p>Les ligues ouvertes, et celle en cours (<code>default</code>, la ligue des réponses de prix ci-dessus) avec sa version Hardcore (<code>defaultHc</code>). Sans clé, depuis n'importe quel site (CORS), même limite que les prix. Une ligue de la saison suivante n'apparaît ici qu'à son ouverture : utilise ces identifiants pour <code>league</code> quand tu <a href="#send-fr">envoies des prix</a>. Chaque ligue : <code>id</code>, <code>season</code>, <code>hc</code>, <code>name</code>.</p>
+
   <h2>Les champs</h2>
   <div class="tbl"><table>
     <tr><th>Champ</th><th>Sens</th></tr>
@@ -494,12 +515,20 @@ Content-Type: application/json
     <tr><td><code>itemId</code> ou <code>name</code></td><td>L'identifiant de l'objet dans le jeu, ou son nom anglais exact. Objet inconnu : refusé.</td></tr>
     <tr><td><code>price</code></td><td>Prix unitaire en FE, au-dessus de 0, au plus 10 000 000.</td></tr>
     <tr><td><code>quantity</code></td><td>Facultatif, 1 par défaut (entier jusqu'à 1 000 000).</td></tr>
-    <tr><td><code>league</code></td><td>Obligatoire : <code>ss14</code>, <code>ss14-hc</code>… (les mêmes que <code>/api/leagues</code>).</td></tr>
+    <tr><td><code>league</code></td><td>Obligatoire : <code>ss14</code>, <code>ss14-hc</code>… (les identifiants de <a href="#leagues-fr"><code>/api/public/v1/leagues</code></a>).</td></tr>
     <tr><td><code>observedAt</code></td><td>Quand le prix a été vu : date ISO ou millisecondes. Pas dans le futur, pas plus vieux que 7 jours.</td></tr>
     <tr><td><code>rarity</code>, <code>affixes</code></td><td>Facultatifs, pour les objets qui en ont. Un objet avec affixes est gardé mais ne compte pas dans le prix commun (un objet, un prix).</td></tr>
     <tr><td><code>player</code></td><td>Facultatif : identifiant opaque du joueur qui a vu le prix de ton côté (64 caractères au plus ; jamais un nom de compte ni rien de personnel). On n'en garde qu'une empreinte, jamais la valeur. Il ne sert que pour les clés qu'un admin a rendues illimitées : chaque joueur compte alors pour une voix. Sinon il est ignoré.</td></tr>
   </table></div>
-  <p>Tout autre champ est refusé. Au plus 500 observations par requête, 60 requêtes par heure et par clé. La réponse dit ce qui a été pris et pourquoi le reste ne l'a pas été (<code>accepted</code>, <code>counted</code>, <code>stored</code>, <code>rejected</code> avec <code>index</code> et <code>reason</code>). <code>401</code> : clé absente, fausse ou révoquée. <code>413</code> : trop d'observations. <code>429</code> : trop de requêtes. Des exemples curl et JavaScript sont dans la version anglaise de cette page.</p>
+  <p>Tout autre champ est refusé. Au plus 500 observations par requête, 60 requêtes par heure et par clé. La réponse dit ce qui a été pris et pourquoi le reste ne l'a pas été :</p>
+  <ul>
+    <li><code>accepted</code> = <code>counted</code> + <code>stored</code> : les observations enregistrées.</li>
+    <li><code>counted</code> : enregistrées et prises comme prix de ta clé pour cet objet et cette ligue (seul ton <code>observedAt</code> le plus récent par objet et par ligue compte).</li>
+    <li><code>stored</code> : observations avec <code>affixes</code>, enregistrées mais hors du prix commun (un objet, un prix). <code>0</code> veut juste dire que tu n'en as pas envoyé.</li>
+    <li><code>rejected</code> : l'<code>index</code> et la raison (<code>reason</code>) de tout le reste. Une observation invalide n'est pas enregistrée. Un prix trop éloigné (<code>outlier</code>, voir <a href="#rules-fr">les règles</a>) est gardé de côté et peut encore compter plus tard.</li>
+    <li><code>rescued</code> : prix trop éloignés, de cette requête ou d'envois précédents sur les mêmes objets, comptés finalement parce que d'autres sources les ont confirmés. Un prix de cette requête repêché tout de suite est dans <code>counted</code>, pas dans <code>rejected</code>.</li>
+  </ul>
+  <p><code>401</code> : clé absente, fausse ou révoquée. <code>413</code> : trop d'observations. <code>429</code> : trop de requêtes. Des exemples curl et JavaScript sont dans la version anglaise de cette page.</p>
 
   <h3 id="rules-fr">Règles contre les abus</h3>
   <ul>
@@ -541,6 +570,7 @@ Content-Type: application/json
     <tr><td><code>GET /api/data/v1/entities/&lt;kind&gt;</code><br><code>?q=</code> <code>&amp;cat=</code> <code>&amp;type=</code> <code>&amp;pos=</code> <code>&amp;tag=</code> <code>&amp;offset=</code> <code>&amp;limit=</code> <code>&amp;lang=</code></td><td>Les cartes d'une sorte, avec les filtres et leur nombre (<code>types</code>, et <code>tags</code> pour les compétences). <code>limit</code> : 1 à 200, 48 par défaut. Pour <code>goods</code> : <code>cats</code> donne les catégories de joueur (<code>id</code>, <code>label</code>, <code>emoji</code>, <code>icon</code>, <code>count</code> selon la recherche) et <code>cat</code> celle choisie ; <code>cat=</code> (<code>currency</code>, <code>craft</code>, <code>graft</code>, <code>divinity</code>, <code>destiny</code>, <code>compass</code>, <code>memory</code>, <code>prism</code>, <code>season</code>) garde ses objets et ne liste que ses <code>types</code>. <code>type=</code> seul marche toujours et renvoie la catégorie de ce type. Pour <code>affix</code> : les mêmes <code>cats</code> / <code>cat=</code> (<code>weapon</code>, <code>armor</code>, <code>jewelry</code>, <code>legendary</code>, <code>corrosion</code>, <code>tower</code>, <code>graft</code>, <code>prism</code>, <code>memory</code>, <code>special</code> pour Soul Candle, rituels de mélange et tablettes de divinité, <code>other</code> pour les affixes d'aucune table de craft), tirées des tables de craft où l'affixe roule ; un affixe peut être dans plusieurs catégories. Dans une catégorie, <code>types</code> donne ses emplacements (Claw, STR Helmet, Vorax Limb: Legs…) ou genres (Prism Gauge - Rare…) et <code>type=</code> en garde un. <code>positions</code> compte préfixes, suffixes, affixes de base et autres, <code>pos=</code> (<code>prefix</code>, <code>suffix</code>, <code>base</code>, <code>other</code>) en garde un, avec <code>cat=</code> et <code>type=</code>. Certaines sortes montrent une carte par nom : les autres versions gardent leur id et leur fiche (voir <code>links</code> plus bas).</td></tr>
     <tr><td><code>GET /api/data/v1/entities/&lt;kind&gt;/&lt;id&gt;</code><br><code>?lang=</code></td><td>Une chose, fusionnée : <code>names</code>, <code>tags</code>, <code>facts</code>, <code>description</code> (texte du jeu avec les valeurs par niveau), <code>levels</code> (<code>max</code> et <code>series</code> : chaque nombre par niveau, avec son unité, son élément et ses <code>sources</code>), <code>sections</code> (lignes d'affixes, effets de talents…), <code>links</code> (soutiens, objet de base, légendaires sur une base…), <code>rows</code> (chaque ligne brute utilisée, avec son adresse, sa version, son historique et ses changements en attente) et <code>api</code>.</td></tr>
   </table></div>
+  <p>Chaque fiche est une page du site : <code>https://tlicompanion.com/data?k=&lt;kind&gt;&amp;id=&lt;id&gt;</code>, par exemple <a href="/data?k=goods&amp;id=100200">https://tlicompanion.com/data?k=goods&amp;id=100200</a>. Les identifiants sont stables : les liens depuis ton site ou ton outil sont les bienvenus. L'id d'un objet des prix n'est pas toujours celui de sa fiche (les légendaires et les compétences ont les leurs) : trouve la fiche avec <code>POST /api/data/v1/resolve</code> plutôt que de construire l'adresse à partir de l'id de l'objet.</p>
   <p>Autres champs d'une fiche, quand ils s'appliquent :</p>
   <ul>
     <li><code>facts[].link</code> : un fait qui mène ailleurs, soit une autre fiche (<code>{ "kind": "system", "id": "Graft" }</code>), soit une page du site (<code>{ "href": "/data?k=talent&amp;tree=..." }</code>) : l'arbre d'un talent, le système d'un objet…</li>
@@ -591,7 +621,7 @@ const table = await (await fetch('https://tlicompanion.com/api/data/v1/download/
     <li>Tables : <code>offset</code> + <code>limit</code> (au plus 100 lignes par requête) ; la réponse donne <code>total</code>. Pour une table entière, le téléchargement est plus rapide.</li>
     <li>Sans clé : 120 requêtes par minute et par adresse, et 30 téléchargements par minute. Avec une clé qui inclut les données du jeu : 600 requêtes et 150 téléchargements par minute et par clé. Au-delà, <code>429</code>.</li>
     <li>Les réponses sont en cache 60 secondes, les derniers téléchargements 5 minutes, les téléchargements versionnés pour toujours.</li>
-    <li>Les erreurs arrivent sous la forme <code>{ "error": "…" }</code> : <code>400</code> paramètre invalide, <code>404</code> table, ligne ou adresse inconnue, <code>405</code> tout sauf GET (sauf pour <a href="#data-send-fr">envoyer des corrections</a>), <code>401</code> clé fausse ou révoquée, <code>403</code> clé qui n'a pas été demandée pour les données du jeu.</li>
+    <li>Les erreurs arrivent sous la forme <code>{ "error": "…" }</code> : <code>400</code> paramètre invalide, <code>404</code> table, ligne ou adresse inconnue, <code>405</code> tout sauf GET (sauf <code>POST /api/data/v1/resolve</code> et <a href="#data-send-fr">l'envoi de corrections</a>), <code>401</code> clé fausse ou révoquée, <code>403</code> clé qui n'a pas été demandée pour les données du jeu.</li>
   </ul>
 
   <h3>Licence</h3>

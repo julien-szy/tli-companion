@@ -5,6 +5,7 @@
 //   (sources: { app, tools }). Un objet n'apparaît que s'il a été vu par au moins MIN_PLAYERS joueurs sur 7 jours
 //   (une clé d'outil = un joueur) ; un jour de l'historique (joueurs de l'app seulement), s'il en a au moins autant.
 // - Écriture : POST /api/public/v1/prices avec une clé d'outil (Authorization: Bearer), voir priceTools.js.
+// - Ligues : GET /api/public/v1/leagues (sans clé, CORS *), ligues visibles et ligue par défaut.
 // Format figé : ne rien retirer ni renommer en v1, seulement ajouter des champs. Documentation : /api
 // (public/api.html). Les données du jeu (sans prix) sont sur /data (datahub.js).
 // La lecture d'un build partagé (/api/public/v1/builds/<id>), pour le planner du site (/builds/), reste réservée au
@@ -13,7 +14,7 @@ const SITE = 'https://tlicompanion.com';
 const MIN_PLAYERS = 3;
 const CACHE_S = 600;
 
-module.exports = function ({ db, priceTable, league = 'ss14', itemName, ITEM_CATS, rateLimit, clientIp, send, HttpError, TobShare, PriceTools }) {
+module.exports = function ({ db, priceTable, league = 'ss14', itemName, ITEM_CATS, rateLimit, clientIp, send, HttpError, TobShare, PriceTools, L }) {
   const CORS = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
@@ -114,11 +115,18 @@ module.exports = function ({ db, priceTable, league = 'ss14', itemName, ITEM_CAT
     };
   }
 
+  // Ligues visibles (jamais les ligues masquées, ex. ss15 avant son ouverture), la ligue par défaut (celle des
+  // lectures de prix) et sa version Hardcore : pour les outils, /api/leagues étant réservé au site et à l'app.
+  function leagues() {
+    const list = L ? L.visible().map(({ id, season, hc, name }) => ({ id, season, hc, name })) : [{ id: league, season: null, hc: false, name: league }];
+    return { ...meta(), default: L ? L.DEFAULT : league, defaultHc: L ? L.DEFAULT_HC : null, count: list.length, leagues: list };
+  }
+
   // Renvoie true si la requête était pour l'API publique (réponse envoyée).
   return function handle(req, res, url) {
     if (!url.pathname.startsWith('/api/public/')) return false;
-    // CORS seulement pour les prix : les builds partagés restent lisibles par le site lui-même uniquement.
-    const isPrices = url.pathname === '/api/public/v1/prices' || url.pathname.startsWith('/api/public/v1/prices/');
+    // CORS seulement pour les prix et les ligues : les builds partagés restent lisibles par le site lui-même uniquement.
+    const isPrices = url.pathname === '/api/public/v1/prices' || url.pathname.startsWith('/api/public/v1/prices/') || url.pathname === '/api/public/v1/leagues';
     const cors = isPrices ? CORS : {};
     try {
       if (req.method === 'OPTIONS' && isPrices) {
@@ -144,6 +152,7 @@ module.exports = function ({ db, priceTable, league = 'ss14', itemName, ITEM_CAT
       let m;
       let cache = `public, max-age=${CACHE_S}`;
       if (url.pathname === '/api/public/v1/prices') body = list();
+      else if (url.pathname === '/api/public/v1/leagues') body = leagues();
       else if ((m = /^\/api\/public\/v1\/prices\/(\d{1,12})$/.exec(url.pathname))) {
         const days = Math.min(120, Math.max(1, Math.trunc(+url.searchParams.get('days')) || 30));
         body = item(+m[1], days);
