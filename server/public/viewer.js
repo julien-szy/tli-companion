@@ -28,7 +28,7 @@ const VS = {
     newBuild: 'Another code', lv: 'Lv {n}', by: 'by {a}', dps: 'DPS', dpsFrom: 'recorded in the build', dpsTob: 'calculated by TorchOfBuilding {v}', dpsMain: 'main skill alone: {n}', noDps: 'no DPS in this build', mainSkill: 'Main skill',
     loadout: 'Loadout', warnLen: 'This code declares a wrong length: TorchOfBuilding’s next version may refuse it.',
     gear: 'Gear', spare: 'Spare gear ({n})', empty: 'empty', skills: 'Skills', active: 'Active skills', passive: 'Passive skills', off: 'off', grantedBy: 'granted by {x}', supports: 'Supports',
-    dxOpen: 'Open in game data', skActiveOne: 'Active Skill', skPassiveOne: 'Passive', locked: 'Locked', supOpen: 'Open the support page', memBase: 'Base stat', memFixed: 'Fixed affixes', memRandom: 'Random affixes', memRevival: 'Memory revival', skDetails: 'Details', skOpen: 'Open the skill page', skNoDesc: 'No description yet.', tierN: 'tier {n}',
+    dxOpen: 'Open in game data', skActiveOne: 'Active Skill', skPassiveOne: 'Passive', locked: 'Locked', supOpen: 'Open the support page', memBase: 'Base stat', memFixed: 'Fixed affixes', memRandom: 'Random affixes', memRevival: 'Memory revival', skDetails: 'Details', skOpen: 'Open the skill page', skNoDesc: 'No description yet.', tierN: 'tier {n}', skAtLv: 'Values at level {n}', skAtMax: 'Values at level {n}: our data stops there', skEnOnly: '',
     hero: 'Hero', traits: 'Hero traits', memories: 'Hero memories', spareMem: 'Spare memories ({n})', rarity: ['Normal', 'Magic', 'Rare', 'Epic', 'Ultimate'],
     talents: 'Talents', page: ['God', 'Profession', 'Profession', 'Profession'], points: '{n} points', cores: 'Core talents', prism: 'Prism', inverse: 'Inverse Image', emptyPage: 'empty page', coreAdd: 'Added to the core talent', coreRep: 'Replaces the core talent', coreNone: 'No core talent picked on this page: the base effect does nothing', coreOn: 'Applies to the core talent: {c}', prismAdd: 'Added by the prism', prismRep: 'Replaced by the prism',
     slates: 'Divinity slates', spareSlates: 'In the inventory ({n})', pacts: 'Pactspirits', follower: 'Follower', innate: 'Innate', playerLines: 'Gives the player', config: 'Configuration',
@@ -46,7 +46,7 @@ const VS = {
     newBuild: 'Un autre code', lv: 'Niv. {n}', by: 'par {a}', dps: 'DPS', dpsFrom: 'enregistré dans le build', dpsTob: 'calculé par TorchOfBuilding {v}', dpsMain: 'compétence principale seule : {n}', noDps: 'pas de DPS dans ce build', mainSkill: 'Compétence principale',
     loadout: 'Variante', warnLen: 'Ce code annonce une mauvaise longueur : la prochaine version de TorchOfBuilding pourrait le refuser.',
     gear: 'Équipement', spare: 'Équipement de rechange ({n})', empty: 'vide', skills: 'Compétences', active: 'Compétences actives', passive: 'Compétences passives', off: 'désactivée', grantedBy: 'donnée par {x}', supports: 'Soutiens',
-    dxOpen: 'Ouvrir dans les données du jeu', skActiveOne: 'Compétence active', skPassiveOne: 'Passive', locked: 'Verrouillé', supOpen: 'Ouvrir la fiche du soutien', memBase: 'Stat de base', memFixed: 'Affixes fixes', memRandom: 'Affixes aléatoires', memRevival: 'Renaissance de la mémoire', skDetails: 'Détails', skOpen: 'Ouvrir la fiche de la compétence', skNoDesc: 'Pas encore de description.', tierN: 'palier {n}',
+    dxOpen: 'Ouvrir dans les données du jeu', skActiveOne: 'Compétence active', skPassiveOne: 'Passive', locked: 'Verrouillé', supOpen: 'Ouvrir la fiche du soutien', memBase: 'Stat de base', memFixed: 'Affixes fixes', memRandom: 'Affixes aléatoires', memRevival: 'Renaissance de la mémoire', skDetails: 'Détails', skOpen: 'Ouvrir la fiche de la compétence', skNoDesc: 'Pas encore de description.', tierN: 'palier {n}', skAtLv: 'Valeurs au niveau {n}', skAtMax: 'Valeurs au niveau {n} : nos données s’arrêtent là', skEnOnly: 'Texte du jeu en anglais pour l’instant.',
     hero: 'Héros', traits: 'Traits du héros', memories: 'Mémoires du héros', spareMem: 'Mémoires de rechange ({n})', rarity: ['Normale', 'Magique', 'Rare', 'Épique', 'Ultime'],
     talents: 'Talents', page: ['Dieu', 'Profession', 'Profession', 'Profession'], points: '{n} points', cores: 'Talents de base', prism: 'Prisme', inverse: 'Image inversée', emptyPage: 'page vide', coreAdd: 'Ajouté au talent principal', coreRep: 'Remplace le talent principal', coreNone: 'Aucun talent principal choisi sur cette page : l’effet de base ne fait rien', coreOn: 'S’applique au talent principal : {c}', prismAdd: 'Ajouté par le prisme', prismRep: 'Remplacé par le prisme',
     slates: 'Tablettes de Divinité', spareSlates: "Dans l'inventaire ({n})", pacts: 'Pactes', follower: 'Suivant', innate: 'Inné', playerLines: 'Donne au joueur', config: 'Configuration',
@@ -64,7 +64,7 @@ const VS = {
     newBuild: 'Другой код', lv: 'Ур. {n}', by: 'автор: {a}', dps: 'DPS', dpsFrom: 'записан в билде', dpsTob: 'рассчитано TorchOfBuilding {v}', dpsMain: 'только основное умение: {n}', noDps: 'в билде нет DPS', mainSkill: 'Основное умение',
     loadout: 'Вариант', warnLen: 'В коде указана неверная длина: следующая версия TorchOfBuilding может его отклонить.',
     gear: 'Снаряжение', spare: 'Запасное снаряжение ({n})', empty: 'пусто', skills: 'Умения', active: 'Активные умения', passive: 'Пассивные умения', off: 'выкл.', grantedBy: 'даёт {x}', supports: 'Поддержки',
-    dxOpen: 'Открыть в данных игры', skActiveOne: 'Активное умение', skPassiveOne: 'Пассивное', locked: 'Закрыто', supOpen: 'Открыть страницу поддержки', memBase: 'Базовый стат', memFixed: 'Фиксированные аффиксы', memRandom: 'Случайные аффиксы', memRevival: 'Возрождение воспоминания', skDetails: 'Подробнее', skOpen: 'Открыть страницу умения', skNoDesc: 'Описания пока нет.', tierN: 'ступень {n}',
+    dxOpen: 'Открыть в данных игры', skActiveOne: 'Активное умение', skPassiveOne: 'Пассивное', locked: 'Закрыто', supOpen: 'Открыть страницу поддержки', memBase: 'Базовый стат', memFixed: 'Фиксированные аффиксы', memRandom: 'Случайные аффиксы', memRevival: 'Возрождение воспоминания', skDetails: 'Подробнее', skOpen: 'Открыть страницу умения', skNoDesc: 'Описания пока нет.', tierN: 'ступень {n}', skAtLv: 'Значения на уровне {n}', skAtMax: 'Значения на уровне {n}: дальше данных нет', skEnOnly: 'Текст игры пока только на английском.',
     hero: 'Герой', traits: 'Черты героя', memories: 'Воспоминания героя', spareMem: 'Запасные воспоминания ({n})', rarity: ['Обычное', 'Магическое', 'Редкое', 'Эпическое', 'Предельное'],
     talents: 'Таланты', page: ['Бог', 'Профессия', 'Профессия', 'Профессия'], points: '{n} очков', cores: 'Ключевые таланты', prism: 'Призма', inverse: 'Обратный образ', emptyPage: 'пустая страница', coreAdd: 'Добавляется к ключевому таланту', coreRep: 'Заменяет ключевой талант', coreNone: 'На странице не выбран ключевой талант: базовый эффект не действует', coreOn: 'Действует на ключевой талант: {c}', prismAdd: 'Добавлено призмой', prismRep: 'Заменено призмой',
     slates: 'Скрижали божества', spareSlates: 'В инвентаре ({n})', pacts: 'Пакты', follower: 'Последователь', innate: 'Врождённое', playerLines: 'Даёт игроку', config: 'Настройки',
@@ -82,7 +82,7 @@ const VS = {
     newBuild: '换一个代码', lv: '{n} 级', by: '作者：{a}', dps: 'DPS', dpsFrom: '构筑中记录', dpsTob: '由 TorchOfBuilding {v} 计算', dpsMain: '仅主技能：{n}', noDps: '此构筑没有 DPS', mainSkill: '主技能',
     loadout: '方案', warnLen: '此代码声明的长度不正确：TorchOfBuilding 的下一版本可能会拒绝它。',
     gear: '装备', spare: '备用装备（{n}）', empty: '空', skills: '技能', active: '主动技能', passive: '被动技能', off: '未开启', grantedBy: '由 {x} 提供', supports: '辅助',
-    dxOpen: '在游戏数据中打开', skActiveOne: '主动技能', skPassiveOne: '被动', locked: '未解锁', supOpen: '打开辅助技能页面', memBase: '基础属性', memFixed: '固定词缀', memRandom: '随机词缀', memRevival: '追忆复苏', skDetails: '详情', skOpen: '打开技能页面', skNoDesc: '暂无描述。', tierN: '{n} 阶',
+    dxOpen: '在游戏数据中打开', skActiveOne: '主动技能', skPassiveOne: '被动', locked: '未解锁', supOpen: '打开辅助技能页面', memBase: '基础属性', memFixed: '固定词缀', memRandom: '随机词缀', memRevival: '追忆复苏', skDetails: '详情', skOpen: '打开技能页面', skNoDesc: '暂无描述。', tierN: '{n} 阶', skAtLv: '{n} 级数值', skAtMax: '{n} 级数值：我们的数据只到这一级', skEnOnly: '游戏文本暂时只有英文。',
     hero: '英雄', traits: '英雄特性', memories: '英雄追忆', spareMem: '备用追忆（{n}）', rarity: ['普通', '魔法', '稀有', '史诗', '至臻'],
     talents: '天赋', page: ['神', '职业', '职业', '职业'], points: '{n} 点', cores: '核心天赋', prism: '棱镜', inverse: '逆像', emptyPage: '空页', coreAdd: '附加到核心天赋', coreRep: '替换核心天赋', coreNone: '此页未选择核心天赋：基础效果无效', coreOn: '作用于核心天赋：{c}', prismAdd: '棱镜附加', prismRep: '已被棱镜替换',
     slates: '神格石板', spareSlates: '在背包中（{n}）', pacts: '契灵', follower: '追随者', innate: '天生', playerLines: '提供给玩家', config: '配置',
@@ -676,7 +676,7 @@ function supDetail(i) {
   if (!x) {
     const notes = skillNotes(s);
     return `<div class="sk2-dh">${iconImg(skillIcon(s.name), 'sic')}<b>${esc(s.name)}</b> <span class="muted small">${esc(skillKind(s))}</span></div>
-      ${notes.length ? `<div class="muted small">${notes.map(esc).join(' · ')}</div>` : ''}<div class="sk2-link" data-q="${esc(s.name)}" data-l="skOpen"></div>`;
+      ${notes.length ? `<div class="muted small">${notes.map(esc).join(' · ')}</div>` : ''}<div class="sk2-info" data-q="${esc(s.name)}" data-lv="${s.passive ? '' : esc(String(s.level ?? 20))}"></div><div class="sk2-link" data-q="${esc(s.name)}" data-l="skOpen"></div>`;
   }
   const extra = [];
   const lv = supLevel(x);
@@ -684,7 +684,7 @@ function supDetail(i) {
   if (x.stars) extra.push('★'.repeat(Math.max(1, Math.min(5, Number(x.stars) || 1))));
   if (x.bonus) extra.push(String(x.bonus));
   return `<div class="sk2-dh">${iconImg(skillIcon(x.name), 'sic')}<b>${esc(x.name)}</b>${extra.length ? ` <span class="muted small">${esc(extra.join(' · '))}</span>` : ''}</div>
-    ${linesHtml(x.lines, 'lines small')}<div class="sk2-link" data-q="${esc(x.name)}" data-l="supOpen"></div>`;
+    ${linesHtml(x.lines, 'lines small')}<div class="sk2-info" data-q="${esc(x.name)}" data-lv="${esc(lv)}"></div><div class="sk2-link" data-q="${esc(x.name)}" data-l="supOpen"></div>`;
 }
 // Fiche /data d'une compétence ou d'un soutien, cherchée par nom (puis sans « (Noble) », puis après « X: »).
 const skLinkCache = new Map();
@@ -702,6 +702,80 @@ async function skLink(name) {
   skLinkCache.set(name, id);
   return id;
 }
+// Ce que fait la compétence ou le soutien, d'après sa fiche /data (/api/data/v1/entities/skill/<id>) et son texte par
+// niveau (/skillprog) : tags, valeurs chiffrées au niveau du build (dégâts, coût de mana…), puis la description du
+// jeu au même niveau. Le texte reste brut dans .sk2-desc (les mots-clés y sont repris par les infobulles).
+const skEntCache = new Map();
+const skJson = (url) => {
+  if (!skEntCache.has(url)) skEntCache.set(url, fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null));
+  return skEntCache.get(url);
+};
+const skNum = (v) => (typeof v === 'number' ? (Number.isInteger(v) ? v.toLocaleString(LANG) : String(+v.toFixed(2))) : String(v));
+// Ligne sans ses nombres : repère les lignes déjà montrées (lignes du build, bloc d'introduction répété).
+const skNorm = (l) => String(l).replace(/[-+−–\d.,()%{}\s]+/g, ' ').trim().toLowerCase();
+// Titre de bloc (« Pummel: », « Ember Projectile: »), pas une phrase qui finit par « : ».
+const skHead = (l) => /^[^.:]{1,40}:\s*$/.test(String(l));
+async function skInfo(name, lvTxt, shown = []) {
+  const id = await skLink(name);
+  if (!id) return '';
+  const e = await skJson(`/api/data/v1/entities/skill/${encodeURIComponent(id)}?lang=${encodeURIComponent(LANG)}`);
+  if (!e) return '';
+  const idx = await skJson('/skillprog/index.json');
+  const slug = idx && idx[String((e.names && e.names.en) || name).toLowerCase()];
+  const p = slug ? await skJson(`/skillprog/${encodeURIComponent(slug)}.json`) : null;
+  const lv = Number(lvTxt) || 0;
+  const max = Math.max(Number(e.levels && e.levels.max) || 0, p && !p.tier ? p.n || 0 : 0);
+  const at = lv ? Math.min(lv, max || 20) : 20; // passives et soutiens sans niveau : niveau 20, celui du texte du jeu
+  const k = at - 1;
+  // Valeurs : séries nommées (pas les modèles de soutien, déjà dans le texte, ni le niveau de personnage requis).
+  const stats = [];
+  for (const sr of (e.levels && e.levels.series) || []) {
+    if (sr.template || sr.tech || sr.key === 'charLevel') continue;
+    const v = sr.values[Math.min(k, sr.values.length - 1)];
+    if (v == null || (Array.isArray(v) && v[0] == null)) continue;
+    const txt = sr.type === 'range' ? `${skNum(v[0])}–${skNum(v[1])}${sr.element ? ' ' + sr.element : ''}` : `${skNum(v)}${sr.unit === '%' ? '%' : sr.unit ? ' ' + sr.unit : ''}`;
+    stats.push([sr.label, txt]);
+  }
+  for (const f of e.facts || []) if (['mana', 'sealed', 'mainStat'].includes(f.key)) stats.push([f.label, f.value]);
+  // Description au niveau : phrase d'introduction du jeu (écrite au niveau 20, ses nombres suivent le niveau) puis
+  // les blocs du texte par niveau ; sans texte par niveau, celui du jeu (niveau 20).
+  const tob = (e.description && e.description.blocks) || [];
+  let blocks = tob.map((b) => b.split('\n'));
+  if (p && !p.tier && p.tpl && p.vals && p.vals[Math.min(k, p.n - 1)]) {
+    const row = p.vals[Math.min(k, p.n - 1)];
+    const lines = p.tpl.map((b) => b.map((l) => l.replace(/\{(\d+)\}/g, (m, j) => row[+j] ?? '')));
+    let lead = tob[0] ? tob[0].split('\n') : null;
+    if (lead && p.n >= 20 && k !== 19) {
+      const swap = new Map();
+      p.vals[19].forEach((v, j) => { const a = String(v).replace(/^\+/, ''); const b = String(row[j]).replace(/^\+/, ''); if (a !== b && !swap.has(a)) swap.set(a, b); });
+      const keys = [...swap.keys()].sort((a, b) => b.length - a.length).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+      if (keys.length) { const re = new RegExp(`(?<![\\d.])(${keys.join('|')})(?![\\d.])`, 'g'); lead = lead.map((l) => l.replace(re, (m) => swap.get(m))); }
+    } else if (lead && p.n < 20) lead = null;
+    // Soutiens, passives, malédictions… : le texte du jeu redit le premier bloc (ou le commence), qui est plus complet.
+    const first = lines[0] && lines[0][0] ? skNorm(lines[0][0]) : '';
+    if (lead && first && !skHead(lines[0][0]) && skNorm(lead[0]).startsWith(first)) lead = null;
+    blocks = [...(lead ? [lead] : []), ...lines];
+  } else if (p && !p.tier && Array.isArray(p.levels) && p.levels[Math.min(k, p.n - 1)]) {
+    blocks = p.levels[Math.min(k, p.n - 1)].map((b) => b.map((l) => l.split('\u0001').join('')));
+  }
+  // Texte du jeu seul (auras…) : un premier bloc résumé, redit en détail par le suivant.
+  if (blocks.length > 1 && blocks[0][0] && blocks[1][0] && !skHead(blocks[1][0]) && skNorm(blocks[0][0]).startsWith(skNorm(blocks[1][0]))) blocks.shift();
+  // Pas de répétition : une ligne déjà montrée par le build (lignes du soutien, valeur tirée), ni deux fois la même
+  // ligne dans un bloc.
+  const seen = new Set(shown.map(skNorm));
+  blocks = blocks.map((b) => b.filter((l, i) => l.trim() && !(skNorm(l) && seen.has(skNorm(l))) && b.indexOf(l) === i));
+  const desc = blocks.filter((b) => b.some((l) => l.trim() && !(skHead(l) && b.length === 1))).map((b) => {
+    const ls = b.slice();
+    const head = ls.length > 1 && skHead(ls[0]) ? ls.shift().replace(/:\s*$/, '') : null;
+    return `<div class="sk2-db">${head ? `<h4>${esc(head)}</h4>` : ''}${ls.filter((l) => l.trim()).map((l) => `<p>${esc(l)}</p>`).join('')}</div>`;
+  }).join('');
+  const tags = (e.tags || []).map((t) => `<span class="sk2-tag">${esc(t.name)}</span>`).join('');
+  const note = !lv ? '' : lv > at ? vs('skAtMax', { n: at }) : stats.length || desc ? vs('skAtLv', { n: at }) : '';
+  return `${tags ? `<div class="sk2-tags">${tags}</div>` : ''}
+    ${stats.length ? `<div class="sk2-stats">${stats.map(([l, v]) => `<span><span class="muted">${esc(l)}</span> <b>${esc(v)}</b></span>`).join('')}</div>` : ''}
+    ${desc ? `<div class="sk2-desc">${desc}</div>` : ''}
+    ${note || (desc && vs('skEnOnly')) ? `<div class="sk2-note muted">${esc([note, desc ? vs('skEnOnly') : ''].filter(Boolean).join(' · '))}</div>` : ''}`;
+}
 function skillEvents(root) {
   const box = root.querySelector('.bv-sk2');
   if (!box) return;
@@ -711,6 +785,11 @@ function skillEvents(root) {
     if (!a || !a.dataset.q) return;
     const id = await skLink(a.dataset.q);
     if (id && a.isConnected) a.innerHTML = `<a href="/data?k=skill&amp;id=${encodeURIComponent(id)}">${esc(vs(a.dataset.l))} →</a>`;
+    const box = det.querySelector('.sk2-info');
+    if (!box || !box.dataset.q) return;
+    const shown = [...det.querySelectorAll('.lines li')].map((li) => li.textContent);
+    const html = await skInfo(box.dataset.q, box.dataset.lv, shown).catch(() => '');
+    if (html && box.isConnected) box.innerHTML = html;
   };
   // Survol, focus clavier ou clic (toucher) : l'élément devient le choix, et le reste en sortant.
   const pick = (i) => {
