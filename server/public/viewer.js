@@ -668,24 +668,33 @@ function skillPane() {
     <div class="sk2-det" aria-live="polite">${supDetail(st.sup)}</div>`;
 }
 const skillKind = (s) => (s.passive ? vs('skPassiveOne') : `${vs('skActiveOne')} · ${vs('level', { n: s.level ?? 20 })}`);
-// Détails de l'élément choisi sous l'hexagone, avec le lien vers sa fiche /data : la compétence (« core ») ou un
-// soutien (comme avant : niveau, étoiles, bonus, lignes). Le choix reste jusqu'au survol ou au clic d'un autre élément.
-function supDetail(i) {
-  const s = SKL.find((x) => x.key === st.sk);
-  if (!s) return '';
-  const x = i != null && i !== 'core' ? supObj((s.supports || [])[i]) : null;
-  if (!x) {
-    const notes = skillNotes(s);
-    return `<div class="sk2-dh">${iconImg(skillIcon(s.name), 'sic')}<b>${esc(s.name)}</b> <span class="muted small">${esc(skillKind(s))}</span></div>
-      ${notes.length ? `<div class="muted small">${notes.map(esc).join(' · ')}</div>` : ''}<div class="sk2-info" data-q="${esc(s.name)}" data-lv="${s.passive ? '' : esc(String(s.level ?? 20))}"></div><div class="sk2-link" data-q="${esc(s.name)}" data-l="skOpen"></div>`;
-  }
+// Ligne fixe sous l'hexagone pour l'élément choisi (clic, toucher ou clavier) : nom, genre et niveau, lien vers sa fiche
+// /data. Toujours une ligne : la page ne bouge pas. Le détail (lignes, tags, valeurs, texte du jeu) est dans
+// l'infobulle flottante (skTip), au survol ou au toucher.
+function supExtra(x) {
   const extra = [];
   const lv = supLevel(x);
   if (lv) extra.push(vs('level', { n: lv }));
   if (x.stars) extra.push('★'.repeat(Math.max(1, Math.min(5, Number(x.stars) || 1))));
   if (x.bonus) extra.push(String(x.bonus));
-  return `<div class="sk2-dh">${iconImg(skillIcon(x.name), 'sic')}<b>${esc(x.name)}</b>${extra.length ? ` <span class="muted small">${esc(extra.join(' · '))}</span>` : ''}</div>
-    ${linesHtml(x.lines, 'lines small')}<div class="sk2-info" data-q="${esc(x.name)}" data-lv="${esc(lv)}"></div><div class="sk2-link" data-q="${esc(x.name)}" data-l="supOpen"></div>`;
+  return extra.join(' · ');
+}
+function supDetail(i) {
+  const s = SKL.find((x) => x.key === st.sk);
+  if (!s) return '';
+  const x = i != null && i !== 'core' ? supObj((s.supports || [])[i]) : null;
+  const name = x ? x.name : s.name, sub = x ? supExtra(x) : skillKind(s);
+  return `<div class="sk2-dh">${iconImg(skillIcon(name), 'sic')}<b>${esc(name)}</b>${sub ? ` <span class="muted small">${esc(sub)}</span>` : ''}<span class="sk2-link" data-q="${esc(name)}" data-l="${x ? 'supOpen' : 'skOpen'}"></span></div>`;
+}
+// Contenu de l'infobulle d'une compétence (i = 'core') ou d'un soutien : en-tête et lignes tout de suite, puis skInfo.
+function skTipParts(s, i) {
+  const x = i != null && i !== 'core' ? supObj((s.supports || [])[i]) : null;
+  if (!x) {
+    const notes = skillNotes(s);
+    return { head: `<b>${esc(s.name)}</b><span class="hx-tiplv">${esc(skillKind(s))}</span>${notes.length ? `<div class="muted small">${notes.map(esc).join(' · ')}</div>` : ''}`, q: s.name, lv: s.passive ? '' : String(s.level ?? 20) };
+  }
+  const sub = supExtra(x);
+  return { head: `<b>${esc(x.name)}</b>${sub ? `<span class="hx-tiplv">${esc(sub)}</span>` : ''}${linesHtml(x.lines, 'lines small')}`, q: x.name, lv: supLevel(x) || '' };
 }
 // Fiche /data d'une compétence ou d'un soutien, cherchée par nom (puis sans « (Noble) », puis après « X: »).
 const skLinkCache = new Map();
@@ -705,7 +714,7 @@ async function skLink(name) {
 }
 // Ce que fait la compétence ou le soutien, d'après sa fiche /data (/api/data/v1/entities/skill/<id>) et son texte par
 // niveau (/skillprog) : tags, valeurs chiffrées au niveau du build (dégâts, coût de mana…), puis la description du
-// jeu au même niveau. Le texte reste brut dans .sk2-desc (les mots-clés y sont repris par les infobulles).
+// jeu au même niveau. Montré dans l'infobulle des compétences (skTip), où les mots-clés sont soulignés et définis.
 const skEntCache = new Map();
 const skJson = (url) => {
   if (!skEntCache.has(url)) skEntCache.set(url, fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null));
@@ -777,6 +786,49 @@ async function skInfo(name, lvTxt, shown = []) {
     ${desc ? `<div class="sk2-desc">${desc}</div>` : ''}
     ${note || (desc && vs('skEnOnly')) ? `<div class="sk2-note muted">${esc([note, desc ? vs('skEnOnly') : ''].filter(Boolean).join(' · '))}</div>` : ''}`;
 }
+const HOVER = !!(window.matchMedia && window.matchMedia('(hover: hover)').matches);
+// Infobulle flottante des compétences et soutiens (hexagone et liste de gauche) : survol ou focus ; au toucher, un
+// appui l'ouvre, un second la ferme. Les mots-clés du texte y sont soulignés et définis en bas (kwMark).
+const skTip = (() => {
+  let el = null, on = null, tok = 0;
+  const box = () => {
+    if (!el) { el = document.createElement('div'); el.id = 'skTip'; el.className = 'hx-tip sk-tip'; el.setAttribute('role', 'tooltip'); document.body.appendChild(el); }
+    return el;
+  };
+  const place = (a) => {
+    if (!a.isConnected) return;
+    const b = box(), r = a.getBoundingClientRect(), w = b.offsetWidth, h = b.offsetHeight;
+    let x = r.right + 10, y = r.top;
+    if (x + w > innerWidth - 8) x = r.left - w - 10;
+    if (x < 8) { x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)); y = r.bottom + 6; if (y + h > innerHeight - 8) y = r.top - h - 6; }
+    y = Math.max(8, Math.min(y, innerHeight - h - 8));
+    b.style.left = `${x}px`; b.style.top = `${y}px`;
+  };
+  const hide = () => { if (el) el.style.display = 'none'; on = null; tok++; };
+  const show = async (a, s, i) => {
+    if (!s) return;
+    const me = ++tok;
+    on = a;
+    const P = skTipParts(s, i), b = box();
+    b.innerHTML = `${P.head}<div class="sk2-info"></div>`;
+    b.querySelectorAll('[data-dxa]').forEach((n) => n.removeAttribute('data-dxa'));
+    b.style.display = 'block';
+    kwMark(b);
+    place(a);
+    const shown = [...b.querySelectorAll('.lines li')].map((li) => li.textContent);
+    const html = await skInfo(P.q, P.lv, shown).catch(() => '');
+    if (me !== tok || !html) return;
+    b.querySelector('.sk2-info').innerHTML = html;
+    b.querySelectorAll('.kw-gl').forEach((g) => g.remove());
+    b.removeAttribute('data-kwg');
+    kwMark(b);
+    place(a);
+  };
+  window.addEventListener('scroll', () => { if (HOVER) hide(); }, { passive: true });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
+  document.addEventListener('click', (e) => { if (on && !(e.target.closest && e.target.closest('[data-sktip]'))) hide(); });
+  return { show, hide, isOn: (a) => on === a };
+})();
 function skillEvents(root) {
   const box = root.querySelector('.bv-sk2');
   if (!box) return;
@@ -786,13 +838,8 @@ function skillEvents(root) {
     if (!a || !a.dataset.q) return;
     const id = await skLink(a.dataset.q);
     if (id && a.isConnected) a.innerHTML = `<a href="/data?k=skill&amp;id=${encodeURIComponent(id)}">${esc(vs(a.dataset.l))} →</a>`;
-    const box = det.querySelector('.sk2-info');
-    if (!box || !box.dataset.q) return;
-    const shown = [...det.querySelectorAll('.lines li')].map((li) => li.textContent);
-    const html = await skInfo(box.dataset.q, box.dataset.lv, shown).catch(() => '');
-    if (html && box.isConnected) box.innerHTML = html;
   };
-  // Survol, focus clavier ou clic (toucher) : l'élément devient le choix, et le reste en sortant.
+  // Clic, toucher ou clavier : l'élément devient le choix (ligne sous l'hexagone). Le survol ne montre que l'infobulle.
   const pick = (i) => {
     if (st.sup === i) return;
     st.sup = i;
@@ -801,21 +848,41 @@ function skillEvents(root) {
     fillLink(det);
     pane.querySelectorAll('[data-sup]').forEach((b) => b.classList.toggle('on', b.dataset.sup === String(i)));
   };
+  // Infobulle d'un déclencheur : survol / focus, ou appui (toucher) qui ouvre puis ferme.
+  const tip = (a, sOf, i) => {
+    a.dataset.sktip = '';
+    if (HOVER) {
+      a.addEventListener('mouseenter', () => skTip.show(a, sOf(), i));
+      a.addEventListener('mouseleave', skTip.hide);
+    }
+    a.addEventListener('focus', () => { if (HOVER) skTip.show(a, sOf(), i); });
+    a.addEventListener('blur', () => { if (HOVER) skTip.hide(); });
+  };
+  const tapTip = (a, s, i) => { if (HOVER) return; if (skTip.isOn(a)) skTip.hide(); else skTip.show(a, s, i); };
+  const cur = () => SKL.find((x) => x.key === st.sk);
   const wire = () => {
     pane.querySelectorAll('[data-sup]').forEach((b) => {
       const i = b.dataset.sup === 'core' ? 'core' : Number(b.dataset.sup);
-      b.onmouseenter = b.onfocus = b.onclick = () => pick(i);
+      tip(b, cur, i);
+      b.onfocus = () => pick(i);
+      b.onclick = () => { pick(i); tapTip(b, cur(), i); };
       b.classList.toggle('on', b.dataset.sup === String(st.sup));
     });
     fillLink(pane.querySelector('.sk2-det'));
   };
-  box.querySelectorAll('.sk2-it').forEach((b) => (b.onclick = () => {
-    st.sk = b.dataset.sk; st.sup = 'core';
-    box.querySelectorAll('.sk2-it').forEach((x) => x.classList.toggle('on', x === b));
-    pane.innerHTML = skillPane();
-    wire();
-    if (window.matchMedia('(max-width: 720px)').matches) pane.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }));
+  box.querySelectorAll('.sk2-it').forEach((b) => {
+    const sOf = () => SKL.find((x) => x.key === b.dataset.sk);
+    tip(b, sOf, 'core');
+    b.onclick = () => {
+      if (st.sk !== b.dataset.sk) {
+        st.sk = b.dataset.sk; st.sup = 'core';
+        box.querySelectorAll('.sk2-it').forEach((x) => x.classList.toggle('on', x === b));
+        pane.innerHTML = skillPane();
+        wire();
+      }
+      tapTip(b, sOf(), 'core');
+    };
+  });
   wire();
 }
 
@@ -1417,8 +1484,8 @@ dxRun();
 // ouvre, un autre ferme). Définitions : infobulles du jeu, /keywords.json (scripts/keywords.js), en anglais et en chinois.
 // Seulement les lignes de la page (li, p) : pas les noms, titres, boutons ni liens. Les infobulles flottantes (talents,
 // talents principaux, prisme : .hx-tipsrc ; objet survolé : #bvTip) ne se survolent pas : leurs mots-clés y sont
-// soulignés et définis en bas. Dans le panneau hexagonal des compétences (.bv-sk2), seulement la description (.sk2-desc).
-const KW_SKIP = 'a,button,h1,h2,h3,summary,label,textarea,input,select,code,pre,.kw,.kw-gl,.lvb,.dxl,.iname,.sname,.slot,.chip,.sk2-dh,.bv-paste,.codebox';
+// soulignés et définis en bas, comme l'infobulle des compétences (#skTip). Le panneau des compétences (.bv-sk2) n'en a pas.
+const KW_SKIP = 'a,button,h1,h2,h3,summary,label,textarea,input,select,code,pre,.kw,.kw-gl,.lvb,.dxl,.iname,.sname,.slot,.chip,.sk2-dh,.bv-sk2,.bv-paste,.codebox';
 const KW_TXT = {
   en: { src: '', gl: 'Keywords' }, fr: { src: 'Définition du jeu (en anglais)', gl: 'Mots-clés' }, ru: { src: 'Определение из игры (на английском)', gl: 'Ключевые слова' }, zh: { src: '', gl: '关键词' },
 };
@@ -1447,7 +1514,7 @@ function kwMark(root) {
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode: (n) => {
       const p = n.parentElement;
-      if (!p || n.nodeValue.length < 3 || p.closest(KW_SKIP) || !p.closest('li,p') || (p.closest('.bv-sk2') && !p.closest('.sk2-desc')) || p.closest('.hx-tipsrc[data-kwg]')) return NodeFilter.FILTER_REJECT;
+      if (!p || n.nodeValue.length < 3 || p.closest(KW_SKIP) || !p.closest('li,p') || p.closest('.hx-tipsrc[data-kwg]')) return NodeFilter.FILTER_REJECT;
       KW.re.lastIndex = 0;
       return KW.re.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
     },
@@ -1462,7 +1529,7 @@ function kwMark(root) {
       if (m.index > at) frag.append(s.slice(at, m.index));
       const sp = document.createElement('span');
       sp.className = 'kw';
-      if (!n.parentElement.closest('.hx-tipsrc,#bvTip')) sp.tabIndex = 0;
+      if (!n.parentElement.closest('.hx-tipsrc,#bvTip,#skTip')) sp.tabIndex = 0;
       sp.dataset.kw = m[0];
       sp.textContent = m[0];
       frag.append(sp);
@@ -1472,7 +1539,7 @@ function kwMark(root) {
     n.replaceWith(frag);
   }
   root.querySelectorAll('.hx-tipsrc:not([data-kwg])').forEach(kwGloss);
-  if (root.id === 'bvTip') { const c = root.querySelector('.bv-item') || root; if (!c.dataset.kwg) kwGloss(c); }
+  if (root.id === 'bvTip' || root.id === 'skTip') { const c = root.querySelector('.bv-item') || root; if (!c.dataset.kwg) kwGloss(c); }
 }
 let kwTimer = 0;
 new MutationObserver(() => { if (KW && !kwTimer) kwTimer = setTimeout(() => { kwTimer = 0; kwMark(main); }, 30); }).observe(main, { childList: true, subtree: true });
