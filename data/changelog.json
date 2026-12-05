@@ -5,6 +5,18 @@
   },
   "releases": [
     {
+      "version": "2.4.3",
+      "date": "2026-12-05",
+      "en": [
+        "Home: the « Almost there » card no longer asks for worn gear details, which the app does not read yet, so it no longer stays red.",
+        "Website: build pages show keyword tooltips (cyan words), core talent details on prisms, the real area of each prism, and skill details in a tooltip on hover."
+      ],
+      "fr": [
+        "Accueil : l'encadré « Presque prêt » ne demande plus le détail de l'équipement porté, que l'app ne lit pas encore, et ne reste donc plus en rouge.",
+        "Site : les pages de build affichent des infobulles sur les mots-clés (en cyan), le talent de cœur des prismes, la vraie zone de chaque prisme et le détail des skills au survol."
+      ]
+    },
+    {
       "version": "2.4.2",
       "date": "2026-12-05",
       "en": [
