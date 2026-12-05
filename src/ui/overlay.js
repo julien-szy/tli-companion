@@ -48,6 +48,56 @@ $('prismGold').onclick = () => prismId && tli.action('prismRarity', { id: prismI
 let recording = false;
 $('btnRec').onclick = () => tli.action(recording ? 'stopFarm' : 'startFarm');
 $('slBtn').onclick = (e) => { e.stopPropagation(); tli.action('sandlordStart'); }; // minuteur Sandlord : démarrer ou relancer
+// Port de l'oasis (Sandlord) : stocks lus dans le log ; la demande de la commande (absente du log) est tapée ici.
+let sgView = null, sgKey = null, sgSeq = null;
+const sgNum = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u202f');
+function renderGoods(v) {
+  sgView = v;
+  $('sGoods').hidden = !v;
+  if (!v) return;
+  // Autre commande, fermeture ou reroll : la saisie précédente ne vaut plus.
+  if (v.seq !== sgSeq) { sgSeq = v.seq; sgKey = null; $('sgQty').value = ''; }
+  const grid = $('sgGrid');
+  if (grid.childElementCount !== v.goods.length) {
+    grid.innerHTML = v.goods.map((g) => `<button class="sg" data-g="${esc(g.key)}">${icon(g.img)}<span></span></button>`).join('');
+  }
+  const need = parseInt($('sgQty').value.replace(/\D/g, ''), 10);
+  let sel = null;
+  v.goods.forEach((g, i) => {
+    const el = grid.children[i], on = v.order && g.key === sgKey;
+    el.lastElementChild.textContent = g.qty == null ? '–' : sgNum(g.qty);
+    el.title = g.name;
+    el.classList.toggle('zero', g.qty === 0);
+    el.classList.toggle('sel', on);
+    el.classList.toggle('ok', on && need > 0 && g.qty != null && g.qty >= need);
+    el.classList.toggle('ko', on && need > 0 && g.qty != null && g.qty < need);
+    if (on) sel = g;
+  });
+  $('sgNeed').hidden = !sel;
+  const res = $('sgRes');
+  res.textContent = ''; res.className = 'sg-res';
+  if (sel) {
+    if ($('sgImg').getAttribute('src') !== sel.img) $('sgImg').src = sel.img;
+    $('sgImg').title = sel.name;
+    if (need > 0 && sel.qty != null) {
+      const ok = sel.qty >= need;
+      res.textContent = ok ? '✔ ' + t('sg.enough') : '✖ ' + t('sg.missing', { n: sgNum(need - sel.qty) });
+      res.classList.add(ok ? 'ok' : 'ko');
+    }
+  }
+  const noStock = v.goods.every((g) => g.qty == null);
+  $('sgHint').textContent = noStock ? t('sg.noStock') : v.order && !sel ? t('sg.pick') : '';
+  $('sgHint').hidden = !$('sgHint').textContent;
+}
+$('sgGrid').onclick = (e) => {
+  const b = e.target.closest('[data-g]');
+  if (!b || !sgView || !sgView.order) return;
+  if (sgKey !== b.dataset.g) { sgKey = b.dataset.g; $('sgQty').value = ''; }
+  renderGoods(sgView);
+  $('sgQty').focus();
+};
+$('sgQty').oninput = () => { if (sgView) renderGoods(sgView); };
+
 // Double-clic sur la barre = réduire / agrandir
 document.querySelector('.mini').ondblclick = () => tli.action('collapse');
 // Mode ultra minimal : double-clic = ouvrir le tableau de bord.
@@ -198,6 +248,8 @@ tli.onState((s) => {
     $('tart').classList.toggle('ready', tt.value < tt.max && tt.value >= tt.entry);
     $('tart').title = t('tart.tip', { entry: tt.entry, max: tt.max });
   }
+
+  renderGoods(s.sandPort);
 
   // Minuteur Sandlord : affiché dès que le joueur est passé par le Sandlord (ou l'a lancé), ou s'il tourne.
   const sl = s.sandlord;

@@ -69,6 +69,10 @@ function parseTs(line) {
   return Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6], +m[7]);
 }
 
+// Écrans du Port de l'oasis (Sandlord) : ouverture / fermeture, et bouton « Refresh Orders ».
+const SAND_PAGE_RE = /DispatchPageRunChange PageName = (S10GamePlayBuildingAirport|S10GamePlayTradePortDetail) , PageRunState = (\w+)/;
+const ORDER_REFRESH = 'UIButton@ normal-click UIButton_Refresh';
+
 const CONSUM_RE = /ConsumMgr:ResreshConsumData (\w+) Value (-?\d+)/;
 
 class LogParser {
@@ -103,6 +107,7 @@ class LogParser {
        line.includes('GetCardDataByMapOrder') || line.endsWith('[Game] AffixInfos') || line.includes('ResreshConsumData') ||
        line.includes('SelectRoleNetMgr@_EnterLevelStep5') || line.includes('SetPlayerEquipment(BaseId=') ||
        line.includes('ExpMgr@UpdateExp') || line.includes('Open FightFailureView') || line.includes('KilledSkill:') || line.includes('AttributeMgr:Log(') ||
+       line.includes('PageName = S10GamePlay') || line.includes(ORDER_REFRESH) ||
        line.includes('RoleAttrMgr@') || line.includes('PageId=-6') || line.includes('PageId=-1') || line.includes('UI_S10_SMDH_Event_Alerts') || line.includes('+SeasonId ['));
     if (!hasBag && !hasItem && !hasLevel && !hasXchg && !hasMisc) return;
 
@@ -121,6 +126,12 @@ class LogParser {
       // Saison du personnage connecté (bloc GetPlayerData) : 1601 = saison normale, 1631 = Hardcore.
       const sm = /\+SeasonId \[(\d+)\]/.exec(line);
       if (sm) { this.onEvent({ type: 'season', ts: t, id: +sm[1] }); return; }
+      if (line.includes(ORDER_REFRESH)) { this.onEvent({ type: 'orderRefresh', ts: t }); return; }
+      if (line.includes('PageName = S10GamePlay')) {
+        const p = SAND_PAGE_RE.exec(line);
+        if (p) this.onEvent({ type: 'sandPage', ts: t, page: p[1] === 'S10GamePlayBuildingAirport' ? 'port' : 'order', open: p[2] === 'Run' });
+        return;
+      }
       if (line.includes('RoleAttrMgr@')) {
         const n = ATTR_NAME_RE.exec(line);
         if (n) { this.attrName = { name: n[1], id: +n[2] }; return; }

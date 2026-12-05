@@ -5,7 +5,7 @@
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node test/run-on-log.js && node test/sandlord-timer.js && node test/leagues.js && node test/account-builds.js && node test/guide-follow.js && node test/guides.js && node test/account-chars.js && node test/xchg-items.js && node test/gear-dump.js && node test/beta.js && node test/beta-capture.js && node test/datahub.js && node test/datahub-reviewers.js && node test/datahub-entities.js && node test/public-api.js && node test/build-view.js && node test/public-builds.js && node test/steam-login.js && node test/download-github.js && node test/traffic-bw.js",
+    "test": "node test/run-on-log.js && node test/sandlord-timer.js && node test/sand-goods.js && node test/leagues.js && node test/account-builds.js && node test/guide-follow.js && node test/guides.js && node test/account-chars.js && node test/xchg-items.js && node test/gear-dump.js && node test/beta.js && node test/beta-capture.js && node test/datahub.js && node test/datahub-reviewers.js && node test/datahub-entities.js && node test/public-api.js && node test/build-view.js && node test/public-builds.js && node test/steam-login.js && node test/download-github.js && node test/traffic-bw.js",
     "check:skins": "node scripts/skin-contrast.js",
     "dist": "electron-builder --win",
     "beta": "node scripts/build-beta.js"

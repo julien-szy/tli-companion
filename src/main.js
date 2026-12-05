@@ -2772,7 +2772,7 @@ ipcMain.handle('action', async (_e, name, arg) => {
     case 'shareChars': settings.shareChars = !!arg; saveSettings(); if (settings.shareChars) scheduleCharUpload(2000); break;
     // Contenu du widget : arg = { key, show }.
     case 'widgetShow': {
-      const KEYS = ['barPerHour', 'now', 'session', 'perHour', 'maps', 'avg', 'avgTime', 'cost', 'total', 'tartarus', 'sandlord', 'drops'];
+      const KEYS = ['barPerHour', 'now', 'session', 'perHour', 'maps', 'avg', 'avgTime', 'cost', 'total', 'tartarus', 'sandlord', 'sandgoods', 'drops'];
       if (!arg || !KEYS.includes(arg.key)) break;
       const hide = new Set(settings.overlay.hide || []);
       if (arg.show) hide.delete(arg.key); else hide.add(arg.key);

@@ -4,6 +4,9 @@
 //  - other : tout le reste (hôtel des ventes, marchand, craft, loot au repaire...)
 // Le mode « farm » ne compte que loot + cost ; le mode « tout » compte aussi other.
 const { EventEmitter } = require('events');
+// Marchandises de l'oasis (Sandlord) : compteur du jeu -> nom et image.
+const SAND_GOODS = require('../data/sandlord_goods.json').goods;
+const SAND_KEYS = new Set(SAND_GOODS.map((g) => g.key));
 
 const LOOT_PROTOS = new Set(['PickItems', 'PickItem', 'Push2', 'OpenRewardBox']);
 const COST_PROTOS = new Set(['Spv3Open']);
@@ -83,6 +86,8 @@ class Tracker extends EventEmitter {
     this.initPages = new Set();
     this.proto = null;
     this.starShards = {};         // Star Shards par région (clé du jeu -> valeur)
+    this.sandGoods = {};          // stock de l'oasis (clé du jeu -> quantité)
+    this.sandUi = { port: false, order: false, seq: this.sandUi ? this.sandUi.seq + 1 : 0 };
     this.lastBeaconRegion = null; // région de la dernière balise utilisée (même hors session)
   }
 
@@ -210,6 +215,34 @@ class Tracker extends EventEmitter {
     return v;
   }
 
+  // Port et écran de commande. La demande d'une commande n'est pas écrite dans le log : le joueur la tape dans le
+  // widget. « seq » change dès que la commande affichée peut avoir changé (autre commande, fermeture, reroll) : le
+  // widget efface alors la saisie, pour ne jamais laisser un « assez » périmé.
+  _onSandUi(ev) {
+    const ui = this.sandUi;
+    if (ev.type === 'orderRefresh') {
+      if (!ui.order) return;
+      ui.seq++;
+    } else {
+      if (ui[ev.page] === ev.open) return;
+      ui[ev.page] = ev.open;
+      if (ev.page === 'order') ui.seq++;
+      else if (!ev.open) ui.order = false;
+    }
+    if (!this.replay) this.emit('changed');
+  }
+
+  // Bloc du widget : null hors du Port de l'oasis.
+  sandPortView() {
+    const ui = this.sandUi;
+    if (!(ui.port || ui.order)) return null;
+    if (!(this.zone && this.zone.path) || modeOf(shortName(this.zone.path, this.zone.levelId)) !== 'Sandlord') return null;
+    return {
+      order: ui.order, seq: ui.seq,
+      goods: SAND_GOODS.map((g) => ({ ...g, qty: this.sandGoods[g.key] ?? null })),
+    };
+  }
+
   isHub(path) {
     if (!path) return true;
     const pats = this.settings.hubPatterns || [];
@@ -218,6 +251,8 @@ class Tracker extends EventEmitter {
   }
 
   handle(ev) {
+    // Écrans du Port : affichage seulement, ne comptent pas comme une activité de farm.
+    if (ev.type === 'sandPage' || ev.type === 'orderRefresh') return this._onSandUi(ev);
     // Activité dans le log : sert à mesurer le temps AFK hors carte.
     if (!this.replay && this.session && ev.ts) {
       const s = this.session;
@@ -238,6 +273,11 @@ class Tracker extends EventEmitter {
       case 'enterLevel': return this._onEnterLevel(ev);
       case 'hero': this.heroId = ev.heroId; return;
       case 'consum': {
+        if (SAND_KEYS.has(ev.key)) {
+          this.sandGoods[ev.key] = ev.value;
+          if (!this.replay && this.sandUi.port) this.emit('changed');
+          return;
+        }
         // Star Shards d'une région (« SpAreaBossPoint_430127 » = Thunder Wastes, x/80).
         if (ev.key.startsWith(STAR_PREFIX)) {
           const prev = this.starShards[ev.key];
@@ -496,6 +536,7 @@ class Tracker extends EventEmitter {
     const wasSand = !!(this.zone && this.zone.path) && modeOf(shortName(this.zone.path, this.zone.levelId)) === 'Sandlord';
     const isSand = modeOf(shortName(path, ev.levelId)) === 'Sandlord';
     this.zone = { path, hub, since: ev.ts, levelId: ev.levelId };
+    if (this.sandUi.port || this.sandUi.order) this.sandUi = { port: false, order: false, seq: this.sandUi.seq + 1 };
     if (!this.replay && wasSand !== isSand) this.emit('sandlord', { inside: isSand, ts: ev.ts });
     if (!this.replay) this.emit('changed');
   }
@@ -809,6 +850,7 @@ class Tracker extends EventEmitter {
       } : null,
       recording: s.recording,
       hardcore: isHardcoreSeason(this.seasonId), // perso Hardcore : prix de l'économie Hardcore
+      sandPort: this.sandPortView(),
       tartarus: this.tartarus != null ? { value: this.tartarus, entry: TARTARUS_ENTRY, max: TARTARUS_MAX } : null,
       netWorth: this.snapshotReady ? this.netWorth() : null,
       session: {

@@ -1,7 +1,11 @@
 {
   "unreleased": {
-    "en": [],
-    "fr": []
+    "en": [
+      "Widget (Sandlord): when you open the Port of your oasis, your goods stock shows up. On an order screen, click the goods it asks for and type the amount: green if you have enough, red with what is missing. The amount is cleared when you reroll or close the order."
+    ],
+    "fr": [
+      "Widget (Sandlord) : à l'ouverture du Port de ton oasis, le stock des marchandises s'affiche. Sur une commande, clique la marchandise demandée et tape la quantité : vert si tu as assez, rouge avec ce qui manque. La quantité s'efface au reroll ou à la fermeture de la commande."
+    ]
   },
   "releases": [
     {

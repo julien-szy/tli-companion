@@ -760,7 +760,7 @@ const WIDGET_GROUPS = [
   ['wc.g.map', ['now']],
   ['wc.g.stats', ['session', 'perHour', 'maps']],
   ['wc.g.line', ['avg', 'avgTime', 'cost', 'total']],
-  ['wc.g.other', ['tartarus', 'sandlord', 'drops']],
+  ['wc.g.other', ['tartarus', 'sandlord', 'sandgoods', 'drops']],
 ];
 function renderWidgetCfg(s) {
   const box = $('wCfg');
