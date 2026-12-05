@@ -659,11 +659,11 @@ function skillPane() {
     if (!x || !x.name) return `<div class="sk2-slot empty"${area}><span class="sk2-hx"></span><span class="sk2-sn muted">${esc(vs('empty'))}</span></div>`;
     const kind = /\(Magnificent\)/i.test(x.name) ? ' mag' : /\(Noble\)/i.test(x.name) ? ' nob' : /^Activation Medium/i.test(x.name) ? ' am' : '';
     const lv = supLevel(x);
-    return `<button type="button" class="sk2-slot${kind}"${area} data-sup="${i}" title="${esc(x.name)}"><span class="sk2-hx">${iconImg(skillIcon(x.name), 'sic')}</span><span class="sk2-sn">${esc(x.name.replace(/\s*\((Noble|Magnificent)\)$/i, ''))}</span>${lv || x.stars ? `<span class="sk2-lv">${x.stars ? esc('★'.repeat(Math.max(1, Math.min(5, Number(x.stars) || 1)))) : esc(lv)}</span>` : ''}</button>`;
+    return `<button type="button" class="sk2-slot${kind}"${area} data-sup="${i}"><span class="sk2-hx">${iconImg(skillIcon(x.name), 'sic')}</span><span class="sk2-sn">${esc(x.name.replace(/\s*\((Noble|Magnificent)\)$/i, ''))}</span>${lv || x.stars ? `<span class="sk2-lv">${x.stars ? esc('★'.repeat(Math.max(1, Math.min(5, Number(x.stars) || 1)))) : esc(lv)}</span>` : ''}</button>`;
   };
   return `<div class="sk2-hexes">
       ${[0, 1, 2, 3, 4].map(slot).join('')}
-      <button type="button" class="sk2-core${s.main ? ' main' : ''}" data-sup="core" title="${esc(s.name)}"><span class="sk2-ring"><span class="sk2-big">${iconImg(skillIcon(s.name), 'kic')}<span class="sk2-cn">${esc(s.name)}</span><span class="sk2-ck">${esc(skillKind(s))}</span></span></span></button>
+      <button type="button" class="sk2-core${s.main ? ' main' : ''}" data-sup="core"><span class="sk2-ring"><span class="sk2-big">${iconImg(skillIcon(s.name), 'kic')}<span class="sk2-cn">${esc(s.name)}</span><span class="sk2-ck">${esc(skillKind(s))}</span></span></span></button>
     </div>
     <div class="sk2-det" aria-live="polite">${supDetail(st.sup)}</div>`;
 }
@@ -787,12 +787,18 @@ async function skInfo(name, lvTxt, shown = []) {
     ${note || (desc && vs('skEnOnly')) ? `<div class="sk2-note muted">${esc([note, desc ? vs('skEnOnly') : ''].filter(Boolean).join(' · '))}</div>` : ''}`;
 }
 const HOVER = !!(window.matchMedia && window.matchMedia('(hover: hover)').matches);
-// Infobulle flottante des compétences et soutiens (hexagone et liste de gauche) : survol ou focus ; au toucher, un
-// appui l'ouvre, un second la ferme. Les mots-clés du texte y sont soulignés et définis en bas (kwMark).
+// Infobulle flottante des compétences et soutiens (hexagone et liste de gauche). Survol ou focus : un aperçu, qui
+// se ferme en quittant l'élément. Clic (ou appui au toucher) : elle est épinglée et reste ouverte, reçoit la souris
+// (ses mots-clés ont leur propre infobulle) et défile si elle dépasse l'écran ; tant qu'elle l'est, le survol d'un
+// autre élément ne la remplace pas. Clic ailleurs, Échap ou nouveau clic sur le même élément : fermée. Un clic sur
+// un autre élément épingle celui-là. Les mots-clés du texte y sont soulignés et définis en bas (kwMark).
 const skTip = (() => {
-  let el = null, on = null, tok = 0;
+  let el = null, on = null, onKey = '', pinned = false, tok = 0;
   const box = () => {
-    if (!el) { el = document.createElement('div'); el.id = 'skTip'; el.className = 'hx-tip sk-tip'; el.setAttribute('role', 'tooltip'); document.body.appendChild(el); }
+    if (!el) {
+      el = document.createElement('div'); el.id = 'skTip'; el.className = 'hx-tip sk-tip'; el.setAttribute('role', 'tooltip'); document.body.appendChild(el);
+      el.addEventListener('scroll', () => kwTip.hide(), { passive: true }); // kwTip : défini plus bas, prêt bien avant
+    }
     return el;
   };
   const place = (a) => {
@@ -804,12 +810,19 @@ const skTip = (() => {
     y = Math.max(8, Math.min(y, innerHeight - h - 8));
     b.style.left = `${x}px`; b.style.top = `${y}px`;
   };
-  const hide = () => { if (el) el.style.display = 'none'; on = null; tok++; };
+  const hide = () => {
+    if (el) { el.style.display = 'none'; el.classList.remove('pin'); }
+    if (on || pinned) kwTip.hide();
+    on = null; onKey = ''; pinned = false; tok++;
+  };
   const show = async (a, s, i) => {
     if (!s) return;
+    const key = `${s.key}|${i}`;
+    if (on === a && onKey === key && el && el.style.display === 'block') return; // déjà affichée (aperçu puis clic)
     const me = ++tok;
-    on = a;
+    on = a; onKey = key;
     const P = skTipParts(s, i), b = box();
+    b.scrollTop = 0;
     b.innerHTML = `${P.head}<div class="sk2-info"></div>`;
     b.querySelectorAll('[data-dxa]').forEach((n) => n.removeAttribute('data-dxa'));
     b.style.display = 'block';
@@ -824,10 +837,25 @@ const skTip = (() => {
     kwMark(b);
     place(a);
   };
-  window.addEventListener('scroll', () => { if (HOVER) hide(); }, { passive: true });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
-  document.addEventListener('click', (e) => { if (on && !(e.target.closest && e.target.closest('[data-sktip]'))) hide(); });
-  return { show, hide, isOn: (a) => on === a };
+  // Aperçu (survol, focus) : rien tant qu'une infobulle est épinglée.
+  const peek = (a, s, i) => { if (!pinned) show(a, s, i); };
+  const unpeek = () => { if (!pinned) hide(); };
+  // Clic : épingle (ou ferme si c'est déjà l'élément épinglé).
+  const toggle = (a, s, i) => {
+    if (pinned && on === a && onKey === `${s && s.key}|${i}`) { hide(); return; }
+    if (pinned && on !== a) hide();
+    pinned = true;
+    box().classList.add('pin');
+    show(a, s, i);
+  };
+  window.addEventListener('scroll', () => { if (pinned) { if (on) place(on); } else if (HOVER) hide(); }, { passive: true });
+  window.addEventListener('resize', () => { if (pinned && on) place(on); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && (on || pinned)) hide(); });
+  document.addEventListener('click', (e) => {
+    const t = e.target && e.target.closest ? e.target : null;
+    if (on && !(t && (t.closest('[data-sktip]') || t.closest('#skTip')))) hide();
+  });
+  return { peek, unpeek, toggle, hide };
 })();
 function skillEvents(root) {
   const box = root.querySelector('.bv-sk2');
@@ -848,17 +876,17 @@ function skillEvents(root) {
     fillLink(det);
     pane.querySelectorAll('[data-sup]').forEach((b) => b.classList.toggle('on', b.dataset.sup === String(i)));
   };
-  // Infobulle d'un déclencheur : survol / focus, ou appui (toucher) qui ouvre puis ferme.
+  // Infobulle d'un déclencheur : aperçu au survol / focus ; le clic (ou l'appui) l'épingle (tapTip).
   const tip = (a, sOf, i) => {
     a.dataset.sktip = '';
     if (HOVER) {
-      a.addEventListener('mouseenter', () => skTip.show(a, sOf(), i));
-      a.addEventListener('mouseleave', skTip.hide);
+      a.addEventListener('mouseenter', () => skTip.peek(a, sOf(), i));
+      a.addEventListener('mouseleave', skTip.unpeek);
     }
-    a.addEventListener('focus', () => { if (HOVER) skTip.show(a, sOf(), i); });
-    a.addEventListener('blur', () => { if (HOVER) skTip.hide(); });
+    a.addEventListener('focus', () => { if (HOVER) skTip.peek(a, sOf(), i); });
+    a.addEventListener('blur', () => { if (HOVER) skTip.unpeek(); });
   };
-  const tapTip = (a, s, i) => { if (HOVER) return; if (skTip.isOn(a)) skTip.hide(); else skTip.show(a, s, i); };
+  const tapTip = (a, s, i) => skTip.toggle(a, s, i);
   const cur = () => SKL.find((x) => x.key === st.sk);
   const wire = () => {
     pane.querySelectorAll('[data-sup]').forEach((b) => {
