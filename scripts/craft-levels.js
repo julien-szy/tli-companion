@@ -8,7 +8,8 @@
 const fs = require('fs');
 const path = require('path');
 const DIR = path.join(__dirname, '..', 'server', 'public');
-const level = (t) => (/^Basic /.test(t) ? 'B' : /^Advanced /.test(t) ? 'A' : /^Ultimate /.test(t) ? 'U' : null);
+// Seulement les pools de craft (« Basic Pre-fix », « Ultimate Suffix »…) : pas les séquences TOWER (« Advanced Sequence 1|4|5|7 »).
+const level = (t) => { const m = /^(Basic|Advanced|Ultimate) (Pre-fix|Suffix)$/.exec(t); return m ? m[1][0] : null; };
 const fam = new Map();
 const lines = new Map();
 for (const f of ['Craft', 'Graft']) {
