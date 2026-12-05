@@ -119,6 +119,7 @@
 .bv-tpage .cores { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .bv-tpage .core { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 3px; border-radius: 999px; border: 1px solid var(--accent); font-size: 13px; font-weight: 600; cursor: help; }
 .bv-tpage .core img { width: 22px; height: 22px; border-radius: 50%; }
+.bv-tpage .core .cpr { margin-left: -2px; font-size: 11px; color: #c77dff; }
 .bv .tgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 .bv .tn { position: relative; aspect-ratio: 1; border-radius: 8px; background: var(--soft); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .bv .tn.none { background: none; border-color: transparent; }

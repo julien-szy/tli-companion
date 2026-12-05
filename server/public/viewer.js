@@ -30,7 +30,7 @@ const VS = {
     gear: 'Gear', spare: 'Spare gear ({n})', empty: 'empty', skills: 'Skills', active: 'Active skills', passive: 'Passive skills', off: 'off', grantedBy: 'granted by {x}', supports: 'Supports',
     dxOpen: 'Open in game data', skActiveOne: 'Active Skill', skPassiveOne: 'Passive', locked: 'Locked', supOpen: 'Open the support page', memBase: 'Base stat', memFixed: 'Fixed affixes', memRandom: 'Random affixes', memRevival: 'Memory revival', skDetails: 'Details', skOpen: 'Open the skill page', skNoDesc: 'No description yet.', tierN: 'tier {n}',
     hero: 'Hero', traits: 'Hero traits', memories: 'Hero memories', spareMem: 'Spare memories ({n})', rarity: ['Normal', 'Magic', 'Rare', 'Epic', 'Ultimate'],
-    talents: 'Talents', page: ['God', 'Profession', 'Profession', 'Profession'], points: '{n} points', cores: 'Core talents', prism: 'Prism', inverse: 'Inverse Image', emptyPage: 'empty page', coreAdd: 'Added to the core talent', coreRep: 'Replaces the core talent', coreNone: 'No core talent picked on this page: the base effect does nothing',
+    talents: 'Talents', page: ['God', 'Profession', 'Profession', 'Profession'], points: '{n} points', cores: 'Core talents', prism: 'Prism', inverse: 'Inverse Image', emptyPage: 'empty page', coreAdd: 'Added to the core talent', coreRep: 'Replaces the core talent', coreNone: 'No core talent picked on this page: the base effect does nothing', coreOn: 'Applies to the core talent: {c}', prismAdd: 'Added by the prism', prismRep: 'Replaced by the prism',
     slates: 'Divinity slates', spareSlates: 'In the inventory ({n})', pacts: 'Pactspirits', follower: 'Follower', innate: 'Innate', playerLines: 'Gives the player', config: 'Configuration',
     enemy: 'Enemy', res: 'Resistance', armorP: 'Physical armor', armorNP: 'Non-physical armor', flagsOn: 'On', flagsOff: 'Forced off', vars: 'Values', extra: 'Extra modifiers', notes: 'Notes', dummy: 'Dummy runs',
     none: 'nothing', lines: '{n} lines', level: 'level {n}', active10: '{n}/10 active', corroded: 'Corroded', lvl: { B: 'Basic craft affix', A: 'Advanced craft affix', U: 'Ultimate craft affix' }, corrLegend: 'corroded mod', viewGame: 'In-game view', viewList: 'List view', gearHint: 'Hover an item to see it; click to pin it.', summary: 'Summary', sumHero: 'Hero', sumLevel: 'Level', sumLegs: 'Legendaries worn', sumCorr: 'Corroded mods', sumEnemy: 'Enemy (config)', sumFlags: 'Conditions on', sumLoadout: 'Loadout', sec: { base: 'Base', prefix: 'Prefixes', suffix: 'Suffixes', legendary: 'Legendary affixes', tower: 'Tower Sequence', blend: 'Blending', mutation: 'Mutation', organ: 'Organ' },
@@ -48,7 +48,7 @@ const VS = {
     gear: 'Équipement', spare: 'Équipement de rechange ({n})', empty: 'vide', skills: 'Compétences', active: 'Compétences actives', passive: 'Compétences passives', off: 'désactivée', grantedBy: 'donnée par {x}', supports: 'Soutiens',
     dxOpen: 'Ouvrir dans les données du jeu', skActiveOne: 'Compétence active', skPassiveOne: 'Passive', locked: 'Verrouillé', supOpen: 'Ouvrir la fiche du soutien', memBase: 'Stat de base', memFixed: 'Affixes fixes', memRandom: 'Affixes aléatoires', memRevival: 'Renaissance de la mémoire', skDetails: 'Détails', skOpen: 'Ouvrir la fiche de la compétence', skNoDesc: 'Pas encore de description.', tierN: 'palier {n}',
     hero: 'Héros', traits: 'Traits du héros', memories: 'Mémoires du héros', spareMem: 'Mémoires de rechange ({n})', rarity: ['Normale', 'Magique', 'Rare', 'Épique', 'Ultime'],
-    talents: 'Talents', page: ['Dieu', 'Profession', 'Profession', 'Profession'], points: '{n} points', cores: 'Talents de base', prism: 'Prisme', inverse: 'Image inversée', emptyPage: 'page vide', coreAdd: 'Ajouté au talent principal', coreRep: 'Remplace le talent principal', coreNone: 'Aucun talent principal choisi sur cette page : l’effet de base ne fait rien',
+    talents: 'Talents', page: ['Dieu', 'Profession', 'Profession', 'Profession'], points: '{n} points', cores: 'Talents de base', prism: 'Prisme', inverse: 'Image inversée', emptyPage: 'page vide', coreAdd: 'Ajouté au talent principal', coreRep: 'Remplace le talent principal', coreNone: 'Aucun talent principal choisi sur cette page : l’effet de base ne fait rien', coreOn: 'S’applique au talent principal : {c}', prismAdd: 'Ajouté par le prisme', prismRep: 'Remplacé par le prisme',
     slates: 'Tablettes de Divinité', spareSlates: "Dans l'inventaire ({n})", pacts: 'Pactes', follower: 'Suivant', innate: 'Inné', playerLines: 'Donne au joueur', config: 'Configuration',
     enemy: 'Ennemi', res: 'Résistance', armorP: 'Armure physique', armorNP: 'Armure non physique', flagsOn: 'Activés', flagsOff: 'Forcés à non', vars: 'Valeurs', extra: 'Modificateurs en plus', notes: 'Notes', dummy: 'Essais sur mannequin',
     none: 'rien', lines: '{n} lignes', level: 'niveau {n}', active10: '{n}/10 actifs', corroded: 'Corrodé', lvl: { B: 'Affixe de craft basique (Basic)', A: 'Affixe de craft avancé (Advanced)', U: 'Affixe de craft ultime (Ultimate)' }, corrLegend: 'mod corrodé', viewGame: 'Vue jeu', viewList: 'Vue liste', gearHint: 'Survole un objet pour le voir ; clique pour le garder affiché.', summary: 'Résumé', sumHero: 'Héros', sumLevel: 'Niveau', sumLegs: 'Légendaires portés', sumCorr: 'Mods corrodés', sumEnemy: 'Ennemi (config)', sumFlags: 'Conditions actives', sumLoadout: 'Variante', sec: { base: 'Base', prefix: 'Préfixes', suffix: 'Suffixes', legendary: 'Affixes légendaires', tower: 'Séquence de la Tour', blend: 'Mélange', mutation: 'Mutation', organ: 'Organe' },
@@ -66,7 +66,7 @@ const VS = {
     gear: 'Снаряжение', spare: 'Запасное снаряжение ({n})', empty: 'пусто', skills: 'Умения', active: 'Активные умения', passive: 'Пассивные умения', off: 'выкл.', grantedBy: 'даёт {x}', supports: 'Поддержки',
     dxOpen: 'Открыть в данных игры', skActiveOne: 'Активное умение', skPassiveOne: 'Пассивное', locked: 'Закрыто', supOpen: 'Открыть страницу поддержки', memBase: 'Базовый стат', memFixed: 'Фиксированные аффиксы', memRandom: 'Случайные аффиксы', memRevival: 'Возрождение воспоминания', skDetails: 'Подробнее', skOpen: 'Открыть страницу умения', skNoDesc: 'Описания пока нет.', tierN: 'ступень {n}',
     hero: 'Герой', traits: 'Черты героя', memories: 'Воспоминания героя', spareMem: 'Запасные воспоминания ({n})', rarity: ['Обычное', 'Магическое', 'Редкое', 'Эпическое', 'Предельное'],
-    talents: 'Таланты', page: ['Бог', 'Профессия', 'Профессия', 'Профессия'], points: '{n} очков', cores: 'Ключевые таланты', prism: 'Призма', inverse: 'Обратный образ', emptyPage: 'пустая страница', coreAdd: 'Добавляется к ключевому таланту', coreRep: 'Заменяет ключевой талант', coreNone: 'На странице не выбран ключевой талант: базовый эффект не действует',
+    talents: 'Таланты', page: ['Бог', 'Профессия', 'Профессия', 'Профессия'], points: '{n} очков', cores: 'Ключевые таланты', prism: 'Призма', inverse: 'Обратный образ', emptyPage: 'пустая страница', coreAdd: 'Добавляется к ключевому таланту', coreRep: 'Заменяет ключевой талант', coreNone: 'На странице не выбран ключевой талант: базовый эффект не действует', coreOn: 'Действует на ключевой талант: {c}', prismAdd: 'Добавлено призмой', prismRep: 'Заменено призмой',
     slates: 'Скрижали божества', spareSlates: 'В инвентаре ({n})', pacts: 'Пакты', follower: 'Последователь', innate: 'Врождённое', playerLines: 'Даёт игроку', config: 'Настройки',
     enemy: 'Враг', res: 'Сопротивление', armorP: 'Физическая броня', armorNP: 'Нефизическая броня', flagsOn: 'Включено', flagsOff: 'Принудительно выкл.', vars: 'Значения', extra: 'Доп. модификаторы', notes: 'Заметки', dummy: 'Тесты на манекене',
     none: 'ничего', lines: '{n} строк', level: 'уровень {n}', active10: 'активно {n}/10', corroded: 'Коррозия', lvl: { B: 'Базовый аффикс крафта (Basic)', A: 'Продвинутый аффикс крафта (Advanced)', U: 'Высший аффикс крафта (Ultimate)' }, corrLegend: 'аффикс с коррозией', viewGame: 'Как в игре', viewList: 'Списком', gearHint: 'Наведите на предмет, чтобы увидеть его; щёлкните, чтобы закрепить.', summary: 'Сводка', sumHero: 'Герой', sumLevel: 'Уровень', sumLegs: 'Легендарные предметы', sumCorr: 'Аффиксы с коррозией', sumEnemy: 'Враг (настройки)', sumFlags: 'Включённые условия', sumLoadout: 'Вариант', sec: { base: 'Основа', prefix: 'Префиксы', suffix: 'Суффиксы', legendary: 'Легендарные аффиксы', tower: 'Последовательность башни', blend: 'Смешение', mutation: 'Мутация', organ: 'Орган' },
@@ -84,7 +84,7 @@ const VS = {
     gear: '装备', spare: '备用装备（{n}）', empty: '空', skills: '技能', active: '主动技能', passive: '被动技能', off: '未开启', grantedBy: '由 {x} 提供', supports: '辅助',
     dxOpen: '在游戏数据中打开', skActiveOne: '主动技能', skPassiveOne: '被动', locked: '未解锁', supOpen: '打开辅助技能页面', memBase: '基础属性', memFixed: '固定词缀', memRandom: '随机词缀', memRevival: '追忆复苏', skDetails: '详情', skOpen: '打开技能页面', skNoDesc: '暂无描述。', tierN: '{n} 阶',
     hero: '英雄', traits: '英雄特性', memories: '英雄追忆', spareMem: '备用追忆（{n}）', rarity: ['普通', '魔法', '稀有', '史诗', '至臻'],
-    talents: '天赋', page: ['神', '职业', '职业', '职业'], points: '{n} 点', cores: '核心天赋', prism: '棱镜', inverse: '逆像', emptyPage: '空页', coreAdd: '附加到核心天赋', coreRep: '替换核心天赋', coreNone: '此页未选择核心天赋：基础效果无效',
+    talents: '天赋', page: ['神', '职业', '职业', '职业'], points: '{n} 点', cores: '核心天赋', prism: '棱镜', inverse: '逆像', emptyPage: '空页', coreAdd: '附加到核心天赋', coreRep: '替换核心天赋', coreNone: '此页未选择核心天赋：基础效果无效', coreOn: '作用于核心天赋：{c}', prismAdd: '棱镜附加', prismRep: '已被棱镜替换',
     slates: '神格石板', spareSlates: '在背包中（{n}）', pacts: '契灵', follower: '追随者', innate: '天生', playerLines: '提供给玩家', config: '配置',
     enemy: '敌人', res: '抗性', armorP: '物理护甲', armorNP: '非物理护甲', flagsOn: '开启', flagsOff: '强制关闭', vars: '数值', extra: '额外词缀', notes: '备注', dummy: '木桩测试',
     none: '无', lines: '{n} 行', level: '{n} 级', active10: '已激活 {n}/10', corroded: '腐化', lvl: { B: '基础制作词缀（Basic）', A: '进阶制作词缀（Advanced）', U: '至臻制作词缀（Ultimate）' }, corrLegend: '腐化词缀', viewGame: '游戏视图', viewList: '列表', gearHint: '悬停查看装备，点击固定显示。', summary: '概要', sumHero: '英雄', sumLevel: '等级', sumLegs: '穿戴的传奇', sumCorr: '腐化词缀', sumEnemy: '敌人（配置）', sumFlags: '已开启的条件', sumLoadout: '方案', sec: { base: '基础', prefix: '前缀', suffix: '后缀', legendary: '传奇词缀', tower: '高塔序列', blend: '融合', mutation: '变异', organ: '器官' },
@@ -808,17 +808,38 @@ function buildTraits() {
 // Prisme (règles TOB, docs prisms.md) : effet de base, lignes, effets aléatoires (slot2 / slot3, plusieurs lignes
 // jointes par « | »). core_add / core_replace : lignes ajoutées au talent principal de la page / qui le remplacent ;
 // elles ne comptent que si la page a un talent principal choisi.
+const prismSplit = (l) => String(l || '').split(/\s*\n\s*|\s+\|\s+/).map((x) => x.trim()).filter(Boolean);
 function prismLines(pr) {
-  return [pr.base_text, ...(pr.lines || []), pr.slot2, pr.slot3].filter(Boolean).flatMap((l) => String(l).split(' | ')).map((l) => l.trim()).filter(Boolean);
+  return [pr.base_text, ...(pr.lines || []), pr.slot2, pr.slot3].filter(Boolean).flatMap(prismSplit);
 }
-function prismCoreHtml(pr, hasCore) {
-  const arr = (x) => (Array.isArray(x) ? x : x ? [x] : []).filter(Boolean);
-  // Lignes déjà écrites dans l'effet de base (prisme d'ajout) : pas répétées.
-  const base = String(pr.base_text || '');
-  const add = arr(pr.core_add).filter((l) => !base.includes(l)), rep = arr(pr.core_replace);
+// En-tête d'un prisme d'ajout : « Adds an additional effect to the Core Talent on the God of Might/…/God of Machines
+// Advanced Talent Panel: » ; les lignes qui le suivent dans l'effet de base sont celles ajoutées au talent principal.
+const PRISM_ADD_HEAD = /^Adds an additional effect to the Core Talent on .+ Advanced Talent Panel:?$/i;
+// { add, rep, base } : lignes ajoutées au talent principal / qui le remplacent, lignes de l'effet de base. Un code sans
+// core_add (ancien, ou écrit par un autre outil) : lignes tirées de l'effet de base d'un prisme d'ajout.
+function prismCore(pr) {
+  const arr = (x) => (Array.isArray(x) ? x : x ? [x] : []).map((l) => String(l).trim()).filter(Boolean);
+  const base = prismSplit(pr && pr.base_text);
+  let add = arr(pr && pr.core_add);
+  const rep = arr(pr && pr.core_replace);
+  if (!add.length && !rep.length && base.length > 1 && PRISM_ADD_HEAD.test(base[0])) add = base.slice(1);
+  return { add, rep, base };
+}
+function prismCoreHtml(pr, cores) {
+  const { add, rep, base } = prismCore(pr);
   if (!add.length && !rep.length) return '';
   const sec = (k, ls) => (ls.length ? `<span class="tx-tipsec">${esc(vs(k))}</span><ul class="hx-fx">${ls.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : '');
-  return `${sec('coreAdd', add)}${sec('coreRep', rep)}${hasCore ? '' : `<span class="tx-tipnote">${esc(vs('coreNone'))}</span>`}`;
+  // Lignes déjà écrites dans l'effet de base (prisme d'ajout) : pas répétées.
+  const note = cores.length ? vs('coreOn', { c: cores.join(', ') }) : vs('coreNone');
+  return `${sec('coreAdd', add.filter((l) => !base.includes(l)))}${sec('coreRep', rep)}<span class="tx-tipnote">${esc(note)}</span>`;
+}
+// Lignes du prisme (encadré sous la grille), reliées à /data. L'en-tête d'un prisme d'ajout est le même pour tous :
+// seul il mènerait au premier de ces prismes ; il prend le lien de sa première ligne d'effet (celui du bon prisme).
+function prismLinesHtml(pr) {
+  const L = prismLines(pr), base = prismSplit(pr.base_text);
+  const ctx = esc(JSON.stringify({ src: 'Ethereal Prism' }));
+  const via = (l) => (base.length > 1 && l === base[0] && PRISM_ADD_HEAD.test(l) ? ` data-dxt="${esc(base[1])}"` : '');
+  return L.length ? `<ul class="lines small">${L.map((l) => `<li data-dxa data-dxo="${ctx}"${via(l)}>${esc(l)}</li>`).join('')}</ul>` : '';
 }
 // Une page de talents : nom du plateau, cœurs, grille 7 × 5 (points posés sur chaque nœud), prisme, image inversée.
 function talentPage(p, i) {
@@ -843,9 +864,18 @@ function talentPage(p, i) {
     grid += `<div class="tn ${got ? 'on' : ''} ${n ? n.kind || '' : ''}" title="${esc(tip)}">${n && n.icon ? `<img src="${esc(n.icon.replace('https://cdn.tlidb.com/', '/tlidb/'))}" alt="" loading="lazy">` : ''}${got ? `<b>${got}${n && n.max ? `/${n.max}` : ''}</b>` : ''}</div>`;
   }
   const coreInfo = (name) => (tree && tree.core.find((c) => c.name === name)) || null;
+  // Talent principal touché par le prisme (règles TOB) : lignes ajoutées après les siennes, ou qui les remplacent.
+  const pc = p.prism ? prismCore(p.prism) : { add: [], rep: [] };
+  const coreTip = (c, ci) => {
+    const sec = (k, ls) => (ls.length ? `<span class="tx-tipsec">${esc(vs(k))}</span><ul class="hx-fx">${ls.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : '');
+    const own = ci ? `<ul class="hx-fx">${(ci.effects || []).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : '';
+    if (!ci && !pc.add.length && !pc.rep.length) return '';
+    return `<span class="hx-tipsrc" hidden><b>${esc(ci ? ci.name : c)}</b>${pc.rep.length ? sec('prismRep', pc.rep) : own + sec('prismAdd', pc.add)}</span>`;
+  };
+  const prismed = pc.add.length || pc.rep.length;
   // Grille de /data (trees.js) quand l'arbre est connu : liaisons, points posés « x/max », infobulles.
   if (tree && typeof talentBoardHtml === 'function') {
-    const pTip = p.prism ? `<b>${esc(p.prism.name || vs('prism'))}</b>${p.prism.area ? `<span class="hx-tiplv">${esc(p.prism.area)}</span>` : ''}<ul class="hx-fx">${prismLines(p.prism).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>${prismCoreHtml(p.prism, cores.length)}` : '';
+    const pTip = p.prism ? `<b>${esc(p.prism.name || vs('prism'))}</b>${p.prism.area ? `<span class="hx-tiplv">${esc(p.prism.area)}</span>` : ''}<ul class="hx-fx">${prismLines(p.prism).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>${prismCoreHtml(p.prism, cores)}` : '';
     const iTip = p.inverse ? `<b>${esc(p.inverse.name || vs('inverse'))}</b><ul class="hx-fx">${['micro', 'medium', 'legendary'].filter((k) => p.inverse[k] != null).map((k) => `<li>${esc(k)} ${p.inverse[k] > 0 ? '+' : ''}${esc(p.inverse[k])}%</li>`).join('')}</ul>` : '';
     grid = talentBoardHtml(tree, { points: pts, prism: prismAt || null, inverse: invAt || null, prismName: p.prism && p.prism.name, prismInfo: p.prism || null, inverseName: p.inverse && p.inverse.name,
       prismIcon: p.prism ? prismIcon(p.prism) : null, prismTip: pTip, inverseIcon: INVERSE_ICON, inverseTip: iTip, inverseInfo: p.inverse || null, traits: i === 3 ? buildTraits() : new Set() });
@@ -853,9 +883,9 @@ function talentPage(p, i) {
   const pr = p.prism;
   return `<div class="bv-tpage">
     <div class="thead">${iconImg(tree && tree.icon ? tree.icon.replace('https://cdn.tlidb.com/', '/tlidb/') : '', 'bic')}<div><div class="slot">${esc(role)}</div><div class="sname">${esc(tree ? tree.name : slugName(p.board))}${tree && tree.slug && typeof talentHref === 'function' ? ` <a class="dxl" href="${esc(talentHref(tree.slug))}" title="${esc(vs('dxOpen'))}" aria-label="${esc(vs('dxOpen'))}">↗</a>` : ''}</div><div class="muted small">${esc(vs('points', { n: total }))}</div></div></div>
-    ${cores.length ? `<div class="cores">${cores.map((c) => { const ci = coreInfo(c); return `<span class="core hx-n" tabindex="0"${dxAttr(c, 'talent')}>${ci && ci.icon ? `<img src="${esc(ci.icon.replace('https://cdn.tlidb.com/', '/tlidb/'))}" alt="">` : ''}${esc(c)}${ci ? `<span class="hx-tipsrc" hidden><b>${esc(ci.name)}</b><ul class="hx-fx">${(ci.effects || []).map((l) => `<li>${esc(l)}</li>`).join('')}</ul></span>` : ''}</span>`; }).join('')}</div>` : ''}
+    ${cores.length ? `<div class="cores">${cores.map((c) => { const ci = coreInfo(c); return `<span class="core hx-n" tabindex="0"${dxAttr(c, 'talent')}>${ci && ci.icon ? `<img src="${esc(ci.icon.replace('https://cdn.tlidb.com/', '/tlidb/'))}" alt="">` : ''}${esc(c)}${prismed ? `<span class="cpr" title="${esc(vs(pc.rep.length ? 'prismRep' : 'prismAdd'))}">◆</span>` : ''}${coreTip(c, ci)}</span>`; }).join('')}</div>` : ''}
     ${tree && typeof talentBoardHtml === 'function' ? grid : `<div class="tgrid">${grid}</div>`}
-    ${pr ? `<div class="prismbox">${iconImg(prismIcon(pr), 'pic')}<b${dxAttr(pr.name, 'goods')}>${esc(pr.name || vs('prism'))}</b>${pr.area ? ` <span class="muted small">${esc(pr.area)}</span>` : ''}${linesHtml(prismLines(pr), 'lines small', { src: 'Ethereal Prism' })}${prismCoreHtml(pr, cores.length)}</div>` : ''}
+    ${pr ? `<div class="prismbox">${iconImg(prismIcon(pr), 'pic')}<b${dxAttr(pr.name, 'goods')}>${esc(pr.name || vs('prism'))}</b>${pr.area ? ` <span class="muted small">${esc(pr.area)}</span>` : ''}${prismLinesHtml(pr)}${prismCoreHtml(pr, cores)}</div>` : ''}
     ${p.inverse ? `<div class="prismbox">${iconImg(INVERSE_ICON, 'pic')}<b${dxAttr(p.inverse.name || 'Inverse Image', 'goods')}>${esc(p.inverse.name || vs('inverse'))}</b> <span class="muted small">${esc(['micro', 'medium', 'legendary'].filter((k) => p.inverse[k] != null).map((k) => `${k} ${p.inverse[k] > 0 ? '+' : ''}${p.inverse[k]}%`).join(' · '))}</span></div>` : ''}
   </div>`;
 }
@@ -1234,7 +1264,7 @@ const dxText = (el) => [...el.childNodes].filter((n) => !(n.nodeType === 1 && n.
 // Clé de cache et question pour l'API.
 function dxItem(el) {
   if (el.hasAttribute('data-dxa')) {
-    const t = dxText(el), o = el.dataset.dxo || '';
+    const t = el.dataset.dxt || dxText(el), o = el.dataset.dxo || '';
     let ctx = null;
     try { ctx = o ? JSON.parse(o) : null; } catch { ctx = null; }
     // Le palier dépend des valeurs et de l'endroit : clé = contexte + texte entier.
