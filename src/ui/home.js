@@ -151,9 +151,8 @@ const Home = (() => {
       { key: 'char', ok: lv.character ? true : lv.logsOn === false ? false : null, fix: 'h.fixChar', extra: lv.character ? lv.character.name : '' },
       { key: 'bag', ok: s.snapshotReady ? true : lv.logsOn === false ? false : null, fix: 'h.fixBag' },
     ] : [];
-    // Perso vu, mais le jeu n'a pas écrit tout son équipement ou ses talents à la connexion (TOB incomplet).
+    // Perso vu, mais le jeu n'a pas écrit ses talents à la connexion. L'équipement porté n'est pas vérifié ici : on ne le récupère pas encore.
     const gaps = ok && lv.character && lv.character.gaps;
-    if (gaps && gaps.worn) checks.splice(2, 0, { key: 'gear', ok: gaps.gear === 0, fix: 'h.fixGear', extra: String(gaps.gear) });
     if (gaps) checks.splice(2, 0, { key: 'talents', ok: !gaps.talents, fix: 'h.fixTalents' });
     // Talents ou mémoires changés en jeu depuis la connexion : le jeu ne les réécrit qu'à la connexion suivante.
     if (gaps && gaps.edited && gaps.edited.length) checks.splice(2, 0, { key: 'edited', ok: false, fix: 'h.fixEdited' });
