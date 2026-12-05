@@ -825,6 +825,11 @@ function prismCore(pr) {
   if (!add.length && !rep.length && base.length > 1 && PRISM_ADD_HEAD.test(base[0])) add = base.slice(1);
   return { add, rep, base };
 }
+// Taille de la zone du prisme (« 3x4 ») : seulement s'il en a une (trees.js, prismArea : effet « within the area »).
+function prismAreaTxt(pr) {
+  const a = pr && typeof prismArea === 'function' ? prismArea(pr) : null;
+  return a ? `${a[0]}x${a[1]}` : '';
+}
 function prismCoreHtml(pr, cores) {
   const { add, rep, base } = prismCore(pr);
   if (!add.length && !rep.length) return '';
@@ -875,7 +880,7 @@ function talentPage(p, i) {
   const prismed = pc.add.length || pc.rep.length;
   // Grille de /data (trees.js) quand l'arbre est connu : liaisons, points posés « x/max », infobulles.
   if (tree && typeof talentBoardHtml === 'function') {
-    const pTip = p.prism ? `<b>${esc(p.prism.name || vs('prism'))}</b>${p.prism.area ? `<span class="hx-tiplv">${esc(p.prism.area)}</span>` : ''}<ul class="hx-fx">${prismLines(p.prism).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>${prismCoreHtml(p.prism, cores)}` : '';
+    const pTip = p.prism ? `<b>${esc(p.prism.name || vs('prism'))}</b>${prismAreaTxt(p.prism) ? `<span class="hx-tiplv">${esc(prismAreaTxt(p.prism))}</span>` : ''}<ul class="hx-fx">${prismLines(p.prism).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>${prismCoreHtml(p.prism, cores)}` : '';
     const iTip = p.inverse ? `<b>${esc(p.inverse.name || vs('inverse'))}</b><ul class="hx-fx">${['micro', 'medium', 'legendary'].filter((k) => p.inverse[k] != null).map((k) => `<li>${esc(k)} ${p.inverse[k] > 0 ? '+' : ''}${esc(p.inverse[k])}%</li>`).join('')}</ul>` : '';
     grid = talentBoardHtml(tree, { points: pts, prism: prismAt || null, inverse: invAt || null, prismName: p.prism && p.prism.name, prismInfo: p.prism || null, inverseName: p.inverse && p.inverse.name,
       prismIcon: p.prism ? prismIcon(p.prism) : null, prismTip: pTip, inverseIcon: INVERSE_ICON, inverseTip: iTip, inverseInfo: p.inverse || null, traits: i === 3 ? buildTraits() : new Set() });
@@ -885,7 +890,7 @@ function talentPage(p, i) {
     <div class="thead">${iconImg(tree && tree.icon ? tree.icon.replace('https://cdn.tlidb.com/', '/tlidb/') : '', 'bic')}<div><div class="slot">${esc(role)}</div><div class="sname">${esc(tree ? tree.name : slugName(p.board))}${tree && tree.slug && typeof talentHref === 'function' ? ` <a class="dxl" href="${esc(talentHref(tree.slug))}" title="${esc(vs('dxOpen'))}" aria-label="${esc(vs('dxOpen'))}">↗</a>` : ''}</div><div class="muted small">${esc(vs('points', { n: total }))}</div></div></div>
     ${cores.length ? `<div class="cores">${cores.map((c) => { const ci = coreInfo(c); return `<span class="core hx-n" tabindex="0"${dxAttr(c, 'talent')}>${ci && ci.icon ? `<img src="${esc(ci.icon.replace('https://cdn.tlidb.com/', '/tlidb/'))}" alt="">` : ''}${esc(c)}${prismed ? `<span class="cpr" title="${esc(vs(pc.rep.length ? 'prismRep' : 'prismAdd'))}">◆</span>` : ''}${coreTip(c, ci)}</span>`; }).join('')}</div>` : ''}
     ${tree && typeof talentBoardHtml === 'function' ? grid : `<div class="tgrid">${grid}</div>`}
-    ${pr ? `<div class="prismbox">${iconImg(prismIcon(pr), 'pic')}<b${dxAttr(pr.name, 'goods')}>${esc(pr.name || vs('prism'))}</b>${pr.area ? ` <span class="muted small">${esc(pr.area)}</span>` : ''}${prismLinesHtml(pr)}${prismCoreHtml(pr, cores)}</div>` : ''}
+    ${pr ? `<div class="prismbox">${iconImg(prismIcon(pr), 'pic')}<b${dxAttr(pr.name, 'goods')}>${esc(pr.name || vs('prism'))}</b>${prismAreaTxt(pr) ? ` <span class="muted small">${esc(prismAreaTxt(pr))}</span>` : ''}${prismLinesHtml(pr)}${prismCoreHtml(pr, cores)}</div>` : ''}
     ${p.inverse ? `<div class="prismbox">${iconImg(INVERSE_ICON, 'pic')}<b${dxAttr(p.inverse.name || 'Inverse Image', 'goods')}>${esc(p.inverse.name || vs('inverse'))}</b> <span class="muted small">${esc(['micro', 'medium', 'legendary'].filter((k) => p.inverse[k] != null).map((k) => `${k} ${p.inverse[k] > 0 ? '+' : ''}${p.inverse[k]}%`).join(' · '))}</span></div>` : ''}
   </div>`;
 }

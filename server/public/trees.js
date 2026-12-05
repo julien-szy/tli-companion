@@ -208,6 +208,16 @@ function prismAdds(pr) {
   }
   return out;
 }
+// Zone d'un prisme : [colonnes, lignes], ou null s'il n'a aucun effet « within the area » ou une zone de 1x1.
+function prismArea(pr) {
+  if (!pr) return null;
+  const txt = Object.values(pr).flat().filter((v) => typeof v === 'string');
+  if (!txt.some((v) => /within the area/i.test(v))) return null;
+  let m = /^(\d+)\s*x\s*(\d+)$/i.exec(String(pr.area || '').trim());
+  if (!m) for (const v of txt) if ((m = /area of effect expands to (\d+)\s*x\s*(\d+)/i.exec(v))) break;
+  const w = m ? +m[1] : 1, h = m ? +m[2] : 1;
+  return w > 1 || h > 1 ? [w, h] : null;
+}
 
 // Grille d'un arbre de talents : colonnes de points (0, 3… 18), liaisons (calque SVG : colonnes de 92, en-tête de 44,
 // lignes de 84, diagonales comprises), nœuds avec leur infobulle. opts.points : Map « col,row » -> points posés
@@ -222,17 +232,21 @@ function talentBoardHtml(t, opts = {}) {
   const pts = opts.points || null;
   const gotAt = (c, r) => (pts ? pts.get(`${c},${r}`) || 0 : 0);
   const got = (n) => gotAt(n.col, n.row);
-  // Zones d'effet (comme en jeu). Prisme : sa taille vient du code TOB (« 3x4 » = 3 colonnes × 4 lignes), autour
-  // de sa case ; image inversée : 3×3 autour d'elle et la zone miroir (symétrique par rapport au centre de la grille).
+  // Zones d'effet (comme en jeu). Prisme : sa taille vient du code TOB (« 3x4 » = 3 colonnes × 4 lignes) ou de son
+  // affixe « The area of effect expands to 3x4 Rectangle », autour de sa case (infobulles du jeu : 3x3, 3x4, 4x3 en 2e
+  // ligne / 2e colonne, 2x2 en 1re / 1re, 7x1 en 1re / 4e, 2x4 en 2e / 1re, 4x2 en 1re / 2e : la formule de zone()) ;
+  // sans cet affixe, 1x1 (sa seule case). La zone n'est dessinée que si le prisme a un effet « … within the area … » :
+  // un prisme qui n'agit que sur le talent principal (ajout, remplacement) n'en a pas, seule sa case est marquée.
+  // Image inversée : 3×3 autour d'elle et la zone miroir (symétrique par rapport au centre de la grille).
   // Les cases hors de la grille sont coupées.
   const zone = (c, r, w, h) => { const c0 = c - Math.floor((w - 1) / 2), r0 = r - Math.floor((h - 1) / 2); return { c0: Math.max(0, c0), r0: Math.max(0, r0), c1: Math.min(cols - 1, c0 + w - 1), r1: Math.min(rows - 1, r0 + h - 1) }; };
   const boxHtml = (z, cls) => `<span class="tx-area ${cls}" style="grid-row:${z.r0 + 2} / ${z.r1 + 3};grid-column:${z.c0 + 1} / ${z.c1 + 2}" aria-hidden="true"></span>`;
   const inZ = (z, n) => z && n.col >= z.c0 && n.col <= z.c1 && n.row >= z.r0 && n.row <= z.r1;
   let prismZ = null, invZ = null, mirZ = null;
-  if (opts.prism) {
+  const pa = prismArea(opts.prismInfo);
+  if (opts.prism && pa) {
     const [c, r] = opts.prism.split(',').map(Number);
-    const a = /^(\d+)\s*x\s*(\d+)$/i.exec(String((opts.prismInfo && opts.prismInfo.area) || '3x3')) || [0, 3, 3];
-    prismZ = zone(c, r, +a[1], +a[2]);
+    prismZ = zone(c, r, pa[0], pa[1]);
   }
   const flip = (c, r) => [cols - 1 - c, rows - 1 - r];
   if (opts.inverse) {
