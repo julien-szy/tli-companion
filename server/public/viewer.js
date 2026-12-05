@@ -1417,8 +1417,8 @@ dxRun();
 // ouvre, un autre ferme). Définitions : infobulles du jeu, /keywords.json (scripts/keywords.js), en anglais et en chinois.
 // Seulement les lignes de la page (li, p) : pas les noms, titres, boutons ni liens. Les infobulles flottantes (talents,
 // talents principaux, prisme : .hx-tipsrc ; objet survolé : #bvTip) ne se survolent pas : leurs mots-clés y sont
-// soulignés et définis en bas. Le panneau hexagonal des compétences (.bv-sk2) n'est pas touché.
-const KW_SKIP = 'a,button,h1,h2,h3,summary,label,textarea,input,select,code,pre,.kw,.kw-gl,.lvb,.dxl,.iname,.sname,.slot,.chip,.sk2-dh,.bv-sk2,.bv-paste,.codebox';
+// soulignés et définis en bas. Dans le panneau hexagonal des compétences (.bv-sk2), seulement la description (.sk2-desc).
+const KW_SKIP = 'a,button,h1,h2,h3,summary,label,textarea,input,select,code,pre,.kw,.kw-gl,.lvb,.dxl,.iname,.sname,.slot,.chip,.sk2-dh,.bv-paste,.codebox';
 const KW_TXT = {
   en: { src: '', gl: 'Keywords' }, fr: { src: 'Définition du jeu (en anglais)', gl: 'Mots-clés' }, ru: { src: 'Определение из игры (на английском)', gl: 'Ключевые слова' }, zh: { src: '', gl: '关键词' },
 };
@@ -1447,7 +1447,7 @@ function kwMark(root) {
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode: (n) => {
       const p = n.parentElement;
-      if (!p || n.nodeValue.length < 3 || p.closest(KW_SKIP) || !p.closest('li,p') || p.closest('.hx-tipsrc[data-kwg]')) return NodeFilter.FILTER_REJECT;
+      if (!p || n.nodeValue.length < 3 || p.closest(KW_SKIP) || !p.closest('li,p') || (p.closest('.bv-sk2') && !p.closest('.sk2-desc')) || p.closest('.hx-tipsrc[data-kwg]')) return NodeFilter.FILTER_REJECT;
       KW.re.lastIndex = 0;
       return KW.re.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
     },
