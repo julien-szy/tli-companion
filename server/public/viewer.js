@@ -588,6 +588,7 @@ function gearEvents(root) {
     if (hover) {
       el.onmouseenter = () => {
         tip.innerHTML = st.cards[el.dataset.k] || '';
+        kwMark(tip);
         tip.hidden = false;
         const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
         let x = r.right + 10;
@@ -1331,6 +1332,108 @@ function dxCards() {
 const dxRun = () => { dxCards(); dxScan(document); };
 new MutationObserver(dxRun).observe(document.body, { childList: true, subtree: true });
 dxRun();
+
+// Mots-clés du jeu (Frail, Spell Burst, Focus Blessing…) : soulignés en pointillé dans les lignes d'affixes, de
+// compétences, de talents et de prismes, avec leur définition en infobulle (survol, focus clavier, ou toucher : un appui
+// ouvre, un autre ferme). Définitions : infobulles du jeu, /keywords.json (scripts/keywords.js), en anglais et en chinois.
+// Seulement les lignes de la page (li, p) : pas les noms, titres, boutons ni liens. Les infobulles flottantes (talents,
+// talents principaux, prisme : .hx-tipsrc ; objet survolé : #bvTip) ne se survolent pas : leurs mots-clés y sont
+// soulignés et définis en bas. Le panneau hexagonal des compétences (.bv-sk2) n'est pas touché.
+const KW_SKIP = 'a,button,h1,h2,h3,summary,label,textarea,input,select,code,pre,.kw,.kw-gl,.lvb,.dxl,.iname,.sname,.slot,.chip,.sk2-dh,.bv-sk2,.bv-paste,.codebox';
+const KW_TXT = {
+  en: { src: '', gl: 'Keywords' }, fr: { src: 'Définition du jeu (en anglais)', gl: 'Mots-clés' }, ru: { src: 'Определение из игры (на английском)', gl: 'Ключевые слова' }, zh: { src: '', gl: '关键词' },
+};
+const kwDef = (t) => (LANG === 'zh' && t.zh ? t.zh : t.en);
+// Définitions en bas d'une infobulle flottante, pour les mots-clés de ses lignes (4 au plus, dans l'ordre).
+function kwGloss(src) {
+  src.dataset.kwg = '1';
+  const seen = new Map();
+  for (const k of src.querySelectorAll('.kw')) { const t = KW.def.get(k.dataset.kw); if (t && !seen.has(t.k)) seen.set(t.k, t); }
+  if (!seen.size) return;
+  const ts = [...seen.values()].slice(0, 4);
+  src.insertAdjacentHTML('beforeend', `<span class="kw-gl"><span class="kw-glt">${esc((KW_TXT[LANG] || KW_TXT.en).gl)}</span>${ts.map((t) => `<span class="kw-gli"><b>${esc(LANG === 'zh' && t.zhk ? t.zhk : t.k)}</b> ${esc(kwDef(t)).replace(/\n/g, ' ')}</span>`).join('')}</span>`);
+}
+let KW = null; // { re, def: Map(forme -> terme) }
+const kwLoad = fetch('/keywords.json?v=2').then((r) => (r.ok ? r.json() : null)).then((j) => {
+  const terms = (j && Array.isArray(j.terms)) ? j.terms : [];
+  const def = new Map();
+  for (const t of terms) for (const f of [t.k, ...(t.alt || [])]) if (!def.has(f)) def.set(f, t);
+  if (!def.size) return;
+  const forms = [...def.keys()].sort((a, b) => b.length - a.length).map((f) => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  KW = { re: new RegExp(`(?<![A-Za-z-])(?:${forms.join('|')})(?![A-Za-z])`, 'g'), def };
+  kwMark(main);
+}).catch(() => null);
+function kwMark(root) {
+  if (!KW || !root) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => {
+      const p = n.parentElement;
+      if (!p || n.nodeValue.length < 3 || p.closest(KW_SKIP) || !p.closest('li,p') || p.closest('.hx-tipsrc[data-kwg]')) return NodeFilter.FILTER_REJECT;
+      KW.re.lastIndex = 0;
+      return KW.re.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+    },
+  });
+  const hits = [];
+  while (w.nextNode()) hits.push(w.currentNode);
+  for (const n of hits) {
+    const s = n.nodeValue, frag = document.createDocumentFragment();
+    let at = 0;
+    KW.re.lastIndex = 0;
+    for (const m of s.matchAll(KW.re)) {
+      if (m.index > at) frag.append(s.slice(at, m.index));
+      const sp = document.createElement('span');
+      sp.className = 'kw';
+      if (!n.parentElement.closest('.hx-tipsrc,#bvTip')) sp.tabIndex = 0;
+      sp.dataset.kw = m[0];
+      sp.textContent = m[0];
+      frag.append(sp);
+      at = m.index + m[0].length;
+    }
+    if (at < s.length) frag.append(s.slice(at));
+    n.replaceWith(frag);
+  }
+  root.querySelectorAll('.hx-tipsrc:not([data-kwg])').forEach(kwGloss);
+  if (root.id === 'bvTip') { const c = root.querySelector('.bv-item') || root; if (!c.dataset.kwg) kwGloss(c); }
+}
+let kwTimer = 0;
+new MutationObserver(() => { if (KW && !kwTimer) kwTimer = setTimeout(() => { kwTimer = 0; kwMark(main); }, 30); }).observe(main, { childList: true, subtree: true });
+const kwTip = (() => {
+  let el = null, on = null;
+  const box = () => {
+    if (!el) { el = document.createElement('div'); el.id = 'kwTip'; el.className = 'hx-tip kw-tip'; el.setAttribute('role', 'tooltip'); document.body.appendChild(el); }
+    return el;
+  };
+  const hide = () => { if (el) el.style.display = 'none'; on = null; };
+  const show = (k) => {
+    const t = KW && KW.def.get(k.dataset.kw);
+    if (!t) return;
+    const zh = LANG === 'zh' && t.zh;
+    const src = (KW_TXT[LANG] || KW_TXT.en).src;
+    const b = box();
+    b.innerHTML = `<b class="kw-name">${esc(t.k)}${zh && t.zhk ? ` <span class="kw-zh">${esc(t.zhk)}</span>` : ''}</b><div class="kw-def">${esc(zh ? t.zh : t.en).replace(/\n/g, '<br>')}</div>${src && !zh ? `<div class="kw-src">${esc(src)}</div>` : ''}`;
+    b.style.display = 'block';
+    const r = k.getBoundingClientRect(), wd = b.offsetWidth, h = b.offsetHeight;
+    const x = Math.max(8, Math.min(innerWidth - wd - 8, r.left + r.width / 2 - wd / 2));
+    let y = r.bottom + 6;
+    if (y + h > innerHeight - 8) y = Math.max(8, r.top - h - 6);
+    b.style.left = `${x}px`; b.style.top = `${y}px`;
+    on = k;
+  };
+  const hover = window.matchMedia && window.matchMedia('(hover: hover)').matches;
+  const kwOf = (e) => (e.target && e.target.closest ? e.target.closest('.kw') : null);
+  if (hover) {
+    document.addEventListener('mouseover', (e) => { const k = kwOf(e); if (k && k !== on) show(k); });
+    document.addEventListener('mouseout', (e) => { const k = kwOf(e); if (k && !k.contains(e.relatedTarget)) hide(); });
+    document.addEventListener('focusin', (e) => { const k = kwOf(e); if (k) show(k); });
+    document.addEventListener('focusout', (e) => { if (kwOf(e)) hide(); });
+  } else {
+    // Toucher : un appui sur le mot ouvre sa définition, un second (ou ailleurs) la ferme.
+    document.addEventListener('click', (e) => { const k = kwOf(e); if (k && k !== on) { show(k); e.preventDefault(); } else hide(); });
+  }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
+  window.addEventListener('scroll', hide, { passive: true });
+  return { hide };
+})();
 
 // Retour au build depuis une fiche /data : au clic sur un lien vers /data, on garde dans sessionStorage (cet onglet)
 // l'adresse du build, le défilement, la variante, la compétence et l'élément choisis, l'objet épinglé, et la fiche
