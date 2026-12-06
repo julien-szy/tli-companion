@@ -475,6 +475,7 @@ aside.side .brand .ver { display: block; font-size: 10px; font-weight: 500; colo
 .wc-item { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); font-size: 12.5px; color: var(--muted); cursor: pointer; }
 .wc-item.on { border-color: rgba(255,138,61,.45); background: rgba(255,138,61,.12); color: var(--text); }
 .wc-item input { accent-color: var(--accent); margin: 0; }
+.wc-item.wc-win { border-style: dashed; } /* bloc dans sa propre fenêtre (HUD modulable) */
 #wcAll { align-self: flex-start; }
 .sess-hero.rec.paused { background: linear-gradient(135deg, rgba(255,176,32,.12), rgba(255,176,32,.02) 45%, var(--panel)); border-color: rgba(255,176,32,.4); }
 .sess-hero.rec.paused .sess-label { color: #ffc44d; } .sess-hero.rec.paused .sess-label .dot { background: #ffb020; box-shadow: none; animation: none; }

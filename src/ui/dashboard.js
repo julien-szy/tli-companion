@@ -774,18 +774,27 @@ function renderWidgetCfg(s) {
   const box = $('wCfg');
   if (!box) return;
   const off = new Set(s.settings.overlay.hide || []);
-  const detached = !!(s.settings.sandWin && s.settings.sandWin.detached);
-  const sig = [...off].sort().join(',') + '|' + detached + '|' + (window.LANG || '');
+  // HUD modulable : chaque bloc peut aller dans sa propre fenêtre (case après les infos de son groupe).
+  const det = new Set((s.hud && s.hud.detached) || HUD.detachedIds(s.settings.hud));
+  const edit = !!(s.hud && s.hud.edit);
+  const sig = [...off].sort().join(',') + '|' + [...det].sort().join(',') + '|' + edit + '|' + (window.LANG || '');
   if (box.dataset.sig === sig) return;
   box.dataset.sig = sig;
+  const winBox = (p) => `<label class="wc-item wc-win ${det.has(p.id) ? 'on' : ''}"><input type="checkbox" data-pd="${p.id}" ${det.has(p.id) ? 'checked' : ''}> ${esc(t('hud.inWin', { name: t('hud.p.' + p.id) }))}</label>`;
   box.innerHTML = WIDGET_GROUPS.map(([g, keys]) => `<div class="wc-group"><span class="wc-g">${esc(t(g))}</span>${keys.map((k) =>
     `<label class="wc-item ${off.has(k) ? '' : 'on'}"><input type="checkbox" data-wk="${k}" ${off.has(k) ? '' : 'checked'}> ${esc(t('wc.k.' + k))}</label>`
-    // Bloc « Oasis stock » : dans le widget ou dans sa propre fenêtre.
-    + (k === 'sandgoods' ? `<label class="wc-item ${detached ? 'on' : ''}"><input type="checkbox" id="wcSandDetach" ${detached ? 'checked' : ''}> ${esc(t('wc.k.sandDetach'))}</label>` : '')).join('')}</div>`).join('')
-    + `<button class="btn ghost" id="wcAll" style="margin-top:6px">${esc(t('wc.all'))}</button>`;
+    // Bloc d'une seule info (Autres) : sa case juste après elle ; sinon après le groupe.
+    + HUD.PANES.filter((p) => p.keys.length === 1 && p.keys[0] === k && keys.length > 1).map(winBox).join('')).join('')}`
+    + HUD.PANES.filter((p) => p.keys.every((k) => keys.includes(k)) && !(p.keys.length === 1 && keys.length > 1)).map(winBox).join('') + '</div>').join('')
+    + `<div class="wc-group" style="margin-top:6px"><button class="btn ghost" id="wcAll">${esc(t('wc.all'))}</button>`
+    + `<button class="btn ${edit ? 'primary' : ''}" id="hudEditBtn">${esc(t(edit ? 'hud.editStop' : 'hud.edit'))}</button>`
+    + `<button class="btn ghost" id="hudAttachAll" ${det.size ? '' : 'disabled'}>${esc(t('hud.attachAll'))}</button></div>`
+    + `<div class="help">${esc(t(det.size ? 'hud.help' : 'hud.helpNone'))}</div>`;
   box.querySelectorAll('input[data-wk]').forEach((c) => (c.onchange = () => tli.action('widgetShow', { key: c.dataset.wk, show: c.checked })));
-  $('wcSandDetach').onchange = (e) => tli.action('sandDetach', e.target.checked);
+  box.querySelectorAll('input[data-pd]').forEach((c) => (c.onchange = () => tli.action('paneDetach', { id: c.dataset.pd, on: c.checked })));
   $('wcAll').onclick = () => tli.action('widgetShowAll');
+  $('hudEditBtn').onclick = () => tli.action('hudEdit', !edit);
+  $('hudAttachAll').onclick = () => tli.action('hudAttachAll');
 }
 $('sLock').onchange = (e) => tli.action('lock', e.target.checked);
 // Compte (bêta) : connexion avec Google pour retrouver ses builds et routes partout.

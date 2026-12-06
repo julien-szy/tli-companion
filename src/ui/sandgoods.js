@@ -2,7 +2,7 @@
 // dans le log, et besoin d'une commande tapé par le joueur (absent du log). La saisie est gardée par l'app
 // (tracker.sandNeed) : les deux fenêtres montrent la même, et elle s'efface au reroll ou à la fermeture de la
 // commande. Ici : affichage, et envoi de la saisie (action « sandNeed »).
-// opts.detached : dans la fenêtre détachée (le bouton du titre rattache le bloc au lieu de le détacher).
+// opts.detached : dans sa fenêtre détachée (HUD modulable, overlay.html?pane=sandgoods).
 function SandGoods(root, opts = {}) {
   const IC_OUT = '<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8 8M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
   const IC_IN = '<svg viewBox="0 0 24 24"><path d="M10 14l-6 6M4 14v6h6M14 4h5a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-5M14 10l-4 4"/></svg>';

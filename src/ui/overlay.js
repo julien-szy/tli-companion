@@ -1,6 +1,38 @@
 const $ = (id) => document.getElementById(id);
 let seen = new Set();
 let firstRender = true;
+// HUD modulable : la même page sert de fenêtre détachée pour un seul bloc (overlay.html?pane=<id>, HUD.PANES).
+const PANE = (() => { const id = new URLSearchParams(location.search).get('pane'); return id && HUD.PANE[id] ? id : null; })();
+const IC_OUT = '<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8 8M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+const IC_IN = '<svg viewBox="0 0 24 24"><path d="M10 14l-6 6M4 14v6h6M14 4h5a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-5M14 10l-4 4"/></svg>';
+if (PANE) {
+  document.body.classList.add('pane', 'pane-' + PANE);
+  const panel = document.querySelector('.panel'), body = panel.querySelector('.body');
+  const head = document.createElement('div');
+  head.className = 'phead';
+  head.innerHTML = `<span class="pname"></span><svg class="plock" viewBox="0 0 24 24"><path d="M12 17v4M8 3h8l-1 7 3 3H6l3-3z"/></svg><button class="pdone" hidden></button><button class="pattach">${IC_IN}</button>`;
+  panel.insertBefore(head, panel.firstChild);
+  head.querySelector('.pattach').onclick = () => tli.action('paneDetach', { id: PANE, on: false });
+  head.querySelector('.pdone').onclick = () => tli.action('hudEdit', false);
+  const empty = document.createElement('div');
+  empty.className = 'pempty'; empty.hidden = true;
+  body.insertBefore(empty, body.firstChild);
+  // FE/h : sort de la barre du haut (cachée ici) et s'affiche en grand.
+  if (PANE === 'rate') { const r = document.querySelector('[data-pane="rate"]'); r.classList.add('prate'); body.appendChild(r); }
+  document.querySelectorAll(`[data-pane="${PANE}"]`).forEach((el) => el.classList.add('pane-on'));
+} else {
+  // Widget : petit bouton « détacher » dans chaque bloc (au survol) ; Oasis stock a le sien dans son titre.
+  const HOST = { rate: ['.mini [data-pane="rate"]'], now: ['.now .top'], stats: ['#statGrid', true], line: ['#infoLine', true], tartarus: ['#tart'], sandlord: ['#sland'], drops: ['.dhead', false, '#dropsSwitch'] };
+  for (const [id, [sel, abs, before]] of Object.entries(HOST)) {
+    const host = document.querySelector(sel);
+    const b = document.createElement('button');
+    b.className = 'pdbtn' + (abs ? ' pdabs' : '');
+    b.dataset.pd = id;
+    b.innerHTML = IC_OUT;
+    b.onclick = (e) => { e.stopPropagation(); tli.action('paneDetach', { id, on: true }); };
+    host.insertBefore(b, before ? host.querySelector(before) : null);
+  }
+}
 
 $('btnCollapse').onclick = () => tli.action('collapse');
 $('btnDash').onclick = () => tli.action('dashboardToggle');
@@ -53,12 +85,13 @@ $('slStop').onclick = (e) => { e.stopPropagation(); tli.action('sandlordStop'); 
 // Bloc « Oasis stock » (sandgoods.js) : dans le Sandlord, sauf s'il est masqué (Contenu du widget) ou détaché
 // dans sa propre fenêtre. Aussi en mode réduit (sous la barre) et ultra minimal (sous les lignes), plus serré :
 // la fenêtre grandit alors de sa hauteur (action « sandSpace »).
-const sGoods = SandGoods($('sGoods'));
+const sGoods = SandGoods($('sGoods'), { detached: !!PANE });
 const sgHome = $('sGoods').parentNode, sgNext = $('sGoods').nextSibling;
 const slHome = $('sland').parentNode, slNext = $('sland').nextSibling;
 let sgSpace = 0;
 // Hauteur ajoutée au widget réduit ou ultra : bloc « Oasis stock » et rappel du minuteur Sandlord, s'ils y sont.
 function sandSpace() {
+  if (PANE) return;
   const b = document.body, ultra = b.classList.contains('ultra'), small = ultra || b.classList.contains('collapsed');
   const kids = [$('sGoods'), $('sland')].filter((el) => small && !el.hidden && getComputedStyle(el).display !== 'none');
   const h = kids.length ? kids.reduce((n, el) => n + Math.ceil(el.getBoundingClientRect().height), 0) + (kids.length - 1) * (ultra ? 4 : 8) + (ultra ? 4 : 8) : 0;
@@ -66,10 +99,10 @@ function sandSpace() {
 }
 new ResizeObserver(sandSpace).observe($('sGoods'));
 new ResizeObserver(sandSpace).observe($('sland'));
-function renderGoods(s) {
+function renderGoods(s, det) {
   const ov = s.settings.overlay, v = s.sandPort;
-  const on = !!v && !(ov.hide || []).includes('sandgoods') && !(s.settings.sandWin && s.settings.sandWin.detached);
-  const ultra = !!ov.ultra, compact = on && (ultra || ov.collapsed);
+  const on = !!v && !(ov.hide || []).includes('sandgoods') && !det.has('sandgoods');
+  const ultra = !PANE && !!ov.ultra, compact = on && (ultra || (!PANE && ov.collapsed));
   // Ultra : le panneau est caché, le bloc passe sous les lignes ; sinon il reste à sa place dans le widget.
   const el = $('sGoods');
   if (ultra && el.parentNode !== $('sgUltra')) $('sgUltra').appendChild(el);
@@ -112,7 +145,12 @@ function setVal(el, v, signed = true) {
 tli.onState((s) => {
   applyUserFont(s.settings.font); // polices choisies (Réglages › Général)
   if (setLang(s.settings.lang, s.settings.shortcuts)) { firstRender = true; $('recent').dataset.html = ''; }
-  const collapsed = s.settings.overlay.collapsed;
+  // Fenêtre détachée : jamais réduite ni ultra (ce sont des modes du widget).
+  const collapsed = !PANE && !!s.settings.overlay.collapsed;
+  // Blocs détachés dans leur propre fenêtre : absents du widget.
+  const det = new Set(PANE ? [] : (s.hud && s.hud.detached) || HUD.detachedIds(s.settings.hud));
+  document.querySelectorAll('[data-pane]').forEach((el) => el.classList.toggle('pdet', det.has(el.dataset.pane)));
+  document.querySelectorAll('.pdbtn').forEach((b) => (b.title = t('sg.detach')));
   // Infos choisies dans Réglages > Contenu du widget : les autres sont masquées.
   const off = new Set(s.settings.overlay.hide || []);
   document.querySelectorAll('[data-w]').forEach((el) => el.classList.toggle('woff', off.has(el.dataset.w)));
@@ -139,7 +177,7 @@ tli.onState((s) => {
   document.body.classList.toggle('noflash', !!s.settings.overlay.noFlash);
   document.body.classList.toggle('compact', !!s.settings.overlay.compact);
   // Mode ultra minimal (Réglages > Widget) : enregistrement, carte en cours, FE/h, session.
-  const ultra = !!s.settings.overlay.ultra;
+  const ultra = !PANE && !!s.settings.overlay.ultra;
   document.body.classList.toggle('ultra', ultra);
   if (ultra) {
     const lines = s.settings.overlay.ultraLines || ['rec', 'map', 'ph', 'sess'];
@@ -157,8 +195,9 @@ tli.onState((s) => {
     $('uRuns').textContent = t('ov.u.session', { n: ss.runs });
   }
   // Verrouillé : rappel du raccourci quelques secondes juste après le verrouillage.
-  const locked = !!s.settings.overlay.locked;
-  if (locked && !document.body.classList.contains('locked')) {
+  // Fenêtre détachée : pas verrouillée pendant « Disposer le HUD ».
+  const locked = !!s.settings.overlay.locked && !(PANE && s.pane && s.pane.edit);
+  if (locked && !PANE && !document.body.classList.contains('locked')) {
     $('lockHint').textContent = t('ov.lockedHint');
     $('lockHint').hidden = false;
     clearTimeout(window.lockHintTimer);
@@ -244,8 +283,8 @@ tli.onState((s) => {
   // quand la fonction est désactivée. Mode « son seulement » : barre masquée, sauf le rappel de la dernière minute
   // (barre rouge, secondes), qui se montre aussi en mode réduit et ultra.
   const sl = s.sandlord;
-  const small = !!(s.settings.overlay.ultra || s.settings.overlay.collapsed);
-  const slOn = !!sl && (sl.seen || sl.state !== 'idle') && (small ? sl.reminding : sl.bar);
+  const small = !!(ultra || collapsed);
+  const slOn = !!sl && !det.has('sandlord') && (sl.seen || sl.state !== 'idle') && (small ? sl.reminding : sl.bar);
   $('sland').hidden = !slOn;
   document.body.classList.toggle('slon', !!(slOn && small));
   if (slOn) {
@@ -269,7 +308,7 @@ tli.onState((s) => {
     $('sland').title = sl.state === 'paused' ? t('sl.pausedTip') : t(sl.auto ? 'sl.tipAuto' : 'sl.tipManual', { n: sl.min });
   }
 
-  renderGoods(s);
+  renderGoods(s, det);
 
   // Carte en cours (ou dernière carte quand on est au repaire)
   const c = s.current || s.lastRun;
@@ -319,7 +358,31 @@ tli.onState((s) => {
   if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; }
   seen = new Set(list.map((e) => e.key));
   firstRender = false;
+  if (PANE) renderPane(s);
 });
+
+// Fenêtre détachée : titre, mode « Disposer le HUD » (cadre, bouton Terminé, texte quand le bloc est vide) ;
+// dit à l'app si le bloc a quelque chose à montrer (la fenêtre se montre ou se cache) et la hauteur du contenu.
+let paneVis = null, paneH = 0;
+function paneFit() {
+  if (!PANE || HUD.PANE[PANE].free) return;
+  const h = Math.ceil(document.querySelector('.panel').getBoundingClientRect().height);
+  if (h && h !== paneH) { paneH = h; tli.action('paneFit', { id: PANE, h }); }
+}
+if (PANE) new ResizeObserver(paneFit).observe(document.querySelector('.panel'));
+function renderPane(s) {
+  const edit = !!(s.pane && s.pane.edit), head = document.querySelector('.phead');
+  document.body.classList.toggle('editing', edit);
+  head.querySelector('.pname').textContent = t('hud.p.' + PANE);
+  head.querySelector('.pattach').title = t('sg.attach');
+  const done = head.querySelector('.pdone');
+  done.hidden = !edit; done.textContent = t('hud.done');
+  const vis = [...document.querySelectorAll('.pane-on')].some((el) => !el.hidden && getComputedStyle(el).display !== 'none');
+  const empty = document.querySelector('.pempty');
+  empty.hidden = vis || !edit; empty.textContent = t('hud.empty');
+  if (vis !== paneVis) { paneVis = vis; tli.action('paneVis', { id: PANE, on: vis }); }
+  paneFit();
+}
 
 
 // Résumé de la carte qu'on vient de finir : profit, rang parmi les cartes du jour, écart avec la moyenne de la session.

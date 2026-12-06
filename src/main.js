@@ -7,6 +7,7 @@ const { LogParser } = require('./parser');
 const { Tracker, zoneLabel, shortName, modeOf, isHardcoreSeason, TARTARUS_ENTRY, TARTARUS_MAX, STAR_MAX } = require('./tracker');
 const SandTimer = require('./sandtimer');
 const SandOcrCore = require('./sandocr-core');
+const Hud = require('./hud');
 const { StatsBook } = require('./stats');
 const { ItemDb, PriceBook } = require('./prices');
 const { LogWatcher, findLogPath, findGameDir, expectedLogDir, resolveGameDir } = require('./logwatcher');
@@ -68,7 +69,7 @@ const DEFAULTS = {
   countModeTime: true,   // temps des modes à part (Tartarus, Vorax, Arcana, Aeterna…) compté dans le temps du FE/h
   hubPatterns: ['/XZ_'], // chemins de map considérés comme repaire / ville
   popup: { enabled: false, x: null, y: null, size: 1, color: '#ffd447', glow: 1, rainbow: true, hold: 5, fly: true }, // hold : secondes d'affichage ; fly : les gains volent jusqu'au total // taille (0.3 à 2 = 14 à 92 px), couleur, halo (0 à 1), arc-en-ciel au-dessus de 100 FE // popup des gains « +X FE » (fenêtre transparente, clics traversants)
-  sandWin: { detached: false, x: null, y: null, w: 330 }, // bloc « Oasis stock » détaché dans sa propre fenêtre
+  hud: { panes: {} }, // HUD modulable : blocs du widget détachés dans leur propre fenêtre ({ detached, x, y, w, h } par bloc)
   overlay: { x: null, y: null, collapsed: false, opacity: 0.92, scale: 1, solid: false, locked: false, dropsSort: 'recent', ultra: false, ultraLines: ['rec', 'map', 'ph', 'sess'], unitPrice: false, noFlash: false, compact: false, rateUnit: 'hour', bgOpacity: 1, skin: 'atelier', outline: false, hc: false },
   server: { url: 'https://tlicompanion.com', token: null, userId: null, name: null },
   activeBuild: null,     // id du build suivi par le conseiller d'achat
@@ -131,7 +132,7 @@ let settings = loadJson(SETTINGS_FILE, {});
 settings = {
   ...DEFAULTS, ...settings,
   overlay: { ...DEFAULTS.overlay, ...(settings.overlay || {}) },
-  sandWin: { ...DEFAULTS.sandWin, ...(settings.sandWin || {}) },
+  hud: Hud.normalize(settings.hud, settings.sandWin), // sandWin : bloc « Oasis stock » détaché (2.4.5), repris
   popup: { ...DEFAULTS.popup, ...(settings.popup || {}) },
   server: { ...DEFAULTS.server, ...(settings.server || {}) },
   volumes: { ...DEFAULTS.volumes, ...(settings.volumes || {}) },
@@ -141,6 +142,7 @@ settings = {
   sounds: Object.fromEntries(Object.entries({ ...DEFAULTS.sounds, ...(settings.sounds || {}) }).map(([k, v]) => [k, String(v).startsWith('file:') ? v : 'builtin'])),
 };
 delete settings.overlay.clickThrough; // option retirée (0.3.0)
+delete settings.sandWin; // remplacé par settings.hud (2.4.6)
 const tr = () => I18N.make(settings.lang, settings.shortcuts);
 
 const items = new ItemDb(path.join(__dirname, '..', 'data', 'items_seed_en.json'));
@@ -734,11 +736,12 @@ function broadcast() {
   snap.buildRecap = BETA_OFF ? null : buildRecap(snap);
   snap.sandlord = SandTimer.view(settings.sandlordTimer, inSandlord());
   snap.sandOcr = sandOcrView();
+  snap.hud = { edit: hudEdit, detached: Hud.detachedIds(settings.hud) };
   if (snap.sandPort) snap.sandPort.ocr = snap.sandOcr;
   if (overlay && !overlay.isDestroyed()) overlay.webContents.send('state', snap);
   if (dashboard && !dashboard.isDestroyed()) dashboard.webContents.send('state', snap);
   if (popupWin && !popupWin.isDestroyed()) popupWin.webContents.send('state', { settings: { lang: settings.lang, popup: settings.popup }, popupPlacing });
-  syncSandWin(snap);
+  syncPanes(snap);
 }
 function broadcastThrottled() {
   if (pendingBroadcast) return;
@@ -1349,70 +1352,149 @@ function resizeOverlay() {
   overlay.setResizable(false);
 }
 
-// Bloc « Oasis stock » détaché : petite fenêtre à lui, toujours au-dessus du jeu, déplaçable (sa barre de titre)
-// et verrouillée avec le widget. Largeur au choix (bord de la fenêtre), hauteur suivant le contenu ; position et
-// largeur mémorisées. Affichée comme le bloc : dans le Sandlord, sauf s'il est masqué (Contenu du widget).
-let sandWin = null, sandWinH = 0;
-function createSandWin() {
-  const o = settings.sandWin, wa = screen.getPrimaryDisplay().workArea;
-  const sc = settings.overlay.scale, w = Math.round((o.w || 330) * sc), h = Math.round(220 * sc);
-  sandWin = new BrowserWindow({
-    width: w, height: h, x: o.x ?? wa.x + wa.width - w - 380, y: o.y ?? wa.y + 80,
-    frame: false, resizable: true, skipTaskbar: true, alwaysOnTop: true, show: false, backgroundColor: '#0e1015',
-    minWidth: Math.round(240 * sc), maxWidth: Math.round(900 * sc), webPreferences: { preload: path.join(__dirname, 'preload.js') },
-  });
-  sandWin.setAlwaysOnTop(true, 'screen-saver');
-  sandWin.setVisibleOnAllWorkspaces(true);
-  sandWin.loadFile(path.join(__dirname, 'ui', 'sandgoods.html'));
-  sandWin.once('ready-to-show', () => { sandWin.webContents.setZoomFactor(sc); applyLock(); applyOpacity(); broadcast(); });
-  const save = () => {
-    if (!sandWin || sandWin.isDestroyed()) return;
-    const b = sandWin.getBounds();
-    settings.sandWin.x = b.x; settings.sandWin.y = b.y; settings.sandWin.w = Math.round(b.width / settings.overlay.scale);
-    saveSettings();
-  };
-  sandWin.on('moved', save);
-  sandWin.on('resized', save);
-  sandWin.on('closed', () => { sandWin = null; sandWinH = 0; });
-}
-// Fenêtre ouverte et montrée selon l'état ; envoie l'état.
+// HUD modulable : chaque bloc du widget (Hud.PANES) peut sortir dans sa petite fenêtre, toujours au-dessus du jeu.
+// La fenêtre charge la page du widget avec ?pane=<id> (même rendu, un seul bloc) et reçoit une partie de l'état
+// du widget (une seule source). Déplacée par son titre, verrouillée avec le widget (Ctrl+Maj+L), largeur au choix
+// (bord de la fenêtre), hauteur suivant le contenu (libre pour les drops) ; position et taille mémorisées ; même
+// opacité, skin et taille que le widget. Montrée comme le bloc (ses règles d'affichage, envoyées par la page :
+// « paneVis ») et seulement avec le widget, sauf en mode « Disposer le HUD » où toutes se montrent, même vides.
+const panes = {}; // id -> { win, h (hauteur du contenu, px CSS), vis (le bloc a quelque chose à montrer), sc }
+let hudEdit = false;
 let appQuitting = false;
 app.on('before-quit', () => { appQuitting = true; });
-function syncSandWin(snap) {
+const workAreas = () => screen.getAllDisplays().map((d) => ({ x: d.workArea.x, y: d.workArea.y, w: d.workArea.width, h: d.workArea.height }));
+const rectOf = (win) => { const b = win.getBounds(); return { x: b.x, y: b.y, w: b.width, h: b.height }; };
+function paneCfg(id) {
+  const p = Hud.PANE[id];
+  return settings.hud.panes[id] || (settings.hud.panes[id] = { detached: false, x: null, y: null, w: p.w, h: p.free ? p.h : null });
+}
+function createPane(id) {
+  const p = Hud.PANE[id], o = paneCfg(id), sc = settings.overlay.scale;
+  const wa = screen.getPrimaryDisplay().workArea, i = Hud.PANES.indexOf(p);
+  const w = Math.round((o.w || p.w) * sc), h = Math.round((p.free ? o.h || p.h : 120) * sc);
+  // Première fois : en cascade à gauche du widget ; ensuite, là où le joueur l'a laissée (ramenée dans l'écran).
+  const pos = Hud.clampToAreas({ x: o.x ?? wa.x + wa.width - w - 380, y: o.y ?? wa.y + 80 + i * 36, w, h }, workAreas());
+  const win = new BrowserWindow({
+    width: w, height: h, x: pos.x, y: pos.y,
+    frame: false, resizable: true, skipTaskbar: true, alwaysOnTop: true, show: false, backgroundColor: '#0e1015',
+    minWidth: Math.round(Hud.MIN_W * sc), maxWidth: Math.round(Hud.MAX_W * sc),
+    minHeight: p.free ? Math.round(Hud.MIN_H * sc) : undefined, maxHeight: p.free ? Math.round(Hud.MAX_H * sc) : undefined,
+    webPreferences: { preload: path.join(__dirname, 'preload.js') },
+  });
+  const st = panes[id] = { win, h: 0, vis: false, sc };
+  win.setAlwaysOnTop(true, 'screen-saver');
+  win.setVisibleOnAllWorkspaces(true);
+  win.loadFile(path.join(__dirname, 'ui', 'overlay.html'), { query: { pane: id } });
+  win.once('ready-to-show', () => { if (!win.isDestroyed()) win.webContents.setZoomFactor(sc); applyLock(); applyOpacity(); broadcast(); });
+  const save = () => {
+    if (win.isDestroyed()) return;
+    const b = win.getBounds(), k = settings.overlay.scale, c = paneCfg(id);
+    c.x = b.x; c.y = b.y; c.w = Math.round(b.width / k);
+    if (p.free) c.h = Math.round(b.height / k);
+    saveSettings();
+  };
+  // Aimant léger à la fin d'un déplacement : bords des écrans, des autres fenêtres du HUD et du widget.
+  win.on('moved', () => {
+    if (win.isDestroyed()) return;
+    const r = rectOf(win), others = [];
+    for (const [k, o2] of Object.entries(panes)) if (k !== id && !o2.win.isDestroyed() && o2.win.isVisible()) others.push(rectOf(o2.win));
+    if (overlay && !overlay.isDestroyed() && overlay.isVisible()) others.push(rectOf(overlay));
+    const to = Hud.snapRect(r, others, workAreas());
+    if (to.x !== r.x || to.y !== r.y) win.setPosition(to.x, to.y);
+    save();
+  });
+  win.on('resized', save);
+  win.on('closed', () => { if (panes[id] === st) delete panes[id]; });
+}
+// Fenêtres ouvertes / fermées, montrées / cachées selon l'état ; envoie à chacune son état.
+function syncPanes(snap) {
   if (appQuitting) return;
-  const want = !!settings.sandWin.detached;
-  if (!want) { if (sandWin && !sandWin.isDestroyed()) sandWin.close(); return; }
-  if (!sandWin || sandWin.isDestroyed()) { createSandWin(); return; }
-  if (sandWin.webContents.isLoading()) return;
-  const show = !!snap.sandPort && !(settings.overlay.hide || []).includes('sandgoods');
-  if (show && !sandWin.isVisible()) sandWin.showInactive();
-  else if (!show && sandWin.isVisible()) sandWin.hide();
   const sc = settings.overlay.scale;
-  if (sandWin.webContents.getZoomFactor() !== sc) sandWin.webContents.setZoomFactor(sc);
-  sandWin.webContents.send('state', { settings: snap.settings, sandPort: snap.sandPort });
+  for (const p of Hud.PANES) {
+    const det = !!(settings.hud.panes[p.id] && settings.hud.panes[p.id].detached);
+    const st = panes[p.id];
+    if (!det) { if (st && !st.win.isDestroyed()) st.win.close(); continue; }
+    if (!st || st.win.isDestroyed()) { createPane(p.id); continue; }
+    if (st.win.webContents.isLoading()) continue;
+    // Taille du widget changée : la fenêtre suit (zoom, largeur ; la hauteur suit le contenu).
+    if (st.sc !== sc) {
+      st.sc = sc; st.h = 0;
+      st.win.webContents.setZoomFactor(sc);
+      const c = paneCfg(p.id);
+      st.win.setMinimumSize(Math.round(Hud.MIN_W * sc), p.free ? Math.round(Hud.MIN_H * sc) : 0);
+      st.win.setMaximumSize(Math.round(Hud.MAX_W * sc), p.free ? Math.round(Hud.MAX_H * sc) : 0);
+      st.win.setSize(Math.round(c.w * sc), p.free ? Math.round(c.h * sc) : st.win.getSize()[1]);
+    }
+    showPane(p.id, snap.overlayVisible);
+    st.win.webContents.send('state', { ...Hud.paneSnap(snap, p.id), pane: { id: p.id, edit: hudEdit } });
+  }
 }
-// Hauteur du contenu de la fenêtre détachée (px CSS, envoyée par sa page) : la fenêtre la suit.
-function fitSandWin(h) {
-  if (!sandWin || sandWin.isDestroyed() || !(h > 0) || h === sandWinH) return;
-  sandWinH = h;
-  const px = Math.round(Math.min(800, h) * settings.overlay.scale), [w] = sandWin.getSize();
-  sandWin.setMinimumSize(Math.round(240 * settings.overlay.scale), px);
-  sandWin.setMaximumSize(Math.round(900 * settings.overlay.scale), px);
-  sandWin.setSize(w, px);
+function showPane(id, overlayVisible) {
+  const st = panes[id];
+  if (!st || st.win.isDestroyed() || st.win.webContents.isLoading()) return;
+  const show = Hud.paneShown({ detached: true, edit: hudEdit, overlayVisible, blockVisible: st.vis });
+  if (show && !st.win.isVisible()) st.win.showInactive();
+  else if (!show && st.win.isVisible()) st.win.hide();
 }
-function setSandDetached(on) {
-  settings.sandWin.detached = !!on; saveSettings();
-  // Le widget n'a plus le bloc : il reprend sa taille.
-  if (on && sandSpace) { sandSpace = 0; resizeOverlay(); }
+// La page dit si le bloc a quelque chose à montrer (mêmes règles que dans le widget).
+function setPaneVis(id, on) {
+  const st = panes[id];
+  if (!st || st.vis === on) return;
+  st.vis = on;
+  showPane(id, !!(overlay && !overlay.isDestroyed() && overlay.isVisible()));
+}
+// Hauteur du contenu (px CSS, envoyée par la page) : la fenêtre la suit ; seule la largeur se règle au bord.
+function fitPane(id, h) {
+  const st = panes[id], p = Hud.PANE[id];
+  if (!st || st.win.isDestroyed() || p.free || !(h > 0) || h === st.h) return;
+  st.h = h;
+  const sc = settings.overlay.scale, px = Math.round(Math.min(800, h) * sc), [w] = st.win.getSize();
+  st.win.setMinimumSize(Math.round(Hud.MIN_W * sc), px);
+  st.win.setMaximumSize(Math.round(Hud.MAX_W * sc), px);
+  st.win.setSize(w, px);
+}
+function setPaneDetached(id, on) {
+  paneCfg(id).detached = !!on; saveSettings();
+  // Le widget n'a plus le bloc (Oasis stock, rappel du minuteur en mode réduit) : il reprend sa taille.
+  if (on && sandSpace && (id === 'sandgoods' || id === 'sandlord')) { sandSpace = 0; resizeOverlay(); }
   broadcast();
 }
+function attachAllPanes() {
+  for (const id of Object.keys(settings.hud.panes)) settings.hud.panes[id].detached = false;
+  saveSettings();
+  if (hudEdit) setHudEdit(false); else broadcast();
+}
+// Mode « Disposer le HUD » : toutes les fenêtres détachées montrées (même vides), cadre et nom, déverrouillées.
+function setHudEdit(on) {
+  hudEdit = !!on;
+  applyLock();
+  buildTrayMenu();
+  broadcast();
+}
+// Écran débranché ou résolution changée : fenêtres du HUD (et widget) ramenées dans l'écran.
+function rescueWindows() {
+  const areas = workAreas();
+  const fix = (win) => {
+    if (!win || win.isDestroyed()) return;
+    const r = rectOf(win), to = Hud.clampToAreas(r, areas);
+    if (to.x !== r.x || to.y !== r.y) { win.setPosition(to.x, to.y); win.emit('moved'); }
+  };
+  for (const st of Object.values(panes)) fix(st.win);
+  fix(overlay);
+}
+app.whenReady().then(() => {
+  for (const ev of ['display-removed', 'display-metrics-changed', 'display-added']) screen.on(ev, () => setTimeout(rescueWindows, 500));
+});
 
 // Widget verrouillé : il ne bouge plus et les clics passent au jeu à travers lui.
 // Déverrouillage : Ctrl+Maj+L, menu de l'icône près de l'horloge, ou case des Réglages.
 function applyLock() {
   const locked = !!settings.overlay.locked;
-  // Bloc « Oasis stock » détaché : verrouillé avec le widget.
-  if (sandWin && !sandWin.isDestroyed()) { sandWin.setIgnoreMouseEvents(locked, { forward: true }); sandWin.setMovable(!locked); }
+  // Blocs détachés : verrouillés avec le widget, sauf pendant « Disposer le HUD ».
+  for (const st of Object.values(panes)) {
+    if (st.win.isDestroyed()) continue;
+    st.win.setIgnoreMouseEvents(locked && !hudEdit, { forward: true }); st.win.setMovable(!locked || hudEdit);
+  }
   if (!overlay || overlay.isDestroyed()) return;
   overlay.setIgnoreMouseEvents(locked, { forward: true });
   overlay.setMovable(!locked);
@@ -1426,9 +1508,9 @@ function setLocked(v) {
 }
 
 function applyOpacity() {
-  // Mode opaque : aucune transparence (fenêtre et fond du widget, et bloc « Oasis stock » détaché).
+  // Mode opaque : aucune transparence (fenêtre et fond du widget, et blocs détachés).
   const op = settings.overlay.solid ? 1 : settings.overlay.opacity;
-  if (sandWin && !sandWin.isDestroyed()) sandWin.setOpacity(op);
+  for (const st of Object.values(panes)) if (!st.win.isDestroyed()) st.win.setOpacity(op);
   if (!overlay) return;
   overlay.setOpacity(op);
 }
@@ -1530,6 +1612,7 @@ function buildTrayMenu() {
     { label: t('tray.lock'), type: 'checkbox', checked: !!settings.overlay.locked, click: (item) => setLocked(item.checked) },
     { label: t('tray.ultra'), type: 'checkbox', checked: !!settings.overlay.ultra, click: (item) => setUltra(item.checked) },
     { label: t('tray.popup'), type: 'checkbox', checked: !!settings.popup.enabled, click: (item) => setPopup(item.checked) },
+    { label: t('hud.edit'), type: 'checkbox', checked: hudEdit, click: (item) => setHudEdit(item.checked) },
     { type: 'separator' },
     { label: t('tray.farm'), click: () => (tracker.session.recording ? stopFarm('') : beginFarm()) },
     { label: t('tray.reset'), click: () => tracker.newSession() },
@@ -2727,6 +2810,7 @@ const SC_ACTIONS = {
   L: () => setLocked(!settings.overlay.locked),
   G: () => setPopup(!settings.popup.enabled),
   U: () => { if (!overlay) createOverlay(); setUltra(!settings.overlay.ultra); },
+  E: () => setHudEdit(!hudEdit), // Disposer le HUD
 };
 // Enregistre les raccourcis ; renvoie ceux refusés (déjà pris par un autre programme ou invalides).
 function registerShortcuts() {
@@ -2772,8 +2856,14 @@ ipcMain.handle('action', async (_e, name, arg) => {
       resizeOverlay();
       break;
     }
-    case 'sandFit': fitSandWin(Math.round(+arg) || 0); break;
-    case 'sandDetach': setSandDetached(arg === undefined ? !settings.sandWin.detached : arg); break;
+    case 'sandDetach': setPaneDetached('sandgoods', arg === undefined ? !Hud.detachedIds(settings.hud).includes('sandgoods') : arg); break;
+    // HUD modulable : détacher / rattacher un bloc ({ id, on }), hauteur du contenu d'une fenêtre ({ id, h }),
+    // bloc qui a quelque chose à montrer ({ id, on }), mode « Disposer le HUD », tout remettre dans le widget.
+    case 'paneDetach': if (arg && Hud.PANE[arg.id]) setPaneDetached(arg.id, !!arg.on); break;
+    case 'paneFit': if (arg && Hud.PANE[arg.id]) fitPane(arg.id, Math.round(+arg.h) || 0); break;
+    case 'paneVis': if (arg && Hud.PANE[arg.id]) setPaneVis(arg.id, !!arg.on); break;
+    case 'hudEdit': setHudEdit(arg === undefined ? !hudEdit : !!arg); break;
+    case 'hudAttachAll': attachAllPanes(); break;
     case 'menuSpace': {
       if (!overlay || overlay.isDestroyed() || !settings.overlay.collapsed) break;
       const size = widgetSize();
@@ -2788,7 +2878,7 @@ ipcMain.handle('action', async (_e, name, arg) => {
     // Bouton du widget : ouvre la fenêtre principale, ou la cache si elle est déjà affichée.
     case 'dashboardToggle': toggleDashboard(); break;
     // Masquer le widget alors que la fenêtre principale est fermée : on la rouvre (sinon plus rien de visible).
-    case 'hideOverlay': if (overlay) overlay.hide(); if (!dashboard) openDashboard('home'); break;
+    case 'hideOverlay': if (overlay) overlay.hide(); if (!dashboard) openDashboard('home'); broadcast(); break;
     case 'toggleOverlay': toggleOverlay(); break;
 
     case 'openOllama': shell.openExternal('https://ollama.com/download/windows'); break;
