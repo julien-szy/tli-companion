@@ -15,11 +15,7 @@ const Home = (() => {
       <polygon points="${area}" class="area"/><polyline points="${line}" class="ln"/>${dots}</svg>`;
   }
   let heroes = [];
-  let metaCard = { at: 0, html: '' };
   let lastState = null;
-  let top = [];          // top 10 de ma classe
-  let slide = 0;
-  let heroLabel = '';
   const root = () => $('homeView');
   const heroOf = (key) => heroes.find((h) => h.key === key) || null;
   const portrait = (key, size = 40) => {
@@ -30,82 +26,7 @@ const Home = (() => {
 
   async function init() { heroes = await tli.getHeroes(); }
 
-  // Carte « méta de ma classe » : rafraîchie au plus toutes les 5 minutes (lecture de fichiers / réseau).
-  async function refreshMetaCard(s) {
-    if (!s.hero || Date.now() - metaCard.at < 5 * 60000) return;
-    metaCard.at = Date.now();
-    try {
-      const { local, remote } = await tli.metaFiles();
-      const myServer = (local.find((f) => f.server) || {}).server;
-      // Sources par ordre de préférence : mon serveur, le global, puis mes classements locaux (les plus complets d'abord).
-      const sources = [
-        ...remote.filter((f) => f.server === myServer), ...remote.filter((f) => f.server === 'global'),
-        ...local.slice().sort((a, b) => b.season - a.season || b.size - a.size),
-      ];
-      if (!sources.length) { metaCard.html = `<p class="empty-cta">${esc(t('h.metaNone'))}</p>`; return render(); }
-      // On garde la première source où ma classe apparaît.
-      let src = null, o = null, mine = null;
-      for (const cand of sources) {
-        const ov = await tli.metaOverview(cand.key);
-        const m = ov && ov.classes.find((c) => c.heroId === s.hero.id);
-        if (m) { src = cand; o = ov; mine = m; break; }
-      }
-      if (!mine) { metaCard.html = `<p class="empty-cta">${esc(t('h.metaNotRanked'))}</p>`; top = []; return render(); }
-      const rank = o.classes.slice().sort((a, b) => b.score - a.score).findIndex((c) => c.heroId === mine.heroId) + 1;
-      const d = await tli.metaClass(src.key, s.hero.id, 100);
-      metaCard.html = `
-        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><span class="tier t${mine.tier}" style="width:40px;height:34px;font-size:18px">${mine.tier}</span>
-          <div><b>${esc(t('h.metaRank', { rank, total: o.classes.length }))}</b><div class="muted">${esc(t('h.metaPlayers', { n: nf0.format(mine.players) }))}</div></div></div>`;
-      // Les 10 meilleurs joueurs de ma classe (par DPS) et leur build.
-      const pl = await tli.metaPlayers(src.key, s.hero.id, { sort: 'dps', limit: 10 });
-      top = pl.players.filter((p) => p.active.length || p.uniques.length);
-      slide = 0;
-      heroLabel = s.hero.name;
-    } catch (e) { metaCard.html = `<p class="empty-cta">${esc(errMsg(e))}</p>`; }
-    render();
-  }
-
-  // ---------- Carrousel : les 10 meilleurs builds de ma classe ----------
-  function carouselHtml() {
-    if (!top.length) return `<p class="empty-cta">${esc(t('h.noTop'))}</p>`;
-    const p = top[slide];
-    const main = p.active[0];
-    return `<div class="chead"><span class="muted">${slide + 1} / ${top.length}</span>
-        <button class="btn round" id="cPrev" ${slide === 0 ? 'disabled' : ''} aria-label="‹">‹</button>
-        <button class="btn round" id="cNext" ${slide >= top.length - 1 ? 'disabled' : ''} aria-label="›">›</button></div>
-      <div class="carousel">
-        <div class="cslide card" style="margin:0;background:var(--panel2)">
-          <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
-            <div><span class="muted">#${slide + 1}</span> <span class="cname">${p.name ? esc(p.name) : esc(t('m.hiddenPlayer'))}</span>
-              <div class="muted">${esc(t('m.level'))} ${p.level} · <b style="color:var(--text)">${p.dps >= 1e6 ? nf1.format(p.dps / 1e6) + "M" : p.dps >= 1e3 ? nf1.format(p.dps / 1e3) + "k" : nf0.format(p.dps)} DPS</b>${p.server ? ' · ' + esc(p.server) : ''}</div></div>
-            <button class="btn ghost" id="cDetails">${esc(t('h.details'))}</button>
-          </div>
-          ${main ? `<div class="cline"><span class="muted" style="min-width:90px">${esc(t('h.mainSkill'))}</span>${main.img ? `<img src="${esc(main.img)}" alt="">` : ''}<b>${esc(main.name)}</b>
-            ${main.supports.map((x) => (x.img ? `<img src="${esc(x.img)}" title="${esc(x.name)}" alt="">` : '')).join('')}</div>` : ''}
-          <div class="cline"><span class="muted" style="min-width:90px">${esc(t('m.legendaries'))}</span>${p.uniques.map((u) => (u.img ? `<img src="${esc(u.img)}" title="${esc(u.name)}" alt="">` : `<span class="chip">${esc(u.name)}</span>`)).join('')}</div>
-          <div class="cline"><span class="muted" style="min-width:90px">${esc(t('m.talents'))}</span>${(p.talents || []).filter((x) => x.name).map((x) => (x.img ? `<img src="${esc(x.img)}" title="${esc(x.name)}" alt="">` : '')).join('')}</div>
-        </div>
-      </div>
-      <div class="cdots">${top.map((_, i) => `<i class="${i === slide ? 'on' : ''}"></i>`).join('')}</div>`;
-  }
-  function bindCarousel() {
-    if ($('cPrev')) $('cPrev').onclick = () => { slide = Math.max(0, slide - 1); render(); };
-    if ($('cNext')) $('cNext').onclick = () => { slide = Math.min(top.length - 1, slide + 1); render(); };
-    if ($('cDetails')) $('cDetails').onclick = () => openProfile(top[slide]);
-  }
-  // Fiche complète du joueur dans une fenêtre par-dessus l'accueil.
-  function openProfile(p) {
-    let box = document.getElementById('profileModal');
-    if (!box) { box = document.createElement('div'); box.id = 'profileModal'; document.body.appendChild(box); }
-    const key = lastState && lastState.hero && lastState.hero.key;
-    box.innerHTML = `<div class="modal-bg"><div class="modal" style="width:min(900px,94vw);max-height:88vh;overflow:auto">
-      <div style="display:flex;justify-content:flex-end"><button class="btn" id="pmClose">✕</button></div>
-      ${Profile.html(p, heroLabel, portrait(key, 64))}</div></div>`;
-    $('pmClose').onclick = () => { box.innerHTML = ''; };
-    box.querySelector('.modal-bg').onclick = (e) => { if (e.target.classList.contains('modal-bg')) box.innerHTML = ''; };
-  }
-
-  function update(s) { lastState = s; render(); refreshMetaCard(s); }
+  function update(s) { lastState = s; render(); }
 
   // Barre « mon build suivi » : où j'en suis, ce qu'il me faut ensuite, et mes FE (le FE seul, pas les objets à vendre).
   function recapHtml(r) {
@@ -230,15 +151,12 @@ const Home = (() => {
         </div>
       </div>
       ${s.buildRecap ? recapHtml(s.buildRecap) : ''}
-      <div class="card hcard"><h2>${esc(t('h.myClassMeta'))} <a data-go="meta">${esc(t('h.seeMeta'))} →</a></h2>
-        ${s.hero ? (metaCard.html ? metaCard.html + carouselHtml() : `<p class="muted">${esc(t('b.loading'))}</p>`) : `<p class="empty-cta">${esc(t('h.noClassYet'))}</p>`}</div>
       <div class="support-strip"><span>☕ ${esc(t('sup.text'))}</span><button class="btn coffee" id="hSupport">${esc(t('sup.cta'))}</button></div>`;
     root().querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => showTab(b.dataset.go)));
     root().querySelectorAll('[data-build]').forEach((b) => (b.onclick = () => { Build.focus(b.dataset.build); showTab('bfollow'); }));
     if ($('hPickLog')) $('hPickLog').onclick = () => tli.action('pickLog');
     if ($('hPickGame')) $('hPickGame').onclick = () => tli.action('pickGame');
     if ($('hOpenLog')) $('hOpenLog').onclick = () => tli.action('openLogDir');
-    bindCarousel();
     $('hFarm').onclick = () => tli.action(s.recording ? 'stopFarm' : 'startFarm');
     $('hWidget').onclick = () => tli.action('toggleOverlay');
     if ($('hPause')) $('hPause').onclick = () => tli.action('pause');
