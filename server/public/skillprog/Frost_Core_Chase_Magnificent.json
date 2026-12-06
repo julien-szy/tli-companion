@@ -1,1 +1,1 @@
-{"slug":"Frost_Core_Chase_Magnificent","name":"Frost Core: Chase (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["(-8–-5)"],["(-4–-1)"],["+(1–5)"]]}
+{"slug":"Frost_Core_Chase_Magnificent","name":"Frost Core: Chase (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["(-8–-5)"],["(-4–-1)"],["+(1–5)"]],"stats":{"level":5,"manaMultiplier":110}}

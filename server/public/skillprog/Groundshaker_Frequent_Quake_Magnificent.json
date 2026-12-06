@@ -1,1 +1,1 @@
-{"slug":"Groundshaker_Frequent_Quake_Magnificent","name":"Groundshaker: Frequent Quake (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional Hit Damage for the supported skill"]],"vals":[["+(66–68)"],["+(70–72)"],["+(75–80)"]]}
+{"slug":"Groundshaker_Frequent_Quake_Magnificent","name":"Groundshaker: Frequent Quake (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional Hit Damage for the supported skill"]],"vals":[["+(66–68)"],["+(70–72)"],["+(75–80)"]],"stats":{"level":5,"manaMultiplier":110}}

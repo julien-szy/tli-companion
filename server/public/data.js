@@ -431,7 +431,16 @@ const xt = (k, v) => String(DXL[k] ?? DX.en[k] ?? k).replace(/\{(\w+)\}/g, (m, n
 // Les tables brutes restent sous /data?t=<table> et /data?t=<table>&r=<ligne> (vue technique pour les développeurs).
 const ELEM = { fire: 'Fire', cold: 'Cold', lightning: 'Lightning', erosion: 'Erosion', physical: 'Physical' };
 const elemCls = (name) => { const k = Object.keys(ELEM).find((e) => ELEM[e] === name); return k ? ` el-${k}` : ''; };
-const tagChip = (name) => `<span class="dx-tag${elemCls(name)}">${esc(name)}</span>`;
+// Couleur d'un tag par famille (data.css .tg-*, aussi utilisée par l'infobulle de /b) : clé = nom anglais du tag
+// (« key » de l'API ; à défaut, le nom affiché).
+const TAG_FAM = { fire: 'fire', cold: 'cold', lightning: 'lightning', erosion: 'erosion', physical: 'physical', spell: 'spell', attack: 'attack',
+  melee: 'melee', 'slash-strike': 'melee', 'shadow-strike': 'melee', demolisher: 'melee', combo: 'melee',
+  projectile: 'proj', ranged: 'proj', chain: 'proj', barrage: 'proj', parabolic: 'proj', horizontal: 'proj', vertical: 'proj', beam: 'proj',
+  area: 'area', terra: 'area', persistent: 'sustain', aura: 'sustain', channeled: 'sustain', focus: 'sustain', empower: 'sustain',
+  defensive: 'defense', restoration: 'defense', elixir: 'defense', summon: 'minion', minion: 'minion', 'synthetic-troop': 'minion', 'spirit-magus': 'minion', sentry: 'minion',
+  mobility: 'mobility', warcry: 'debuff', curse: 'debuff', ultimate: 'special', 'base-skill': 'special', 'enhanced-skill': 'special', support: 'special' };
+const tagCls = (name, key) => { const f = TAG_FAM[String(key || name || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')]; return f ? ` tg tg-${f}` : ''; };
+const tagChip = (name, key) => `<span class="dx-tag${elemCls(name)}${tagCls(name, key)}">${esc(name)}</span>`;
 const typeBadge = (label, key) => (label ? `<span class="dx-type t-${esc(key || 'x')}">${esc(label)}</span>` : '');
 const kindBadge = (kind, label) => `<span class="dh-kind ${esc(kind)}">${esc(label || kind)}</span>`;
 const fmtNum = (v) => (typeof v === 'number' ? nf3.format(v) : v == null ? '–' : String(v));
@@ -443,9 +452,14 @@ document.addEventListener('click', async (e) => {
   if (!b) return;
   try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = xt('copied'); setTimeout(() => (b.textContent = xt('copy')), 1500); } catch { /* presse-papiers refusé */ }
 });
+// Stats de base d'une compétence ou d'un soutien (coût de mana, vitesse de lancement, recharge, efficacité, multiplicateur
+// de mana…), au niveau de la carte du jeu.
+// Soutiens à paliers (nobles / magnifiques) : pas de « au niveau 5 » (le niveau de leur carte), ils n'ont que des paliers.
+const baseStatsHtml = (st, tiers) => `<section class="card dx-basestats"><h2>${esc(st.title)}${st.levelNote && !tiers ? ` <span class="muted small">· ${esc(st.levelNote)}</span>` : ''}</h2>
+  <dl>${st.items.map((x) => `<div class="dx-bs-${esc(x.key)}"><dt>${esc(x.label)}</dt><dd>${esc(x.value)}</dd></div>`).join('')}</dl></section>`;
 function card(c) {
   const stat = c.stat ? `<span class="dx-cardstat"><span>${esc(c.stat.label)}</span> <b>${esc(c.stat.value)}</b></span>` : '';
-  const tags = (c.tags || []).slice(0, 4).map(tagChip).join('');
+  const tags = (c.tags || []).slice(0, 4).map((t, i) => tagChip(t, (c.tagKeys || [])[i])).join('');
   return `<a class="dx-card" href="${entHref(c.kind, c.id)}">${pic(c.icon, 'dx-pic', kindInfo(c.kind).icon)}<span class="dx-cardbody"><b class="dx-cardname">${esc(c.name)}${c.gaps ? ` <span class="dx-gapflag" title="${esc(c.gaps.map((g) => g.label).join(' · '))}">⚑</span>` : ''}</b>
     <span class="dx-cardmeta">${c.kind === 'skill' ? typeBadge(c.type, c.typeKey) : c.type ? `<span class="dx-sub">${esc(c.type)}</span>` : ''}${tags}</span>${stat}</span></a>`;
 }
@@ -556,7 +570,7 @@ async function pageBrowse(kind, append = false) {
   else $('dxTypes').innerHTML = r.types.length > 1 || bst.type ? pill('data-type', '', xt('all'), null, !bst.type) + r.types.map((t) => pill('data-type', t.id, t.label, t.count, bst.type === t.id)).join('') : '';
   const tags = r.tags || [];
   const shownTags = bst.moreTags ? tags : tags.slice(0, 14);
-  $('dxTags').innerHTML = tags.length ? `<span class="muted small">${esc(xt('tags'))}</span> ${shownTags.map((t) => `<button type="button" class="dx-tag${elemCls(t.name)}${bst.tag === t.id ? ' on' : ''}" data-tag="${esc(t.id)}">${esc(t.name)} <span>${esc(nf0.format(t.count))}</span></button>`).join('')}${tags.length > 14 ? ` <button type="button" class="dx-linkbtn" data-moretags>${esc(xt(bst.moreTags ? 'lessTags' : 'moreTags'))}</button>` : ''}` : '';
+  $('dxTags').innerHTML = tags.length ? `<span class="muted small">${esc(xt('tags'))}</span> ${shownTags.map((t) => `<button type="button" class="dx-tag${elemCls(t.name)}${tagCls(t.name, t.key)}${bst.tag === t.id ? ' on' : ''}" data-tag="${esc(t.id)}">${esc(t.name)} <span>${esc(nf0.format(t.count))}</span></button>`).join('')}${tags.length > 14 ? ` <button type="button" class="dx-linkbtn" data-moretags>${esc(xt(bst.moreTags ? 'lessTags' : 'moreTags'))}</button>` : ''}` : '';
   $('dxTypes').querySelectorAll('[data-type]').forEach((b) => (b.onclick = () => { bst.type = b.dataset.type; bst.offset = 0; pageBrowse(kind); }));
   $('dxTags').querySelectorAll('[data-tag]').forEach((b) => (b.onclick = () => { bst.tag = bst.tag === b.dataset.tag ? '' : b.dataset.tag; bst.offset = 0; pageBrowse(kind); }));
   const M = r.missing || { total: 0, kinds: [] };
@@ -1161,7 +1175,7 @@ async function pageEntity(kind, id) {
       <div class="dx-eicon">${pic(HT ? HT.icon : e.icon, 'dx-bigpic', kindInfo(kind).icon)}</div>
       <div class="dx-etitle"><p class="dx-kicker">${esc(e.kindTitle)}${e.type && kind !== 'skill' ? ` · ${esc(e.type)}` : ''}</p><h1>${esc(e.name)}</h1>
         ${others.length ? `<p class="dx-other" title="${esc(xt('otherNames'))}">${others.map(([l, v]) => `<span lang="${esc(l)}">${esc(v)}</span>`).join('')}</p>` : ''}
-        <div class="dx-badges">${kind === 'skill' ? typeBadge(e.type, e.typeKey) : ''}${(e.tags || []).map((t) => tagChip(t.name)).join('')}${e.hiddenTags ? `<span class="dx-sub">${esc(xt('hiddenTags', { n: e.hiddenTags }))}</span>` : ''}</div></div>
+        <div class="dx-badges">${kind === 'skill' ? typeBadge(e.type, e.typeKey) : ''}${(e.tags || []).map((t) => tagChip(t.name, t.key)).join('')}${e.hiddenTags ? `<span class="dx-sub">${esc(xt('hiddenTags', { n: e.hiddenTags }))}</span>` : ''}</div></div>
       <div class="dx-eactions"><button class="btn" type="button" data-suggest>✎ ${esc(xt('suggest'))}</button><a class="btn small dx-devlink" href="#dev">&lt;/&gt; ${esc(xt('devTitle'))}</a>
         ${e.pendingChanges ? `<p class="small dx-wait">⏳ ${esc(xt('waiting', { n: e.pendingChanges }))}</p>` : ''}</div>
     </section>
@@ -1172,6 +1186,7 @@ async function pageEntity(kind, id) {
     <div class="dx-cols">
       <div class="dx-main">
         ${HT ? HT.top : ''}
+        ${e.stats && e.stats.items.length ? baseStatsHtml(e.stats, tierMode) : ''}
         ${PROG || (e.description && e.description.blocks.length) ? `<section class="card dx-descard"><div class="dx-sechead"><h2>${esc(xt('description'))}</h2><button class="dx-linkbtn" type="button" data-suggest="desc">✎</button></div><div id="dxDesc"></div>
           <p class="small muted">${esc(PROG ? (PROG.tier ? xt('tierSrc') : xt('progSrc', { n: PROG.n })) : e.description.source === 'community' ? xt('community') : e.description.source === 'game' ? xt('gameTextEn') : xt('gameText'))}${n > 1 ? ` · ${esc(xt('levelNote'))}` : ''}</p></section>` : ''}
         ${n > 1 && ps.some(varies) ? `<section class="card"><div class="dx-sechead"><h2>${esc(xt('byLevel'))}</h2>${lvHasHub ? `<button class="dx-linkbtn" type="button" data-suggest="level">✎ ${esc(xt('suggest'))}</button>` : ''}</div>

@@ -1,1 +1,1 @@
-{"slug":"Savage_Charge_Raid_Noble","name":"Savage Charge: Raid (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["+(17–19)"],["+(21–23)"],["+(25–29)"]]}
+{"slug":"Savage_Charge_Raid_Noble","name":"Savage Charge: Raid (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["+(17–19)"],["+(21–23)"],["+(25–29)"]],"stats":{"level":5,"manaMultiplier":110}}

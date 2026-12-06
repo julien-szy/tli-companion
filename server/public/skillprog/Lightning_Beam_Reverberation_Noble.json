@@ -1,1 +1,1 @@
-{"slug":"Lightning_Beam_Reverberation_Noble","name":"Lightning Beam: Reverberation (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["(-17.0–-16.0)"],["(-15.0–-13.0)"],["(-12.0–-9.0)"]]}
+{"slug":"Lightning_Beam_Reverberation_Noble","name":"Lightning Beam: Reverberation (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["(-17.0–-16.0)"],["(-15.0–-13.0)"],["(-12.0–-9.0)"]],"stats":{"level":5,"manaMultiplier":110}}

@@ -1,1 +1,1 @@
-{"slug":"Psionic_Missile_Emission_Noble","name":"Psionic Missile: Emission (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["(-28.5–-27.5)"],["(-26.5–-25.5)"],["(-24.0–-22.0)"]]}
+{"slug":"Psionic_Missile_Emission_Noble","name":"Psionic Missile: Emission (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["(-28.5–-27.5)"],["(-26.5–-25.5)"],["(-24.0–-22.0)"]],"stats":{"level":5,"manaMultiplier":110}}

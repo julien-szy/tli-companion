@@ -220,6 +220,25 @@ html:has(link[data-light]) .dx-cat-art img { border-color: rgba(0, 0, 0, .1); bo
 .dx-tag.el-lightning { color: #ffdc55; border-color: rgba(255, 216, 74, .45); }
 .dx-tag.el-erosion { color: #c69bff; border-color: rgba(183, 121, 255, .45); }
 .dx-tag.el-physical { color: #d6cfbf; border-color: rgba(201, 195, 182, .45); }
+/* Tags par famille (data.js TAG_FAM, aussi l'infobulle des compétences de /b) : contour et texte colorés, doux. */
+.tg { --tgc: var(--text); }
+.tg-fire { --tgc: #ff8f5a; } .tg-cold { --tgc: #6fd0ff; } .tg-lightning { --tgc: #ffdc55; } .tg-erosion { --tgc: #c69bff; } .tg-physical { --tgc: #d6cfbf; }
+.tg-spell { --tgc: #82adff; } .tg-attack { --tgc: #ff7676; } .tg-melee { --tgc: #f0a08c; } .tg-proj { --tgc: #5fd6c4; } .tg-area { --tgc: #b9dc72; }
+.tg-sustain { --tgc: #f2a6e0; } .tg-defense { --tgc: #7fdc97; } .tg-minion { --tgc: #d8b98c; } .tg-mobility { --tgc: #a9c3dc; } .tg-debuff { --tgc: #ef8fae; }
+.tg-special { --tgc: #e8cf86; }
+.dx-tag.tg, .sk2-tag.tg, .sk-tip .sk2-tag.tg, html:has(link[data-light]) .sk-tip .sk2-tag.tg { color: var(--tgc); border-color: color-mix(in srgb, var(--tgc) 50%, transparent); }
+html:has(link[data-light]) .tg-fire { --tgc: #c94a12; } html:has(link[data-light]) .tg-cold { --tgc: #0f7fb5; } html:has(link[data-light]) .tg-lightning { --tgc: #8f7100; }
+html:has(link[data-light]) .tg-erosion { --tgc: #7a3fc4; } html:has(link[data-light]) .tg-physical { --tgc: #6b6455; } html:has(link[data-light]) .tg-spell { --tgc: #2457c5; }
+html:has(link[data-light]) .tg-attack { --tgc: #c22a2a; } html:has(link[data-light]) .tg-melee { --tgc: #a8442c; } html:has(link[data-light]) .tg-proj { --tgc: #0c7c6c; }
+html:has(link[data-light]) .tg-area { --tgc: #557512; } html:has(link[data-light]) .tg-sustain { --tgc: #a3307f; } html:has(link[data-light]) .tg-defense { --tgc: #1d7d3d; }
+html:has(link[data-light]) .tg-minion { --tgc: #85602a; } html:has(link[data-light]) .tg-mobility { --tgc: #3c6488; } html:has(link[data-light]) .tg-debuff { --tgc: #b02c5a; }
+html:has(link[data-light]) .tg-special { --tgc: #8a6a0c; }
+/* Stats de base d'une compétence (au niveau de la carte du jeu) */
+.dx-basestats h2 { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.dx-basestats dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin: 0; }
+.dx-basestats dl > div { padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: rgba(127, 127, 127, .06); min-width: 0; }
+.dx-basestats dt { color: var(--muted); font-size: 12.5px; }
+.dx-basestats dd { margin: 2px 0 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .dx-sub { font-size: 12px; color: var(--muted); }
 .dx-ok { color: #7fd99a; font-size: 12px; }
 .dx-wait { color: #f2c66d; }

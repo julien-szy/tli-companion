@@ -1,1 +1,1 @@
-{"slug":"Frost_Impact_Frozen_Trajectory_Magnificent","name":"Frost Impact: Frozen Trajectory (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["+(13–15)"],["+(17–19)"],["+(20–24)"]]}
+{"slug":"Frost_Impact_Frozen_Trajectory_Magnificent","name":"Frost Impact: Frozen Trajectory (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["+(13–15)"],["+(17–19)"],["+(20–24)"]],"stats":{"level":5,"manaMultiplier":110}}

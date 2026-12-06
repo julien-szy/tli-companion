@@ -1,1 +1,1 @@
-{"slug":"Modularization_Compress_Noble","name":"Modularization: Compress (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for Minions summoned by the supported skill"]],"vals":[["+(29–31)"],["+(33–35)"],["+(37–41)"]]}
+{"slug":"Modularization_Compress_Noble","name":"Modularization: Compress (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for Minions summoned by the supported skill"]],"vals":[["+(29–31)"],["+(33–35)"],["+(37–41)"]],"stats":{"level":5,"manaMultiplier":110}}

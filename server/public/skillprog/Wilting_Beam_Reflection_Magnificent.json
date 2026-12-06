@@ -1,1 +1,1 @@
-{"slug":"Wilting_Beam_Reflection_Magnificent","name":"Wilting Beam: Reflection (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["+(24–26)"],["+(28–30)"],["+(32–36)"]]}
+{"slug":"Wilting_Beam_Reflection_Magnificent","name":"Wilting Beam: Reflection (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["+(24–26)"],["+(28–30)"],["+(32–36)"]],"stats":{"level":5,"manaMultiplier":110}}

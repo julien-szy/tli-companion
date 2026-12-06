@@ -1,1 +1,1 @@
-{"slug":"Frost_Impact_Ice_Cluster_Magnificent","name":"Frost Impact: Ice Cluster (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["+(31–33)"],["+(35–37)"],["+(40–45)"]]}
+{"slug":"Frost_Impact_Ice_Cluster_Magnificent","name":"Frost Impact: Ice Cluster (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["+(31–33)"],["+(35–37)"],["+(40–45)"]],"stats":{"level":5,"manaMultiplier":110}}

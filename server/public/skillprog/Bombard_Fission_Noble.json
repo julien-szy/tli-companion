@@ -1,1 +1,1 @@
-{"slug":"Bombard_Fission_Noble","name":"Bombard: Fission (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["(-21.0–-20.0)"],["(-19.0–-18.0)"],["(-17.0–-14.0)"]]}
+{"slug":"Bombard_Fission_Noble","name":"Bombard: Fission (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["(-21.0–-20.0)"],["(-19.0–-18.0)"],["(-17.0–-14.0)"]],"stats":{"level":5,"manaMultiplier":110}}

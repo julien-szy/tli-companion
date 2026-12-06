@@ -1,1 +1,1 @@
-{"slug":"Shadow_Shot_Eradicate_Magnificent","name":"Shadow Shot: Eradicate (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional Empower Effect for the supported skill"]],"vals":[["+(80–100)"],["+(120–140)"],["+(160–200)"]]}
+{"slug":"Shadow_Shot_Eradicate_Magnificent","name":"Shadow Shot: Eradicate (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional Empower Effect for the supported skill"]],"vals":[["+(80–100)"],["+(120–140)"],["+(160–200)"]],"stats":{"level":5,"manaMultiplier":110}}

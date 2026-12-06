@@ -1,1 +1,1 @@
-{"slug":"Ring_of_Ice_Cascade_Noble","name":"Ring of Ice: Cascade (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["(-31.0–-30.0)"],["(-29.0–-28.0)"],["(-27.0–-25.0)"]]}
+{"slug":"Ring_of_Ice_Cascade_Noble","name":"Ring of Ice: Cascade (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["(-31.0–-30.0)"],["(-29.0–-28.0)"],["(-27.0–-25.0)"]],"stats":{"level":5,"manaMultiplier":110}}

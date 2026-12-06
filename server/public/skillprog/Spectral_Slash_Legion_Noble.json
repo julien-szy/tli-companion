@@ -1,1 +1,1 @@
-{"slug":"Spectral_Slash_Legion_Noble","name":"Spectral Slash: Legion (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["(-5–-3)"],["(-2–0)"],["+(2–5)"]]}
+{"slug":"Spectral_Slash_Legion_Noble","name":"Spectral Slash: Legion (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["(-5–-3)"],["(-2–0)"],["+(2–5)"]],"stats":{"level":5,"manaMultiplier":110}}

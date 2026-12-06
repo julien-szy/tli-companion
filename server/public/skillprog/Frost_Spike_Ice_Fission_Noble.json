@@ -1,1 +1,1 @@
-{"slug":"Frost_Spike_Ice_Fission_Noble","name":"Frost Spike: Ice Fission (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional Phantom Damage when the supported skill hits a Frozen enemy"]],"vals":[["+(42–45)"],["+(48–51)"],["+(54–60)"]]}
+{"slug":"Frost_Spike_Ice_Fission_Noble","name":"Frost Spike: Ice Fission (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional Phantom Damage when the supported skill hits a Frozen enemy"]],"vals":[["+(42–45)"],["+(48–51)"],["+(54–60)"]],"stats":{"level":5,"manaMultiplier":110}}

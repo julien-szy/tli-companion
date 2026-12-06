@@ -1,1 +1,1 @@
-{"slug":"Serpent_Beam_Twin_Blaze_Noble","name":"Serpent Beam: Twin Blaze (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["(-20–-19)"],["(-18–-17)"],["(-15–-13)"]]}
+{"slug":"Serpent_Beam_Twin_Blaze_Noble","name":"Serpent Beam: Twin Blaze (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["(-20–-19)"],["(-18–-17)"],["(-15–-13)"]],"stats":{"level":5,"manaMultiplier":110}}

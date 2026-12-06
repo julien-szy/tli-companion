@@ -1,1 +1,1 @@
-{"slug":"Split_Shot_Volley_Magnificent","name":"Split Shot: Volley (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["(-41.0–-40.0)"],["(-39.0–-38.0)"],["(-37.0–-35.0)"]]}
+{"slug":"Split_Shot_Volley_Magnificent","name":"Split Shot: Volley (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["(-41.0–-40.0)"],["(-39.0–-38.0)"],["(-37.0–-35.0)"]],"stats":{"level":5,"manaMultiplier":110}}

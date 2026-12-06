@@ -1,1 +1,1 @@
-{"slug":"Hounds_Fangs_Pounce_Noble","name":"Hound's Fangs: Pounce (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional Damage for Massive Fangs against Elites"]],"vals":[["+(100–105)"],["+(110–115)"],["+(125–140)"]]}
+{"slug":"Hounds_Fangs_Pounce_Noble","name":"Hound's Fangs: Pounce (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional Damage for Massive Fangs against Elites"]],"vals":[["+(100–105)"],["+(110–115)"],["+(125–140)"]],"stats":{"level":5,"manaMultiplier":110}}

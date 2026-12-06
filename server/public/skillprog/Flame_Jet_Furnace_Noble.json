@@ -1,1 +1,1 @@
-{"slug":"Flame_Jet_Furnace_Noble","name":"Flame Jet: Furnace (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% Eruption Interval for the supported skill"]],"vals":[["+(52–54)"],["+(48–50)"],["+(41–46)"]]}
+{"slug":"Flame_Jet_Furnace_Noble","name":"Flame Jet: Furnace (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% Eruption Interval for the supported skill"]],"vals":[["+(52–54)"],["+(48–50)"],["+(41–46)"]],"stats":{"level":5,"manaMultiplier":110}}

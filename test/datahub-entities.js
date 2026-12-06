@@ -19,7 +19,8 @@ const { spawn } = require('child_process');
     notice: 'Names: (c) XD Inc., NOT CC0',
     tables: {
       'skill-stones': { 10: { en: 'Bolt', ru: 'Молния', icon: '/i/bolt.webp' } },
-      supports: { 11: { en: 'Bolt: Fork (Noble)' } },
+      // Un vrai nom de soutien : ses stats de base viennent de server/public/skillprog (champ « stats »).
+      supports: { 11: { en: 'Acuteness Focus: Dull Pain (Noble)' } },
       'skill-damage': { 7: { en: 'Bolt' }, 8: { en: 'Bolt' } },
       legendaries: { 5: { en: 'Ring of Test', sub: 'Ring · Ring' } },
     },
@@ -109,6 +110,13 @@ const { spawn } = require('child_process');
     // Le soutien noble renvoie vers sa compétence.
     const sup = await get('/api/data/v1/entities/skill/11');
     assert.ok(sup.links.some((g) => g.id === 'parent' && g.items[0].id === '10'), 'compétence soutenue');
+    // Stats de base (carte du jeu) : multiplicateur de mana du soutien, au niveau de sa carte ; tags avec leur clé anglaise.
+    assert.ok(sup.stats && sup.stats.items.some((x) => x.key === 'manaMultiplier' && x.value === '110%' && x.num === 110), 'multiplicateur de mana');
+    assert.strictEqual(sup.stats.level, 5);
+    assert.ok(!sup.facts.some((f) => f.key === 'mana'), 'pas de multiplicateur en double dans les faits');
+    assert.ok(!e.stats, 'pas de stats sans fiche skillprog');
+    assert.deepStrictEqual(e.tags.map((t) => t.key), ['spell', 'lightning']);
+    assert.strictEqual((await get('/api/data/v1/entities/skill/11?lang=fr')).stats.items[0].label, 'Multiplicateur de mana');
     await get('/api/data/v1/entities/skill/999', 404);
 
     // Une ligne brute dit à quelle fiche elle appartient.

@@ -1,1 +1,1 @@
-{"slug":"Marked_Rain_of_Arrows_Rainfall_Noble","name":"Marked Rain of Arrows: Rainfall (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["+(107–110)"],["+(113–116)"],["+(120–128)"]]}
+{"slug":"Marked_Rain_of_Arrows_Rainfall_Noble","name":"Marked Rain of Arrows: Rainfall (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["+(107–110)"],["+(113–116)"],["+(120–128)"]],"stats":{"level":5,"manaMultiplier":110}}

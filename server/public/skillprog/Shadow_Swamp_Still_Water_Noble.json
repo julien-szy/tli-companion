@@ -1,1 +1,1 @@
-{"slug":"Shadow_Swamp_Still_Water_Noble","name":"Shadow Swamp: Still Water (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["+(4–5)"],["+(6–7)"],["+(8–12)"]]}
+{"slug":"Shadow_Swamp_Still_Water_Noble","name":"Shadow Swamp: Still Water (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["+(4–5)"],["+(6–7)"],["+(8–12)"]],"stats":{"level":5,"manaMultiplier":110}}

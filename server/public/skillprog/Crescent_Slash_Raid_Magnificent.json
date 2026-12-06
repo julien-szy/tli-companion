@@ -1,1 +1,1 @@
-{"slug":"Crescent_Slash_Raid_Magnificent","name":"Crescent Slash: Raid (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional Hit Damage for the Combo Finisher of the supported skill"]],"vals":[["+(36–39)"],["+(42–45)"],["+(48–52)"]]}
+{"slug":"Crescent_Slash_Raid_Magnificent","name":"Crescent Slash: Raid (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional Hit Damage for the Combo Finisher of the supported skill"]],"vals":[["+(36–39)"],["+(42–45)"],["+(48–52)"]],"stats":{"level":5,"manaMultiplier":110}}

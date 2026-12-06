@@ -1,1 +1,1 @@
-{"slug":"Frost_Spike_Offshoot_Magnificent","name":"Frost Spike: Offshoot (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["+(11–13)"],["+(14–16)"],["+(18–22)"]]}
+{"slug":"Frost_Spike_Offshoot_Magnificent","name":"Frost Spike: Offshoot (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["+(11–13)"],["+(14–16)"],["+(18–22)"]],"stats":{"level":5,"manaMultiplier":110}}

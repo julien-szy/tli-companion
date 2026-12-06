@@ -1,1 +1,1 @@
-{"slug":"Blizzard_Freezing_Point_Magnificent","name":"Blizzard: Freezing Point (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional Empower Effect for the supported skill"]],"vals":[["+(130–150)"],["+(170–190)"],["+(210–250)"]]}
+{"slug":"Blizzard_Freezing_Point_Magnificent","name":"Blizzard: Freezing Point (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional Empower Effect for the supported skill"]],"vals":[["+(130–150)"],["+(170–190)"],["+(210–250)"]],"stats":{"level":5,"manaMultiplier":110}}

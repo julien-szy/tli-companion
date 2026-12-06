@@ -1,1 +1,1 @@
-{"slug":"Gale_Slash_Dominance_Magnificent","name":"Gale Slash: Dominance (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["+(6–8)"],["+(9–11)"],["+(13–17)"]]}
+{"slug":"Gale_Slash_Dominance_Magnificent","name":"Gale Slash: Dominance (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["+(6–8)"],["+(9–11)"],["+(13–17)"]],"stats":{"level":5,"manaMultiplier":110}}

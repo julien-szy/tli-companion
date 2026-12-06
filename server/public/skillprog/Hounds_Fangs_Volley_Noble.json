@@ -1,1 +1,1 @@
-{"slug":"Hounds_Fangs_Volley_Noble","name":"Hound's Fangs: Volley (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["(-6–-4)"],["(-3–-2)"],["(0–4)"]]}
+{"slug":"Hounds_Fangs_Volley_Noble","name":"Hound's Fangs: Volley (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["(-6–-4)"],["(-3–-2)"],["(0–4)"]],"stats":{"level":5,"manaMultiplier":110}}

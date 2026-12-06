@@ -1,1 +1,1 @@
-{"slug":"Thunder_Slash_Big_Stride_Noble","name":"Thunder Slash: Big Stride (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["+(3–5)"],["+(6–8)"],["+(9–13)"]]}
+{"slug":"Thunder_Slash_Big_Stride_Noble","name":"Thunder Slash: Big Stride (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["+(3–5)"],["+(6–8)"],["+(9–13)"]],"stats":{"level":5,"manaMultiplier":110}}

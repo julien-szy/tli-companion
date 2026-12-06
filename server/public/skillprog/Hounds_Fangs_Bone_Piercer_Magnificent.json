@@ -1,1 +1,1 @@
-{"slug":"Hounds_Fangs_Bone_Piercer_Magnificent","name":"Hound's Fangs: Bone Piercer (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["(-8–-7)"],["(-5–-3)"],["(-2–1)"]]}
+{"slug":"Hounds_Fangs_Bone_Piercer_Magnificent","name":"Hound's Fangs: Bone Piercer (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["(-8–-7)"],["(-5–-3)"],["(-2–1)"]],"stats":{"level":5,"manaMultiplier":110}}

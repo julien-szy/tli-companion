@@ -133,6 +133,18 @@ const T = {
   physDmg: { en: 'Physical damage', fr: 'Dégâts physiques', ru: 'Физический урон', zh: '物理伤害' },
   crit: { en: 'Critical strike rating', fr: 'Indice de coup critique', ru: 'Рейтинг крит. удара', zh: '暴击值' },
   aspd: { en: 'Attacks per second', fr: 'Attaques par seconde', ru: 'Атак в секунду', zh: '每秒攻击次数' },
+  // Stats de base d'une compétence (carte du jeu, public/skillprog/<slug>.json « stats »)
+  baseStats: { en: 'Base stats', fr: 'Stats de base', ru: 'Базовые параметры', zh: '基础属性' },
+  manaCost: { en: 'Mana Cost', fr: 'Coût en mana', ru: 'Затраты маны', zh: '魔力消耗' },
+  castSpeed: { en: 'Cast Speed', fr: 'Vitesse de lancement', ru: 'Скорость сотворения', zh: '施法速度' },
+  attackSpeed: { en: 'Attack Speed', fr: 'Vitesse d’attaque', ru: 'Скорость атаки', zh: '攻击速度' },
+  cooldown: { en: 'Cooldown', fr: 'Temps de recharge', ru: 'Перезарядка', zh: '冷却时间' },
+  effectiveness: { en: 'Effectiveness of added damage', fr: 'Efficacité des dégâts ajoutés', ru: 'Эффективность добавленного урона', zh: '附加伤害效用' },
+  manaMultiplier: { en: 'Mana Multiplier', fr: 'Multiplicateur de mana', ru: 'Множитель маны', zh: '魔力倍率' },
+  sealedMana: { en: 'Sealed Mana', fr: 'Mana scellé', ru: 'Запечатанная мана', zh: '封印魔力' },
+  duration: { en: 'Duration', fr: 'Durée', ru: 'Длительность', zh: '持续时间' },
+  charges: { en: 'Charges', fr: 'Charges', ru: 'Заряды', zh: '充能' },
+  atLevel: { en: 'at level {n}', fr: 'au niveau {n}', ru: 'на уровне {n}', zh: '{n} 级' },
   baseStats: { en: 'Base stats', fr: 'Stats de base', ru: 'Базовые характеристики', zh: '基础属性' },
   implicit: { en: 'Implicit affixes', fr: 'Affixes implicites', ru: 'Неявные аффиксы', zh: '基底词缀' },
   usedBy: { en: 'Legendaries on this base', fr: 'Légendaires sur cette base', ru: 'Легендарные предметы на этой основе', zh: '使用此基底的传奇' },
@@ -197,6 +209,8 @@ module.exports = function entities(ctx) {
   const nameOf = (tbl, id) => ((names().tables || {})[tbl] || {})[String(id)] || null;
   const textOf = (id) => (names().texts || {})[String(id)] || null;
   const nm = (n, lang) => (n ? nameIn(n, lang) : null);
+  // Clé stable d'un tag (son nom anglais en minuscules, « summon », « slash-strike ») : la couleur de sa famille sur /data et /b.
+  const tagKey = (en) => String(en || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || null;
   const tagName = (id, lang) => { const o = idName('tag', id); return o ? (o.community ? commIn(o, lang) : nameIn(o, lang)) : null; };
   const weaponName = (id, lang) => { const o = idName('weapon', id); return o ? (o.community ? commIn(o, lang) : nameIn(o, lang)) : null; };
 
@@ -832,7 +846,9 @@ module.exports = function entities(ctx) {
     if (kind === 'skill') {
       o.type = tx(c.facet, lang);
       o.typeKey = c.facet;
-      o.tags = c.tags.map((t) => tagName(t, lang)).filter(Boolean).slice(0, 6);
+      const tg = c.tags.map((t) => [tagName(t, lang), tagName(t, 'en')]).filter((t) => t[0]).slice(0, 6);
+      o.tags = tg.map((t) => t[0]);
+      o.tagKeys = tg.map((t) => tagKey(t[1]));
       const hk = `${c.id}\u0000${lang}`;
       if (!(hk in CAT.heads)) CAT.heads[hk] = headline(skillSeries(c.sk, c.id, c.n.en, lang), lang);
       if (CAT.heads[hk]) o.stat = CAT.heads[hk];
@@ -1028,7 +1044,7 @@ module.exports = function entities(ctx) {
       types: affixTypes || [...facetCount].sort((a, b) => b[1] - a[1]).map(([id, n]) => ({ id: String(id), label: facetLabel(id), count: n })),
       ...(cats ? { cats, cat: cat || null } : {}),
       ...(positions ? { positions, pos: pos || null } : {}),
-      ...(kind === 'skill' ? { tags: [...tagCount].map(([id, n]) => ({ id, name: tagName(id, lang), count: n })).filter((t) => t.name).sort((a, b) => b.count - a.count) } : {}),
+      ...(kind === 'skill' ? { tags: [...tagCount].map(([id, n]) => ({ id, name: tagName(id, lang), key: tagKey(tagName(id, 'en')), count: n })).filter((t) => t.name).sort((a, b) => b.count - a.count) } : {}),
       missing: { total: missingAll, kinds: [...gapCount].map(([id, n]) => ({ id, label: tx(GAP_KEY[id], lang), count: n })) },
       items: hits.slice(offset, offset + limit).map((c) => cardOut(kind, c, lang)),
     };
@@ -1085,6 +1101,33 @@ module.exports = function entities(ctx) {
     const n = nameOf(table, id);
     return { kind, kindTitle: tx(kind + 'One', lang), id: String(id), table, name: nm(n, lang) || `${tx(kind + 'One', lang)} ${id}`, ...(n ? { names: namesOut(n) } : {}), ...(iconFor(kind, n) ? { icon: iconFor(kind, n) } : {}), ...(n && n.sub ? { sub: n.sub } : {}) };
   }
+  // Stats de base d'une compétence : champ « stats » de public/skillprog/<slug>.json (scripts/buildsdata.js --skill-stats),
+  // au niveau de la carte du jeu (20 ; 5 pour les soutiens nobles / magnifiques). Le TOB complète le multiplicateur de
+  // coût et le mana scellé s'ils manquent. Chaque ligne : { key, label, value (texte), num (nombre ou null), unit }.
+  const PROGSTATS = new Map();
+  const BASE_STATS = [['manaCost', ''], ['castSpeed', ''], ['attackSpeed', ''], ['cooldown', 's'], ['duration', 's'], ['charges', ''],
+    ['effectiveness', '%'], ['manaMultiplier', '%'], ['sealedMana', '%']];
+  function baseStatsOf(nameEn, tob, lang) {
+    const k = String(nameEn || '').toLowerCase();
+    if (!PROGSTATS.has(k)) {
+      let st = null;
+      const slug = gapSrc().prog[k];
+      if (slug) { try { st = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'public', 'skillprog', `${slug}.json`), 'utf8')).stats || null; } catch { st = null; } }
+      PROGSTATS.set(k, st);
+    }
+    const st = { ...(PROGSTATS.get(k) || {}) };
+    if (st.manaMultiplier == null && tob && tob.manaCostMultiplierPct != null) st.manaMultiplier = tob.manaCostMultiplierPct;
+    if (st.sealedMana == null && tob && tob.sealedManaPct != null) st.sealedMana = tob.sealedManaPct;
+    const items = [];
+    for (const [key, unit] of BASE_STATS) {
+      const v = st[key];
+      if (v == null || v === '') continue;
+      const num = typeof v === 'number' ? v : null;
+      items.push({ key, label: tx(key, lang), value: num == null ? String(v) : `${nf(num)}${unit === 's' ? ' s' : unit}`, num, unit: num == null ? null : unit || null });
+    }
+    if (!items.length) return null;
+    return { level: st.level || null, items, mainStat: st.mainStat || null };
+  }
   function skillEntity(id, lang) {
     const C = catalog();
     id = C.dupTo[id] || id;
@@ -1100,8 +1143,12 @@ module.exports = function entities(ctx) {
     const add = (key, value, extra) => { if (value != null && value !== '' && !(Array.isArray(value) && !value.length)) facts.push({ key, label: tx(key, lang), value, ...(extra || {}) }); };
     if (tob.mainStats) add('mainStat', tob.mainStats.map((x) => tx(x, lang)).join(', '));
     if (sheet.weapons) add('weapons', sheet.weapons.map((w) => w.name).filter(Boolean).join(', ') || null);
-    if (tob.manaCostMultiplierPct != null) add('mana', `${nf(tob.manaCostMultiplierPct)}%`);
-    if (tob.sealedManaPct != null) add('sealed', `${nf(tob.sealedManaPct)}%`);
+    // Stats de base (carte du jeu, public/skillprog) : un bloc à part ; le multiplicateur et le mana scellé du TOB n'y
+    // sont repris que s'il manque.
+    const bs = baseStatsOf(card.n.en, tob, lang);
+    if (!bs && tob.manaCostMultiplierPct != null) add('mana', `${nf(tob.manaCostMultiplierPct)}%`);
+    if (!(bs && bs.items.some((x) => x.key === 'sealedMana')) && tob.sealedManaPct != null) add('sealed', `${nf(tob.sealedManaPct)}%`);
+    if (!tob.mainStats && bs && bs.mainStat) add('mainStat', bs.mainStat.map((x) => tx(({ Strength: 'str', Dexterity: 'dex', Intelligence: 'int' })[x] || x, lang)).join(', '));
     const groups = (gs) => (gs || []).map((g) => g.map((t) => t.name).filter(Boolean)).filter((g) => g.length);
     if (sheet.needs) { const g = groups(sheet.needs); if (g.length) add('supports', null, { chips: g.map((x) => x.join(' + ')) }); }
     if (sheet.excludes) { const g = groups(sheet.excludes); if (g.length) add('excludes', null, { chips: g.map((x) => x.join(' + ')) }); }
@@ -1130,9 +1177,10 @@ module.exports = function entities(ctx) {
     const sourceRows = [{ table: card.table, id }, ...dmgRows.map((r) => ({ table: r.table, id: r.id }))];
     return {
       ...base('skill', id, card.table, lang), type: tx(sheet.kind, lang), typeKey: sheet.kind,
-      tags: named.map((t) => ({ id: t.id, name: t.name })), hiddenTags: (sheet.tags || []).filter((t) => !t.name).length + (sheet.ruleTags || []).length,
+      tags: named.map((t) => ({ id: t.id, name: t.name, key: tagKey(tagName(t.id, 'en') || t.name) })), hiddenTags: (sheet.tags || []).filter((t) => !t.name).length + (sheet.ruleTags || []).length,
       hiddenTagIds: [...(sheet.tags || []).filter((t) => !t.name), ...(sheet.ruleTags || [])].map((t) => t.id),
       facts: factsOut,
+      ...(bs ? { stats: { title: tx('baseStats', lang), level: bs.level, levelNote: bs.level ? tx('atLevel', lang, { n: bs.level }) : null, items: bs.items } } : {}),
       description: { blocks: (tob.description || []), source: sheet.descSource || null, editable: { row: `desc:${id}` } },
       levels: { max: Math.max(0, ...series.map((s) => s.values.length)), series: series.map((s) => ({ ...s, sources: s.sources.map(srcInfo(lang)) })), fill },
       sections, links,

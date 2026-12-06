@@ -1,1 +1,1 @@
-{"slug":"Summon_Erosion_Magus_Malady_Noble","name":"Summon Erosion Magus: Malady (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for Minions summoned by the supported skill"]],"vals":[["+(17–19)"],["+(20–22)"],["+(24–30)"]]}
+{"slug":"Summon_Erosion_Magus_Malady_Noble","name":"Summon Erosion Magus: Malady (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for Minions summoned by the supported skill"]],"vals":[["+(17–19)"],["+(20–22)"],["+(24–30)"]],"stats":{"level":5,"manaMultiplier":110}}

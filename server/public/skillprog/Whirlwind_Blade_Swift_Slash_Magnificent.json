@@ -1,1 +1,1 @@
-{"slug":"Whirlwind_Blade_Swift_Slash_Magnificent","name":"Whirlwind Blade: Swift Slash (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["+(22–24)"],["+(26–28)"],["+(30–34)"]]}
+{"slug":"Whirlwind_Blade_Swift_Slash_Magnificent","name":"Whirlwind Blade: Swift Slash (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["+(22–24)"],["+(26–28)"],["+(30–34)"]],"stats":{"level":5,"manaMultiplier":110}}

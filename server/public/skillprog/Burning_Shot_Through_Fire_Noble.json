@@ -1,1 +1,1 @@
-{"slug":"Burning_Shot_Through_Fire_Noble","name":"Burning Shot: Through Fire (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["+(10–11)"],["+(12–14)"],["+(16–20)"]]}
+{"slug":"Burning_Shot_Through_Fire_Noble","name":"Burning Shot: Through Fire (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["+(10–11)"],["+(12–14)"],["+(16–20)"]],"stats":{"level":5,"manaMultiplier":110}}

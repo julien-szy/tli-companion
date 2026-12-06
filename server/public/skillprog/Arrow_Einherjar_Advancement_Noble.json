@@ -1,1 +1,1 @@
-{"slug":"Arrow_Einherjar_Advancement_Noble","name":"Arrow Einherjar: Advancement (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["(-2–-1)"],["+(1–2)"],["+(3–6)"]]}
+{"slug":"Arrow_Einherjar_Advancement_Noble","name":"Arrow Einherjar: Advancement (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["(-2–-1)"],["+(1–2)"],["+(3–6)"]],"stats":{"level":5,"manaMultiplier":110}}

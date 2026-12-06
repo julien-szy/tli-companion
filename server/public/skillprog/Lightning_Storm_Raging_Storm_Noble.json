@@ -1,1 +1,1 @@
-{"slug":"Lightning_Storm_Raging_Storm_Noble","name":"Lightning Storm: Raging Storm (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["(-54.0–-53.5)"],["(-53.0–-52.5)"],["(-51.5–-50.0)"]]}
+{"slug":"Lightning_Storm_Raging_Storm_Noble","name":"Lightning Storm: Raging Storm (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["(-54.0–-53.5)"],["(-53.0–-52.5)"],["(-51.5–-50.0)"]],"stats":{"level":5,"manaMultiplier":110}}

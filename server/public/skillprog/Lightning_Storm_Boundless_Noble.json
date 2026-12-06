@@ -1,1 +1,1 @@
-{"slug":"Lightning_Storm_Boundless_Noble","name":"Lightning Storm: Boundless (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional Duration for the supported skill"]],"vals":[["+(38–40)"],["+(41–43)"],["+(44–48)"]]}
+{"slug":"Lightning_Storm_Boundless_Noble","name":"Lightning Storm: Boundless (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional Duration for the supported skill"]],"vals":[["+(38–40)"],["+(41–43)"],["+(44–48)"]],"stats":{"level":5,"manaMultiplier":110}}

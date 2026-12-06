@@ -1,1 +1,1 @@
-{"slug":"Inexhaustible_Barrage_Bombard_Magnificent","name":"Inexhaustible Barrage: Bombard (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["(-4.0–-3.0)"],["(-2.0–-1.0)"],["+(1.0–5.0)"]]}
+{"slug":"Inexhaustible_Barrage_Bombard_Magnificent","name":"Inexhaustible Barrage: Bombard (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["(-4.0–-3.0)"],["(-2.0–-1.0)"],["+(1.0–5.0)"]],"stats":{"level":5,"manaMultiplier":110}}

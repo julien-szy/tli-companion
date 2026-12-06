@@ -1,1 +1,1 @@
-{"slug":"Spectral_Slash_Detonation_Magnificent","name":"Spectral Slash: Detonation (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["+(18–20)"],["+(22–24)"],["+(26–30)"]]}
+{"slug":"Spectral_Slash_Detonation_Magnificent","name":"Spectral Slash: Detonation (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["+(18–20)"],["+(22–24)"],["+(26–30)"]],"stats":{"level":5,"manaMultiplier":110}}

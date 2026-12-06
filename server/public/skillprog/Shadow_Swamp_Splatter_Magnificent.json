@@ -1,1 +1,1 @@
-{"slug":"Shadow_Swamp_Splatter_Magnificent","name":"Shadow Swamp: Splatter (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["+(8–10)"],["+(11–13)"],["+(15–20)"]]}
+{"slug":"Shadow_Swamp_Splatter_Magnificent","name":"Shadow Swamp: Splatter (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["+(8–10)"],["+(11–13)"],["+(15–20)"]],"stats":{"level":5,"manaMultiplier":110}}

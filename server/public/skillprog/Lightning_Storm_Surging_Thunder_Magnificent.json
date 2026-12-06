@@ -1,1 +1,1 @@
-{"slug":"Lightning_Storm_Surging_Thunder_Magnificent","name":"Lightning Storm: Surging Thunder (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["The supported skill {0}% additional Cooldown Recovery Speed"]],"vals":[["+(4–6)"],["+(7–9)"],["+(10–14)"]]}
+{"slug":"Lightning_Storm_Surging_Thunder_Magnificent","name":"Lightning Storm: Surging Thunder (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["The supported skill {0}% additional Cooldown Recovery Speed"]],"vals":[["+(4–6)"],["+(7–9)"],["+(10–14)"]],"stats":{"level":5,"manaMultiplier":110}}

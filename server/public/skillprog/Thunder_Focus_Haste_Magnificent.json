@@ -1,1 +1,1 @@
-{"slug":"Thunder_Focus_Haste_Magnificent","name":"Thunder Focus: Haste (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0} Focus Pts required to trigger the supported skill"]],"vals":[["(-27–-25)"],["(-30–-28)"],["(-40–-35)"]]}
+{"slug":"Thunder_Focus_Haste_Magnificent","name":"Thunder Focus: Haste (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0} Focus Pts required to trigger the supported skill"]],"vals":[["(-27–-25)"],["(-30–-28)"],["(-40–-35)"]],"stats":{"level":5,"manaMultiplier":110}}

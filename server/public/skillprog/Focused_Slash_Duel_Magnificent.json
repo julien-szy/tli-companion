@@ -1,1 +1,1 @@
-{"slug":"Focused_Slash_Duel_Magnificent","name":"Focused Slash: Duel (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill when there is only 1 enemy nearby"]],"vals":[["+(55–60)"],["+(65–70)"],["+(75–85)"]]}
+{"slug":"Focused_Slash_Duel_Magnificent","name":"Focused Slash: Duel (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill when there is only 1 enemy nearby"]],"vals":[["+(55–60)"],["+(65–70)"],["+(75–85)"]],"stats":{"level":5,"manaMultiplier":110}}

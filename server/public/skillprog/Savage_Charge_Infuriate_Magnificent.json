@@ -1,1 +1,1 @@
-{"slug":"Savage_Charge_Infuriate_Magnificent","name":"Savage Charge: Infuriate (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["+(24–26)"],["+(28–30)"],["+(32–36)"]]}
+{"slug":"Savage_Charge_Infuriate_Magnificent","name":"Savage Charge: Infuriate (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["+(24–26)"],["+(28–30)"],["+(32–36)"]],"stats":{"level":5,"manaMultiplier":110}}

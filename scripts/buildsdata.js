@@ -189,6 +189,56 @@ function parseProg(html) {
   if (same) { out.tpl = first.tpl; out.vals = levels.map((l) => tplOf(l).vals); } else out.levels = levels.map((l) => l.blocks.map((b) => b.map((x) => x.replace(/\u0001|\u0002/g, '\u0001'))));
   return out;
 }
+// Stats de base de la carte d'une compétence (au niveau montré par la carte : 20, ou 5 pour les soutiens nobles /
+// magnifiques, dont le palier ne change pas ces valeurs) : coût de mana, vitesse de lancer, temps de recharge,
+// efficacité des dégâts ajoutés, multiplicateur de coût (soutiens), mana scellé, attribut principal, armes permises.
+// Nombres seuls (Cooldown « 6 s » -> 6, « 110.0% » -> 110) ; un coût de mana en % reste un texte (« 5% »).
+const STAT_KEYS = { 'Mana Cost': 'manaCost', 'Cast Speed': 'castSpeed', 'Attack Speed': 'attackSpeed', Cooldown: 'cooldown',
+  'Effectiveness of added damage': 'effectiveness', 'Mana Cost Multiplier': 'manaMultiplier', 'Sealed Mana': 'sealedMana',
+  'Main Stat': 'mainStat', Duration: 'duration', Charges: 'charges', 'Max Charges': 'charges' };
+function parseStats(html) {
+  const i = html.indexOf('popupItem');
+  if (i < 0) return null;
+  const card = html.slice(i, (html.indexOf('data-block="attrs2"', i) + 1 || html.indexOf('detailsNote', i) + 1 || i + 20000) - 1);
+  const out = {};
+  const lv = /<div class="level">\s*(\d+)\s*<\/div>/.exec(card);
+  for (const m of card.matchAll(/<div class="d-flex justify-content-center">\s*<div>([^<]*)<\/div>\s*<div class="ps-2">([^<]*)<\/div>/g)) {
+    const label = decode(m[1]).replace(/:\s*$/, '').trim(), v = decode(m[2]).trim();
+    const k = STAT_KEYS[label] || label.replace(/[^A-Za-z]+(.)?/g, (x, c) => (c ? c.toUpperCase() : '')).replace(/^./, (c) => c.toLowerCase());
+    if (!v || !k) continue;
+    if (k === 'mainStat') out.mainStat = v.split(',').map((x) => x.trim()).filter(Boolean);
+    else if (/^-?\d+(?:\.\d+)?\s*(?:s|%)?$/.test(v) && !(k === 'manaCost' && v.endsWith('%'))) out[k] = +parseFloat(v).toFixed(4);
+    else out[k] = v;
+  }
+  const w = /<div class="fst-italic" data-block="weapon_restrict_description">([\s\S]*?)<\/div>/.exec(card);
+  if (w) out.weapons = text(w[1]);
+  if (!Object.keys(out).length) return null;
+  return lv ? { level: +lv[1], ...out } : out;
+}
+// --skill-stats : ajoute ces stats (champ « stats ») aux fichiers server/public/skillprog/<slug>.json, d'après la copie
+// locale des pages (data/tlidb-mirror/en, scripts/tlidb-mirror.js) ; sans requête. Les fichiers sans page gardent leurs stats.
+if (process.argv[2] === '--skill-stats') {
+  const zlib = require('zlib');
+  const dir = path.join(__dirname, '..', 'server', 'public', 'skillprog');
+  const mirror = process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3] : path.join(__dirname, '..', 'data', 'tlidb-mirror');
+  const pageOf = (slug) => path.join(mirror, 'en', 'pages', slug.replace(/[<>:"/\\|?*%]/g, (c) => '~' + c.charCodeAt(0).toString(16)) + '.html.gz');
+  const count = {};
+  let ok = 0, none = 0;
+  for (const f of fs.readdirSync(dir)) {
+    if (f === 'index.json' || !f.endsWith('.json')) continue;
+    const file = path.join(dir, f);
+    const p = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const pg = pageOf(p.slug || f.replace(/\.json$/, ''));
+    if (!fs.existsSync(pg)) { none++; continue; }
+    const st = parseStats(zlib.gunzipSync(fs.readFileSync(pg)).toString('utf8'));
+    const { stats: old, ...rest } = p;
+    const next = st ? { ...rest, stats: st } : rest;
+    if (JSON.stringify(next) !== JSON.stringify(p)) fs.writeFileSync(file, JSON.stringify(next));
+    if (st) { ok++; for (const k of Object.keys(st)) if (k !== 'level') count[k] = (count[k] || 0) + 1; }
+  }
+  console.log(`stats : ${ok} compétences, ${none} sans page dans la copie`, count);
+  process.exit(0);
+}
 // --skill-prog : relit la page de chaque compétence et écrit server/public/skillprog/<slug>.json + index.json (nom -> slug).
 if (process.argv[2] === '--skill-prog') {
   (async () => {
@@ -212,10 +262,12 @@ if (process.argv[2] === '--skill-prog') {
       if (only && !only.includes(s.slug)) continue;
       if (skip.has(s.slug)) { index[s.name.toLowerCase()] = s.slug; ok++; continue; }
       try {
-        const p = parseProg(await get(s.slug));
+        const html = await get(s.slug);
+        const p = parseProg(html);
         if (!p) { miss++; console.log('sans progression', s.slug); continue; }
         if (!p.tpl) mixed++;
-        fs.writeFileSync(path.join(dir, `${s.slug}.json`), JSON.stringify({ slug: s.slug, name: s.name, ...p }));
+        const st = parseStats(html);
+        fs.writeFileSync(path.join(dir, `${s.slug}.json`), JSON.stringify({ slug: s.slug, name: s.name, ...p, ...(st ? { stats: st } : {}) }));
         index[s.name.toLowerCase()] = s.slug;
         ok++;
       } catch (e) { miss++; console.log('erreur', s.slug, e.message); }
@@ -286,7 +338,7 @@ if (process.argv[2] === '--goods') {
   })().catch((e) => { console.error(e.message); process.exit(1); });
 }
 // --heroes : relit seulement les pages des héros (traits, icônes, effets) et garde le reste de builddata.json.
-if (['--talent-info', '--skill-prog', '--goods'].includes(process.argv[2])) { /* plus haut */ } else if (process.argv[2] === '--heroes') {
+if (['--talent-info', '--skill-prog', '--skill-stats', '--goods'].includes(process.argv[2])) { /* plus haut */ } else if (process.argv[2] === '--heroes') {
   (async () => {
     const file = path.join(__dirname, '..', 'data', 'builddata.json');
     const out = JSON.parse(fs.readFileSync(file, 'utf8'));

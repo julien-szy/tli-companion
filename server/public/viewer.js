@@ -787,6 +787,14 @@ async function skLink(name) {
 // niveau (/skillprog) : tags, valeurs chiffrées au niveau du build (dégâts, coût de mana…), puis la description du
 // jeu au même niveau. Montré dans l'infobulle des compétences (skTip), où les mots-clés sont soulignés et définis.
 const skEntCache = new Map();
+// Couleur d'un tag par famille (classes .tg-* de data.css, comme sur /data) : clé = nom anglais du tag (« key » de l'API).
+const SK_TAG_FAM = { fire: 'fire', cold: 'cold', lightning: 'lightning', erosion: 'erosion', physical: 'physical', spell: 'spell', attack: 'attack',
+  melee: 'melee', 'slash-strike': 'melee', 'shadow-strike': 'melee', demolisher: 'melee', combo: 'melee',
+  projectile: 'proj', ranged: 'proj', chain: 'proj', barrage: 'proj', parabolic: 'proj', horizontal: 'proj', vertical: 'proj', beam: 'proj',
+  area: 'area', terra: 'area', persistent: 'sustain', aura: 'sustain', channeled: 'sustain', focus: 'sustain', empower: 'sustain',
+  defensive: 'defense', restoration: 'defense', elixir: 'defense', summon: 'minion', minion: 'minion', 'synthetic-troop': 'minion', 'spirit-magus': 'minion', sentry: 'minion',
+  mobility: 'mobility', warcry: 'debuff', curse: 'debuff', ultimate: 'special', 'base-skill': 'special', 'enhanced-skill': 'special', support: 'special' };
+const skTagCls = (t) => { const f = SK_TAG_FAM[String(t.key || t.name || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')]; return f ? ` tg tg-${f}` : ''; };
 const skJson = (url) => {
   if (!skEntCache.has(url)) skEntCache.set(url, fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null));
   return skEntCache.get(url);
@@ -820,6 +828,10 @@ async function skInfo(name, lvTxt, shown = []) {
     const txt = sr.type === 'range' ? `${skNum(v[0])}–${skNum(v[1])}${sr.element ? ' ' + sr.element : ''}` : `${skNum(v)}${sr.unit === '%' ? '%' : sr.unit ? ' ' + sr.unit : ''}`;
     stats.push([sr.label, txt]);
   }
+  // Stats de base de la carte du jeu (coût de mana, vitesse de lancement, recharge, efficacité, multiplicateur…), puis
+  // l'attribut principal (et le multiplicateur / mana scellé du TOB quand la carte ne les a pas).
+  const had = new Set(stats.map((x) => x[0]));
+  for (const x of (e.stats && e.stats.items) || []) if (!had.has(x.label)) stats.push([x.label, x.value]);
   for (const f of e.facts || []) if (['mana', 'sealed', 'mainStat'].includes(f.key)) stats.push([f.label, f.value]);
   // Description au niveau : phrase d'introduction du jeu (écrite au niveau 20, ses nombres suivent le niveau) puis
   // les blocs du texte par niveau ; sans texte par niveau, celui du jeu (niveau 20).
@@ -853,7 +865,7 @@ async function skInfo(name, lvTxt, shown = []) {
     const head = ls.length > 1 && skHead(ls[0]) ? ls.shift().replace(/:\s*$/, '') : null;
     return `<div class="sk2-db">${head ? `<h4>${esc(head)}</h4>` : ''}${ls.filter((l) => l.trim()).map((l) => `<p>${esc(l)}</p>`).join('')}</div>`;
   }).join('');
-  const tags = (e.tags || []).map((t) => `<span class="sk2-tag">${esc(t.name)}</span>`).join('');
+  const tags = (e.tags || []).map((t) => `<span class="sk2-tag${skTagCls(t)}">${esc(t.name)}</span>`).join('');
   const note = !lv ? '' : lv > at ? vs('skAtMax', { n: at }) : stats.length || desc ? vs('skAtLv', { n: at }) : '';
   return `${tags ? `<div class="sk2-tags">${tags}</div>` : ''}
     ${stats.length ? `<div class="sk2-stats">${stats.map(([l, v]) => `<span><span class="muted">${esc(l)}</span> <b>${esc(v)}</b></span>`).join('')}</div>` : ''}

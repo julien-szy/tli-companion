@@ -1,1 +1,1 @@
-{"slug":"Charged_Pummel_Drastic_Shift_Magnificent","name":"Charged Pummel: Drastic Shift (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional Hit Damage for the supported skill"]],"vals":[["+(220–225)"],["+(230–235)"],["+(245–255)"]]}
+{"slug":"Charged_Pummel_Drastic_Shift_Magnificent","name":"Charged Pummel: Drastic Shift (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional Hit Damage for the supported skill"]],"vals":[["+(220–225)"],["+(230–235)"],["+(245–255)"]],"stats":{"level":5,"manaMultiplier":110}}

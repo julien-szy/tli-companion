@@ -1,1 +1,1 @@
-{"slug":"Split_Firebolt_Split_Magnificent","name":"Split Firebolt: Split (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["+(38–40)"],["+(42–44)"],["+(47–52)"]]}
+{"slug":"Split_Firebolt_Split_Magnificent","name":"Split Firebolt: Split (Magnificent)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["+(38–40)"],["+(42–44)"],["+(47–52)"]],"stats":{"level":5,"manaMultiplier":110}}

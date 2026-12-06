@@ -1,1 +1,1 @@
-{"slug":"Rain_of_Arrows_Payback_Noble","name":"Rain of Arrows: Payback (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["(-35.5–-34.5)"],["(-33.5–-32.5)"],["(-31.5–-29.5)"]]}
+{"slug":"Rain_of_Arrows_Payback_Noble","name":"Rain of Arrows: Payback (Noble)","n":3,"eff":null,"tier":true,"lvs":[2,1,0],"tpl":[["{0}% additional damage for the supported skill"]],"vals":[["(-35.5–-34.5)"],["(-33.5–-32.5)"],["(-31.5–-29.5)"]],"stats":{"level":5,"manaMultiplier":110}}
