@@ -1,6 +1,20 @@
 {
   "releases": [
     {
+      "version": "2.4.6",
+      "date": "2026-12-06",
+      "en": [
+        "Modular HUD: every block of the widget (FE/h, current map, session figures, info line, Tartarus, Sandlord timer, Oasis stock, drops) can be detached into its own small window and placed anywhere over the game. Windows are moved by their title, remember their position and size, lock with the widget (Ctrl+Shift+L) and keep its look. A window that ends up off screen is brought back.",
+        "Arrange the HUD (Settings › Widget content, tray menu or Ctrl+Shift+E): shows every window framed and named so you can place them, with a light magnet on screen edges and between windows, and a button to put everything back in the widget.",
+        "The order of the blocks left in the widget can be changed: drag them by their handle in Arrange the HUD, or reorder the list in Settings › Widget content (↑/↓ buttons too). Kept in expanded, collapsed and ultra minimal modes; Reset the order brings back the original one."
+      ],
+      "fr": [
+        "HUD modulable : chaque bloc du widget (FE/h, carte en cours, chiffres de la session, ligne d'infos, Tartarus, minuteur Sandlord, Oasis stock, drops) peut être détaché dans sa propre petite fenêtre et placé où tu veux sur le jeu. Les fenêtres se déplacent par leur titre, gardent leur position et leur taille, se verrouillent avec le widget (Ctrl+Shift+L) et reprennent son apparence. Une fenêtre qui se retrouve hors de l'écran y est ramenée.",
+        "Disposer le HUD (Réglages › Contenu du widget, menu de la barre des tâches ou Ctrl+Shift+E) : affiche toutes les fenêtres encadrées et nommées pour les placer, avec un léger aimant sur les bords de l'écran et entre les fenêtres, et un bouton pour tout remettre dans le widget.",
+        "L'ordre des blocs restés dans le widget se change : glisse-les par leur poignée dans Disposer le HUD, ou réordonne la liste dans Réglages › Contenu du widget (aussi avec les boutons ↑/↓). Gardé en mode déplié, réduit et ultra minimal ; Réinitialiser l'ordre remet l'ordre d'origine."
+      ]
+    },
+    {
       "version": "2.4.5",
       "date": "2026-12-06",
       "en": [
