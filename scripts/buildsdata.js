@@ -169,7 +169,7 @@ function parseProg(html) {
   if (!rows.length) return null;
   // Niveaux : on s'arrête à 20 (le niveau max d'une compétence en jeu) ; les paliers des soutiens nobles / magnifiques restent tous.
   if (!/<th[^>]*>\s*Tier\s*<\/th>/i.test(t)) rows = rows.slice(0, 20);
-  const clean = (h) => decode(h.replace(/&ndash;/g, '–').replace(/&mdash;/g, '—').replace(/&nbsp;/g, ' ').replace(/<e [^>]*>([\s\S]*?)<\/e>/g, '$1').replace(/<span class="text-mod">([\s\S]*?)<\/span>/g, '\u0001$1\u0002').replace(/<[^>]+>/g, '')).replace(/[ \t]+/g, ' ').trim();
+  const clean = (h) => decode(h.replace(/&ndash;/g, '–').replace(/&mdash;/g, '—').replace(/&nbsp;/g, ' ').replace(/<e [^>]*>([\s\S]*?)<\/e>/g, '$1').replace(/<span class="text-mod">([\s\S]*?)<\/span>/g, '\u0001$1\u0002').replace(/<[^>]+>/g, '')).replace(/&nbsp;| /g, ' ').replace(/[ \t]+/g, ' ').trim(); // &amp;nbsp; : reste « &nbsp; » après decode
   const levels = rows.map((m) => {
     const cell = m[2];
     const eff = /<div data-source="damage_effective">([\s\S]*?)<\/div>/.exec(cell);

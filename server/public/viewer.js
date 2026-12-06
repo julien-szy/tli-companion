@@ -759,6 +759,9 @@ const skNum = (v) => (typeof v === 'number' ? (Number.isInteger(v) ? v.toLocaleS
 const skNorm = (l) => String(l).replace(/[-+−–\d.,()%{}\s]+/g, ' ').trim().toLowerCase();
 // Titre de bloc (« Pummel: », « Ember Projectile: »), pas une phrase qui finit par « : ».
 const skHead = (l) => /^[^.:]{1,40}:\s*$/.test(String(l));
+// Entités HTML restées dans le texte du jeu (« &nbsp; » seul en fin de bloc) : décodées ; la ligne vide est ensuite ôtée.
+const SK_ENT = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", ndash: '–', mdash: '—' };
+const skTxt = (l) => String(l).replace(/&(#\d+|#x[\da-f]+|[a-z]+);/gi, (m, n) => (n[0] === '#' ? String.fromCodePoint(n[1].toLowerCase() === 'x' ? parseInt(n.slice(2), 16) : +n.slice(1)) : SK_ENT[n.toLowerCase()] ?? m)).replace(/ /g, ' ');
 async function skInfo(name, lvTxt, shown = []) {
   const id = await skLink(name);
   if (!id) return '';
@@ -784,10 +787,10 @@ async function skInfo(name, lvTxt, shown = []) {
   // Description au niveau : phrase d'introduction du jeu (écrite au niveau 20, ses nombres suivent le niveau) puis
   // les blocs du texte par niveau ; sans texte par niveau, celui du jeu (niveau 20).
   const tob = (e.description && e.description.blocks) || [];
-  let blocks = tob.map((b) => b.split('\n'));
+  let blocks = tob.map((b) => b.split('\n').map(skTxt));
   if (p && !p.tier && p.tpl && p.vals && p.vals[Math.min(k, p.n - 1)]) {
     const row = p.vals[Math.min(k, p.n - 1)];
-    const lines = p.tpl.map((b) => b.map((l) => l.replace(/\{(\d+)\}/g, (m, j) => row[+j] ?? '')));
+    const lines = p.tpl.map((b) => b.map((l) => skTxt(l.replace(/\{(\d+)\}/g, (m, j) => row[+j] ?? ''))));
     let lead = tob[0] ? tob[0].split('\n') : null;
     if (lead && p.n >= 20 && k !== 19) {
       const swap = new Map();
@@ -800,7 +803,7 @@ async function skInfo(name, lvTxt, shown = []) {
     if (lead && first && !skHead(lines[0][0]) && skNorm(lead[0]).startsWith(first)) lead = null;
     blocks = [...(lead ? [lead] : []), ...lines];
   } else if (p && !p.tier && Array.isArray(p.levels) && p.levels[Math.min(k, p.n - 1)]) {
-    blocks = p.levels[Math.min(k, p.n - 1)].map((b) => b.map((l) => l.split('\u0001').join('')));
+    blocks = p.levels[Math.min(k, p.n - 1)].map((b) => b.map((l) => skTxt(l.split('\u0001').join(''))));
   }
   // Texte du jeu seul (auras…) : un premier bloc résumé, redit en détail par le suivant.
   if (blocks.length > 1 && blocks[0][0] && blocks[1][0] && !skHead(blocks[1][0]) && skNorm(blocks[0][0]).startsWith(skNorm(blocks[1][0]))) blocks.shift();
@@ -821,7 +824,7 @@ async function skInfo(name, lvTxt, shown = []) {
     ${note || (desc && vs('skEnOnly')) ? `<div class="sk2-note muted">${esc([note, desc ? vs('skEnOnly') : ''].filter(Boolean).join(' · '))}</div>` : ''}`;
 }
 const HOVER = !!(window.matchMedia && window.matchMedia('(hover: hover)').matches);
-// Infobulle flottante des compétences et soutiens (hexagone et liste de gauche). Survol ou focus : un aperçu, qui
+// Infobulle flottante des compétences et soutiens de l'hexagone (pas la liste de gauche, qui ne fait que choisir). Survol ou focus : un aperçu, qui
 // se ferme en quittant l'élément. Clic (ou appui au toucher) : elle est épinglée et reste ouverte, reçoit la souris
 // (ses mots-clés ont leur propre infobulle) et défile si elle dépasse l'écran ; tant qu'elle l'est, le survol d'un
 // autre élément ne la remplace pas. Clic ailleurs, Échap ou nouveau clic sur le même élément : fermée. Un clic sur
@@ -932,17 +935,15 @@ function skillEvents(root) {
     });
     fillLink(pane.querySelector('.sk2-det'));
   };
+  // Liste de gauche : le clic (ou Entrée, Espace, toucher) choisit la compétence montrée dans l'hexagone. Pas
+  // d'infobulle, elle recouvrirait l'hexagone ; ce clic ferme celle qui serait ouverte (clic hors [data-sktip]).
   box.querySelectorAll('.sk2-it').forEach((b) => {
-    const sOf = () => SKL.find((x) => x.key === b.dataset.sk);
-    tip(b, sOf, 'core');
     b.onclick = () => {
-      if (st.sk !== b.dataset.sk) {
-        st.sk = b.dataset.sk; st.sup = 'core';
-        box.querySelectorAll('.sk2-it').forEach((x) => x.classList.toggle('on', x === b));
-        pane.innerHTML = skillPane();
-        wire();
-      }
-      tapTip(b, sOf(), 'core');
+      if (st.sk === b.dataset.sk) return;
+      st.sk = b.dataset.sk; st.sup = 'core';
+      box.querySelectorAll('.sk2-it').forEach((x) => x.classList.toggle('on', x === b));
+      pane.innerHTML = skillPane();
+      wire();
     };
   });
   wire();
@@ -1518,7 +1519,7 @@ function render() {
       if (!hit) { box.textContent = vs('skNoDesc'); return; }
       const e = await fetch(hit.url).then((r) => r.json());
       const blocks = (e.description && e.description.blocks) || [];
-      box.innerHTML = `${blocks.length ? blocks.slice(0, 1).map((b) => `<p>${esc(b).replace(/\n/g, '<br>')}</p>`).join('') : `<p>${esc(vs('skNoDesc'))}</p>`}
+      box.innerHTML = `${blocks.length ? blocks.slice(0, 1).map((b) => `<p>${esc(skTxt(b).trim()).replace(/\n/g, '<br>')}</p>`).join('') : `<p>${esc(vs('skNoDesc'))}</p>`}
         ${(e.tags || []).length ? `<p>${e.tags.map((t) => `<span class="chip">${esc(t.name)}</span>`).join('')}</p>` : ''}
         <p><a href="/data?k=skill&id=${encodeURIComponent(e.id)}">${esc(vs('skOpen'))} →</a></p>`;
     } catch { box.textContent = vs('skNoDesc'); }
