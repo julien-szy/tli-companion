@@ -90,6 +90,37 @@ const VS = {
     none: '无', lines: '{n} 行', level: '{n} 级', active10: '已激活 {n}/10', corroded: '腐化', lvl: { B: '基础制作词缀（Basic）', A: '进阶制作词缀（Advanced）', U: '至臻制作词缀（Ultimate）' }, corrLegend: '腐化词缀', viewGame: '游戏视图', viewList: '列表', gearHint: '悬停查看装备，点击固定显示。', summary: '概要', sumHero: '英雄', sumLevel: '等级', sumLegs: '穿戴的传奇', sumCorr: '腐化词缀', sumEnemy: '敌人（配置）', sumFlags: '已开启的条件', sumLoadout: '方案', sec: { base: '基础', prefix: '前缀', suffix: '后缀', legendary: '传奇词缀', tower: '高塔序列', blend: '融合', mutation: '变异', organ: '器官' },
   },
 };
+// Notes du build (notes) et panneau de stats (reported) des codes TorchOfBuilding 0.11.2+ / 0.12.0+.
+Object.entries({
+  en: { bnotes: 'Build notes', bnotesBtn: '📝 Build notes', ntab: { hero: 'Hero', talents: 'Talents', slates: 'Divinity Slates', pactspirits: 'Pactspirits', follower: 'Follower', skills: 'Skills', gear: 'Gear', config: 'Config', summary: 'Summary' },
+    stats: 'Stats', stDps: 'DPS (TorchOfBuilding {v})', stSnap: "Snapshot declared by the code's author, not recalculated here.", stMainDps: 'main skill alone',
+    stChar: 'Character', stDef: 'Defence', stRes: 'Resistances', stHit: 'Max hit', stRec: 'Recovery', stOff: 'Offence', stSkills: 'Skills',
+    stLevel: 'Level', stStr: 'Strength', stDex: 'Dexterity', stInt: 'Intelligence', stMove: 'Movement speed', stLife: 'Life', stMana: 'Mana', stEs: 'Energy shield', stUnsealed: 'unsealed',
+    stArmor: 'Armor', stArmorRed: 'phys. hit taken off', stEva: 'Evasion', stEvade: 'evade chance', stAvoid: 'Avoid damage', stAtkBlock: 'Attack block', stSpBlock: 'Spell block', stBlockRatio: 'Block ratio', stEhp: 'EHP pool',
+    stFire: 'Fire', stCold: 'Cold', stLight: 'Lightning', stEro: 'Erosion', stPhys: 'Physical', stOver: 'total {t}% (cap {m}%)',
+    stLifeRegen: 'Life regen / s', stLifeRegain: 'Life regain', stEsRegain: 'ES regain', stUps: 'Uses / s', stAvgHit: 'Average hit', stCrit: 'Crit chance', stCritDmg: 'Crit damage' },
+  fr: { bnotes: 'Notes du build', bnotesBtn: '📝 Notes du build', ntab: { hero: 'Héros', talents: 'Talents', slates: 'Tablettes de Divinité', pactspirits: 'Pactes', follower: 'Suivant', skills: 'Compétences', gear: 'Équipement', config: 'Configuration', summary: 'Résumé' },
+    stats: 'Stats', stDps: 'DPS (TorchOfBuilding {v})', stSnap: "Instantané déclaré par l'auteur du code, pas recalculé ici.", stMainDps: 'compétence principale seule',
+    stChar: 'Personnage', stDef: 'Défense', stRes: 'Résistances', stHit: 'Coups max', stRec: 'Récupération', stOff: 'Attaque', stSkills: 'Compétences',
+    stLevel: 'Niveau', stStr: 'Force', stDex: 'Dextérité', stInt: 'Intelligence', stMove: 'Vitesse de déplacement', stLife: 'Vie', stMana: 'Mana', stEs: "Bouclier d'énergie", stUnsealed: 'non scellée',
+    stArmor: 'Armure', stArmorRed: 'réduction des coups phys.', stEva: 'Évasion', stEvade: "chance d'esquive", stAvoid: 'Éviter les dégâts', stAtkBlock: 'Blocage des attaques', stSpBlock: 'Blocage des sorts', stBlockRatio: 'Ratio de blocage', stEhp: 'Réserve EHP',
+    stFire: 'Feu', stCold: 'Froid', stLight: 'Foudre', stEro: 'Érosion', stPhys: 'Physique', stOver: 'total {t} % (max {m} %)',
+    stLifeRegen: 'Régén. de vie / s', stLifeRegain: 'Regain de vie', stEsRegain: 'Regain de BE', stUps: 'Utilisations / s', stAvgHit: 'Coup moyen', stCrit: 'Chance de critique', stCritDmg: 'Dégâts critiques' },
+  ru: { bnotes: 'Заметки к билду', bnotesBtn: '📝 Заметки к билду', ntab: { hero: 'Герой', talents: 'Таланты', slates: 'Скрижали Божественности', pactspirits: 'Духи пакта', follower: 'Последователь', skills: 'Умения', gear: 'Снаряжение', config: 'Настройки', summary: 'Сводка' },
+    stats: 'Статы', stDps: 'DPS (TorchOfBuilding {v})', stSnap: 'Снимок, заявленный автором кода; здесь не пересчитывается.', stMainDps: 'только основное умение',
+    stChar: 'Персонаж', stDef: 'Защита', stRes: 'Сопротивления', stHit: 'Макс. удар', stRec: 'Восстановление', stOff: 'Атака', stSkills: 'Умения',
+    stLevel: 'Уровень', stStr: 'Сила', stDex: 'Ловкость', stInt: 'Интеллект', stMove: 'Скорость передвижения', stLife: 'Здоровье', stMana: 'Мана', stEs: 'Энергощит', stUnsealed: 'незапечатано',
+    stArmor: 'Броня', stArmorRed: 'снижение физ. удара', stEva: 'Уклонение', stEvade: 'шанс уклонения', stAvoid: 'Избежание урона', stAtkBlock: 'Блок атак', stSpBlock: 'Блок чар', stBlockRatio: 'Доля блока', stEhp: 'Запас EHP',
+    stFire: 'Огонь', stCold: 'Холод', stLight: 'Молния', stEro: 'Эрозия', stPhys: 'Физический', stOver: 'всего {t}% (макс. {m}%)',
+    stLifeRegen: 'Реген. здоровья / с', stLifeRegain: 'Возврат здоровья', stEsRegain: 'Возврат ЭЩ', stUps: 'Применений / с', stAvgHit: 'Средний удар', stCrit: 'Шанс крита', stCritDmg: 'Урон крита' },
+  zh: { bnotes: '构筑备注', bnotesBtn: '📝 构筑备注', ntab: { hero: '英雄', talents: '天赋', slates: '神格石板', pactspirits: '契灵', follower: '追随者', skills: '技能', gear: '装备', config: '配置', summary: '概要' },
+    stats: '属性', stDps: 'DPS（TorchOfBuilding {v}）', stSnap: '由代码作者提供的快照，本站未重新计算。', stMainDps: '仅主技能',
+    stChar: '角色', stDef: '防御', stRes: '抗性', stHit: '最大承受伤害', stRec: '恢复', stOff: '进攻', stSkills: '技能',
+    stLevel: '等级', stStr: '力量', stDex: '敏捷', stInt: '智慧', stMove: '移动速度', stLife: '生命', stMana: '魔力', stEs: '护盾', stUnsealed: '未封印',
+    stArmor: '护甲', stArmorRed: '物理减伤', stEva: '闪避值', stEvade: '闪避几率', stAvoid: '躲避伤害', stAtkBlock: '攻击格挡', stSpBlock: '法术格挡', stBlockRatio: '格挡比例', stEhp: '有效生命池',
+    stFire: '火焰', stCold: '冰冷', stLight: '闪电', stEro: '腐蚀', stPhys: '物理', stOver: '总计 {t}%（上限 {m}%）',
+    stLifeRegen: '生命回复 / 秒', stLifeRegain: '生命回收', stEsRegain: '护盾回收', stUps: '每秒使用', stAvgHit: '平均击中', stCrit: '暴击率', stCritDmg: '暴击伤害' },
+}).forEach(([l, o]) => { if (VS[l]) Object.assign(VS[l], o); });
 const vs = (k, vars) => {
   let s = (VS[LANG] || VS.en)[k] ?? VS.en[k] ?? k;
   if (typeof s === 'string' && vars) s = s.replace(/\{(\w+)\}/g, (m, n) => (vars[n] != null ? vars[n] : m));
@@ -262,18 +293,21 @@ const linesHtml = (arr, cls = 'lines', dx = false) => {
 const dxAttr = (name, kinds = '') => (name ? ` data-dx="${esc(name)}"${kinds ? ` data-dxk="${esc(kinds)}"` : ''}` : '');
 function compact(n) {
   if (!Number.isFinite(n)) return '';
-  try { return new Intl.NumberFormat(LOCALE, { notation: 'compact', maximumFractionDigits: 2 }).format(n); } catch { return String(Math.round(n)); }
+  // K, M, B, T dans toutes les langues (comme la carte d'aperçu du lien, buildView.js), séparateur décimal local.
+  const a = Math.abs(n);
+  const u = [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']].find(([d]) => a >= d);
+  const x = u ? n / u[0] : n;
+  return x.toLocaleString(LOCALE, { maximumFractionDigits: u && Math.abs(x) >= 100 ? 1 : 2 }) + (u ? u[1] : '');
 }
 // DPS : notre champ tlicompanion, sinon celui que TorchOfBuilding (0.11.2+) écrit dans ses codes (reported, un par
-// variante : lo), sinon le meilleur essai sur mannequin.
-function buildDps(b, lo) {
+// variante : repLoadout), sinon le meilleur essai sur mannequin.
+function buildDps(b) {
   const tc = b.tlicompanion;
   if (tc && Number(tc.dps) > 0) return { value: Number(tc.dps), label: '' };
-  const r = b.reported;
-  if (r && Array.isArray(r.loadouts)) {
-    const e = r.loadouts[Number.isInteger(lo) ? lo : Number.isInteger(r.active) ? r.active : 0];
-    const v = Number(e && e.dps), m = Number(e && e.main_skill_dps);
-    if (v > 0) return { value: v, label: vs('dpsTob', { v: String(r.app || '').replace(/-.*$/, '') }).trim(), main: m > 0 && Math.abs(m - v) > 0.5 ? m : null };
+  const rl = repLoadout(st.build || b);
+  if (rl) {
+    const v = Number(rl.e.dps), m = Number(rl.e.main_skill_dps);
+    if (v > 0) return { value: v, label: vs('dpsTob', { v: repVer(rl.r) }).trim(), main: m > 0 && Math.abs(m - v) > 0.5 ? m : null };
   }
   let best = null;
   for (const d of Array.isArray(b.dummy_tests) ? b.dummy_tests : []) {
@@ -1168,6 +1202,115 @@ function configHtml(v, b) {
     ${typeof b._comment === 'string' && b._comment.trim() ? `<h3>${esc(vs('notes'))}</h3><p class="note">${esc(b._comment)}</p>` : ''}</section>`;
 }
 
+// ---------------- Notes du build (notes, TorchOfBuilding 0.12.0+) ----------------
+// Un petit HTML par onglet de l'appli. Un code fait à la main peut y mettre n'importe quoi : on ne garde que les
+// balises de la liste et, sur <span>, une couleur #rrggbb ; le reste est réécrit (texte échappé), jamais injecté tel quel.
+const NOTE_KEYS = ['hero', 'talents', 'slates', 'pactspirits', 'follower', 'skills', 'gear', 'config'];
+const NOTE_TAGS = new Set(['p', 'ul', 'li', 'br', 'b', 'i', 'u', 'span']);
+const NOTE_DROP = new Set(['script', 'style', 'template', 'iframe', 'frame', 'object', 'embed', 'noscript', 'textarea', 'select', 'option', 'svg', 'math', 'head', 'title', 'meta', 'link', 'button', 'input', 'form', 'img', 'video', 'audio', 'canvas']);
+const NOTE_BLOCK = new Set(['body', 'ul', 'ol', 'html']); // espaces seuls entre blocs : pas de ligne vide en pre-wrap
+function cleanNote(html) {
+  if (typeof html !== 'string' || !html.trim()) return '';
+  let doc;
+  try { doc = new DOMParser().parseFromString(html.slice(0, 100000), 'text/html'); } catch { return ''; }
+  const walk = (node, depth) => {
+    let out = '';
+    for (const c of node.childNodes) {
+      if (c.nodeType === 3) {
+        if (NOTE_BLOCK.has(node.nodeName.toLowerCase()) && !c.nodeValue.trim()) continue;
+        out += esc(c.nodeValue);
+        continue;
+      }
+      if (c.nodeType !== 1 || depth > 30) continue;
+      const tag = c.nodeName.toLowerCase();
+      if (NOTE_DROP.has(tag)) continue;
+      if (tag === 'br') { out += '<br>'; continue; }
+      const inner = walk(c, depth + 1);
+      if (!NOTE_TAGS.has(tag)) { out += inner; continue; }
+      if (tag === 'p' && !inner) { out += '<p><br></p>'; continue; } // paragraphe vide (-qt-paragraph-type:empty) : ligne vide
+      let attr = '';
+      if (tag === 'span') {
+        const m = /(?:^|;)\s*color\s*:\s*(#[0-9a-f]{6})\s*(?:;|$)/i.exec(c.getAttribute('style') || '');
+        if (m) attr = ` style="color:${m[1].toLowerCase()}"`;
+      }
+      out += `<${tag}${attr}>${inner}</${tag}>`;
+    }
+    return out;
+  };
+  return doc.body ? walk(doc.body, 0) : '';
+}
+function buildNotes(b) {
+  const n = b && b.notes && typeof b.notes === 'object' && !Array.isArray(b.notes) ? b.notes : {};
+  const keys = [...NOTE_KEYS.filter((k) => k in n), ...Object.keys(n).filter((k) => !NOTE_KEYS.includes(k))];
+  const tabs = vs('ntab') || {};
+  return keys.map((k) => {
+    const html = cleanNote(n[k]);
+    if (!html.replace(/<[^>]*>/g, '').trim()) return null;
+    const title = tabs[k] || String(k).replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+    return { k, title, html };
+  }).filter(Boolean);
+}
+function notesHtml(b) {
+  const notes = buildNotes(b);
+  if (!notes.length) return '';
+  return `<section class="bv-sec bv-notes" id="notes"><h2>${esc(vs('bnotes'))}</h2>
+    ${notes.map((x) => `<div class="bv-note"><h3>${esc(x.title)}</h3><div class="bv-notetxt">${x.html}</div></div>`).join('')}</section>`;
+}
+
+// ---------------- Panneau de stats (reported, TorchOfBuilding 0.11.2+) ----------------
+// Ce que l'appli de l'auteur affichait au moment du partage, une entrée par variante. Champ absent : ligne absente
+// (jamais 0) ; champs inconnus ignorés. Instantané déclaré par l'auteur, pas recalculé.
+const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
+const objOf = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
+const repVer = (r) => String((r && r.app) || '').replace(/-.*$/, '').slice(0, 20);
+function repLoadout(b) {
+  const r = b && b.reported;
+  if (!r || typeof r !== 'object' || !Array.isArray(r.loadouts) || !r.loadouts.length) return null;
+  const n = loadouts(b).length;
+  const i = n > 1 && r.loadouts.length === n ? st.lo : Number.isInteger(r.active) && r.loadouts[r.active] ? r.active : 0;
+  const e = r.loadouts[i];
+  return e && typeof e === 'object' ? { r, e, i, multi: n > 1 && r.loadouts.length === n } : null;
+}
+const stNum = (x, d = 1) => (!isNum(x) ? '' : Math.abs(x) < 10000 ? x.toLocaleString(LOCALE, { maximumFractionDigits: d }) : compact(x));
+const stPct = (x) => (isNum(x) ? `${x.toLocaleString(LOCALE, { maximumFractionDigits: 1 })}%` : '');
+function statsHtml(b) {
+  const rl = repLoadout(b);
+  if (!rl) return '';
+  const { r, e } = rl;
+  // Aucune variante avec un DPS ou un résumé (calcul raté, vieux code) : pas de panneau.
+  if (!r.loadouts.some((l) => l && (isNum(l.dps) || (l.summary && typeof l.summary === 'object')))) return '';
+  const s = objOf(e.summary), ch = objOf(s.character), df = objOf(s.defence), rs = objOf(df.resistances), mh = objOf(df.max_hit), rc = objOf(s.recovery), of = objOf(s.offence);
+  const row = (cls, k, val, sub = '', title = '') => (val ? `<div class="st-r ${cls}"${title ? ` title="${esc(title)}"` : ''}><span>${esc(vs(k))}</span><b>${esc(val)}${sub ? ` <small>${esc(sub)}</small>` : ''}</b></div>` : '');
+  const subOf = (k, val) => (val ? `${vs(k)} ${val}` : '');
+  const blk = (k, rows) => (rows.join('') ? `<div class="st-b"><h4>${esc(vs(k))}</h4>${rows.join('')}</div>` : '');
+  const res = (key, k) => {
+    const o = objOf(rs[key]);
+    const over = isNum(o.total) && isNum(o.max) && o.total > o.max ? o.total - o.max : 0;
+    return row(`c-${key}`, k, stPct(o.value), over ? `+${stNum(Math.round(over * 10) / 10)}` : '', isNum(o.total) && isNum(o.max) ? vs('stOver', { t: stNum(o.total), m: stNum(o.max) }) : '');
+  };
+  const skills = (Array.isArray(s.skills) ? s.skills : []).filter((x) => x && typeof x === 'object' && x.name);
+  const ver = repVer(r);
+  const dps = isNum(e.dps) && e.dps > 0 ? e.dps : null, mdps = isNum(e.main_skill_dps) && e.main_skill_dps > 0 ? e.main_skill_dps : null;
+  const mainSkill = typeof e.main_skill === 'string' ? e.main_skill : '';
+  return `<aside class="bv-stats" aria-label="${esc(vs('stats'))}">
+    <div class="st-dps"><div class="k">${esc(ver ? vs('stDps', { v: ver }) : vs('dps'))}</div>
+      <div class="v">${dps ? esc(compact(dps)) : '—'}</div>
+      ${mainSkill ? `<div class="st-ms">${iconImg(skillIcon(mainSkill), 'sic')}<span>${esc(mainSkill)}</span></div>` : ''}
+      ${dps && mdps && Math.abs(mdps - dps) > 0.5 ? `<div class="muted small">${esc(vs('stMainDps'))} : ${esc(compact(mdps))}</div>` : ''}
+      ${rl.multi ? `<div class="st-lo">${r.loadouts.map((l, i) => `<button class="chip${i === rl.i ? ' on' : ''}" data-lo="${i}">${esc(String((l && l.name) || `#${i + 1}`))}</button>`).join('')}</div>` : ''}
+      <div class="muted small st-snap">${esc(vs('stSnap'))}</div></div>
+    ${blk('stChar', [row('', 'stLevel', stNum(ch.level, 0)), row('c-str', 'stStr', stNum(ch.strength)), row('c-dex', 'stDex', stNum(ch.dexterity)), row('c-int', 'stInt', stNum(ch.intelligence)), row('', 'stMove', stPct(ch.movement_speed))])}
+    ${blk('stDef', [row('c-life', 'stLife', stNum(df.life), subOf('stUnsealed', stNum(df.unsealed_life))), row('c-mana', 'stMana', stNum(df.mana), subOf('stUnsealed', stNum(df.unsealed_mana))), row('c-es', 'stEs', stNum(df.energy_shield)),
+      row('c-physical', 'stArmor', stNum(df.armor), subOf('stArmorRed', stPct(df.armor_reduction))), row('c-eva', 'stEva', stNum(df.evasion), subOf('stEvade', stPct(df.evade_chance))), row('', 'stAvoid', stPct(df.avoid_chance)),
+      row('', 'stAtkBlock', stPct(df.attack_block)), row('', 'stSpBlock', stPct(df.spell_block)), row('', 'stBlockRatio', stPct(df.block_ratio)), row('c-ehp', 'stEhp', stNum(df.ehp_pool))])}
+    ${blk('stRes', [res('fire', 'stFire'), res('cold', 'stCold'), res('lightning', 'stLight'), res('erosion', 'stEro')])}
+    ${blk('stHit', [row('c-physical', 'stPhys', stNum(mh.physical)), row('c-fire', 'stFire', stNum(mh.fire)), row('c-cold', 'stCold', stNum(mh.cold)), row('c-lightning', 'stLight', stNum(mh.lightning)), row('c-erosion', 'stEro', stNum(mh.erosion))])}
+    ${blk('stRec', [row('c-life', 'stLifeRegen', stNum(rc.life_regen)), row('c-life', 'stLifeRegain', stPct(rc.life_regain)), row('c-es', 'stEsRegain', stPct(rc.energy_shield_regain))])}
+    ${blk('stOff', [row('', 'stUps', stNum(of.uses_per_second, 2)), row('', 'stAvgHit', stNum(of.average_hit)), row('', 'stCrit', stPct(of.crit_chance)), row('', 'stCritDmg', stPct(of.crit_damage))])}
+    ${skills.length ? `<div class="st-b"><h4>${esc(vs('stSkills'))}</h4>${skills.map((x) => `<div class="st-r st-sk${x.main ? ' main' : ''}"><span>${iconImg(skillIcon(x.name), 'sic')}${esc(String(x.name))}</span><b>${isNum(x.dps) && x.dps > 0 ? esc(compact(x.dps)) : ''}</b></div>`).join('')}</div>` : ''}
+  </aside>`;
+}
+
 // ---------------- Page ----------------
 const main = document.getElementById('content');
 const st = { build: null, code: '', strict: true, share: null, lo: 0, cards: {}, pick: null, sk: null, sup: null };
@@ -1244,6 +1387,7 @@ function headerHtml(v) {
         ${mainSkill ? `<div class="kpi">${iconImg(skillIcon(mainSkill), 'kic')}<div><div class="k">${esc(vs('mainSkill'))}</div><div class="v">${esc(mainSkill)}</div></div></div>` : ''}
         <div class="kpi"><div><div class="k">${esc(vs('dps'))}</div>${dps ? `<div class="v big">${esc(compact(dps.value))}</div><div class="muted small">${esc(dps.label || vs('dpsFrom'))}</div>${dps.main ? `<div class="muted small">${esc(vs('dpsMain', { n: compact(dps.main) }))}</div>` : ''}` : `<div class="muted">${esc(vs('noDps'))}</div>`}</div></div>
       </div>
+      ${buildNotes(b).length ? `<div class="row"><button type="button" class="btn bv-notesbtn" id="bvNotesBtn">${esc(vs('bnotesBtn'))}</button></div>` : ''}
       ${L.length > 1 ? `<div class="bv-lo" role="tablist"><span class="muted small">${esc(vs('loadout'))}</span>${L.map((l, i) => `<button class="chip${i === st.lo ? ' on' : ''}" data-lo="${i}" role="tab" aria-selected="${i === st.lo}">${esc(l.name)}</button>`).join('')}</div>` : ''}
     </div></div>
     <div class="bv-code">
@@ -1322,8 +1466,8 @@ async function refreshShare() {
 const shareOf = (j) => ({ id: j.id, title: j.title, author: j.author, source: j.source, public: !!j.public, canUnpublish: !!j.canUnpublish });
 
 function navHtml(v) {
-  const has = { gear: true, skills: !!skillsHtml(v), hero: true, talents: !!talentsHtml(v), slates: Array.isArray(v.slates) && v.slates.length > 0, pacts: (v.pactspirits || []).some((p) => p && p.name), follower: !!(v.follower && v.follower.name), config: true };
-  return `<nav class="bv-nav">${Object.keys(has).filter((k) => has[k]).map((k) => `<a href="#${k}">${esc(vs(k))}</a>`).join('')}</nav>`;
+  const has = { gear: true, skills: !!skillsHtml(v), hero: true, talents: !!talentsHtml(v), slates: Array.isArray(v.slates) && v.slates.length > 0, pacts: (v.pactspirits || []).some((p) => p && p.name), follower: !!(v.follower && v.follower.name), config: true, notes: buildNotes(st.build).length > 0 };
+  return `<nav class="bv-nav">${Object.keys(has).filter((k) => has[k]).map((k) => `<a href="#${k}">${esc(vs(k === 'notes' ? 'bnotes' : k))}</a>`).join('')}</nav>`;
 }
 
 function render() {
@@ -1340,7 +1484,12 @@ function render() {
   const L = loadouts(b);
   if (st.lo >= L.length) st.lo = 0;
   const v = L[st.lo].view;
-  main.innerHTML = headerHtml(v) + navHtml(v) + gearHtml(v, b) + skillsHtml(v) + heroHtml(v, b) + talentsHtml(v) + slatesHtml(v) + pactsHtml(v) + followerHtml(v) + configHtml(v, b);
+  // Panneau de stats (reported) à droite, collant ; notes tout en bas. Mobile : contenu, stats, puis notes.
+  const stats = statsHtml(b);
+  main.innerHTML = headerHtml(v) + `<div class="bv-body${stats ? ' has-stats' : ''}"><div class="bv-main">`
+    + navHtml(v) + gearHtml(v, b) + skillsHtml(v) + heroHtml(v, b) + talentsHtml(v) + slatesHtml(v) + pactsHtml(v) + followerHtml(v) + configHtml(v, b)
+    + `</div>${stats}${notesHtml(b)}</div>`;
+  main.classList.toggle('has-stats', !!stats);
   st.supKeep = null;
   document.getElementById('bvCopy').onclick = (e) => copyText(st.code, e.currentTarget);
   // Page d'un lien court : l'adresse de la page est déjà le lien à partager, donc ni « Partager » ni « Retirer ».
@@ -1350,6 +1499,8 @@ function render() {
   if (pb) pb.onclick = publishBox;
   const ub = document.getElementById('bvUnpub');
   if (ub) ub.onclick = unpublish;
+  const notesBtn = document.getElementById('bvNotesBtn');
+  if (notesBtn) notesBtn.onclick = () => { const x = document.getElementById('notes'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   const nb = document.getElementById('bvNew');
   if (nb) nb.onclick = () => pastePage();
   main.querySelectorAll('[data-lo]').forEach((x) => (x.onclick = () => { st.lo = Number(x.dataset.lo); render(); }));
@@ -1673,4 +1824,10 @@ async function start() {
 }
 start();
 // Un autre code mis dans le fragment (/v#TOB1:…) sans recharger la page.
-window.addEventListener('hashchange', () => { if (!shareId) start(); });
+// Les liens du menu (#gear, #notes…) changent aussi le fragment : seulement un code ou un lien court relance la page.
+window.addEventListener('hashchange', () => {
+  if (shareId) return;
+  let h = location.hash.slice(1);
+  try { h = decodeURIComponent(h); } catch { /* tel quel */ }
+  if (h.replace(/\s+/g, '').startsWith(TAG) || /^b=/.test(h)) start();
+});

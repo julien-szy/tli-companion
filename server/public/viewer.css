@@ -324,7 +324,7 @@ button.sk2-slot:hover .sk2-hx, .sk2-slot.on .sk2-hx { background: var(--accent);
 /* Infobulle des compétences et soutiens : aperçu au survol ; épinglée au clic (ou appui au toucher), elle reçoit la
    souris (mots-clés survolables) et défile si elle est plus haute que l'écran. */
 .hx-tip.sk-tip { width: 380px; max-height: calc(100vh - 16px); overflow: hidden; }
-.hx-tip.sk-tip.pin { pointer-events: auto; overflow-y: auto; overscroll-behavior: contain; border-color: rgba(255, 138, 61, .8); }
+.hx-tip.sk-tip.pin { pointer-events: auto; overflow-y: auto; border-color: rgba(255, 138, 61, .8); }
 .hx-tip.kw-tip { z-index: 61; }
 .sk-tip .lines { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
 .sk-tip .sk2-stats { font-size: 12.5px; }
@@ -380,3 +380,48 @@ html:has(link[data-light]) .kw-gl { border-top-color: rgba(0, 0, 0, .1); }
 html:has(link[data-light]) .bv .lines li .lv-B { color: #66707e; }
 html:has(link[data-light]) .bv .lines li .lv-A { color: #2a73c4; }
 html:has(link[data-light]) .bv .lines li .lv-U { color: #a8641a; }
+
+/* Panneau de stats (reported) à droite, collant, façon poe.ninja ; notes du build tout en bas (viewer.js : statsHtml, notesHtml).
+   Mobile : contenu, puis stats, puis notes. */
+.bv.has-stats { max-width: 1580px; }
+.bv-body.has-stats { display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-areas: "main stats" "notes stats"; gap: 0 18px; align-items: start; }
+.bv-main { grid-area: main; min-width: 0; }
+.bv-notes { grid-area: notes; }
+.bv { --c-life: color-mix(in srgb, #e5484d 80%, var(--text)); --c-mana: color-mix(in srgb, #3e8ef7 80%, var(--text)); --c-es: color-mix(in srgb, #22c3dd 80%, var(--text));
+  --c-fire: color-mix(in srgb, #ff7a2e 82%, var(--text)); --c-cold: color-mix(in srgb, #5ec8ff 78%, var(--text)); --c-lightning: color-mix(in srgb, #f0c419 80%, var(--text));
+  --c-erosion: color-mix(in srgb, #b25cff 80%, var(--text)); --c-physical: color-mix(in srgb, #9aa3ad 70%, var(--text));
+  --c-str: color-mix(in srgb, #e05a4a 80%, var(--text)); --c-dex: color-mix(in srgb, #3fb860 80%, var(--text)); --c-int: color-mix(in srgb, #4a8ff0 80%, var(--text)); --c-eva: color-mix(in srgb, #3fb860 70%, var(--text)); }
+html:has(link[data-light]) .bv { --c-lightning: color-mix(in srgb, #b88a00 85%, var(--text)); --c-cold: color-mix(in srgb, #1d8fd0 85%, var(--text)); --c-es: color-mix(in srgb, #0e9bb3 85%, var(--text)); }
+.bv-stats { grid-area: stats; position: sticky; top: calc(var(--hdr, 60px) + 8px); max-height: calc(100vh - var(--hdr, 60px) - 16px); overflow-y: auto;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 13px; margin-bottom: 26px; scrollbar-width: thin; }
+.bv-stats .st-dps { padding-bottom: 10px; }
+.bv-stats .st-dps .v { font-size: 28px; font-weight: 700; line-height: 1.15; color: var(--accent); font-variant-numeric: tabular-nums; }
+.bv-stats .st-ms { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-weight: 600; }
+.bv-stats .st-lo { display: flex; flex-wrap: wrap; margin-top: 8px; }
+.bv-stats .st-lo .chip { font-size: 12px; padding: 2px 9px; margin: 0 4px 4px 0; }
+.bv-stats .st-snap { margin-top: 6px; line-height: 1.35; }
+.bv-stats .st-b { border-top: 1px solid var(--line); padding: 8px 0 6px; }
+.bv-stats h4 { margin: 0 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+.bv-stats .st-r { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 2px 0; }
+.bv-stats .st-r > span { color: var(--muted); display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.bv-stats .st-r > b { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bv-stats .st-r > b small { display: block; font-weight: 400; font-size: 11px; color: var(--muted); }
+.bv-stats .st-r[class*=" c-"] > span::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--c); flex: none; }
+.bv-stats .st-r[class*=" c-"] > b { color: var(--c); }
+.bv-stats .c-life { --c: var(--c-life); } .bv-stats .c-mana { --c: var(--c-mana); } .bv-stats .c-es { --c: var(--c-es); }
+.bv-stats .c-fire { --c: var(--c-fire); } .bv-stats .c-cold { --c: var(--c-cold); } .bv-stats .c-lightning { --c: var(--c-lightning); }
+.bv-stats .c-erosion { --c: var(--c-erosion); } .bv-stats .c-physical { --c: var(--c-physical); } .bv-stats .c-eva { --c: var(--c-eva); }
+.bv-stats .c-str { --c: var(--c-str); } .bv-stats .c-dex { --c: var(--c-dex); } .bv-stats .c-int { --c: var(--c-int); } .bv-stats .c-ehp { --c: var(--accent); }
+.bv-stats .st-r[class*=" c-"] > b small { color: var(--muted); }
+.bv-stats .st-sk > span { color: var(--text); }
+.bv-stats .st-sk.main > span { font-weight: 600; }
+.bv-stats .st-sk .sic { width: 20px; height: 20px; }
+.bv .bv-notesbtn { margin-top: 2px; }
+.bv-note + .bv-note { margin-top: 6px; }
+.bv-notetxt { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.bv-notetxt p { margin: 0; }
+.bv-notetxt ul { margin: 4px 0; padding-left: 22px; }
+@media (max-width: 900px) {
+  .bv-body.has-stats { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "stats" "notes"; }
+  .bv-stats { position: static; max-height: none; overflow: visible; }
+}
