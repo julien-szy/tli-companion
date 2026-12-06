@@ -1,6 +1,20 @@
 {
   "releases": [
     {
+      "version": "2.4.5",
+      "date": "2026-12-06",
+      "en": [
+        "Widget (Sandlord): the Oasis stock block can always be filled in, also shows in collapsed and ultra minimal modes, and can be detached into its own window that you place anywhere over the game.",
+        "Sandlord timer: starts by itself when you send the airship (Deploy). New buttons to pause, resume and stop it. In Settings › Alerts & sounds: turn it off, keep the sound only, and show the bar again for the last minute.",
+        "Sandlord: the app can read the order on screen and fill in the goods and the amount for you (off by default, turn it on in Settings › Alerts & sounds or from the Oasis stock block). You choose the zones to read on a still image of the game: only the game window is captured, the image stays in memory, is erased right after reading, is never saved and nothing is sent. When the trip time is read, the timer uses it."
+      ],
+      "fr": [
+        "Widget (Sandlord) : le bloc Oasis stock se remplit à tout moment, s'affiche aussi en mode réduit et ultra minimal, et peut être détaché dans sa propre fenêtre, placée où tu veux sur le jeu.",
+        "Minuteur Sandlord : il démarre tout seul quand tu envoies le dirigeable (Deploy). Nouveaux boutons pause, reprise et stop. Dans Réglages › Alertes et sons : le désactiver, garder seulement le son, et faire réapparaître la barre pour la dernière minute.",
+        "Sandlord : l'app peut lire la commande à l'écran et remplir la marchandise et la quantité pour toi (désactivé par défaut, à activer dans Réglages › Alertes et sons ou depuis le bloc Oasis stock). Tu choisis les zones à lire sur une image figée du jeu : seule la fenêtre du jeu est capturée, l'image reste en mémoire, est effacée juste après la lecture, n'est jamais enregistrée et rien n'est envoyé. Quand le temps du trajet est lu, le minuteur l'utilise."
+      ]
+    },
+    {
       "version": "2.4.4",
       "date": "2026-12-05",
       "en": [

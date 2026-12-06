@@ -1,6 +1,6 @@
 {
   "name": "tli-profit-tracker",
-  "version": "2.4.4",
+  "version": "2.4.5",
   "description": "TLI Companion - live profit tracker, farm sessions, strategies and class meta for Torchlight: Infinite",
   "main": "src/main.js",
   "scripts": {
