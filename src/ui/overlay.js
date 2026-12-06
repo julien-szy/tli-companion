@@ -48,18 +48,24 @@ $('prismGold').onclick = () => prismId && tli.action('prismRarity', { id: prismI
 let recording = false;
 $('btnRec').onclick = () => tli.action(recording ? 'stopFarm' : 'startFarm');
 $('slBtn').onclick = (e) => { e.stopPropagation(); tli.action('sandlordStart'); }; // minuteur Sandlord : démarrer ou relancer
+$('slPause').onclick = (e) => { e.stopPropagation(); tli.action('sandlordPause'); }; // pause / reprise
+$('slStop').onclick = (e) => { e.stopPropagation(); tli.action('sandlordStop'); }; // arrêter et effacer
 // Bloc « Oasis stock » (sandgoods.js) : dans le Sandlord, sauf s'il est masqué (Contenu du widget) ou détaché
 // dans sa propre fenêtre. Aussi en mode réduit (sous la barre) et ultra minimal (sous les lignes), plus serré :
 // la fenêtre grandit alors de sa hauteur (action « sandSpace »).
 const sGoods = SandGoods($('sGoods'));
 const sgHome = $('sGoods').parentNode, sgNext = $('sGoods').nextSibling;
+const slHome = $('sland').parentNode, slNext = $('sland').nextSibling;
 let sgSpace = 0;
+// Hauteur ajoutée au widget réduit ou ultra : bloc « Oasis stock » et rappel du minuteur Sandlord, s'ils y sont.
 function sandSpace() {
-  const b = document.body, on = b.classList.contains('sgon') && (b.classList.contains('collapsed') || b.classList.contains('ultra'));
-  const h = on ? Math.ceil($('sGoods').getBoundingClientRect().height) + (b.classList.contains('ultra') ? 4 : 8) : 0;
+  const b = document.body, ultra = b.classList.contains('ultra'), small = ultra || b.classList.contains('collapsed');
+  const kids = [$('sGoods'), $('sland')].filter((el) => small && !el.hidden && getComputedStyle(el).display !== 'none');
+  const h = kids.length ? kids.reduce((n, el) => n + Math.ceil(el.getBoundingClientRect().height), 0) + (kids.length - 1) * (ultra ? 4 : 8) + (ultra ? 4 : 8) : 0;
   if (h !== sgSpace) { sgSpace = h; tli.action('sandSpace', h); }
 }
 new ResizeObserver(sandSpace).observe($('sGoods'));
+new ResizeObserver(sandSpace).observe($('sland'));
 function renderGoods(s) {
   const ov = s.settings.overlay, v = s.sandPort;
   const on = !!v && !(ov.hide || []).includes('sandgoods') && !(s.settings.sandWin && s.settings.sandWin.detached);
@@ -68,6 +74,10 @@ function renderGoods(s) {
   const el = $('sGoods');
   if (ultra && el.parentNode !== $('sgUltra')) $('sgUltra').appendChild(el);
   else if (!ultra && el.parentNode !== sgHome) sgHome.insertBefore(el, sgNext);
+  // Minuteur Sandlord (rappel de la dernière minute) : en ultra, au-dessus du bloc.
+  const sl = $('sland');
+  if (ultra && sl.parentNode !== $('sgUltra')) $('sgUltra').insertBefore(sl, $('sgUltra').firstChild);
+  else if (!ultra && sl.parentNode !== slHome) slHome.insertBefore(sl, slNext);
   if (ultra) {
     const n = (ov.ultraLines || ['rec', 'map', 'ph', 'sess']).length || 1;
     document.body.style.setProperty('--uh', (12 + n * 24) + 'px');
@@ -230,22 +240,36 @@ tli.onState((s) => {
     $('tart').title = t('tart.tip', { entry: tt.entry, max: tt.max });
   }
 
-  renderGoods(s);
-
-  // Minuteur Sandlord : affiché dès que le joueur est passé par le Sandlord (ou l'a lancé), ou s'il tourne.
+  // Minuteur Sandlord : affiché dès que le joueur est passé par le Sandlord (ou l'a lancé), ou s'il tourne ; jamais
+  // quand la fonction est désactivée. Mode « son seulement » : barre masquée, sauf le rappel de la dernière minute
+  // (barre rouge, secondes), qui se montre aussi en mode réduit et ultra.
   const sl = s.sandlord;
-  const slOn = !!sl && (sl.seen || sl.state !== 'idle');
+  const small = !!(s.settings.overlay.ultra || s.settings.overlay.collapsed);
+  const slOn = !!sl && (sl.seen || sl.state !== 'idle') && (small ? sl.reminding : sl.bar);
   $('sland').hidden = !slOn;
+  document.body.classList.toggle('slon', !!(slOn && small));
   if (slOn) {
-    $('slVal').textContent = sl.state === 'ready' ? t('sl.ready.short') : sl.state === 'inside' ? t('sl.inside') : slClock(sl.leftMs);
+    const warn = sl.reminding;
+    $('slVal').textContent = sl.state === 'ready' ? t('sl.ready.short') : sl.state === 'inside' ? t('sl.inside')
+      : warn ? t('sl.secs', { n: Math.ceil(sl.leftMs / 1000) }) : slClock(sl.leftMs);
     $('slFill').style.width = `${sl.state === 'idle' || sl.state === 'inside' ? 0 : Math.min(100, (1 - sl.leftMs / Math.max(1, sl.totalMs)) * 100)}%`;
     $('sland').classList.toggle('ready', sl.state === 'ready');
     $('sland').classList.toggle('inside', sl.state === 'inside');
-    const running = sl.state === 'running' || sl.state === 'ready';
+    $('sland').classList.toggle('paused', sl.state === 'paused');
+    $('sland').classList.toggle('warn', warn);
+    const running = sl.state === 'running' || sl.state === 'ready' || sl.state === 'paused';
     $('slIc').setAttribute('d', running ? 'M12 4a8 8 0 1 0 8 8h-2.5A5.5 5.5 0 1 1 12 6.5V10l5-4.5L12 1z' : 'M7 4l13 8-13 8z');
     $('slBtn').title = t(running ? 'sl.restartTip' : 'sl.startTip', { n: sl.min });
-    $('sland').title = t(sl.auto ? 'sl.tipAuto' : 'sl.tipManual', { n: sl.min });
+    // Pause / reprise : minuteur en cours ; stop : en cours, en pause ou arrivé à 0.
+    $('slPause').hidden = !(sl.state === 'running' || sl.state === 'paused');
+    $('slPauseIc').setAttribute('d', sl.state === 'paused' ? 'M7 4l13 8-13 8z' : 'M6 4h4v16H6zM14 4h4v16h-4z');
+    $('slPause').title = t(sl.state === 'paused' ? 'sl.resumeTip' : 'sl.pauseTip');
+    $('slStop').hidden = !running;
+    $('slStop').title = t('sl.stopTip');
+    $('sland').title = sl.state === 'paused' ? t('sl.pausedTip') : t(sl.auto ? 'sl.tipAuto' : 'sl.tipManual', { n: sl.min });
   }
+
+  renderGoods(s);
 
   // Carte en cours (ou dernière carte quand on est au repaire)
   const c = s.current || s.lastRun;

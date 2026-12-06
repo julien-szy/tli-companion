@@ -668,6 +668,9 @@ $('sIdle').onchange = (e) => tli.action('idleAlert', e.target.checked);
 // Minuteur Sandlord (widget) : démarrage auto en quittant le Sandlord, durée, démarrer / relancer, arrêter.
 $('sSlAuto').onchange = (e) => tli.action('sandlordAuto', e.target.checked);
 $('sSlDeploy').onchange = (e) => tli.action('sandlordDeploy', e.target.checked);
+$('sSlSoundOnly').onchange = (e) => tli.action('sandlordSoundOnly', e.target.checked);
+$('sSlRemind').onchange = (e) => tli.action('sandlordRemind', e.target.checked);
+$('sSlOff').onchange = (e) => tli.action('sandlordOff', e.target.checked);
 $('sSlMin').onchange = (e) => tli.action('sandlordMin', e.target.value);
 $('sSlStart').onclick = () => tli.action('sandlordStart');
 $('sSlStop').onclick = () => tli.action('sandlordStop');
@@ -1000,10 +1003,14 @@ tli.onState((s) => {
     if (s.sandlord) {
       $('sSlAuto').checked = s.sandlord.auto;
       $('sSlDeploy').checked = s.sandlord.deploy;
+      $('sSlSoundOnly').checked = s.sandlord.soundOnly;
+      $('sSlRemind').checked = s.sandlord.remind;
+      $('sSlOff').checked = s.sandlord.off;
       if (document.activeElement !== $('sSlMin')) $('sSlMin').value = s.sandlord.min;
-      const on = s.sandlord.state === 'running' || s.sandlord.state === 'ready';
+      const on = s.sandlord.state === 'running' || s.sandlord.state === 'ready' || s.sandlord.state === 'paused';
       $('sSlStart').textContent = t(on ? 'sl.restart' : 'sl.start') + (s.sandlord.state === 'running' ? ` (${slClock(s.sandlord.leftMs)})` : '');
       $('sSlStop').hidden = !on;
+      $('sSlStart').disabled = !!s.sandlord.off;
     }
     if (document.activeElement !== $('sIdleSec')) $('sIdleSec').value = s.settings.idleAlertSec || 60;
     $('sMapSummary').checked = s.settings.mapSummary !== false;

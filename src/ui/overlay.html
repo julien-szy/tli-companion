@@ -169,6 +169,13 @@
   .slbtn { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border-radius: 5px; border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.06); color: inherit; cursor: pointer; }
   .slbtn:hover { background: rgba(255,255,255,.14); }
   .slbtn svg { width: 11px; height: 11px; fill: currentColor; stroke: none; }
+  .tart.sl .slbtn + .slbtn { margin-left: -4px; }
+  .tart.sl.paused b { color: var(--muted); }
+  .tart.sl.paused .tbar i { opacity: .45; }
+  /* Rappel de la dernière minute : barre bien visible, temps en secondes. */
+  .tart.sl.warn { padding: 3px 5px; margin: 0 -5px; border-radius: 7px; background: rgba(255,107,107,.16); box-shadow: inset 0 0 0 1px rgba(255,107,107,.55); }
+  .tart.sl.warn b, .tart.sl.warn > .k { color: var(--neg); font-weight: 700; }
+  .tart.sl.warn .tbar i { background: var(--neg); }
   .tbar em { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--text); opacity: .6; }
   /* Verrouillé : épingle visible, coin de redimensionnement masqué, bulle de rappel du raccourci */
   .lockmark { display: none; color: var(--accent); }
@@ -186,10 +193,15 @@
   ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.25); }
   /* Bloc « Oasis stock » (sandgoods.css) : aussi en mode réduit (sous la barre) et ultra minimal (sous les lignes). */
   body.collapsed.sgon .body { display: flex; padding: 0 6px 6px; }
-  body.collapsed .body > :not(#sGoods) { display: none !important; }
+  body.collapsed .body > :not(#sGoods):not(#sland.warn) { display: none !important; }
+  body.collapsed.slon .body { display: flex; padding: 0 10px 6px; }
+  body.ultra.slon .uwrap { bottom: auto; height: var(--uh); }
+  body.ultra.slon #sgUltra { display: flex; flex-direction: column; gap: 4px; position: absolute; left: 2px; right: 2px; top: var(--uh); }
+  #sgUltra .tart.sl { background: rgba(14,16,21,calc(0.86 * var(--bga))); padding: 4px 8px; margin: 0; border-radius: 9px; }
+  #sgUltra .tart.sl.warn { background: rgb(52,20,22); }
   #sgUltra { display: none; }
   body.ultra.sgon .uwrap { bottom: auto; height: var(--uh); }
-  body.ultra.sgon #sgUltra { display: block; position: absolute; left: 2px; right: 2px; top: var(--uh); }
+  body.ultra.sgon #sgUltra { display: flex; flex-direction: column; gap: 4px; position: absolute; left: 2px; right: 2px; top: var(--uh); }
   #sgUltra .sgoods { background: rgba(14,16,21,calc(0.86 * var(--bga))); border: 1px solid rgba(255,255,255,.08); }
   [hidden], .woff { display: none !important; }
 </style>
@@ -256,7 +268,7 @@
       <span data-w="total"><span data-i18n="ov.totalShort"></span> <b id="sTime">0:00</b></span>
     </div>
     <div class="tart" id="tart" data-w="tartarus" hidden><span class="k">Tartarus</span><div class="tbar"><i id="tartFill"></i><em id="tartMark"></em></div><b id="tartVal"></b></div>
-    <div class="tart sl" id="sland" data-w="sandlord" hidden><span class="k">Sandlord</span><div class="tbar"><i id="slFill"></i></div><b id="slVal"></b><button class="slbtn" id="slBtn"><svg viewBox="0 0 24 24"><path id="slIc" d="M7 4l13 8-13 8z"/></svg></button></div>
+    <div class="tart sl" id="sland" data-w="sandlord" hidden><span class="k">Sandlord</span><div class="tbar"><i id="slFill"></i></div><b id="slVal"></b><button class="slbtn" id="slBtn"><svg viewBox="0 0 24 24"><path id="slIc" d="M7 4l13 8-13 8z"/></svg></button><button class="slbtn" id="slPause" hidden><svg viewBox="0 0 24 24"><path id="slPauseIc" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button><button class="slbtn" id="slStop" hidden><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/></svg></button></div>
 
     <div class="dhead" data-w="drops"><div class="k" id="dropsTitle" data-i18n="ov.recentDrops"></div>
       <button class="dsw" id="dropsSwitch" data-i18n-title="ov.dropsSwitch"><svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span id="dropsMode"></span></button></div>

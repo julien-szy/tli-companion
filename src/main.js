@@ -2746,11 +2746,16 @@ ipcMain.handle('action', async (_e, name, arg) => {
     case 'starAlerts': settings.starAlerts = !!arg; saveSettings(); break;
     case 'gliderAlerts': settings.gliderAlerts = !!arg; saveSettings(); break;
     // Minuteur Sandlord : démarrer / relancer, arrêter, durée (min), démarrage auto en quittant le Sandlord.
-    case 'sandlordStart': setSandTimer(SandTimer.start(settings.sandlordTimer)); break;
+    case 'sandlordStart': if (!settings.sandlordTimer.off) setSandTimer(SandTimer.start(settings.sandlordTimer)); break;
     case 'sandlordStop': setSandTimer(SandTimer.stop(settings.sandlordTimer)); break;
     case 'sandlordMin': setSandTimer({ ...settings.sandlordTimer, min: SandTimer.clampMin(arg) }); break;
     case 'sandlordAuto': setSandTimer({ ...settings.sandlordTimer, auto: !!arg }); break;
     case 'sandlordDeploy': setSandTimer({ ...settings.sandlordTimer, deploy: !!arg }); break;
+    // Pause / reprise (bouton du widget), fonction désactivée, mode « son seulement », rappel à 1 minute.
+    case 'sandlordPause': setSandTimer(SandTimer.togglePause(settings.sandlordTimer)); break;
+    case 'sandlordOff': setSandTimer(SandTimer.setOff(settings.sandlordTimer, !!arg)); break;
+    case 'sandlordSoundOnly': setSandTimer({ ...settings.sandlordTimer, soundOnly: !!arg }); break;
+    case 'sandlordRemind': setSandTimer({ ...settings.sandlordTimer, remind: !!arg }); break;
     case 'idleAlert': settings.idleAlert = !!arg; saveSettings(); break;
     case 'idleAlertSec': settings.idleAlertSec = Math.min(IDLE_SEC[1], Math.max(IDLE_SEC[0], Math.round(+arg) || 60)); saveSettings(); break;
     // Alerte de prix d'un objet : sous / au-dessus d'un prix (null = retirer l'alerte).
