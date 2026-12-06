@@ -667,6 +667,7 @@ $('sGlider').onchange = (e) => tli.action('gliderAlerts', e.target.checked);
 $('sIdle').onchange = (e) => tli.action('idleAlert', e.target.checked);
 // Minuteur Sandlord (widget) : démarrage auto en quittant le Sandlord, durée, démarrer / relancer, arrêter.
 $('sSlAuto').onchange = (e) => tli.action('sandlordAuto', e.target.checked);
+$('sSlDeploy').onchange = (e) => tli.action('sandlordDeploy', e.target.checked);
 $('sSlMin').onchange = (e) => tli.action('sandlordMin', e.target.value);
 $('sSlStart').onclick = () => tli.action('sandlordStart');
 $('sSlStop').onclick = () => tli.action('sandlordStop');
@@ -998,6 +999,7 @@ tli.onState((s) => {
     $('sIdle').checked = !!s.settings.idleAlert;
     if (s.sandlord) {
       $('sSlAuto').checked = s.sandlord.auto;
+      $('sSlDeploy').checked = s.sandlord.deploy;
       if (document.activeElement !== $('sSlMin')) $('sSlMin').value = s.sandlord.min;
       const on = s.sandlord.state === 'running' || s.sandlord.state === 'ready';
       $('sSlStart').textContent = t(on ? 'sl.restart' : 'sl.start') + (s.sandlord.state === 'running' ? ` (${slClock(s.sandlord.leftMs)})` : '');

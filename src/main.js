@@ -838,6 +838,7 @@ tracker.on('gliderAlert', () => {
 function inSandlord() { return !!(tracker.zone && tracker.zone.path) && modeOf(shortName(tracker.zone.path, tracker.zone.levelId)) === 'Sandlord'; }
 const setSandTimer = (st) => { settings.sandlordTimer = SandTimer.normalize(st); saveSettings(); broadcast(); };
 tracker.on('sandlord', ({ inside }) => setSandTimer(SandTimer.onSandlord(settings.sandlordTimer, inside)));
+tracker.on('sandDeploy', () => setSandTimer(SandTimer.onDeploy(settings.sandlordTimer)));
 setInterval(() => {
   if (!SandTimer.due(settings.sandlordTimer)) return;
   setSandTimer({ ...settings.sandlordTimer, rang: true });
@@ -2749,6 +2750,7 @@ ipcMain.handle('action', async (_e, name, arg) => {
     case 'sandlordStop': setSandTimer(SandTimer.stop(settings.sandlordTimer)); break;
     case 'sandlordMin': setSandTimer({ ...settings.sandlordTimer, min: SandTimer.clampMin(arg) }); break;
     case 'sandlordAuto': setSandTimer({ ...settings.sandlordTimer, auto: !!arg }); break;
+    case 'sandlordDeploy': setSandTimer({ ...settings.sandlordTimer, deploy: !!arg }); break;
     case 'idleAlert': settings.idleAlert = !!arg; saveSettings(); break;
     case 'idleAlertSec': settings.idleAlertSec = Math.min(IDLE_SEC[1], Math.max(IDLE_SEC[0], Math.round(+arg) || 60)); saveSettings(); break;
     // Alerte de prix d'un objet : sous / au-dessus d'un prix (null = retirer l'alerte).

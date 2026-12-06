@@ -274,6 +274,8 @@ class Tracker extends EventEmitter {
   handle(ev) {
     // Écrans du Port : affichage seulement, ne comptent pas comme une activité de farm.
     if (ev.type === 'sandPage' || ev.type === 'orderRefresh') return this._onSandUi(ev);
+    // Dirigeable envoyé depuis le Port : démarre le minuteur Sandlord (main.js). Jamais sur du vieux log relu.
+    if (ev.type === 'sandDeploy') { if (!this.replay) this.emit('sandDeploy', { ts: ev.ts }); return; }
     // Activité dans le log : sert à mesurer le temps AFK hors carte.
     if (!this.replay && this.session && ev.ts) {
       const s = this.session;
