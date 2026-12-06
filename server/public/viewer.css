@@ -425,3 +425,9 @@ html:has(link[data-light]) .bv { --c-lightning: color-mix(in srgb, #b88a00 85%, 
   .bv-body.has-stats { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "stats" "notes"; }
   .bv-stats { position: static; max-height: none; overflow: visible; }
 }
+
+/* Niveau de compétence ou de soutien non lu (level_guessed, format TOB1 §5) : « 20 ? » en gris, infobulle au survol. */
+.lv-guess { color: var(--muted, #9aa3b2); opacity: .75; font-style: italic; cursor: help; text-decoration: underline dotted; text-underline-offset: 2px; }
+/* Niveaux effectifs des traits, sous l'arbre du héros. */
+.bv .bv-trlv { margin: -6px 0 12px; }
+.bv .bv-trlv b { color: var(--text, inherit); font-variant-numeric: tabular-nums; }

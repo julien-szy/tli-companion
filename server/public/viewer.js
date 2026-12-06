@@ -90,6 +90,13 @@ const VS = {
     none: '无', lines: '{n} 行', level: '{n} 级', active10: '已激活 {n}/10', corroded: '腐化', lvl: { B: '基础制作词缀（Basic）', A: '进阶制作词缀（Advanced）', U: '至臻制作词缀（Ultimate）' }, corrLegend: '腐化词缀', viewGame: '游戏视图', viewList: '列表', gearHint: '悬停查看装备，点击固定显示。', summary: '概要', sumHero: '英雄', sumLevel: '等级', sumLegs: '穿戴的传奇', sumCorr: '腐化词缀', sumEnemy: '敌人（配置）', sumFlags: '已开启的条件', sumLoadout: '方案', sec: { base: '基础', prefix: '前缀', suffix: '后缀', legendary: '传奇词缀', tower: '高塔序列', blend: '融合', mutation: '变异', organ: '器官' },
   },
 };
+// Niveaux devinés (level_guessed), niveau fixe, lancer à la main, rotation, Full DPS, niveaux des traits (format TOB1 §4, §5).
+Object.entries({
+  en: { lvGuess: 'Level not read, 20 assumed', fixedLv: 'fixed level: level bonuses do not apply', noHand: 'not cast by hand', rotCasts: '{n} casts per rotation', fullDps: 'counted in Full DPS', trLevels: 'Trait levels', side: 'side: {x}' },
+  fr: { lvGuess: 'Niveau non lu, 20 par défaut', fixedLv: 'niveau fixe : les bonus de niveau ne s’appliquent pas', noHand: 'pas lancée à la main', rotCasts: '{n} lancers par rotation', fullDps: 'comptée dans le Full DPS', trLevels: 'Niveaux des traits', side: 'côté : {x}' },
+  ru: { lvGuess: 'Уровень не прочитан, принят 20', fixedLv: 'фиксированный уровень: бонусы к уровню не действуют', noHand: 'не применяется вручную', rotCasts: '{n} применений за ротацию', fullDps: 'учтено в Full DPS', trLevels: 'Уровни черт', side: 'сторона: {x}' },
+  zh: { lvGuess: '未读取到等级，默认 20', fixedLv: '固定等级：等级加成不生效', noHand: '不手动施放', rotCasts: '每轮施放 {n} 次', fullDps: '计入 Full DPS', trLevels: '特性等级', side: '方向：{x}' },
+}).forEach(([l, o]) => { if (VS[l]) Object.assign(VS[l], o); });
 // Notes du build (notes) et panneau de stats (reported) des codes TorchOfBuilding 0.11.2+ / 0.12.0+.
 Object.entries({
   en: { bnotes: 'Build notes', bnotesBtn: '📝 Build notes', ntab: { hero: 'Hero', talents: 'Talents', slates: 'Divinity Slates', pactspirits: 'Pactspirits', follower: 'Follower', skills: 'Skills', gear: 'Gear', config: 'Config', summary: 'Summary' },
@@ -218,9 +225,6 @@ function loadouts(b) {
     if (i === active || !l || !l.parts) return { name, view: b };
     const p = l.parts;
     const v = { ...b, ...p };
-    if (!p.items && p.equipped && Array.isArray(b.inventory)) {
-      v.items = Object.entries(p.equipped).map(([slot, id]) => { const it = b.inventory.find((x) => x && x.id === id); return it ? { ...it, slot } : null; }).filter(Boolean);
-    }
     if (Array.isArray(b.slates)) {
       const board = Array.isArray(p.slate_board) ? p.slate_board : [];
       v.slates = b.slates.map((s) => {
@@ -232,6 +236,23 @@ function loadouts(b) {
     }
     return { name, view: v };
   });
+}
+
+// Objets portés (format TOB1 §6) : avec un inventaire (commun aux variantes), inventory + equipped (emplacement -> id,
+// 0 = vide) priment, items en est la copie refaite à l'ouverture ; sans inventaire, items. Sert à chaque variante.
+function wornItems(v, b) {
+  const inv = (Array.isArray(b && b.inventory) ? b.inventory : []).filter((x) => x && x.id != null);
+  const eq = v && v.equipped && typeof v.equipped === 'object' && !Array.isArray(v.equipped) ? v.equipped : null;
+  if (inv.length && eq) {
+    const out = [];
+    for (const [slot, id] of Object.entries(eq)) {
+      if (id == null || id === 0 || id === '') continue;
+      const it = inv.find((x) => String(x.id) === String(id));
+      if (it) out.push({ ...it, slot });
+    }
+    if (out.length || !Array.isArray(v.items)) return out; // aucun id retrouvé : code incohérent, items en secours
+  }
+  return (Array.isArray(v && v.items) ? v.items : []).filter(Boolean);
 }
 
 // ---------------- Données du site (noms, icônes) ----------------
@@ -582,12 +603,12 @@ function summaryHtml(v, items) {
 }
 function gearHtml(v, b) {
   st.cards = {};
-  const items = Array.isArray(v.items) ? v.items.filter(Boolean) : [];
+  const items = wornItems(v, b);
   const bySlot = new Map(items.map((i) => [i.slot, i]));
   const extra = items.filter((i) => !SLOTS.includes(i.slot));
-  const worn = new Set(items.map((i) => i.id));
-  const equippedIds = new Set(Object.values(v.equipped || {}));
-  const spare = (Array.isArray(b.inventory) ? b.inventory : []).filter((i) => i && !worn.has(i.id) && !equippedIds.has(i.id));
+  const worn = new Set(items.map((i) => String(i.id)));
+  const equippedIds = new Set(Object.values(v.equipped || {}).map(String));
+  const spare = (Array.isArray(b.inventory) ? b.inventory : []).filter((i) => i && !worn.has(String(i.id)) && !equippedIds.has(String(i.id)));
   const anyCorr = [...items, ...spare].some((i) => corrodedLines(i).size);
   const toggle = `<button type="button" class="chip bv-view" data-view="${gearView === 'game' ? 'list' : 'game'}">${esc(vs(gearView === 'game' ? 'viewList' : 'viewGame'))}</button>`;
   const note = anyCorr ? `<p class="muted small bv-corr-note"><span class="corr-mark">◆</span> ${esc(vs('corrLegend'))}</p>` : '';
@@ -649,18 +670,30 @@ function supportHtml(s) {
   const extra = [];
   if (s.stars) extra.push('★'.repeat(Math.max(1, Math.min(5, Number(s.stars) || 1))));
   if (s.bonus) extra.push(String(s.bonus));
-  return `<li class="sk-row">${iconImg(skillIcon(s.name), 'sic')}<div class="sk-n"><span${dxAttr(s.name, 'skill')}>${esc(s.name)}</span>${extra.length ? ` <span class="muted small">${esc(extra.join(' · '))}</span>` : ''}${linesHtml(s.lines, 'lines small')}</div><span class="sk-lv">${s.level != null ? esc(String(s.level)) : s.stars || /^Activation Medium/i.test(s.name || '') ? '' : '20'}</span></li>`;
+  return `<li class="sk-row">${iconImg(skillIcon(s.name), 'sic')}<div class="sk-n"><span${dxAttr(s.name, 'skill')}>${esc(s.name)}</span>${extra.length ? ` <span class="muted small">${esc(extra.join(' · '))}</span>` : ''}${isMedium(s) ? '' : linesHtml(s.lines, 'lines small')}</div><span class="sk-lv">${lvOf(s) ? lvNum(lvOf(s)) : ''}</span></li>`;
 }
 // Compétences : liste à gauche (actives avec leur niveau, puis passives) ; la compétence choisie à droite, dans un
 // hexagone entouré de ses 5 emplacements de soutien (le 1er, en haut, reçoit l'Activation Medium). Survol ou clic sur
 // un soutien : ses détails sous l'hexagone. Au chargement, la compétence principale est choisie.
 let SKL = [];
 const supObj = (x) => (x ? (typeof x === 'string' ? { name: x } : x) : null);
-const supLevel = (s) => (s.level != null ? String(s.level) : s.stars || /^Activation Medium/i.test(s.name || '') ? '' : '20');
+// Niveau d'une compétence ou d'un soutien (format TOB1 §5) : level absent = le 20 choisi par le joueur ; level_guessed :
+// niveau non lu (import du journal du jeu), 20 par défaut, affiché « 20 ? » en gris. Pas de niveau pour un soutien
+// Noble/Magnificent (étoiles, obligatoires : sans elles c'est un soutien ordinaire) ni pour une Activation Medium.
+const isMedium = (s) => /^Activation Medium/i.test((s && s.name) || '');
+const lvOf = (s) => (s.stars || isMedium(s) ? null : { n: s.level != null ? String(s.level) : '20', guess: s.level_guessed === true });
+const supLevel = (s) => { const l = lvOf(s); return l ? l.n : ''; };
+const lvGuessed = (txt) => `<span class="lv-guess" title="${esc(vs('lvGuess'))}">${esc(txt)}</span>`;
+const lvNum = (l) => (l.guess ? lvGuessed(`${l.n} ?`) : esc(l.n));
+const lvWord = (l) => (l.guess ? lvGuessed(vs('level', { n: `${l.n} ?` })) : esc(vs('level', { n: l.n })));
 function skillNotes(s) {
   const notes = [];
   if (s.granted_by) notes.push(vs('grantedBy', { x: s.granted_by }));
   if (s.passive && s.enabled === false) notes.push(vs('off'));
+  if (s.fixed_level === true) notes.push(vs('fixedLv'));
+  if (!s.passive && s.hand_cast === false) notes.push(vs('noHand'));
+  if (!s.passive && Number(s.rotation_casts) > 0) notes.push(vs('rotCasts', { n: Number(s.rotation_casts) }));
+  if (!s.passive && s.full_dps === true && !s.main) notes.push(vs('fullDps'));
   if (Array.isArray(s.module_affixes) && s.module_affixes.length) notes.push(s.module_affixes.join(', '));
   if (Array.isArray(s.ingredients) && s.ingredients.length) notes.push(s.ingredients.join(', '));
   return notes;
@@ -674,7 +707,7 @@ function skillsHtml(v) {
   for (const s of SKL) s.main = s.name === sk.main;
   if (!SKL.some((s) => s.key === st.sk)) st.sk = (SKL.find((s) => s.main) || SKL[0]).key;
   st.sup = st.supKeep != null ? st.supKeep : 'core'; // supKeep : élément repris au retour de /data (render le vide)
-  const item = (s) => `<button type="button" class="sk2-it${s.key === st.sk ? ' on' : ''}${s.passive && s.enabled === false ? ' off' : ''}" data-sk="${s.key}">${iconImg(skillIcon(s.name), 'sic')}<span class="sk2-nm">${s.main ? '★ ' : ''}${esc(s.name)}</span>${s.passive ? '' : `<span class="sk-lv">${esc(String(s.level ?? 20))}</span>`}</button>`;
+  const item = (s) => `<button type="button" class="sk2-it${s.key === st.sk ? ' on' : ''}${s.passive && s.enabled === false ? ' off' : ''}" data-sk="${s.key}">${iconImg(skillIcon(s.name), 'sic')}<span class="sk2-nm">${s.main ? '★ ' : ''}${esc(s.name)}</span><span class="sk-lv">${lvNum(lvOf(s))}</span></button>`;
   return `<section class="bv-sec" id="skills"><h2>${esc(vs('skills'))}</h2>
     <div class="bv-sk2"><nav class="sk2-list" aria-label="${esc(vs('skills'))}">
       ${act.length ? `<div class="sk2-h">${esc(vs('active'))}</div>${act.map(item).join('')}` : ''}
@@ -692,25 +725,28 @@ function skillPane() {
     const x = supObj(raw[i]);
     if (!x || !x.name) return `<div class="sk2-slot empty"${area}><span class="sk2-hx"></span><span class="sk2-sn muted">${esc(vs('empty'))}</span></div>`;
     const kind = /\(Magnificent\)/i.test(x.name) ? ' mag' : /\(Noble\)/i.test(x.name) ? ' nob' : /^Activation Medium/i.test(x.name) ? ' am' : '';
-    const lv = supLevel(x);
-    return `<button type="button" class="sk2-slot${kind}"${area} data-sup="${i}"><span class="sk2-hx">${iconImg(skillIcon(x.name), 'sic')}</span><span class="sk2-sn">${esc(x.name.replace(/\s*\((Noble|Magnificent)\)$/i, ''))}</span>${lv || x.stars ? `<span class="sk2-lv">${x.stars ? esc('★'.repeat(Math.max(1, Math.min(5, Number(x.stars) || 1)))) : esc(lv)}</span>` : ''}</button>`;
+    const lv = lvOf(x);
+    return `<button type="button" class="sk2-slot${kind}"${area} data-sup="${i}"><span class="sk2-hx">${iconImg(skillIcon(x.name), 'sic')}</span><span class="sk2-sn">${esc(x.name.replace(/\s*\((Noble|Magnificent)\)$/i, ''))}</span>${lv || x.stars ? `<span class="sk2-lv">${x.stars ? esc('★'.repeat(Math.max(1, Math.min(5, Number(x.stars) || 1)))) : lvNum(lv)}</span>` : ''}</button>`;
   };
   return `<div class="sk2-hexes">
       ${[0, 1, 2, 3, 4].map(slot).join('')}
-      <button type="button" class="sk2-core${s.main ? ' main' : ''}" data-sup="core"><span class="sk2-ring"><span class="sk2-big">${iconImg(skillIcon(s.name), 'kic')}<span class="sk2-cn">${esc(s.name)}</span><span class="sk2-ck">${esc(skillKind(s))}</span></span></span></button>
+      <button type="button" class="sk2-core${s.main ? ' main' : ''}" data-sup="core"><span class="sk2-ring"><span class="sk2-big">${iconImg(skillIcon(s.name), 'kic')}<span class="sk2-cn">${esc(s.name)}</span><span class="sk2-ck">${skillKind(s)}</span></span></span></button>
     </div>
     <div class="sk2-det" aria-live="polite">${supDetail(st.sup)}</div>`;
 }
-const skillKind = (s) => (s.passive ? vs('skPassiveOne') : `${vs('skActiveOne')} · ${vs('level', { n: s.level ?? 20 })}`);
+// HTML : genre et niveau (« 20 ? » si deviné). Passives : leur niveau aussi (level, 20 par défaut).
+const skillKind = (s) => `${esc(vs(s.passive ? 'skPassiveOne' : 'skActiveOne'))} · ${lvWord(lvOf(s))}`;
 // Ligne fixe sous l'hexagone pour l'élément choisi (clic, toucher ou clavier) : nom, genre et niveau, lien vers sa fiche
 // /data. Toujours une ligne : la page ne bouge pas. Le détail (lignes, tags, valeurs, texte du jeu) est dans
 // l'infobulle flottante (skTip), au survol ou au toucher.
+// HTML (le niveau deviné porte son infobulle).
 function supExtra(x) {
   const extra = [];
-  const lv = supLevel(x);
-  if (lv) extra.push(vs('level', { n: lv }));
-  if (x.stars) extra.push('★'.repeat(Math.max(1, Math.min(5, Number(x.stars) || 1))));
-  if (x.bonus) extra.push(String(x.bonus));
+  const lv = lvOf(x);
+  if (lv) extra.push(lvWord(lv));
+  if (x.stars) extra.push(esc('★'.repeat(Math.max(1, Math.min(5, Number(x.stars) || 1)))));
+  if (x.bonus) extra.push(esc(String(x.bonus)));
+  if (x.fixed_level === true) extra.push(esc(vs('fixedLv')));
   return extra.join(' · ');
 }
 function supDetail(i) {
@@ -718,17 +754,18 @@ function supDetail(i) {
   if (!s) return '';
   const x = i != null && i !== 'core' ? supObj((s.supports || [])[i]) : null;
   const name = x ? x.name : s.name, sub = x ? supExtra(x) : skillKind(s);
-  return `<div class="sk2-dh">${iconImg(skillIcon(name), 'sic')}<b>${esc(name)}</b>${sub ? ` <span class="muted small">${esc(sub)}</span>` : ''}<span class="sk2-link" data-q="${esc(name)}" data-l="${x ? 'supOpen' : 'skOpen'}"></span></div>`;
+  return `<div class="sk2-dh">${iconImg(skillIcon(name), 'sic')}<b>${esc(name)}</b>${sub ? ` <span class="muted small">${sub}</span>` : ''}<span class="sk2-link" data-q="${esc(name)}" data-l="${x ? 'supOpen' : 'skOpen'}"></span></div>`;
 }
 // Contenu de l'infobulle d'une compétence (i = 'core') ou d'un soutien : en-tête et lignes tout de suite, puis skInfo.
 function skTipParts(s, i) {
   const x = i != null && i !== 'core' ? supObj((s.supports || [])[i]) : null;
   if (!x) {
     const notes = skillNotes(s);
-    return { head: `<b>${esc(s.name)}</b><span class="hx-tiplv">${esc(skillKind(s))}</span>${notes.length ? `<div class="muted small">${notes.map(esc).join(' · ')}</div>` : ''}`, q: s.name, lv: s.passive ? '' : String(s.level ?? 20) };
+    return { head: `<b>${esc(s.name)}</b><span class="hx-tiplv">${skillKind(s)}</span>${notes.length ? `<div class="muted small">${notes.map(esc).join(' · ')}</div>` : ''}`, q: s.name, lv: supLevel(s) };
   }
   const sub = supExtra(x);
-  return { head: `<b>${esc(x.name)}</b>${sub ? `<span class="hx-tiplv">${esc(sub)}</span>` : ''}${linesHtml(x.lines, 'lines small')}`, q: x.name, lv: supLevel(x) || '' };
+  // Activation Medium : le moteur refait ses lignes depuis line_tiers / values, une clé lines y est ignorée (§5).
+  return { head: `<b>${esc(x.name)}</b>${sub ? `<span class="hx-tiplv">${sub}</span>` : ''}${isMedium(x) ? '' : linesHtml(x.lines, 'lines small')}`, q: x.name, lv: supLevel(x) || '' };
 }
 // Fiche /data d'une compétence ou d'un soutien, cherchée par nom (puis sans « (Noble) », puis après « X: »).
 const skLinkCache = new Map();
@@ -1002,8 +1039,9 @@ function heroHtml(v, b) {
   const spare = (Array.isArray(b.memory_inventory) ? b.memory_inventory : []).filter((m) => m && !worn.has(m.id));
   if (!nodes.length && !mems.length) return '';
   const treeH = heroTreeHtml(h, nodes);
+  const trLv = treeH ? nodes.filter((n) => n && n.name && n.level != null) : [];
   return `<section class="bv-sec" id="hero"><h2>${esc(vs('hero'))}</h2>
-    ${treeH}
+    ${treeH}${trLv.length ? `<p class="muted small bv-trlv">${esc(vs('trLevels'))} : ${trLv.map((n) => `<span${dxAttr(n.name, 'hero-trait')}>${esc(n.name)}</span> <b>${esc(String(n.level))}</b>`).join(' · ')}</p>` : ''}
     ${nodes.length && !treeH ? `<h3>${esc(vs('traits'))}</h3><div class="bv-traits">${nodes.map((n) => `<div class="bv-trait" title="${esc(traitFx(n.name).join('\n'))}">${iconImg(traitIcon(n.name), 'tic')}<div><div class="sname"><span${dxAttr(n.name, 'hero-trait')}>${esc(n.name)}</span></div>${n.level != null ? `<div class="muted small">${esc(vs('level', { n: n.level }))}</div>` : ''}</div></div>`).join('')}</div>` : ''}
     ${mems.length ? `<h3>${esc(vs('memories'))}</h3><div class="bv-mems">${mems.map(memoryCard).join('')}</div>` : ''}
     ${spare.length ? `<details class="bv-fold"><summary>${esc(vs('spareMem', { n: spare.length }))}</summary><div class="bv-mems">${spare.map(memoryCard).join('')}</div></details>` : ''}</section>`;
@@ -1122,6 +1160,8 @@ function slateDx(s) {
   if (s.kind === 'god' && s.god) return `${s.god}${/s$/.test(s.god) ? "'" : "'s"} Divinity`;
   return slateName(s);
 }
+// Nether King : effet de bannissement choisi (Banishment) ; Sparks : côté d'où viennent ses lignes (§9).
+const slateMeta = (s) => [s.kind === 'netherking' && s.effect ? String(s.effect) : '', s.kind === 'sparks' && s.side ? vs('side', { x: s.side }) : ''].filter(Boolean).join(' · ');
 function slatesHtml(v) {
   const S = (Array.isArray(v.slates) ? v.slates : []).filter(Boolean);
   if (!S.length) return '';
@@ -1149,7 +1189,7 @@ function slatesHtml(v) {
     const s = p ? p.s : i;
     const lines = Array.isArray(s.effective_lines) && s.effective_lines.length ? s.effective_lines : s.lines;
     return `<div class="bv-slate">${p ? `<span class="sw" style="--sc:${p.color}">${placed.indexOf(p) + 1}</span>` : ''}<div><div class="sname"><span${dxAttr(slateDx(s), 'goods')}>${esc(slateName(s))}</span></div>
-      ${s.status ? `<div class="muted small">${esc(s.status)}</div>` : ''}${linesHtml(lines, 'lines small', { src: 'slate' })}
+      ${slateMeta(s) ? `<div class="muted small">${esc(slateMeta(s))}</div>` : ''}${s.status ? `<div class="muted small">${esc(s.status)}</div>` : ''}${linesHtml(lines, 'lines small', { src: 'slate' })}
       ${Array.isArray(s.core_talents) && s.core_talents.length ? `<div class="muted small">${esc(vs('cores'))}: ${esc(s.core_talents.join(', '))}</div>` : ''}</div></div>`;
   };
   return `<section class="bv-sec" id="slates"><h2>${esc(vs('slates'))}</h2>

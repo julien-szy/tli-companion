@@ -91,12 +91,29 @@ function summaryOf(b) {
   };
 }
 
+// Objets portés (format TOB1 §6) : avec un inventaire, inventory + equipped (emplacement -> id, 0 = vide) priment sur
+// items (leur copie refaite par l'appli) ; sinon items. Même règle que wornItems de viewer.js.
+function wornItems(b) {
+  const inv = (Array.isArray(b && b.inventory) ? b.inventory : []).filter((x) => x && x.id != null);
+  const eq = b && b.equipped && typeof b.equipped === 'object' && !Array.isArray(b.equipped) ? b.equipped : null;
+  if (inv.length && eq) {
+    const out = [];
+    for (const [slot, id] of Object.entries(eq)) {
+      if (id == null || id === 0 || id === '') continue;
+      const it = inv.find((x) => String(x.id) === String(id));
+      if (it) out.push({ ...it, slot });
+    }
+    if (out.length || !Array.isArray(b.items)) return out;
+  }
+  return (Array.isArray(b && b.items) ? b.items : []).filter(Boolean);
+}
+
 // Ce que la liste des builds publics indexe (/b) : le résumé, plus les objets clés (légendaires portés), les
 // compétences actives et les traits choisis. isLegendary(nom) : icône « Epic » de tob-icons.json (voir viewer.js).
 function listingOf(b, isLegendary = () => false) {
   const s = summaryOf(b);
   const uniq = (a, max) => [...new Set(a.map((x) => String(x || '').slice(0, 80)).filter(Boolean))].slice(0, max);
-  const items = (Array.isArray(b.items) ? b.items : []).filter((i) => i && typeof i.name === 'string' && i.name)
+  const items = wornItems(b).filter((i) => i && typeof i.name === 'string' && i.name)
     .filter((i) => (i.craft && i.craft.kind === 'legendary') || isLegendary(i.name)).map((i) => i.name);
   const sk = (b.skills && Array.isArray(b.skills.active)) ? b.skills.active : [];
   const tr = b.traits || {};

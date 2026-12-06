@@ -9,7 +9,7 @@ const os = require('os');
 const path = require('path');
 const zlib = require('zlib');
 const { spawn } = require('child_process');
-const { decodeTob1, summaryOf, buildDps } = require('../server/buildView');
+const { decodeTob1, summaryOf, buildDps, listingOf } = require('../server/buildView');
 
 const encode = (obj, { length, junk } = {}) => {
   const json = Buffer.from(JSON.stringify(obj), 'utf8');
@@ -51,6 +51,12 @@ const BUILD = {
   assert.strictEqual(decodeTob1(code.slice(0, code.length - 20)).error, 'bad-zlib');
   assert.strictEqual(decodeTob1(encode({ hello: 1 })).error, 'not-a-build', 'objet sans champ de build refusé');
   assert.strictEqual(decodeTob1(encode([1, 2])).error, 'not-object');
+  // Objets portés (format TOB1 §6) : avec un inventaire, inventory + equipped priment sur items (copie périmée ici).
+  const worn = listingOf({ skills: {}, items: [{ id: 1, slot: 'Amulet', name: 'Old Amulet', craft: { kind: 'legendary' } }],
+    inventory: [{ id: 1, slot: 'Amulet', name: 'Old Amulet', craft: { kind: 'legendary' } }, { id: 2, slot: 'Ring', name: 'New Ring', craft: { kind: 'legendary' } }],
+    equipped: { Amulet: 0, 'Ring 1': 2 } });
+  assert.deepStrictEqual(worn.items, ['New Ring'], 'inventory + equipped avant items');
+  assert.deepStrictEqual(listingOf({ skills: {}, items: [{ id: 1, slot: 'Amulet', name: 'Old Amulet', craft: { kind: 'legendary' } }] }).items, ['Old Amulet'], 'items seuls');
   const s = summaryOf(BUILD);
   assert.deepStrictEqual([s.hero, s.heroTitle, s.level, s.skill, s.dps, s.tree], ['Erika', 'Cateye', 95, 'Corrosive Throw', 3.86e12, 'Wind_Stalker'], 'résumé');
   assert.strictEqual(buildDps({ tlicompanion: { dps: 42 }, dummy_tests: BUILD.dummy_tests }).value, 42, 'DPS de tlicompanion avant les essais');
