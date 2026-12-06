@@ -777,7 +777,8 @@ function renderWidgetCfg(s) {
   // HUD modulable : chaque bloc peut aller dans sa propre fenêtre (case après les infos de son groupe).
   const det = new Set((s.hud && s.hud.detached) || HUD.detachedIds(s.settings.hud));
   const edit = !!(s.hud && s.hud.edit);
-  const sig = [...off].sort().join(',') + '|' + [...det].sort().join(',') + '|' + edit + '|' + (window.LANG || '');
+  const order = HUD.normalizeOrder(s.settings.hud && s.settings.hud.order), custom = !!(s.settings.hud && s.settings.hud.order);
+  const sig = [...off].sort().join(',') + '|' + [...det].sort().join(',') + '|' + edit + '|' + order.join() + custom + '|' + (window.LANG || '');
   if (box.dataset.sig === sig) return;
   box.dataset.sig = sig;
   const winBox = (p) => `<label class="wc-item wc-win ${det.has(p.id) ? 'on' : ''}"><input type="checkbox" data-pd="${p.id}" ${det.has(p.id) ? 'checked' : ''}> ${esc(t('hud.inWin', { name: t('hud.p.' + p.id) }))}</label>`;
@@ -789,13 +790,54 @@ function renderWidgetCfg(s) {
     + `<div class="wc-group" style="margin-top:6px"><button class="btn ghost" id="wcAll">${esc(t('wc.all'))}</button>`
     + `<button class="btn ${edit ? 'primary' : ''}" id="hudEditBtn">${esc(t(edit ? 'hud.editStop' : 'hud.edit'))}</button>`
     + `<button class="btn ghost" id="hudAttachAll" ${det.size ? '' : 'disabled'}>${esc(t('hud.attachAll'))}</button></div>`
-    + `<div class="help">${esc(t(det.size ? 'hud.help' : 'hud.helpNone'))}</div>`;
+    + `<div class="help">${esc(t(det.size ? 'hud.help' : 'hud.helpNone'))}</div>`
+    // Ordre des blocs dans le widget : glisser une ligne, ou ses flèches ↑ / ↓ (clavier).
+    + `<div style="margin-top:8px;font-weight:600">${esc(t('hud.orderTitle'))}</div><div class="hud-order" id="hudOrderList">${order.map((id, i) => {
+      const p = HUD.PANE[id], hidden = p.keys.every((k) => off.has(k));
+      const tag = det.has(id) ? t('hud.tagWin') : hidden ? t('hud.tagHidden') : '';
+      return `<div class="ho-row${tag ? ' ho-out' : ''}" draggable="true" data-id="${id}"><span class="ho-grip" title="${esc(t('hud.grip'))}"></span><span class="ho-n">${esc(t('hud.p.' + id))}</span>${tag ? `<span class="ho-tag">${esc(tag)}</span>` : ''}`
+        + `<button class="btn ghost ho-b" data-mv="-1" data-id="${id}" ${i ? '' : 'disabled'} aria-label="${esc(t('hud.up', { name: t('hud.p.' + id) }))}" title="${esc(t('hud.up', { name: t('hud.p.' + id) }))}">↑</button>`
+        + `<button class="btn ghost ho-b" data-mv="1" data-id="${id}" ${i < order.length - 1 ? '' : 'disabled'} aria-label="${esc(t('hud.down', { name: t('hud.p.' + id) }))}" title="${esc(t('hud.down', { name: t('hud.p.' + id) }))}">↓</button></div>`;
+    }).join('')}</div>`
+    + `<div class="wc-group"><button class="btn ghost" id="hudOrderReset" ${custom ? '' : 'disabled'}>${esc(t('hud.orderReset'))}</button><span class="muted" style="font-size:12px">${esc(t('hud.orderHelp'))}</span></div>`;
   box.querySelectorAll('input[data-wk]').forEach((c) => (c.onchange = () => tli.action('widgetShow', { key: c.dataset.wk, show: c.checked })));
   box.querySelectorAll('input[data-pd]').forEach((c) => (c.onchange = () => tli.action('paneDetach', { id: c.dataset.pd, on: c.checked })));
   $('wcAll').onclick = () => tli.action('widgetShowAll');
   $('hudEditBtn').onclick = () => tli.action('hudEdit', !edit);
   $('hudAttachAll').onclick = () => tli.action('hudAttachAll');
+  $('hudOrderReset').onclick = () => tli.action('hudOrderReset');
+  const list = $('hudOrderList');
+  list.querySelectorAll('[data-mv]').forEach((b) => (b.onclick = () => {
+    hudOrderFocus = { id: b.dataset.id, mv: b.dataset.mv };
+    tli.action('hudOrder', HUD.moveBy(order, b.dataset.id, +b.dataset.mv));
+  }));
+  // Après un déplacement aux flèches, le focus reste sur la même flèche du même bloc (suite au clavier).
+  if (hudOrderFocus) {
+    const b = list.querySelector(`[data-id="${hudOrderFocus.id}"][data-mv="${hudOrderFocus.mv}"]`);
+    hudOrderFocus = null;
+    if (b) (b.disabled ? list.querySelector(`[data-id="${b.dataset.id}"][data-mv]:not([disabled])`) || b : b).focus();
+  }
+  let dragId = null;
+  const clear = () => list.querySelectorAll('.ho-before, .ho-after').forEach((r) => r.classList.remove('ho-before', 'ho-after'));
+  list.querySelectorAll('.ho-row').forEach((row) => {
+    row.ondragstart = (e) => { dragId = row.dataset.id; row.classList.add('ho-drag'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId); };
+    row.ondragend = () => { dragId = null; row.classList.remove('ho-drag'); clear(); };
+    row.ondragover = (e) => {
+      if (!dragId || row.dataset.id === dragId) return;
+      e.preventDefault();
+      const r = row.getBoundingClientRect(), before = e.clientY < r.top + r.height / 2;
+      clear(); row.classList.add(before ? 'ho-before' : 'ho-after');
+    };
+    row.ondrop = (e) => {
+      e.preventDefault();
+      if (!dragId || row.dataset.id === dragId) return;
+      const before = row.classList.contains('ho-before');
+      clear();
+      tli.action('hudOrder', HUD.moveTo(order, dragId, before ? row.dataset.id : null, before ? null : row.dataset.id));
+    };
+  });
 }
+let hudOrderFocus = null;
 $('sLock').onchange = (e) => tli.action('lock', e.target.checked);
 // Compte (bêta) : connexion avec Google pour retrouver ses builds et routes partout.
 let accBusy = false;

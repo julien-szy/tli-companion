@@ -14,7 +14,7 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'src', 'ui', 'overlay.ht
 for (const p of Hud.PANES) assert.ok(html.includes(`data-pane="${p.id}"`), 'bloc dans le widget : ' + p.id);
 // Textes dans les 4 langues : nom de chaque bloc, boutons, raccourci.
 for (const lang of Object.keys(I18N.LANGS)) {
-  for (const k of [...Hud.PANES.map((p) => 'hud.p.' + p.id), 'hud.edit', 'hud.editStop', 'hud.done', 'hud.attachAll', 'hud.inWin', 'hud.empty', 'hud.help', 'hud.helpNone', 'sc.E']) {
+  for (const k of [...Hud.PANES.map((p) => 'hud.p.' + p.id), 'hud.edit', 'hud.editStop', 'hud.done', 'hud.attachAll', 'hud.inWin', 'hud.empty', 'hud.help', 'hud.helpNone', 'sc.E', 'hud.orderTitle', 'hud.orderHint', 'hud.grip', 'hud.tagWin', 'hud.tagHidden', 'hud.up', 'hud.down', 'hud.orderReset', 'hud.orderHelp']) {
     assert.ok(I18N.STR[lang][k], `${lang} : ${k}`);
   }
 }
@@ -66,5 +66,30 @@ const two = [screen, { x: 1920, y: 0, w: 1280, h: 984 }];
 assert.deepStrictEqual(Hud.clampToAreas({ x: 2500, y: 300, w: 300, h: 150 }, two), { x: 2500, y: 300 }, 'sur le 2e écran');
 assert.deepStrictEqual(Hud.clampToAreas({ x: 2500, y: 1000, w: 300, h: 150 }, two), { x: 2500, y: 834 }, '2e écran moins haut');
 assert.deepStrictEqual(Hud.clampToAreas({ x: 3300, y: 300, w: 300, h: 150 }, two), { x: 2900, y: 300 }, 'au-delà du 2e écran');
+
+// Ordre des blocs du widget : ordre d'origine par défaut (FE/h reste dans la barre) ; ids inconnus et doublons
+// ignorés, blocs manquants (nouveaux) remis à leur place d'origine.
+const D = ['now', 'stats', 'line', 'tartarus', 'sandlord', 'sandgoods', 'drops'];
+assert.deepStrictEqual(Hud.ORDER, D);
+assert.deepStrictEqual(Hud.normalizeOrder(undefined), D);
+assert.deepStrictEqual(Hud.normalizeOrder(['drops', 'x', 'rate', 'drops', 'now']), ['drops', 'now', 'stats', 'line', 'tartarus', 'sandlord', 'sandgoods']);
+assert.deepStrictEqual(Hud.normalizeOrder(['sandgoods', 'now']), ['sandgoods', 'drops', 'now', 'stats', 'line', 'tartarus', 'sandlord'], "manquants après leur voisin d'origine");
+// Glisser-déposer : avant un bloc, ou après le dernier ; flèches ↑ / ↓ bornées aux extrémités.
+assert.deepStrictEqual(Hud.moveTo(D, 'drops', 'now'), ['drops', 'now', 'stats', 'line', 'tartarus', 'sandlord', 'sandgoods']);
+assert.deepStrictEqual(Hud.moveTo(D, 'now', null, 'drops'), ['stats', 'line', 'tartarus', 'sandlord', 'sandgoods', 'drops', 'now']);
+assert.deepStrictEqual(Hud.moveTo(D, 'line', 'stats'), ['now', 'line', 'stats', 'tartarus', 'sandlord', 'sandgoods', 'drops']);
+assert.deepStrictEqual(Hud.moveTo(D, 'line', 'line'), D, 'sur lui-même : inchangé');
+assert.deepStrictEqual(Hud.moveTo(D, 'line', null, null), D);
+assert.deepStrictEqual(Hud.moveBy(D, 'stats', -1), ['stats', 'now', 'line', 'tartarus', 'sandlord', 'sandgoods', 'drops']);
+assert.deepStrictEqual(Hud.moveBy(D, 'stats', 1), ['now', 'line', 'stats', 'tartarus', 'sandlord', 'sandgoods', 'drops']);
+assert.deepStrictEqual(Hud.moveBy(D, 'now', -1), D, 'premier : ne monte pas');
+assert.deepStrictEqual(Hud.moveBy(D, 'drops', 1), D, 'dernier : ne descend pas');
+// Gardé dans les réglages (seulement s'il a été changé), et « Tout remettre dans le widget » ne le touche pas.
+assert.ok(!('order' in Hud.normalize({ panes: {} })), "ordre d'origine : rien d'enregistré");
+const saved = Hud.normalize({ panes: { drops: { detached: true } }, order: ['drops', 'now'] });
+assert.deepStrictEqual(saved.order, ['drops', 'now', 'stats', 'line', 'tartarus', 'sandlord', 'sandgoods']);
+const main = fs.readFileSync(path.join(__dirname, '..', 'src', 'main.js'), 'utf8');
+const attach = main.slice(main.indexOf('function attachAllPanes'), main.indexOf('function setHudEdit'));
+assert.ok(attach.includes('detached = false') && !attach.includes('order'), "tout rattacher garde l'ordre");
 
 console.log('hud OK');

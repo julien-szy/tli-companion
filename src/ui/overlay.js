@@ -32,6 +32,64 @@ if (PANE) {
     b.onclick = (e) => { e.stopPropagation(); tli.action('paneDetach', { id, on: true }); };
     host.insertBefore(b, before ? host.querySelector(before) : null);
   }
+  // « Disposer le HUD » : poignée de chaque bloc du corps (glisser pour changer sa place).
+  // (Oasis stock : ajoutée après la création de son contenu, plus bas.)
+  const GRIP = { now: '.now', stats: '#statGrid', line: '#infoLine', tartarus: '#tart', sandlord: '#sland', drops: '.dhead' };
+  for (const [id, sel] of Object.entries(GRIP)) addGrip(id, document.querySelector(sel));
+  $('hudBarDone').onclick = () => tli.action('hudEdit', false);
+}
+function addGrip(id, host) {
+  const g = document.createElement('button');
+  g.className = 'pgrip'; g.dataset.grip = id;
+  host.appendChild(g);
+  g.addEventListener('pointerdown', (e) => startDrag(e, id, g));
+}
+// Ordre des blocs du widget (Réglages › Contenu du widget, ou glisser en mode « Disposer le HUD »).
+let hudOrder = HUD.ORDER;
+function applyOrder() {
+  hudOrder.forEach((id, i) => document.querySelectorAll(`[data-pane="${id}"]`).forEach((el) => (el.style.order = i + 1)));
+}
+// Glisser une poignée : un trait montre où le bloc va ; au lâcher, l'app enregistre le nouvel ordre.
+let drag = null;
+// Suivi sur toute la fenêtre (la capture du pointeur n'est pas garantie sur une fenêtre transparente).
+const onDragMove = (ev) => dragMove(ev.clientY);
+const onDragUp = () => endDrag();
+function startDrag(e, id, grip) {
+  e.preventDefault(); e.stopPropagation();
+  try { grip.setPointerCapture(e.pointerId); } catch { /* suivi par la fenêtre */ }
+  drag = { id, before: null, after: null };
+  document.querySelectorAll(`[data-pane="${id}"]`).forEach((el) => el.classList.add('dragging'));
+  window.addEventListener('pointermove', onDragMove);
+  window.addEventListener('pointerup', onDragUp);
+  window.addEventListener('blur', onDragUp);
+  dragMove(e.clientY);
+}
+function dragMove(y) {
+  if (!drag) return;
+  // Blocs visibles du corps, dans l'ordre affiché (premier élément de chacun ; les drops vont jusqu'à leur liste).
+  const blocks = hudOrder.filter((id) => id !== drag.id).map((id) => {
+    const els = [...document.querySelectorAll(`.body > [data-pane="${id}"]`)].filter((el) => getComputedStyle(el).display !== 'none');
+    if (!els.length) return null;
+    const r = els.map((el) => el.getBoundingClientRect());
+    return { id, top: Math.min(...r.map((x) => x.top)), bottom: Math.max(...r.map((x) => x.bottom)) };
+  }).filter(Boolean).sort((a, b) => a.top - b.top);
+  const next = blocks.find((b) => y < (b.top + b.bottom) / 2);
+  const prev = [...blocks].reverse().find((b) => b !== next && (!next || b.bottom <= next.top + 1));
+  drag.before = next ? next.id : null; drag.after = next ? null : prev ? prev.id : null;
+  const line = $('pDrop');
+  line.hidden = !blocks.length;
+  line.style.top = Math.round(next ? next.top - 5 : prev ? prev.bottom + 2 : y) + 'px';
+}
+function endDrag() {
+  if (!drag) return;
+  const d = drag; drag = null;
+  window.removeEventListener('pointermove', onDragMove);
+  window.removeEventListener('pointerup', onDragUp);
+  window.removeEventListener('blur', onDragUp);
+  $('pDrop').hidden = true;
+  document.querySelectorAll('.dragging').forEach((el) => el.classList.remove('dragging'));
+  const o = HUD.moveTo(hudOrder, d.id, d.before, d.after);
+  if (o.join() !== hudOrder.join()) { hudOrder = o; applyOrder(); tli.action('hudOrder', o); }
 }
 
 $('btnCollapse').onclick = () => tli.action('collapse');
@@ -86,6 +144,7 @@ $('slStop').onclick = (e) => { e.stopPropagation(); tli.action('sandlordStop'); 
 // dans sa propre fenêtre. Aussi en mode réduit (sous la barre) et ultra minimal (sous les lignes), plus serré :
 // la fenêtre grandit alors de sa hauteur (action « sandSpace »).
 const sGoods = SandGoods($('sGoods'), { detached: !!PANE });
+if (!PANE) addGrip('sandgoods', $('sGoods'));
 const sgHome = $('sGoods').parentNode, sgNext = $('sGoods').nextSibling;
 const slHome = $('sland').parentNode, slNext = $('sland').nextSibling;
 let sgSpace = 0;
@@ -151,6 +210,7 @@ tli.onState((s) => {
   const det = new Set(PANE ? [] : (s.hud && s.hud.detached) || HUD.detachedIds(s.settings.hud));
   document.querySelectorAll('[data-pane]').forEach((el) => el.classList.toggle('pdet', det.has(el.dataset.pane)));
   document.querySelectorAll('.pdbtn').forEach((b) => (b.title = t('sg.detach')));
+  if (!drag) { hudOrder = HUD.normalizeOrder(s.settings.hud && s.settings.hud.order); applyOrder(); }
   // Infos choisies dans Réglages > Contenu du widget : les autres sont masquées.
   const off = new Set(s.settings.overlay.hide || []);
   document.querySelectorAll('[data-w]').forEach((el) => el.classList.toggle('woff', off.has(el.dataset.w)));
@@ -196,7 +256,8 @@ tli.onState((s) => {
   }
   // Verrouillé : rappel du raccourci quelques secondes juste après le verrouillage.
   // Fenêtre détachée : pas verrouillée pendant « Disposer le HUD ».
-  const locked = !!s.settings.overlay.locked && !(PANE && s.pane && s.pane.edit);
+  const hudEdit = !!(PANE ? s.pane && s.pane.edit : s.hud && s.hud.edit);
+  const locked = !!s.settings.overlay.locked && !hudEdit;
   if (locked && !PANE && !document.body.classList.contains('locked')) {
     $('lockHint').textContent = t('ov.lockedHint');
     $('lockHint').hidden = false;
@@ -309,6 +370,11 @@ tli.onState((s) => {
   }
 
   renderGoods(s, det);
+  // Widget en mode « Disposer le HUD » (déplié) : poignées pour réordonner ses blocs.
+  const arrange = !PANE && hudEdit && !collapsed && !ultra;
+  document.body.classList.toggle('hudedit', arrange);
+  if (arrange) { $('hudBarTxt').textContent = t('hud.orderHint'); $('hudBarDone').textContent = t('hud.done'); }
+  document.querySelectorAll('.pgrip').forEach((g) => (g.title = t('hud.grip')));
 
   // Carte en cours (ou dernière carte quand on est au repaire)
   const c = s.current || s.lastRun;

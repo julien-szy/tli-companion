@@ -14,6 +14,36 @@
     { id: 'drops', keys: ['drops'], w: 320, h: 300, free: true },
   ];
   const PANE = Object.fromEntries(PANES.map((p) => [p.id, p]));
+  // Blocs du corps du widget, dans l'ordre d'origine : leur ordre se choisit (FE/h reste dans la barre du haut).
+  const ORDER = PANES.filter((p) => p.id !== 'rate').map((p) => p.id);
+  // Ordre choisi par le joueur : blocs connus, une fois chacun ; ceux qui manquent (nouveaux) à leur place d'origine.
+  function normalizeOrder(order) {
+    const out = [];
+    for (const id of Array.isArray(order) ? order : []) if (ORDER.includes(id) && !out.includes(id)) out.push(id);
+    ORDER.forEach((id, i) => {
+      if (out.includes(id)) return;
+      const prev = ORDER.slice(0, i).reverse().find((x) => out.includes(x));
+      out.splice(prev ? out.indexOf(prev) + 1 : 0, 0, id);
+    });
+    return out;
+  }
+  // Déplace id juste avant before (ou juste après after si before est absent) ; ordre inchangé sinon.
+  function moveTo(order, id, before, after) {
+    const o = normalizeOrder(order);
+    if (!o.includes(id) || id === before || id === after) return o;
+    const rest = o.filter((x) => x !== id);
+    const at = before && rest.includes(before) ? rest.indexOf(before) : after && rest.includes(after) ? rest.indexOf(after) + 1 : -1;
+    if (at < 0) return o;
+    rest.splice(at, 0, id);
+    return rest;
+  }
+  // Flèches ↑ / ↓ : d'une place (delta -1 ou +1), bornée aux extrémités.
+  function moveBy(order, id, delta) {
+    const o = normalizeOrder(order), i = o.indexOf(id), j = i + Math.sign(delta);
+    if (i < 0 || j < 0 || j >= o.length) return o;
+    [o[i], o[j]] = [o[j], o[i]];
+    return o;
+  }
   const MIN_W = 140, MAX_W = 900, MIN_H = 90, MAX_H = 1400;
   const SNAP = 12; // aimant : distance (px écran) en dessous de laquelle un bord colle
   const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : null);
@@ -34,7 +64,10 @@
         h: p.free ? (h == null ? p.h : Math.min(MAX_H, Math.max(MIN_H, h))) : null,
       };
     }
-    return { panes };
+    // Ordre gardé seulement s'il a été changé (sinon l'ordre d'origine, qui peut évoluer).
+    const out = { panes };
+    if (hud && Array.isArray(hud.order)) out.order = normalizeOrder(hud.order);
+    return out;
   }
   const detachedIds = (hud) => PANES.filter((p) => hud && hud.panes && hud.panes[p.id] && hud.panes[p.id].detached).map((p) => p.id);
 
@@ -89,7 +122,7 @@
     return { x: Math.round(clamp(r.x, a.x, a.x + a.w - r.w)), y: Math.round(clamp(r.y, a.y, a.y + a.h - r.h)) };
   }
 
-  const api = { PANES, PANE, MIN_W, MAX_W, MIN_H, MAX_H, SNAP, normalize, detachedIds, paneShown, paneSnap, snapRect, clampToAreas };
+  const api = { PANES, PANE, ORDER, normalizeOrder, moveTo, moveBy, MIN_W, MAX_W, MIN_H, MAX_H, SNAP, normalize, detachedIds, paneShown, paneSnap, snapRect, clampToAreas };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HUD = api;
 })(this);

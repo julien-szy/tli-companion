@@ -476,6 +476,16 @@ aside.side .brand .ver { display: block; font-size: 10px; font-weight: 500; colo
 .wc-item.on { border-color: rgba(255,138,61,.45); background: rgba(255,138,61,.12); color: var(--text); }
 .wc-item input { accent-color: var(--accent); margin: 0; }
 .wc-item.wc-win { border-style: dashed; } /* bloc dans sa propre fenêtre (HUD modulable) */
+/* Ordre des blocs du widget (HUD modulable) */
+.hud-order { display: flex; flex-direction: column; gap: 3px; max-width: 460px; }
+.ho-row { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: 12.5px; cursor: grab; }
+.ho-row.ho-out .ho-n { color: var(--muted); }
+.ho-row.ho-drag { opacity: .45; }
+.ho-row.ho-before { box-shadow: 0 -2px 0 var(--accent); } .ho-row.ho-after { box-shadow: 0 2px 0 var(--accent); }
+.ho-grip { width: 10px; height: 16px; flex: none; opacity: .6; background: radial-gradient(circle, currentColor 1.1px, transparent 1.5px) 0 0 / 5px 5px; }
+.ho-n { flex: 1; min-width: 0; }
+.ho-tag { font-size: 11px; color: var(--muted); border: 1px dashed var(--line); border-radius: 999px; padding: 0 7px; }
+.ho-b { padding: 1px 8px; min-width: 0; }
 #wcAll { align-self: flex-start; }
 .sess-hero.rec.paused { background: linear-gradient(135deg, rgba(255,176,32,.12), rgba(255,176,32,.02) 45%, var(--panel)); border-color: rgba(255,176,32,.4); }
 .sess-hero.rec.paused .sess-label { color: #ffc44d; } .sess-hero.rec.paused .sess-label .dot { background: #ffb020; box-shadow: none; animation: none; }

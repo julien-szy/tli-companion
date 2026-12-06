@@ -1496,8 +1496,9 @@ function applyLock() {
     st.win.setIgnoreMouseEvents(locked && !hudEdit, { forward: true }); st.win.setMovable(!locked || hudEdit);
   }
   if (!overlay || overlay.isDestroyed()) return;
-  overlay.setIgnoreMouseEvents(locked, { forward: true });
-  overlay.setMovable(!locked);
+  // « Disposer le HUD » : le widget aussi est déverrouillé (ses blocs se réordonnent).
+  overlay.setIgnoreMouseEvents(locked && !hudEdit, { forward: true });
+  overlay.setMovable(!locked || hudEdit);
 }
 function setLocked(v) {
   settings.overlay.locked = !!v;
@@ -2863,7 +2864,10 @@ ipcMain.handle('action', async (_e, name, arg) => {
     case 'paneFit': if (arg && Hud.PANE[arg.id]) fitPane(arg.id, Math.round(+arg.h) || 0); break;
     case 'paneVis': if (arg && Hud.PANE[arg.id]) setPaneVis(arg.id, !!arg.on); break;
     case 'hudEdit': setHudEdit(arg === undefined ? !hudEdit : !!arg); break;
-    case 'hudAttachAll': attachAllPanes(); break;
+    case 'hudAttachAll': attachAllPanes(); break; // garde l'ordre choisi
+    // Ordre des blocs du widget (liste complète d'ids), ou ordre d'origine.
+    case 'hudOrder': settings.hud.order = Hud.normalizeOrder(arg); saveSettings(); broadcast(); break;
+    case 'hudOrderReset': delete settings.hud.order; saveSettings(); broadcast(); break;
     case 'menuSpace': {
       if (!overlay || overlay.isDestroyed() || !settings.overlay.collapsed) break;
       const size = widgetSize();
