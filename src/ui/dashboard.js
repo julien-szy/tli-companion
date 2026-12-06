@@ -667,6 +667,10 @@ $('sGlider').onchange = (e) => tli.action('gliderAlerts', e.target.checked);
 $('sIdle').onchange = (e) => tli.action('idleAlert', e.target.checked);
 // Minuteur Sandlord (widget) : démarrage auto en quittant le Sandlord, durée, démarrer / relancer, arrêter.
 $('sSlAuto').onchange = (e) => tli.action('sandlordAuto', e.target.checked);
+$('sSlDeploy').onchange = (e) => tli.action('sandlordDeploy', e.target.checked);
+$('sSlSoundOnly').onchange = (e) => tli.action('sandlordSoundOnly', e.target.checked);
+$('sSlRemind').onchange = (e) => tli.action('sandlordRemind', e.target.checked);
+$('sSlOff').onchange = (e) => tli.action('sandlordOff', e.target.checked);
 $('sSlMin').onchange = (e) => tli.action('sandlordMin', e.target.value);
 $('sSlStart').onclick = () => tli.action('sandlordStart');
 $('sSlStop').onclick = () => tli.action('sandlordStop');
@@ -766,13 +770,17 @@ function renderWidgetCfg(s) {
   const box = $('wCfg');
   if (!box) return;
   const off = new Set(s.settings.overlay.hide || []);
-  const sig = [...off].sort().join(',') + '|' + (window.LANG || '');
+  const detached = !!(s.settings.sandWin && s.settings.sandWin.detached);
+  const sig = [...off].sort().join(',') + '|' + detached + '|' + (window.LANG || '');
   if (box.dataset.sig === sig) return;
   box.dataset.sig = sig;
   box.innerHTML = WIDGET_GROUPS.map(([g, keys]) => `<div class="wc-group"><span class="wc-g">${esc(t(g))}</span>${keys.map((k) =>
-    `<label class="wc-item ${off.has(k) ? '' : 'on'}"><input type="checkbox" data-wk="${k}" ${off.has(k) ? '' : 'checked'}> ${esc(t('wc.k.' + k))}</label>`).join('')}</div>`).join('')
+    `<label class="wc-item ${off.has(k) ? '' : 'on'}"><input type="checkbox" data-wk="${k}" ${off.has(k) ? '' : 'checked'}> ${esc(t('wc.k.' + k))}</label>`
+    // Bloc « Oasis stock » : dans le widget ou dans sa propre fenêtre.
+    + (k === 'sandgoods' ? `<label class="wc-item ${detached ? 'on' : ''}"><input type="checkbox" id="wcSandDetach" ${detached ? 'checked' : ''}> ${esc(t('wc.k.sandDetach'))}</label>` : '')).join('')}</div>`).join('')
     + `<button class="btn ghost" id="wcAll" style="margin-top:6px">${esc(t('wc.all'))}</button>`;
   box.querySelectorAll('input[data-wk]').forEach((c) => (c.onchange = () => tli.action('widgetShow', { key: c.dataset.wk, show: c.checked })));
+  $('wcSandDetach').onchange = (e) => tli.action('sandDetach', e.target.checked);
   $('wcAll').onclick = () => tli.action('widgetShowAll');
 }
 $('sLock').onchange = (e) => tli.action('lock', e.target.checked);
@@ -994,10 +1002,15 @@ tli.onState((s) => {
     $('sIdle').checked = !!s.settings.idleAlert;
     if (s.sandlord) {
       $('sSlAuto').checked = s.sandlord.auto;
+      $('sSlDeploy').checked = s.sandlord.deploy;
+      $('sSlSoundOnly').checked = s.sandlord.soundOnly;
+      $('sSlRemind').checked = s.sandlord.remind;
+      $('sSlOff').checked = s.sandlord.off;
       if (document.activeElement !== $('sSlMin')) $('sSlMin').value = s.sandlord.min;
-      const on = s.sandlord.state === 'running' || s.sandlord.state === 'ready';
+      const on = s.sandlord.state === 'running' || s.sandlord.state === 'ready' || s.sandlord.state === 'paused';
       $('sSlStart').textContent = t(on ? 'sl.restart' : 'sl.start') + (s.sandlord.state === 'running' ? ` (${slClock(s.sandlord.leftMs)})` : '');
       $('sSlStop').hidden = !on;
+      $('sSlStart').disabled = !!s.sandlord.off;
     }
     if (document.activeElement !== $('sIdleSec')) $('sIdleSec').value = s.settings.idleAlertSec || 60;
     $('sMapSummary').checked = s.settings.mapSummary !== false;

@@ -67,6 +67,7 @@ const DEFAULTS = {
   countModeTime: true,   // temps des modes à part (Tartarus, Vorax, Arcana, Aeterna…) compté dans le temps du FE/h
   hubPatterns: ['/XZ_'], // chemins de map considérés comme repaire / ville
   popup: { enabled: false, x: null, y: null, size: 1, color: '#ffd447', glow: 1, rainbow: true, hold: 5, fly: true }, // hold : secondes d'affichage ; fly : les gains volent jusqu'au total // taille (0.3 à 2 = 14 à 92 px), couleur, halo (0 à 1), arc-en-ciel au-dessus de 100 FE // popup des gains « +X FE » (fenêtre transparente, clics traversants)
+  sandWin: { detached: false, x: null, y: null, w: 330 }, // bloc « Oasis stock » détaché dans sa propre fenêtre
   overlay: { x: null, y: null, collapsed: false, opacity: 0.92, scale: 1, solid: false, locked: false, dropsSort: 'recent', ultra: false, ultraLines: ['rec', 'map', 'ph', 'sess'], unitPrice: false, noFlash: false, compact: false, rateUnit: 'hour', bgOpacity: 1, skin: 'atelier', outline: false, hc: false },
   server: { url: 'https://tlicompanion.com', token: null, userId: null, name: null },
   activeBuild: null,     // id du build suivi par le conseiller d'achat
@@ -111,17 +112,24 @@ const EXPANDED = { w: 340, h: 520 };
 // Taille du widget choisie en tirant son coin (avant le zoom de « Taille du widget ») :
 // largeur et hauteur libres, le contenu ne change pas d'échelle, on voit juste plus ou moins de choses.
 const WIDGET_MIN = { w: 260, h: 110 }, WIDGET_MAX = { w: 900, h: 1400 }, COLLAPSED_MIN_W = 300;
+// Bloc « Oasis stock » montré en mode réduit ou ultra : hauteur en plus (envoyée par le widget, 0 sinon).
+let sandSpace = 0;
+const SAND_ULTRA_W = 300; // ultra : assez large pour les 4 colonnes du bloc
 function widgetSize() {
   const o = settings.overlay;
   // Mode ultra : hauteur selon le nombre de lignes choisies (24 px par ligne + marges).
-  if (o.ultra) { const n = ULTRA_LINES.filter((k) => (o.ultraLines || ULTRA_LINES).includes(k)).length || 1; return { w: ULTRA.w, h: 12 + n * 24 }; }
-  return o.collapsed ? { w: o.cw || COLLAPSED.w, h: COLLAPSED.h } : { w: o.w || EXPANDED.w, h: o.h || EXPANDED.h };
+  if (o.ultra) {
+    const n = ULTRA_LINES.filter((k) => (o.ultraLines || ULTRA_LINES).includes(k)).length || 1;
+    return sandSpace ? { w: Math.max(ULTRA.w, SAND_ULTRA_W), h: 12 + n * 24 + sandSpace } : { w: ULTRA.w, h: 12 + n * 24 };
+  }
+  return o.collapsed ? { w: o.cw || COLLAPSED.w, h: COLLAPSED.h + sandSpace } : { w: o.w || EXPANDED.w, h: o.h || EXPANDED.h };
 }
 
 let settings = loadJson(SETTINGS_FILE, {});
 settings = {
   ...DEFAULTS, ...settings,
   overlay: { ...DEFAULTS.overlay, ...(settings.overlay || {}) },
+  sandWin: { ...DEFAULTS.sandWin, ...(settings.sandWin || {}) },
   popup: { ...DEFAULTS.popup, ...(settings.popup || {}) },
   server: { ...DEFAULTS.server, ...(settings.server || {}) },
   volumes: { ...DEFAULTS.volumes, ...(settings.volumes || {}) },
@@ -725,6 +733,7 @@ function broadcast() {
   if (overlay && !overlay.isDestroyed()) overlay.webContents.send('state', snap);
   if (dashboard && !dashboard.isDestroyed()) dashboard.webContents.send('state', snap);
   if (popupWin && !popupWin.isDestroyed()) popupWin.webContents.send('state', { settings: { lang: settings.lang, popup: settings.popup }, popupPlacing });
+  syncSandWin(snap);
 }
 function broadcastThrottled() {
   if (pendingBroadcast) return;
@@ -829,6 +838,7 @@ tracker.on('gliderAlert', () => {
 function inSandlord() { return !!(tracker.zone && tracker.zone.path) && modeOf(shortName(tracker.zone.path, tracker.zone.levelId)) === 'Sandlord'; }
 const setSandTimer = (st) => { settings.sandlordTimer = SandTimer.normalize(st); saveSettings(); broadcast(); };
 tracker.on('sandlord', ({ inside }) => setSandTimer(SandTimer.onSandlord(settings.sandlordTimer, inside)));
+tracker.on('sandDeploy', () => setSandTimer(SandTimer.onDeploy(settings.sandlordTimer)));
 setInterval(() => {
   if (!SandTimer.due(settings.sandlordTimer)) return;
   setSandTimer({ ...settings.sandlordTimer, rang: true });
@@ -1265,11 +1275,80 @@ function setCollapsed(c) {
   broadcast();
 }
 
+// Redimensionne le widget à sa taille actuelle (sans rien enregistrer).
+function resizeOverlay() {
+  if (!overlay || overlay.isDestroyed()) return;
+  const size = widgetSize(), s = settings.overlay.scale;
+  overlay.setResizable(true);
+  overlay.setSize(Math.round(size.w * s), Math.round(size.h * s));
+  overlay.setResizable(false);
+}
+
+// Bloc « Oasis stock » détaché : petite fenêtre à lui, toujours au-dessus du jeu, déplaçable (sa barre de titre)
+// et verrouillée avec le widget. Largeur au choix (bord de la fenêtre), hauteur suivant le contenu ; position et
+// largeur mémorisées. Affichée comme le bloc : dans le Sandlord, sauf s'il est masqué (Contenu du widget).
+let sandWin = null, sandWinH = 0;
+function createSandWin() {
+  const o = settings.sandWin, wa = screen.getPrimaryDisplay().workArea;
+  const sc = settings.overlay.scale, w = Math.round((o.w || 330) * sc), h = Math.round(220 * sc);
+  sandWin = new BrowserWindow({
+    width: w, height: h, x: o.x ?? wa.x + wa.width - w - 380, y: o.y ?? wa.y + 80,
+    frame: false, resizable: true, skipTaskbar: true, alwaysOnTop: true, show: false, backgroundColor: '#0e1015',
+    minWidth: Math.round(240 * sc), maxWidth: Math.round(900 * sc), webPreferences: { preload: path.join(__dirname, 'preload.js') },
+  });
+  sandWin.setAlwaysOnTop(true, 'screen-saver');
+  sandWin.setVisibleOnAllWorkspaces(true);
+  sandWin.loadFile(path.join(__dirname, 'ui', 'sandgoods.html'));
+  sandWin.once('ready-to-show', () => { sandWin.webContents.setZoomFactor(sc); applyLock(); applyOpacity(); broadcast(); });
+  const save = () => {
+    if (!sandWin || sandWin.isDestroyed()) return;
+    const b = sandWin.getBounds();
+    settings.sandWin.x = b.x; settings.sandWin.y = b.y; settings.sandWin.w = Math.round(b.width / settings.overlay.scale);
+    saveSettings();
+  };
+  sandWin.on('moved', save);
+  sandWin.on('resized', save);
+  sandWin.on('closed', () => { sandWin = null; sandWinH = 0; });
+}
+// Fenêtre ouverte et montrée selon l'état ; envoie l'état.
+let appQuitting = false;
+app.on('before-quit', () => { appQuitting = true; });
+function syncSandWin(snap) {
+  if (appQuitting) return;
+  const want = !!settings.sandWin.detached;
+  if (!want) { if (sandWin && !sandWin.isDestroyed()) sandWin.close(); return; }
+  if (!sandWin || sandWin.isDestroyed()) { createSandWin(); return; }
+  if (sandWin.webContents.isLoading()) return;
+  const show = !!snap.sandPort && !(settings.overlay.hide || []).includes('sandgoods');
+  if (show && !sandWin.isVisible()) sandWin.showInactive();
+  else if (!show && sandWin.isVisible()) sandWin.hide();
+  const sc = settings.overlay.scale;
+  if (sandWin.webContents.getZoomFactor() !== sc) sandWin.webContents.setZoomFactor(sc);
+  sandWin.webContents.send('state', { settings: snap.settings, sandPort: snap.sandPort });
+}
+// Hauteur du contenu de la fenêtre détachée (px CSS, envoyée par sa page) : la fenêtre la suit.
+function fitSandWin(h) {
+  if (!sandWin || sandWin.isDestroyed() || !(h > 0) || h === sandWinH) return;
+  sandWinH = h;
+  const px = Math.round(Math.min(800, h) * settings.overlay.scale), [w] = sandWin.getSize();
+  sandWin.setMinimumSize(Math.round(240 * settings.overlay.scale), px);
+  sandWin.setMaximumSize(Math.round(900 * settings.overlay.scale), px);
+  sandWin.setSize(w, px);
+}
+function setSandDetached(on) {
+  settings.sandWin.detached = !!on; saveSettings();
+  // Le widget n'a plus le bloc : il reprend sa taille.
+  if (on && sandSpace) { sandSpace = 0; resizeOverlay(); }
+  broadcast();
+}
+
 // Widget verrouillé : il ne bouge plus et les clics passent au jeu à travers lui.
 // Déverrouillage : Ctrl+Maj+L, menu de l'icône près de l'horloge, ou case des Réglages.
 function applyLock() {
-  if (!overlay || overlay.isDestroyed()) return;
   const locked = !!settings.overlay.locked;
+  // Bloc « Oasis stock » détaché : verrouillé avec le widget.
+  if (sandWin && !sandWin.isDestroyed()) { sandWin.setIgnoreMouseEvents(locked, { forward: true }); sandWin.setMovable(!locked); }
+  if (!overlay || overlay.isDestroyed()) return;
   overlay.setIgnoreMouseEvents(locked, { forward: true });
   overlay.setMovable(!locked);
 }
@@ -1282,9 +1361,11 @@ function setLocked(v) {
 }
 
 function applyOpacity() {
+  // Mode opaque : aucune transparence (fenêtre et fond du widget, et bloc « Oasis stock » détaché).
+  const op = settings.overlay.solid ? 1 : settings.overlay.opacity;
+  if (sandWin && !sandWin.isDestroyed()) sandWin.setOpacity(op);
   if (!overlay) return;
-  // Mode opaque : aucune transparence (fenêtre et fond du widget).
-  overlay.setOpacity(settings.overlay.solid ? 1 : settings.overlay.opacity);
+  overlay.setOpacity(op);
 }
 
 // Redimensionner le widget en tirant son coin : on suit la souris depuis le processus principal
@@ -2612,6 +2693,18 @@ ipcMain.handle('action', async (_e, name, arg) => {
     case 'resetShortcuts': settings.shortcuts = { ...DEFAULTS.shortcuts }; registerShortcuts(); saveSettings(); buildTrayMenu(); broadcast(); break;
     case 'collapse': setCollapsed(arg ?? !settings.overlay.collapsed); break;
     // Menu ⋯ du widget réduit : la fenêtre grandit le temps qu'il est ouvert (0 = taille normale).
+    // Bloc « Oasis stock » : saisie du besoin d'une commande (partagée widget / fenêtre détachée), hauteur du bloc
+    // en mode réduit ou ultra, hauteur du contenu de la fenêtre détachée, détacher / rattacher.
+    case 'sandNeed': tracker.setSandNeed(arg); break;
+    case 'sandSpace': {
+      const h = Math.max(0, Math.min(500, Math.round(+arg) || 0));
+      if (h === sandSpace) break;
+      sandSpace = h;
+      resizeOverlay();
+      break;
+    }
+    case 'sandFit': fitSandWin(Math.round(+arg) || 0); break;
+    case 'sandDetach': setSandDetached(arg === undefined ? !settings.sandWin.detached : arg); break;
     case 'menuSpace': {
       if (!overlay || overlay.isDestroyed() || !settings.overlay.collapsed) break;
       const size = widgetSize();
@@ -2653,10 +2746,16 @@ ipcMain.handle('action', async (_e, name, arg) => {
     case 'starAlerts': settings.starAlerts = !!arg; saveSettings(); break;
     case 'gliderAlerts': settings.gliderAlerts = !!arg; saveSettings(); break;
     // Minuteur Sandlord : démarrer / relancer, arrêter, durée (min), démarrage auto en quittant le Sandlord.
-    case 'sandlordStart': setSandTimer(SandTimer.start(settings.sandlordTimer)); break;
+    case 'sandlordStart': if (!settings.sandlordTimer.off) setSandTimer(SandTimer.start(settings.sandlordTimer)); break;
     case 'sandlordStop': setSandTimer(SandTimer.stop(settings.sandlordTimer)); break;
     case 'sandlordMin': setSandTimer({ ...settings.sandlordTimer, min: SandTimer.clampMin(arg) }); break;
     case 'sandlordAuto': setSandTimer({ ...settings.sandlordTimer, auto: !!arg }); break;
+    case 'sandlordDeploy': setSandTimer({ ...settings.sandlordTimer, deploy: !!arg }); break;
+    // Pause / reprise (bouton du widget), fonction désactivée, mode « son seulement », rappel à 1 minute.
+    case 'sandlordPause': setSandTimer(SandTimer.togglePause(settings.sandlordTimer)); break;
+    case 'sandlordOff': setSandTimer(SandTimer.setOff(settings.sandlordTimer, !!arg)); break;
+    case 'sandlordSoundOnly': setSandTimer({ ...settings.sandlordTimer, soundOnly: !!arg }); break;
+    case 'sandlordRemind': setSandTimer({ ...settings.sandlordTimer, remind: !!arg }); break;
     case 'idleAlert': settings.idleAlert = !!arg; saveSettings(); break;
     case 'idleAlertSec': settings.idleAlertSec = Math.min(IDLE_SEC[1], Math.max(IDLE_SEC[0], Math.round(+arg) || 60)); saveSettings(); break;
     // Alerte de prix d'un objet : sous / au-dessus d'un prix (null = retirer l'alerte).

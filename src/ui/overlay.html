@@ -169,6 +169,13 @@
   .slbtn { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border-radius: 5px; border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.06); color: inherit; cursor: pointer; }
   .slbtn:hover { background: rgba(255,255,255,.14); }
   .slbtn svg { width: 11px; height: 11px; fill: currentColor; stroke: none; }
+  .tart.sl .slbtn + .slbtn { margin-left: -4px; }
+  .tart.sl.paused b { color: var(--muted); }
+  .tart.sl.paused .tbar i { opacity: .45; }
+  /* Rappel de la dernière minute : barre bien visible, temps en secondes. */
+  .tart.sl.warn { padding: 3px 5px; margin: 0 -5px; border-radius: 7px; background: rgba(255,107,107,.16); box-shadow: inset 0 0 0 1px rgba(255,107,107,.55); }
+  .tart.sl.warn b, .tart.sl.warn > .k { color: var(--neg); font-weight: 700; }
+  .tart.sl.warn .tbar i { background: var(--neg); }
   .tbar em { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--text); opacity: .6; }
   /* Verrouillé : épingle visible, coin de redimensionnement masqué, bulle de rappel du raccourci */
   .lockmark { display: none; color: var(--accent); }
@@ -184,25 +191,21 @@
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 6px; }
   ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.25); }
-  /* Port de l'oasis (Sandlord) : stock des marchandises, et besoin de la commande tapé par le joueur. */
-  .sgoods { flex: none; background: rgba(255,255,255,calc(0.035 * var(--bga))); border-radius: 9px; padding: 7px 8px; }
-  .sg-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin-top: 5px; }
-  .sg { display: flex; align-items: center; gap: 4px; min-width: 0; padding: 2px 3px; border: 1px solid transparent; border-radius: 6px; color: var(--text); font-size: 11.5px; font-variant-numeric: tabular-nums; }
-  .sg img { width: 17px; height: 17px; object-fit: contain; flex: none; }
-  .sg:hover { background: rgba(255,255,255,.08); }
-  .sg.sel { border-color: var(--accent); }
-  .sg.zero { opacity: .45; }
-  .sg-need { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; }
-  .sg-need img { width: 20px; height: 20px; object-fit: contain; }
-  .sg-need input { width: 88px; font: inherit; color: var(--text); background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.18); border-radius: 5px; padding: 2px 6px; -webkit-app-region: no-drag; user-select: text; }
-  .sg-need input:focus { outline: 1px solid var(--accent); }
-  .sg-res { font-weight: 700; font-variant-numeric: tabular-nums; }
-  .sg-res.ok { color: var(--pos); } .sg-res.ko { color: var(--neg); }
-  .sg-hint { color: var(--muted); font-size: 11px; margin-top: 5px; }
-  .sg.ok { border-color: var(--pos); background: rgba(95,211,141,.16); }
-  .sg.ko { border-color: var(--neg); background: rgba(255,107,107,.16); }
+  /* Bloc « Oasis stock » (sandgoods.css) : aussi en mode réduit (sous la barre) et ultra minimal (sous les lignes). */
+  body.collapsed.sgon .body { display: flex; padding: 0 6px 6px; }
+  body.collapsed .body > :not(#sGoods):not(#sland.warn) { display: none !important; }
+  body.collapsed.slon .body { display: flex; padding: 0 10px 6px; }
+  body.ultra.slon .uwrap { bottom: auto; height: var(--uh); }
+  body.ultra.slon #sgUltra { display: flex; flex-direction: column; gap: 4px; position: absolute; left: 2px; right: 2px; top: var(--uh); }
+  #sgUltra .tart.sl { background: rgba(14,16,21,calc(0.86 * var(--bga))); padding: 4px 8px; margin: 0; border-radius: 9px; }
+  #sgUltra .tart.sl.warn { background: rgb(52,20,22); }
+  #sgUltra { display: none; }
+  body.ultra.sgon .uwrap { bottom: auto; height: var(--uh); }
+  body.ultra.sgon #sgUltra { display: flex; flex-direction: column; gap: 4px; position: absolute; left: 2px; right: 2px; top: var(--uh); }
+  #sgUltra .sgoods { background: rgba(14,16,21,calc(0.86 * var(--bga))); border: 1px solid rgba(255,255,255,.08); }
   [hidden], .woff { display: none !important; }
 </style>
+<link rel="stylesheet" href="sandgoods.css">
 <link rel="stylesheet" href="skins/graphite.css" id="skinCss">
 <link rel="stylesheet" href="skins/a11y.css">
 </head>
@@ -213,6 +216,7 @@
   <div data-ul="ph"><span id="uPh" class="ufe"></span> <small id="uPhLbl">FE/h</small></div>
   <div data-ul="sess"><span id="uSess"></span> <small id="uRuns"></small></div>
 </div>
+<div id="sgUltra"></div>
 <div class="panel">
   <div class="bar">
     <button class="rec" id="btnRec"><span class="ic"></span><span id="recLbl"></span></button>
@@ -243,12 +247,7 @@
     <button id="unpriced" class="unpriced" hidden></button>
     <div id="prismAsk" class="pubask prismask" hidden><img id="prismImg" alt=""><span id="prismTxt"></span><button id="prismPurple" class="purple"></button><button id="prismGold" class="gold"></button></div>
 
-    <div id="sGoods" class="sgoods" data-w="sandgoods" hidden>
-      <div class="k" data-i18n="sg.title"></div>
-      <div class="sg-grid" id="sgGrid"></div>
-      <div class="sg-need" id="sgNeed" hidden><img id="sgImg" alt=""><span data-i18n="sg.need"></span><input id="sgQty" inputmode="numeric" autocomplete="off" maxlength="11"><span class="sg-res" id="sgRes"></span></div>
-      <div class="sg-hint" id="sgHint"></div>
-    </div>
+    <div id="sGoods" class="sgoods" data-w="sandgoods" hidden></div>
 
     <div class="now" data-w="now">
       <div class="top"><span class="k" id="curLabel"></span><span class="time" id="curTime"></span></div>
@@ -269,7 +268,7 @@
       <span data-w="total"><span data-i18n="ov.totalShort"></span> <b id="sTime">0:00</b></span>
     </div>
     <div class="tart" id="tart" data-w="tartarus" hidden><span class="k">Tartarus</span><div class="tbar"><i id="tartFill"></i><em id="tartMark"></em></div><b id="tartVal"></b></div>
-    <div class="tart sl" id="sland" data-w="sandlord" hidden><span class="k">Sandlord</span><div class="tbar"><i id="slFill"></i></div><b id="slVal"></b><button class="slbtn" id="slBtn"><svg viewBox="0 0 24 24"><path id="slIc" d="M7 4l13 8-13 8z"/></svg></button></div>
+    <div class="tart sl" id="sland" data-w="sandlord" hidden><span class="k">Sandlord</span><div class="tbar"><i id="slFill"></i></div><b id="slVal"></b><button class="slbtn" id="slBtn"><svg viewBox="0 0 24 24"><path id="slIc" d="M7 4l13 8-13 8z"/></svg></button><button class="slbtn" id="slPause" hidden><svg viewBox="0 0 24 24"><path id="slPauseIc" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button><button class="slbtn" id="slStop" hidden><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/></svg></button></div>
 
     <div class="dhead" data-w="drops"><div class="k" id="dropsTitle" data-i18n="ov.recentDrops"></div>
       <button class="dsw" id="dropsSwitch" data-i18n-title="ov.dropsSwitch"><svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span id="dropsMode"></span></button></div>
@@ -280,6 +279,7 @@
 <div class="grip" id="grip" data-i18n-title="ov.resize"></div>
 <div class="lockhint" id="lockHint" hidden></div>
 <script src="common.js"></script>
+<script src="sandgoods.js"></script>
 <script src="overlay.js"></script>
 </body>
 </html>

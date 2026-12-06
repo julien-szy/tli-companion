@@ -88,6 +88,7 @@ class Tracker extends EventEmitter {
     this.starShards = {};         // Star Shards par région (clé du jeu -> valeur)
     this.sandGoods = {};          // stock de l'oasis (clé du jeu -> quantité)
     this.sandUi = { port: false, order: false, seq: this.sandUi ? this.sandUi.seq + 1 : 0 };
+    this.sandNeed = { key: null, qty: 0 }; // besoin d'une commande tapé dans le widget (ou sa fenêtre détachée)
     this.lastBeaconRegion = null; // région de la dernière balise utilisée (même hors session)
   }
 
@@ -216,29 +217,49 @@ class Tracker extends EventEmitter {
   }
 
   // Port et écran de commande. La demande d'une commande n'est pas écrite dans le log : le joueur la tape dans le
-  // widget. « seq » change dès que la commande affichée peut avoir changé (autre commande, fermeture, reroll) : le
-  // widget efface alors la saisie, pour ne jamais laisser un « assez » périmé.
+  // widget, à tout moment (la saisie ne dépend pas de la détection). Elle est gardée ici, partagée par le widget
+  // et la fenêtre détachée, et effacée au reroll et à la fermeture de la commande (« seq » change alors), pour ne
+  // jamais laisser un « assez » périmé.
+  _sandClear() {
+    this.sandUi.seq++;
+    this.sandNeed = { key: null, qty: 0 };
+  }
+
+  // Saisie du joueur : marchandise choisie (clé du jeu, ou null) et quantité demandée.
+  setSandNeed(n) {
+    const key = n && SAND_KEYS.has(n.key) ? n.key : null;
+    const qty = key ? Math.max(0, Math.min(99999999999, Math.floor(+n.qty) || 0)) : 0;
+    if (key === this.sandNeed.key && qty === this.sandNeed.qty) return false;
+    this.sandNeed = { key, qty };
+    if (!this.replay) this.emit('changed');
+    return true;
+  }
+
   _onSandUi(ev) {
     const ui = this.sandUi;
     if (ev.type === 'orderRefresh') {
-      if (!ui.order) return;
-      ui.seq++;
+      // « UIButton_Refresh » est un nom de bouton générique : on ne le compte qu'au Port.
+      if (!(ui.port || ui.order)) return;
+      this._sandClear();
     } else {
       if (ui[ev.page] === ev.open) return;
       ui[ev.page] = ev.open;
-      if (ev.page === 'order') ui.seq++;
-      else if (!ev.open) ui.order = false;
+      if (ev.page === 'order' && !ev.open) this._sandClear();
+      else if (ev.page === 'port' && !ev.open) { if (ui.order) this._sandClear(); ui.order = false; }
     }
     if (!this.replay) this.emit('changed');
   }
 
-  // Bloc du widget : null hors du Port de l'oasis.
+  inSandlord() {
+    return !!(this.zone && this.zone.path) && modeOf(shortName(this.zone.path, this.zone.levelId)) === 'Sandlord';
+  }
+
+  // Bloc du widget : affiché dans toutes les zones Sandlord (oasis et trésors), null ailleurs.
   sandPortView() {
+    if (!this.inSandlord()) return null;
     const ui = this.sandUi;
-    if (!(ui.port || ui.order)) return null;
-    if (!(this.zone && this.zone.path) || modeOf(shortName(this.zone.path, this.zone.levelId)) !== 'Sandlord') return null;
     return {
-      order: ui.order, seq: ui.seq,
+      port: ui.port, order: ui.order, seq: ui.seq, need: { ...this.sandNeed },
       goods: SAND_GOODS.map((g) => ({ ...g, qty: this.sandGoods[g.key] ?? null })),
     };
   }
@@ -253,6 +274,8 @@ class Tracker extends EventEmitter {
   handle(ev) {
     // Écrans du Port : affichage seulement, ne comptent pas comme une activité de farm.
     if (ev.type === 'sandPage' || ev.type === 'orderRefresh') return this._onSandUi(ev);
+    // Dirigeable envoyé depuis le Port : démarre le minuteur Sandlord (main.js). Jamais sur du vieux log relu.
+    if (ev.type === 'sandDeploy') { if (!this.replay) this.emit('sandDeploy', { ts: ev.ts }); return; }
     // Activité dans le log : sert à mesurer le temps AFK hors carte.
     if (!this.replay && this.session && ev.ts) {
       const s = this.session;
@@ -275,7 +298,7 @@ class Tracker extends EventEmitter {
       case 'consum': {
         if (SAND_KEYS.has(ev.key)) {
           this.sandGoods[ev.key] = ev.value;
-          if (!this.replay && this.sandUi.port) this.emit('changed');
+          if (!this.replay && this.inSandlord()) this.emit('changed');
           return;
         }
         // Star Shards d'une région (« SpAreaBossPoint_430127 » = Thunder Wastes, x/80).
@@ -536,7 +559,8 @@ class Tracker extends EventEmitter {
     const wasSand = !!(this.zone && this.zone.path) && modeOf(shortName(this.zone.path, this.zone.levelId)) === 'Sandlord';
     const isSand = modeOf(shortName(path, ev.levelId)) === 'Sandlord';
     this.zone = { path, hub, since: ev.ts, levelId: ev.levelId };
-    if (this.sandUi.port || this.sandUi.order) this.sandUi = { port: false, order: false, seq: this.sandUi.seq + 1 };
+    // Les écrans du Port se ferment au changement de zone ; la saisie du widget, elle, reste.
+    this.sandUi.port = false; this.sandUi.order = false;
     if (!this.replay && wasSand !== isSand) this.emit('sandlord', { inside: isSand, ts: ev.ts });
     if (!this.replay) this.emit('changed');
   }

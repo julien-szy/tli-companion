@@ -72,6 +72,9 @@ function parseTs(line) {
 // Écrans du Port de l'oasis (Sandlord) : ouverture / fermeture, et bouton « Refresh Orders ».
 const SAND_PAGE_RE = /DispatchPageRunChange PageName = (S10GamePlayBuildingAirport|S10GamePlayTradePortDetail) , PageRunState = (\w+)/;
 const ORDER_REFRESH = 'UIButton@ normal-click UIButton_Refresh';
+// Bouton Deploy d'une commande (le dirigeable part) : son du bouton, propre au Port (le nom du bouton,
+// « UIButton_Send », est générique). La durée du voyage n'est pas écrite.
+const SAND_DEPLOY = 'AudioEnum  == UI_S10_SMDH_Send';
 
 const CONSUM_RE = /ConsumMgr:ResreshConsumData (\w+) Value (-?\d+)/;
 
@@ -108,7 +111,7 @@ class LogParser {
        line.includes('SelectRoleNetMgr@_EnterLevelStep5') || line.includes('SetPlayerEquipment(BaseId=') ||
        line.includes('ExpMgr@UpdateExp') || line.includes('Open FightFailureView') || line.includes('KilledSkill:') || line.includes('AttributeMgr:Log(') ||
        line.includes('PageName = S10GamePlay') || line.includes(ORDER_REFRESH) ||
-       line.includes('RoleAttrMgr@') || line.includes('PageId=-6') || line.includes('PageId=-1') || line.includes('UI_S10_SMDH_Event_Alerts') || line.includes('+SeasonId ['));
+       line.includes('RoleAttrMgr@') || line.includes('PageId=-6') || line.includes('PageId=-1') || line.includes('UI_S10_SMDH_Event_Alerts') || line.includes(SAND_DEPLOY) || line.includes('+SeasonId ['));
     if (!hasBag && !hasItem && !hasLevel && !hasXchg && !hasMisc) return;
 
     const ts = parseTs(line);
@@ -123,6 +126,7 @@ class LogParser {
       if (line.includes('Open FightFailureView')) { this.onEvent({ type: 'death', ts: t }); return; }
       // Sandlord : le jeu joue ce son quand les gliders reviennent d'un raid (par paquets, un par glider).
       if (line.includes('UI_S10_SMDH_Event_Alerts')) { this.onEvent({ type: 'gliderAlert', ts: t }); return; }
+      if (line.includes(SAND_DEPLOY)) { this.onEvent({ type: 'sandDeploy', ts: t }); return; }
       // Saison du personnage connecté (bloc GetPlayerData) : 1601 = saison normale, 1631 = Hardcore.
       const sm = /\+SeasonId \[(\d+)\]/.exec(line);
       if (sm) { this.onEvent({ type: 'season', ts: t, id: +sm[1] }); return; }
