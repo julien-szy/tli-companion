@@ -29,3 +29,13 @@
 .sgoods.sg-compact .sg img { width: 15px; height: 15px; }
 .sgoods.sg-compact .sg-need { margin-top: 3px; }
 .sgoods.sg-compact .sg-hint { margin-top: 2px; font-size: 10.5px; }
+/* Lecture de la commande à l'écran : œil quand le besoin a été lu ; proposition discrète d'activer la capture. */
+.sg-auto { display: inline-grid; place-items: center; color: var(--accent); flex: none; }
+.sg-auto[hidden] { display: none; }
+.sg-auto svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2; }
+.sg-ocr { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; margin-top: 5px; color: var(--muted); font-size: 11px; }
+.sg-ocr[hidden] { display: none; }
+.sg-ocr button { font-size: 11px; padding: 1px 6px; border-radius: 5px; }
+.sg-ocr .sg-ocr-yes { color: var(--accent); }
+.sg-ocr button:hover { color: var(--text); background: rgba(255,255,255,.1); }
+.sgoods.sg-compact .sg-ocr { margin-top: 2px; font-size: 10.5px; }

@@ -6,6 +6,7 @@ const path = require('path');
 const { LogParser } = require('./parser');
 const { Tracker, zoneLabel, shortName, modeOf, isHardcoreSeason, TARTARUS_ENTRY, TARTARUS_MAX, STAR_MAX } = require('./tracker');
 const SandTimer = require('./sandtimer');
+const SandOcrCore = require('./sandocr-core');
 const { StatsBook } = require('./stats');
 const { ItemDb, PriceBook } = require('./prices');
 const { LogWatcher, findLogPath, findGameDir, expectedLogDir, resolveGameDir } = require('./logwatcher');
@@ -79,6 +80,7 @@ const DEFAULTS = {
   starAlerts: true, // alerte quand les Star Shards d'une région arrivent à 80, et rappel si on lance une carte déjà à 80
   gliderAlerts: true, // Sandlord : alerte quand les gliders reviennent d'un raid
   sandlordTimer: SandTimer.DEFAULTS, // minuteur Sandlord du widget : durée réglée, démarrage auto en quittant le Sandlord
+  sandOcr: SandOcrCore.DEFAULTS, // lecture de la commande Sandlord à l'écran (désactivée par défaut), zones en proportions
   idleAlert: false, idleAlertSec: 60, // alerte d'inactivité : rien dans le log du jeu depuis X s pendant une session de farm (désactivée par défaut)
   farmDepth: '8-1', // conseiller de farm : profondeur la plus haute que le joueur fait (choisie dans l'onglet Pour moi)
   goals: [], // objectifs de FE : [{ id, title, target, itemId, createdAt }]
@@ -135,6 +137,7 @@ settings = {
   volumes: { ...DEFAULTS.volumes, ...(settings.volumes || {}) },
   shortcuts: { ...DEFAULTS.shortcuts, ...(settings.shortcuts || {}) },
   sandlordTimer: SandTimer.normalize(settings.sandlordTimer),
+  sandOcr: SandOcrCore.normalize(settings.sandOcr),
   sounds: Object.fromEntries(Object.entries({ ...DEFAULTS.sounds, ...(settings.sounds || {}) }).map(([k, v]) => [k, String(v).startsWith('file:') ? v : 'builtin'])),
 };
 delete settings.overlay.clickThrough; // option retirée (0.3.0)
@@ -730,6 +733,8 @@ function broadcast() {
   snap.viewHc = leagueIsHc(snap.leagues.current); // bandeau « prix Hardcore » : ligue affichée, pas seulement le perso
   snap.buildRecap = BETA_OFF ? null : buildRecap(snap);
   snap.sandlord = SandTimer.view(settings.sandlordTimer, inSandlord());
+  snap.sandOcr = sandOcrView();
+  if (snap.sandPort) snap.sandPort.ocr = snap.sandOcr;
   if (overlay && !overlay.isDestroyed()) overlay.webContents.send('state', snap);
   if (dashboard && !dashboard.isDestroyed()) dashboard.webContents.send('state', snap);
   if (popupWin && !popupWin.isDestroyed()) popupWin.webContents.send('state', { settings: { lang: settings.lang, popup: settings.popup }, popupPlacing });
@@ -838,7 +843,67 @@ tracker.on('gliderAlert', () => {
 function inSandlord() { return !!(tracker.zone && tracker.zone.path) && modeOf(shortName(tracker.zone.path, tracker.zone.levelId)) === 'Sandlord'; }
 const setSandTimer = (st) => { settings.sandlordTimer = SandTimer.normalize(st); saveSettings(); broadcast(); };
 tracker.on('sandlord', ({ inside }) => setSandTimer(SandTimer.onSandlord(settings.sandlordTimer, inside)));
-tracker.on('sandDeploy', () => setSandTimer(SandTimer.onDeploy(settings.sandlordTimer)));
+tracker.on('sandDeploy', () => setSandTimer(SandTimer.onDeploy(settings.sandlordTimer, Date.now(), sandOcrDeployMs())));
+
+// ---------------- Lecture de la commande Sandlord à l'écran (src/sandocr.js) ----------------
+// Option désactivée par défaut. À l'entrée d'une commande et au reroll validé, les zones choisies de la fenêtre du
+// jeu sont lues (deux fois, l'écran du jeu s'anime) : le besoin remplit tracker.sandNeed (la saisie du joueur prime),
+// la durée lue (« Time Taken »), si elle est fiable, sert au minuteur lancé par Deploy. Rien n'est gardé de l'image.
+// var : lues par broadcast(), qui peut tourner avant cette ligne au démarrage.
+var sandOcr = null, sandOcrTimers = [], sandOcrTime = null; // eslint-disable-line no-var
+var sandOcrLast = null; // eslint-disable-line no-var -- dernière lecture : { at, status, need, key, timeMs } (des nombres, jamais d'image)
+function getSandOcr() {
+  if (!sandOcr) {
+    const { SandOcr } = require('./sandocr');
+    sandOcr = new SandOcr({ goods: require('../data/sandlord_goods.json').goods, iconDir: path.join(__dirname, 'ui', 'icons', 'cache'), lang: () => settings.lang });
+  }
+  return sandOcr;
+}
+const sandOcrReady = () => settings.sandOcr.on && !!(settings.sandOcr.zones.need || settings.sandOcr.zones.time);
+function scheduleSandOcr(seq, delays = [700, 2000]) {
+  if (!sandOcrReady()) return;
+  sandOcrTimers.forEach(clearTimeout);
+  sandOcrTime = null; // nouvelle commande : la durée lue avant ne vaut plus
+  sandOcrTimers = delays.map((d) => setTimeout(() => runSandOcr(seq), d));
+}
+async function runSandOcr(seq, force) {
+  if (!force && (!sandOcrReady() || !inSandlord() || seq !== tracker.sandUi.seq)) return null;
+  const r = await getSandOcr().read(settings.sandOcr.zones);
+  if (!force && seq !== tracker.sandUi.seq) return null; // une autre commande s'est ouverte pendant la lecture
+  if (r.need) tracker.setSandNeedOcr({ key: r.key, qty: r.need }, force ? null : seq);
+  if (r.timeMs) sandOcrTime = { ms: r.timeMs, at: Date.now() };
+  const good = r.key ? require('../data/sandlord_goods.json').goods.find((g) => g.key === r.key) : null;
+  sandOcrLast = { at: Date.now(), status: r.status, need: r.need || null, key: r.key || null, good: good ? good.name : null, timeMs: r.timeMs || null };
+  broadcastThrottled();
+  return r;
+}
+// Durée du voyage lue sur la commande envoyée (utilisée une fois), sinon null : durée des Réglages.
+function sandOcrDeployMs() {
+  const t = sandOcrTime;
+  sandOcrTime = null;
+  return settings.sandOcr.on && t && Date.now() - t.at < 30 * 60000 ? t.ms : null;
+}
+tracker.on('sandOrderShown', ({ seq }) => scheduleSandOcr(seq));
+// « Refresh Orders » sans fenêtre de confirmation (reroll direct) : lecture quand même.
+tracker.on('sandRefresh', ({ seq }) => {
+  setTimeout(() => {
+    const r = tracker.sandRefresh;
+    if (r && !r.dialog && tracker.sandUi.seq === seq) { tracker.sandRefresh = null; scheduleSandOcr(seq, [0, 1300]); }
+  }, 1500);
+});
+function setSandOcr(patch) {
+  settings.sandOcr = SandOcrCore.normalize({ ...settings.sandOcr, ...patch });
+  if (!settings.sandOcr.on) { sandOcrTimers.forEach(clearTimeout); sandOcrTimers = []; sandOcrTime = null; if (sandOcr) sandOcr.release(); }
+  saveSettings(); broadcast();
+}
+// Choix des zones : fenêtre ouverte à la demande du joueur, sur une image figée du jeu (en mémoire seulement).
+function pickSandZones() {
+  getSandOcr().pick(settings.sandOcr.zones, (zones) => setSandOcr({ on: true, zones }));
+}
+function sandOcrView() {
+  const o = settings.sandOcr;
+  return { on: o.on, dismissed: o.dismissed, need: !!o.zones.need, time: !!o.zones.time, last: sandOcrLast };
+}
 setInterval(() => {
   if (!SandTimer.due(settings.sandlordTimer)) return;
   setSandTimer({ ...settings.sandlordTimer, rang: true });
@@ -2696,6 +2761,10 @@ ipcMain.handle('action', async (_e, name, arg) => {
     // Bloc « Oasis stock » : saisie du besoin d'une commande (partagée widget / fenêtre détachée), hauteur du bloc
     // en mode réduit ou ultra, hauteur du contenu de la fenêtre détachée, détacher / rattacher.
     case 'sandNeed': tracker.setSandNeed(arg); break;
+    case 'sandOcrOn': setSandOcr({ on: !!arg }); if (arg && !settings.sandOcr.zones.need) pickSandZones(); break;
+    case 'sandOcrDismiss': setSandOcr({ dismissed: true }); break;
+    case 'sandOcrPick': pickSandZones(); break;
+    case 'sandOcrTest': return sandOcrReady() ? runSandOcr(null, true).then((r) => r && r.status) : null;
     case 'sandSpace': {
       const h = Math.max(0, Math.min(500, Math.round(+arg) || 0));
       if (h === sandSpace) break;
@@ -3209,5 +3278,5 @@ if (!app.requestSingleInstanceLock()) {
     if (process.env.TLI_SHOT) debugScreenshots(process.env.TLI_SHOT);
   });
   app.on('window-all-closed', (e) => e.preventDefault()); // reste dans la barre des tâches
-  app.on('will-quit', () => { globalShortcut.unregisterAll(); prices.save(); meta.flush(); stats.store.flush(); charItems.flush(); });
+  app.on('will-quit', () => { if (sandOcr) sandOcr.dispose(); globalShortcut.unregisterAll(); prices.save(); meta.flush(); stats.store.flush(); charItems.flush(); });
 }

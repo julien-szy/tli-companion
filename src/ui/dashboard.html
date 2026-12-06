@@ -213,6 +213,13 @@
           <button class="btn" id="sSlStart" style="padding:3px 10px"></button><button class="btn ghost" id="sSlStop" data-i18n="sl.stop" style="padding:3px 10px"></button></div></div>
       <div></div><div class="help" data-i18n="set.slHelp"></div>
 
+      <div data-i18n="set.ocr"></div>
+      <div><label><input type="checkbox" id="sOcr"> <span data-i18n="set.ocrLabel"></span></label>
+        <div class="ocr-warn" data-i18n="set.ocrWarn" style="margin:4px 0 2px 24px;padding:6px 9px;border-left:2px solid var(--accent);border-radius:4px;background:rgba(255,255,255,.04);font-size:12px;line-height:1.45"></div>
+        <div class="alert-ats"><button class="btn" id="sOcrPick" style="padding:3px 10px"></button><button class="btn ghost" id="sOcrTest" data-i18n="set.ocrTest" style="padding:3px 10px"></button></div>
+        <div class="muted" id="sOcrState" style="font-size:12px"></div></div>
+      <div></div><div class="help" data-i18n="set.ocrHelp"></div>
+
       <div data-i18n="set.idle"></div>
       <div><label><input type="checkbox" id="sIdle"> <span data-i18n="set.idleLabel"></span></label>
         <div class="alert-ats"><label><span data-i18n="set.idleAfter"></span> <input type="number" id="sIdleSec" min="20" max="1800" step="10" style="width:70px"> s</label></div></div>

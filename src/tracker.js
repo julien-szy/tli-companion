@@ -88,7 +88,9 @@ class Tracker extends EventEmitter {
     this.starShards = {};         // Star Shards par région (clé du jeu -> valeur)
     this.sandGoods = {};          // stock de l'oasis (clé du jeu -> quantité)
     this.sandUi = { port: false, order: false, seq: this.sandUi ? this.sandUi.seq + 1 : 0 };
-    this.sandNeed = { key: null, qty: 0 }; // besoin d'une commande tapé dans le widget (ou sa fenêtre détachée)
+    // besoin d'une commande : tapé dans le widget (ou sa fenêtre détachée), src 'manual', ou lu à l'écran, src 'ocr'
+    this.sandNeed = { key: null, qty: 0, src: null };
+    this.sandRefresh = null; // « Refresh Orders » cliqué, reroll pas encore validé ({ dialog: fenêtre de confirmation vue })
     this.lastBeaconRegion = null; // région de la dernière balise utilisée (même hors session)
   }
 
@@ -222,30 +224,59 @@ class Tracker extends EventEmitter {
   // jamais laisser un « assez » périmé.
   _sandClear() {
     this.sandUi.seq++;
-    this.sandNeed = { key: null, qty: 0 };
+    this.sandNeed = { key: null, qty: 0, src: null };
   }
 
   // Saisie du joueur : marchandise choisie (clé du jeu, ou null) et quantité demandée.
   setSandNeed(n) {
     const key = n && SAND_KEYS.has(n.key) ? n.key : null;
     const qty = key ? Math.max(0, Math.min(99999999999, Math.floor(+n.qty) || 0)) : 0;
-    if (key === this.sandNeed.key && qty === this.sandNeed.qty) return false;
-    this.sandNeed = { key, qty };
+    if (key === this.sandNeed.key && qty === this.sandNeed.qty && this.sandNeed.src === 'manual') return false;
+    this.sandNeed = { key, qty, src: 'manual' };
+    if (!this.replay) this.emit('changed');
+    return true;
+  }
+
+  // Besoin lu à l'écran (option « Lire la commande à l'écran ») : la saisie du joueur prime. Une quantité tapée
+  // n'est jamais remplacée ; une marchandise choisie à la main est gardée (la lecture ne donne que la quantité).
+  // seq : commande pour laquelle la lecture a été lancée (ignorée si une autre commande s'est ouverte depuis).
+  setSandNeedOcr(n, seq) {
+    if (seq != null && seq !== this.sandUi.seq) return false;
+    const cur = this.sandNeed;
+    if (cur.src === 'manual' && cur.qty > 0) return false;
+    const key = cur.src === 'manual' && cur.key ? cur.key : n && SAND_KEYS.has(n.key) ? n.key : null;
+    const qty = Math.max(0, Math.min(99999999999, Math.floor(+(n && n.qty)) || 0));
+    if (!key || !qty) return false;
+    if (key === cur.key && qty === cur.qty && cur.src === 'ocr') return false;
+    this.sandNeed = { key, qty, src: 'ocr' };
     if (!this.replay) this.emit('changed');
     return true;
   }
 
   _onSandUi(ev) {
     const ui = this.sandUi;
+    // Lecture à l'écran (main.js) : « sandOrderShown » quand une commande vient de s'afficher (ouverte, ou reroll
+    // validé), « sandRefresh » au clic sur « Refresh Orders ». Jamais sur du vieux log relu.
+    const shown = (reason) => { if (!this.replay) this.emit('sandOrderShown', { reason, seq: ui.seq }); };
+    if (ev.type === 'sandConfirm') {
+      const r = this.sandRefresh;
+      if (!r) return;
+      if (ev.open) r.dialog = true;
+      else if (r.dialog) { this.sandRefresh = null; shown('reroll'); }
+      return;
+    }
     if (ev.type === 'orderRefresh') {
       // « UIButton_Refresh » est un nom de bouton générique : on ne le compte qu'au Port.
       if (!(ui.port || ui.order)) return;
       this._sandClear();
+      this.sandRefresh = { dialog: false, ts: ev.ts };
+      if (!this.replay) this.emit('sandRefresh', { seq: ui.seq });
     } else {
       if (ui[ev.page] === ev.open) return;
       ui[ev.page] = ev.open;
       if (ev.page === 'order' && !ev.open) this._sandClear();
-      else if (ev.page === 'port' && !ev.open) { if (ui.order) this._sandClear(); ui.order = false; }
+      else if (ev.page === 'port' && !ev.open) { if (ui.order) this._sandClear(); ui.order = false; this.sandRefresh = null; }
+      if (ev.page === 'order' && ev.open) shown('open');
     }
     if (!this.replay) this.emit('changed');
   }
@@ -259,7 +290,8 @@ class Tracker extends EventEmitter {
     if (!this.inSandlord()) return null;
     const ui = this.sandUi;
     return {
-      port: ui.port, order: ui.order, seq: ui.seq, need: { ...this.sandNeed },
+      // need.src n'apparaît que pour un besoin lu à l'écran (« ocr ») : le widget le signale d'un œil.
+      port: ui.port, order: ui.order, seq: ui.seq, need: { key: this.sandNeed.key, qty: this.sandNeed.qty, ...(this.sandNeed.src === 'ocr' ? { src: 'ocr' } : {}) },
       goods: SAND_GOODS.map((g) => ({ ...g, qty: this.sandGoods[g.key] ?? null })),
     };
   }
@@ -273,7 +305,7 @@ class Tracker extends EventEmitter {
 
   handle(ev) {
     // Écrans du Port : affichage seulement, ne comptent pas comme une activité de farm.
-    if (ev.type === 'sandPage' || ev.type === 'orderRefresh') return this._onSandUi(ev);
+    if (ev.type === 'sandPage' || ev.type === 'orderRefresh' || ev.type === 'sandConfirm') return this._onSandUi(ev);
     // Dirigeable envoyé depuis le Port : démarre le minuteur Sandlord (main.js). Jamais sur du vieux log relu.
     if (ev.type === 'sandDeploy') { if (!this.replay) this.emit('sandDeploy', { ts: ev.ts }); return; }
     // Activité dans le log : sert à mesurer le temps AFK hors carte.

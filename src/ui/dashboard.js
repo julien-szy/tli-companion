@@ -674,6 +674,10 @@ $('sSlOff').onchange = (e) => tli.action('sandlordOff', e.target.checked);
 $('sSlMin').onchange = (e) => tli.action('sandlordMin', e.target.value);
 $('sSlStart').onclick = () => tli.action('sandlordStart');
 $('sSlStop').onclick = () => tli.action('sandlordStop');
+// Lecture de la commande Sandlord à l'écran (désactivée par défaut) : option, zones, essai.
+$('sOcr').onchange = (e) => tli.action('sandOcrOn', e.target.checked);
+$('sOcrPick').onclick = () => tli.action('sandOcrPick');
+$('sOcrTest').onclick = () => tli.action('sandOcrTest');
 $('sIdleSec').onchange = (e) => tli.action('idleAlertSec', e.target.value);
 $('sMapSummary').onchange = (e) => tli.action('mapSummary', e.target.checked);
 $('sSmart').onchange = (e) => tli.action('smartAlerts', e.target.checked);
@@ -1011,6 +1015,21 @@ tli.onState((s) => {
       $('sSlStart').textContent = t(on ? 'sl.restart' : 'sl.start') + (s.sandlord.state === 'running' ? ` (${slClock(s.sandlord.leftMs)})` : '');
       $('sSlStop').hidden = !on;
       $('sSlStart').disabled = !!s.sandlord.off;
+    }
+    if (s.sandOcr) {
+      const o = s.sandOcr, set = (b) => t(b ? 'set.ocrSet' : 'set.ocrUnset');
+      $('sOcr').checked = o.on;
+      $('sOcrPick').textContent = t(o.need ? 'set.ocrRepick' : 'set.ocrPick');
+      $('sOcrTest').hidden = !(o.on && (o.need || o.time));
+      let txt = t('set.ocrZones', { a: set(o.need), b: set(o.time) });
+      if (o.on && o.last) {
+        const l = o.last;
+        const what = l.status === 'ok'
+          ? [l.need ? (l.good ? l.good + ' ' : '') + nf0.format(l.need) : null, l.timeMs ? t('ocr.time', { t: Math.round(l.timeMs / 60000) + ' min' }) : null].filter(Boolean).join(' · ')
+          : t('ocr.st.' + l.status);
+        txt += ' — ' + t('set.ocrLast', { time: new Date(l.at).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }), what });
+      }
+      $('sOcrState').textContent = txt;
     }
     if (document.activeElement !== $('sIdleSec')) $('sIdleSec').value = s.settings.idleAlertSec || 60;
     $('sMapSummary').checked = s.settings.mapSummary !== false;
