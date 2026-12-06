@@ -10,6 +10,7 @@ window.SITE_STR = {
     freePledge: "TLI Companion is free and will stay free forever: I commit to never making it paid.",
     footerLine: 'TLI Companion is a fan-made tool, not affiliated with XD Inc. Torchlight: Infinite and its assets belong to XD Inc.',
     footerCredits: 'Class IDs cross-checked with tliherorank.com',
+    footerPartners: 'In collaboration with',
     // Accueil
     homeTitle: "TLI Companion · profit tracker for Torchlight: Infinite",
     heroTitle: "How much did that map <em>really</em> make?",
@@ -86,6 +87,7 @@ window.SITE_STR = {
     freePledge: "TLI Companion est gratuit et le restera pour toujours : je m'engage à ne jamais le rendre payant.",
     footerLine: "TLI Companion est un outil de fan, non affilié à XD Inc. Torchlight: Infinite et ses ressources appartiennent à XD Inc.",
     footerCredits: 'Numéros de classes recoupés avec tliherorank.com',
+    footerPartners: 'En collaboration avec',
     homeTitle: "TLI Companion · suivi de profit pour Torchlight: Infinite",
     heroTitle: "Cette carte t'a <em>vraiment</em> rapporté combien ?",
     heroLead: "Un petit widget par-dessus le jeu compte chaque drop au prix du marché, moins ce que tu as dépensé en balises et compas. Il lit seulement le log du jeu. Gratuit, sur Windows.",
@@ -169,6 +171,7 @@ window.SITE_STR = {
     freePledge: "TLI Companion бесплатный и останется бесплатным навсегда: я обещаю никогда не делать его платным.",
     footerLine: "TLI Companion — фанатский инструмент, не связанный с XD Inc. Torchlight: Infinite и все её материалы принадлежат XD Inc.",
     footerCredits: "ID героев сверены с tliherorank.com",
+    footerPartners: "В сотрудничестве с",
     homeTitle: "TLI Companion · учёт профита в Torchlight: Infinite",
     heroTitle: "Сколько <em>на самом деле</em> принесла эта карта?",
     heroLead: "Небольшой виджет поверх игры считает каждый дроп по рыночной цене, минус потраченное на маяки и компасы. Читает только лог игры. Бесплатно, для Windows.",
@@ -304,6 +307,7 @@ window.SITE_STR = {
     freePledge: "TLI Companion 免费，并将永远免费：我承诺永远不会让它收费。",
     footerLine: "TLI Companion 是粉丝自制工具，与心动网络无关。火炬之光：无限及其素材归心动网络所有。",
     footerCredits: "英雄 ID 与 tliherorank.com 交叉核对",
+    footerPartners: "合作伙伴：",
     homeTitle: "TLI Companion · 火炬之光：无限 收益统计",
     heroTitle: "这张图<em>到底</em>赚了多少？",
     heroLead: "游戏上方的小窗口按市场价计算每一个掉落，并扣除信标和罗盘的花费。只读取游戏日志。免费，Windows 版。",
@@ -482,7 +486,7 @@ function renderLayout() {
     }).catch(() => {});
   }
   const footer = document.querySelector('footer.site');
-  if (footer) footer.innerHTML = `<div class="free-pledge">💚 ${esc(t('freePledge'))}</div><div style="margin-bottom:8px"><a href="${SUPPORT_URL}" target="_blank" rel="noopener" style="color:#ffdd00">☕ ${esc(t('supFooter'))}</a></div><div>${esc(t('footerLine'))} · <a href="https://github.com/julien-szy/tli-companion" target="_blank" rel="noopener">${esc(t('openSource'))}</a></div><div>${esc(t('footerCredits'))}</div><div style="margin-top:6px"><a href="/privacy">${LANG === 'fr' ? 'Confidentialité' : 'Privacy'}</a> · <a href="/terms">${LANG === 'fr' ? "Conditions d'utilisation" : 'Terms of use'}</a> · <a href="/why">${esc(t('navWhy'))}</a> · <a href="/data">${LANG === 'fr' ? 'Données du jeu' : 'Game data'}</a> · <a href="/api">${esc(t('navApi'))}</a> · <a href="${DISCORD_URL}" target="_blank" rel="noopener">Discord</a></div><div id="appVer" style="margin-top:8px"></div>`;
+  if (footer) footer.innerHTML = `<div class="free-pledge">💚 ${esc(t('freePledge'))}</div><div style="margin-bottom:8px"><a href="${SUPPORT_URL}" target="_blank" rel="noopener" style="color:#ffdd00">☕ ${esc(t('supFooter'))}</a></div><div>${esc(t('footerLine'))} · <a href="https://github.com/julien-szy/tli-companion" target="_blank" rel="noopener">${esc(t('openSource'))}</a></div><div>${esc(t('footerCredits'))}</div><div class="partners">🤝 ${esc(t('footerPartners'))} <a href="https://tlitoolkit.com" target="_blank" rel="noopener">TLI Toolkit</a> · <a href="https://github.com/tlidpscalc/TorchOfBuilding" target="_blank" rel="noopener">TorchOfBuilding</a></div><div style="margin-top:6px"><a href="/privacy">${LANG === 'fr' ? 'Confidentialité' : 'Privacy'}</a> · <a href="/terms">${LANG === 'fr' ? "Conditions d'utilisation" : 'Terms of use'}</a> · <a href="/why">${esc(t('navWhy'))}</a> · <a href="/data">${LANG === 'fr' ? 'Données du jeu' : 'Game data'}</a> · <a href="/api">${esc(t('navApi'))}</a> · <a href="${DISCORD_URL}" target="_blank" rel="noopener">Discord</a></div><div id="appVer" style="margin-top:8px"></div>`;
   // Lien « Donner mon avis » (formulaire texte seul, voir openFeedback).
   const fbl = document.createElement('div');
   fbl.style.marginTop = '6px';
