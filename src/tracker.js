@@ -88,6 +88,7 @@ class Tracker extends EventEmitter {
     this.starShards = {};         // Star Shards par région (clé du jeu -> valeur)
     this.sandGoods = {};          // stock de l'oasis (clé du jeu -> quantité)
     this.sandUi = { port: false, order: false, seq: this.sandUi ? this.sandUi.seq + 1 : 0 };
+    this.sandNeed = { key: null, qty: 0 }; // besoin d'une commande tapé dans le widget (ou sa fenêtre détachée)
     this.lastBeaconRegion = null; // région de la dernière balise utilisée (même hors session)
   }
 
@@ -216,19 +217,35 @@ class Tracker extends EventEmitter {
   }
 
   // Port et écran de commande. La demande d'une commande n'est pas écrite dans le log : le joueur la tape dans le
-  // widget, à tout moment (la saisie ne dépend pas de la détection). « seq » change au reroll et à la fermeture
-  // de la commande : le widget efface alors la saisie, pour ne jamais laisser un « assez » périmé.
+  // widget, à tout moment (la saisie ne dépend pas de la détection). Elle est gardée ici, partagée par le widget
+  // et la fenêtre détachée, et effacée au reroll et à la fermeture de la commande (« seq » change alors), pour ne
+  // jamais laisser un « assez » périmé.
+  _sandClear() {
+    this.sandUi.seq++;
+    this.sandNeed = { key: null, qty: 0 };
+  }
+
+  // Saisie du joueur : marchandise choisie (clé du jeu, ou null) et quantité demandée.
+  setSandNeed(n) {
+    const key = n && SAND_KEYS.has(n.key) ? n.key : null;
+    const qty = key ? Math.max(0, Math.min(99999999999, Math.floor(+n.qty) || 0)) : 0;
+    if (key === this.sandNeed.key && qty === this.sandNeed.qty) return false;
+    this.sandNeed = { key, qty };
+    if (!this.replay) this.emit('changed');
+    return true;
+  }
+
   _onSandUi(ev) {
     const ui = this.sandUi;
     if (ev.type === 'orderRefresh') {
       // « UIButton_Refresh » est un nom de bouton générique : on ne le compte qu'au Port.
       if (!(ui.port || ui.order)) return;
-      ui.seq++;
+      this._sandClear();
     } else {
       if (ui[ev.page] === ev.open) return;
       ui[ev.page] = ev.open;
-      if (ev.page === 'order' && !ev.open) ui.seq++;
-      else if (ev.page === 'port' && !ev.open) { if (ui.order) ui.seq++; ui.order = false; }
+      if (ev.page === 'order' && !ev.open) this._sandClear();
+      else if (ev.page === 'port' && !ev.open) { if (ui.order) this._sandClear(); ui.order = false; }
     }
     if (!this.replay) this.emit('changed');
   }
@@ -242,7 +259,7 @@ class Tracker extends EventEmitter {
     if (!this.inSandlord()) return null;
     const ui = this.sandUi;
     return {
-      port: ui.port, order: ui.order, seq: ui.seq,
+      port: ui.port, order: ui.order, seq: ui.seq, need: { ...this.sandNeed },
       goods: SAND_GOODS.map((g) => ({ ...g, qty: this.sandGoods[g.key] ?? null })),
     };
   }

@@ -1,0 +1,31 @@
+/* Bloc « Oasis stock » (Sandlord) : widget et fenêtre détachée. */
+.sgoods { flex: none; background: rgba(255,255,255,calc(0.035 * var(--bga))); border-radius: 9px; padding: 7px 8px; }
+.sg-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.sg-det { width: 20px; height: 20px; padding: 0; display: grid; place-items: center; flex: none; }
+.sg-det:hover { color: var(--text); background: rgba(255,255,255,.1); }
+.sg-det svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sg-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin-top: 5px; }
+.sg { display: flex; align-items: center; gap: 4px; min-width: 0; padding: 2px 3px; border: 1px solid transparent; border-radius: 6px; color: var(--text); font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
+.sg img { width: 17px; height: 17px; object-fit: contain; flex: none; }
+.sg:hover { background: rgba(255,255,255,.08); }
+.sg.sel { border-color: var(--accent); }
+.sg.zero { opacity: .45; }
+.sg-need { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; }
+.sg-need img { width: 20px; height: 20px; object-fit: contain; }
+.sg-need input { width: 88px; min-width: 0; font: inherit; color: var(--text); background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.18); border-radius: 5px; padding: 2px 6px; -webkit-app-region: no-drag; user-select: text; }
+.sg-need input:focus { outline: 1px solid var(--accent); }
+.sg-res { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sg-res.ok { color: var(--pos); } .sg-res.ko { color: var(--neg); }
+.sg-hint { color: var(--muted); font-size: 11px; margin-top: 5px; }
+.sg-x { margin-left: auto; width: 20px; height: 20px; padding: 0; font-size: 15px; line-height: 1; flex: none; }
+.sg-x:hover { color: var(--text); background: rgba(255,255,255,.1); }
+.sg.ok { border-color: var(--pos); background: rgba(95,211,141,.16); }
+.sg.ko { border-color: var(--neg); background: rgba(255,107,107,.16); }
+/* Compact (widget réduit ou ultra minimal) : plus serré, sans titre ni aide ; la saisie reste. */
+.sgoods.sg-compact { padding: 4px 6px; }
+.sgoods.sg-compact .sg-head { display: none; }
+.sgoods.sg-compact .sg-grid { margin-top: 0; gap: 1px 3px; }
+.sgoods.sg-compact .sg { font-size: 11px; padding: 1px 2px; }
+.sgoods.sg-compact .sg img { width: 15px; height: 15px; }
+.sgoods.sg-compact .sg-need { margin-top: 3px; }
+.sgoods.sg-compact .sg-hint { margin-top: 2px; font-size: 10.5px; }

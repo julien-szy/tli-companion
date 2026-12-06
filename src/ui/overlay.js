@@ -48,57 +48,36 @@ $('prismGold').onclick = () => prismId && tli.action('prismRarity', { id: prismI
 let recording = false;
 $('btnRec').onclick = () => tli.action(recording ? 'stopFarm' : 'startFarm');
 $('slBtn').onclick = (e) => { e.stopPropagation(); tli.action('sandlordStart'); }; // minuteur Sandlord : démarrer ou relancer
-// Oasis (Sandlord) : stocks lus dans le log ; la demande de la commande (absente du log) est tapée ici, à tout
-// moment : la saisie ne dépend pas de la détection de la commande, qui ne sert qu'à l'effacer (reroll, fermeture).
-let sgView = null, sgKey = null, sgSeq = null;
-const sgNum = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u202f');
-function renderGoods(v) {
-  sgView = v;
-  $('sGoods').hidden = !v;
-  if (!v) return;
-  // Reroll ou fermeture de la commande : la saisie précédente ne vaut plus.
-  if (v.seq !== sgSeq) { if (sgSeq !== null) { sgKey = null; $('sgQty').value = ''; } sgSeq = v.seq; }
-  const grid = $('sgGrid');
-  if (grid.childElementCount !== v.goods.length) {
-    grid.innerHTML = v.goods.map((g) => `<button class="sg" data-g="${esc(g.key)}">${icon(g.img)}<span></span></button>`).join('');
-  }
-  const need = parseInt($('sgQty').value.replace(/\D/g, ''), 10);
-  let sel = null;
-  v.goods.forEach((g, i) => {
-    const el = grid.children[i], on = g.key === sgKey;
-    el.lastElementChild.textContent = g.qty == null ? '–' : sgNum(g.qty);
-    el.title = g.name;
-    el.classList.toggle('zero', g.qty === 0);
-    el.classList.toggle('sel', on);
-    el.classList.toggle('ok', on && need > 0 && g.qty != null && g.qty >= need);
-    el.classList.toggle('ko', on && need > 0 && g.qty != null && g.qty < need);
-    if (on) sel = g;
-  });
-  $('sgNeed').hidden = !sel;
-  const res = $('sgRes');
-  res.textContent = ''; res.className = 'sg-res';
-  if (sel) {
-    if ($('sgImg').getAttribute('src') !== sel.img) $('sgImg').src = sel.img;
-    $('sgImg').title = sel.name;
-    if (need > 0 && sel.qty != null) {
-      const ok = sel.qty >= need;
-      res.textContent = ok ? '✔ ' + t('sg.enough') : '✖ ' + t('sg.missing', { n: sgNum(need - sel.qty) });
-      res.classList.add(ok ? 'ok' : 'ko');
-    }
-  }
-  const noStock = v.goods.every((g) => g.qty == null);
-  $('sgHint').textContent = noStock ? t('sg.noStock') : !sel ? t('sg.pick') : '';
-  $('sgHint').hidden = !$('sgHint').textContent;
+// Bloc « Oasis stock » (sandgoods.js) : dans le Sandlord, sauf s'il est masqué (Contenu du widget) ou détaché
+// dans sa propre fenêtre. Aussi en mode réduit (sous la barre) et ultra minimal (sous les lignes), plus serré :
+// la fenêtre grandit alors de sa hauteur (action « sandSpace »).
+const sGoods = SandGoods($('sGoods'));
+const sgHome = $('sGoods').parentNode, sgNext = $('sGoods').nextSibling;
+let sgSpace = 0;
+function sandSpace() {
+  const b = document.body, on = b.classList.contains('sgon') && (b.classList.contains('collapsed') || b.classList.contains('ultra'));
+  const h = on ? Math.ceil($('sGoods').getBoundingClientRect().height) + (b.classList.contains('ultra') ? 4 : 8) : 0;
+  if (h !== sgSpace) { sgSpace = h; tli.action('sandSpace', h); }
 }
-$('sgGrid').onclick = (e) => {
-  const b = e.target.closest('[data-g]');
-  if (!b || !sgView) return;
-  if (sgKey !== b.dataset.g) { sgKey = b.dataset.g; $('sgQty').value = ''; }
-  renderGoods(sgView);
-  $('sgQty').focus();
-};
-$('sgQty').oninput = () => { if (sgView) renderGoods(sgView); };
-$('sgClear').onclick = () => { sgKey = null; $('sgQty').value = ''; if (sgView) renderGoods(sgView); };
+new ResizeObserver(sandSpace).observe($('sGoods'));
+function renderGoods(s) {
+  const ov = s.settings.overlay, v = s.sandPort;
+  const on = !!v && !(ov.hide || []).includes('sandgoods') && !(s.settings.sandWin && s.settings.sandWin.detached);
+  const ultra = !!ov.ultra, compact = on && (ultra || ov.collapsed);
+  // Ultra : le panneau est caché, le bloc passe sous les lignes ; sinon il reste à sa place dans le widget.
+  const el = $('sGoods');
+  if (ultra && el.parentNode !== $('sgUltra')) $('sgUltra').appendChild(el);
+  else if (!ultra && el.parentNode !== sgHome) sgHome.insertBefore(el, sgNext);
+  if (ultra) {
+    const n = (ov.ultraLines || ['rec', 'map', 'ph', 'sess']).length || 1;
+    document.body.style.setProperty('--uh', (12 + n * 24) + 'px');
+  }
+  el.hidden = !on;
+  el.classList.toggle('sg-compact', compact);
+  document.body.classList.toggle('sgon', on);
+  if (on) sGoods.render(v);
+  sandSpace();
+}
 
 // Double-clic sur la barre = réduire / agrandir
 document.querySelector('.mini').ondblclick = () => tli.action('collapse');
@@ -251,7 +230,7 @@ tli.onState((s) => {
     $('tart').title = t('tart.tip', { entry: tt.entry, max: tt.max });
   }
 
-  renderGoods(s.sandPort);
+  renderGoods(s);
 
   // Minuteur Sandlord : affiché dès que le joueur est passé par le Sandlord (ou l'a lancé), ou s'il tourne.
   const sl = s.sandlord;

@@ -82,4 +82,26 @@ level('Content/Art/Season/S10/Maps/YunDuanLvZhou/YunDuanLvZhou', 5830);
 assert.strictEqual(view().port, false);
 assert.strictEqual(view().seq, seq);
 
+// Saisie du joueur gardée par l'app (partagée widget / fenêtre détachée).
+assert.deepStrictEqual(view().need, { key: null, qty: 0 });
+assert.strictEqual(tracker.setSandNeed({ key: 'Coin_820', qty: '5764' }), true);
+assert.deepStrictEqual(view().need, { key: 'Coin_820', qty: 5764 });
+assert.strictEqual(tracker.setSandNeed({ key: 'Coin_820', qty: 5764 }), false, 'même saisie : rien ne change');
+tracker.setSandNeed({ key: 'Pas_une_marchandise', qty: 3 });
+assert.deepStrictEqual(view().need, { key: null, qty: 0 }, 'clé inconnue : saisie vidée');
+tracker.setSandNeed({ key: 'Coin_809', qty: 100 });
+// Changement de zone : gardée.
+level('Content/Art/Season/S10/Maps/YunDuanLvZhou/YunDuanLvZhou', 5830);
+assert.deepStrictEqual(view().need, { key: 'Coin_809', qty: 100 });
+// Reroll au Port : effacée.
+page('S10GamePlayBuildingAirport', 'Run');
+feed('UIButton@ normal-click UIButton_Refresh');
+assert.deepStrictEqual(view().need, { key: null, qty: 0 });
+// Ouverture d'une commande : gardée ; fermeture : effacée.
+tracker.setSandNeed({ key: 'Coin_809', qty: 100 });
+page('S10GamePlayTradePortDetail', 'Run');
+assert.strictEqual(view().need.qty, 100);
+page('S10GamePlayTradePortDetail', 'Destory');
+assert.deepStrictEqual(view().need, { key: null, qty: 0 });
+
 console.log('Port Sandlord : OK');
