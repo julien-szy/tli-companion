@@ -48,15 +48,16 @@ $('prismGold').onclick = () => prismId && tli.action('prismRarity', { id: prismI
 let recording = false;
 $('btnRec').onclick = () => tli.action(recording ? 'stopFarm' : 'startFarm');
 $('slBtn').onclick = (e) => { e.stopPropagation(); tli.action('sandlordStart'); }; // minuteur Sandlord : démarrer ou relancer
-// Port de l'oasis (Sandlord) : stocks lus dans le log ; la demande de la commande (absente du log) est tapée ici.
+// Oasis (Sandlord) : stocks lus dans le log ; la demande de la commande (absente du log) est tapée ici, à tout
+// moment : la saisie ne dépend pas de la détection de la commande, qui ne sert qu'à l'effacer (reroll, fermeture).
 let sgView = null, sgKey = null, sgSeq = null;
 const sgNum = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u202f');
 function renderGoods(v) {
   sgView = v;
   $('sGoods').hidden = !v;
   if (!v) return;
-  // Autre commande, fermeture ou reroll : la saisie précédente ne vaut plus.
-  if (v.seq !== sgSeq) { sgSeq = v.seq; sgKey = null; $('sgQty').value = ''; }
+  // Reroll ou fermeture de la commande : la saisie précédente ne vaut plus.
+  if (v.seq !== sgSeq) { if (sgSeq !== null) { sgKey = null; $('sgQty').value = ''; } sgSeq = v.seq; }
   const grid = $('sgGrid');
   if (grid.childElementCount !== v.goods.length) {
     grid.innerHTML = v.goods.map((g) => `<button class="sg" data-g="${esc(g.key)}">${icon(g.img)}<span></span></button>`).join('');
@@ -64,7 +65,7 @@ function renderGoods(v) {
   const need = parseInt($('sgQty').value.replace(/\D/g, ''), 10);
   let sel = null;
   v.goods.forEach((g, i) => {
-    const el = grid.children[i], on = v.order && g.key === sgKey;
+    const el = grid.children[i], on = g.key === sgKey;
     el.lastElementChild.textContent = g.qty == null ? '–' : sgNum(g.qty);
     el.title = g.name;
     el.classList.toggle('zero', g.qty === 0);
@@ -86,17 +87,18 @@ function renderGoods(v) {
     }
   }
   const noStock = v.goods.every((g) => g.qty == null);
-  $('sgHint').textContent = noStock ? t('sg.noStock') : v.order && !sel ? t('sg.pick') : '';
+  $('sgHint').textContent = noStock ? t('sg.noStock') : !sel ? t('sg.pick') : '';
   $('sgHint').hidden = !$('sgHint').textContent;
 }
 $('sgGrid').onclick = (e) => {
   const b = e.target.closest('[data-g]');
-  if (!b || !sgView || !sgView.order) return;
+  if (!b || !sgView) return;
   if (sgKey !== b.dataset.g) { sgKey = b.dataset.g; $('sgQty').value = ''; }
   renderGoods(sgView);
   $('sgQty').focus();
 };
 $('sgQty').oninput = () => { if (sgView) renderGoods(sgView); };
+$('sgClear').onclick = () => { sgKey = null; $('sgQty').value = ''; if (sgView) renderGoods(sgView); };
 
 // Double-clic sur la barre = réduire / agrandir
 document.querySelector('.mini').ondblclick = () => tli.action('collapse');

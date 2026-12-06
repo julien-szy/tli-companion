@@ -199,6 +199,8 @@
   .sg-res { font-weight: 700; font-variant-numeric: tabular-nums; }
   .sg-res.ok { color: var(--pos); } .sg-res.ko { color: var(--neg); }
   .sg-hint { color: var(--muted); font-size: 11px; margin-top: 5px; }
+  .sg-x { margin-left: auto; width: 20px; height: 20px; padding: 0; font-size: 15px; line-height: 1; }
+  .sg-x:hover { color: var(--text); background: rgba(255,255,255,.1); }
   .sg.ok { border-color: var(--pos); background: rgba(95,211,141,.16); }
   .sg.ko { border-color: var(--neg); background: rgba(255,107,107,.16); }
   [hidden], .woff { display: none !important; }
@@ -246,7 +248,7 @@
     <div id="sGoods" class="sgoods" data-w="sandgoods" hidden>
       <div class="k" data-i18n="sg.title"></div>
       <div class="sg-grid" id="sgGrid"></div>
-      <div class="sg-need" id="sgNeed" hidden><img id="sgImg" alt=""><span data-i18n="sg.need"></span><input id="sgQty" inputmode="numeric" autocomplete="off" maxlength="11"><span class="sg-res" id="sgRes"></span></div>
+      <div class="sg-need" id="sgNeed" hidden><img id="sgImg" alt=""><span data-i18n="sg.need"></span><input id="sgQty" inputmode="numeric" autocomplete="off" maxlength="11"><span class="sg-res" id="sgRes"></span><button class="sg-x" id="sgClear" data-i18n-title="sg.clear">×</button></div>
       <div class="sg-hint" id="sgHint"></div>
     </div>
 
