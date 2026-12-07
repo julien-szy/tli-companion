@@ -246,8 +246,9 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
         if (added) {
           db.prepare('UPDATE hub_tables SET row_count = (SELECT COUNT(*) FROM hub_rows WHERE tbl = ?), updated_at = ? WHERE id = ?').run(SYSTEM_TABLE, now, SYSTEM_TABLE);
           audit(SYSTEM, 'import', SYSTEM_TABLE, { rows: added });
-          // Fichier téléchargeable de cette version : refait avec les nouvelles lignes.
+          // Fichier téléchargeable de cette version et paquet complet : refaits avec les nouvelles lignes.
           for (const f of fs.readdirSync(OUT_DIR)) if (f.startsWith(SYSTEM_TABLE + '.')) try { fs.unlinkSync(path.join(OUT_DIR, f)); } catch { /* déjà parti */ }
+          metaSet('pack_rev', +metaGet('pack_rev', '0') + 1);
         }
       });
     }
