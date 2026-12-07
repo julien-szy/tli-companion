@@ -2,6 +2,8 @@
 // build), résumé (héros, niveau, compétence, DPS porté par le build), partage sans compte (lien court /b/<id>, même
 // code = même lien, origine vérifiée, limite par IP, clé pour retirer), page publique avec balises Open Graph,
 // liens /b/<id> du TOB : TOB pour qui y a accès, visionneuse sinon (avec le code TOB1 joint, ou un message).
+// Rendre public : seulement le compte qui a créé le lien sur /v, qui donne sa clé de retrait, ou un admin ; un lien
+// créé par un outil n'a pas de créateur (clé ou admin).
 // Serveur lancé sur une base vide. Lancé par npm test.
 const assert = require('assert');
 const fs = require('fs');
@@ -77,7 +79,7 @@ const BUILD = {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tli-build-view-'));
   const port = 20000 + Math.floor(Math.random() * 20000);
   // TOB réservé à un compte (tob-access.json) : un visiteur d'un autre hôte que localhost n'y a pas accès.
-  fs.writeFileSync(path.join(dir, 'tob-access.json'), JSON.stringify({ userIds: ['someone'] }));
+  fs.writeFileSync(path.join(dir, 'tob-access.json'), JSON.stringify({ userIds: ['someone'], adminIds: ['bvadmin'] }));
   const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'server.js')], {
     env: { ...process.env, PORT: String(port), DATA_DIR: dir, HOST: '127.0.0.1' }, stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -286,8 +288,92 @@ const BUILD = {
     assert.strictEqual(new Set(ids).size, ids.length, 'identifiants uniques');
     const cols = db.prepare('PRAGMA table_info(build_views)').all().map((c) => c.name);
     assert.ok(!cols.some((c) => /ip|user/i.test(c)), 'ni IP stockée');
-    // Compte : seulement celui qui a rendu un build public (owner_id, test/public-builds.js), jamais au partage.
-    assert.strictEqual(db.prepare("SELECT COUNT(*) n FROM build_views WHERE owner_id <> ''").get().n, 0, 'pas de compte gardé au partage');
+    // Partage anonyme : ni compte qui publie (owner_id), ni créateur (creator_id).
+    assert.strictEqual(db.prepare("SELECT COUNT(*) n FROM build_views WHERE owner_id <> '' OR creator_id <> ''").get().n, 0, 'pas de compte gardé au partage anonyme');
+
+    // ---- Rendre public : réservé au créateur du lien (compte ou clé) et aux admins ----
+    const sha = (x) => require('crypto').createHash('sha256').update(x).digest('hex');
+    const U = {};
+    for (const id of ['alice', 'bob', 'bvadmin']) {
+      const web = require('crypto').randomBytes(32).toString('base64url');
+      db.prepare('INSERT INTO users (id, name, token_hash, created_at) VALUES (?, ?, ?, ?)').run(id, id, sha('tok' + id), Date.now());
+      db.prepare('INSERT INTO sessions (token_hash, user_id, kind, created_at, expires_at) VALUES (?, ?, ?, ?, ?)').run(sha(web), id, 'web', Date.now(), Date.now() + 86400000);
+      U[id] = web;
+    }
+    const COOKIE_ORIGIN = 'http://localhost:8099';
+    const as = (p, user, { method = 'GET', body, ip = '10.3.0.1' } = {}) => fetch(base + p, {
+      method, headers: { 'User-Agent': 'Mozilla/5.0 test', 'X-Forwarded-For': ip, Origin: COOKIE_ORIGIN, ...(user ? { Cookie: `tlic_s=${U[user]}` } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const pubAs = (id, user, body = {}, ip) => as(`/api/v/${id}/publish`, user, { method: 'POST', body, ip });
+    const infoAs = async (id, user) => (await as(`/api/v/${id}`, user)).json();
+    const shareAs = async (lvl, user) => (await as('/api/v/share', user, { method: 'POST', body: { code: encode({ ...BUILD, character_level: lvl }) }, ip: '10.3.0.2' })).json();
+
+    // Créé par alice connectée : creator_id gardé, jamais renvoyé.
+    const sA = await shareAs(61, 'alice');
+    assert.ok(sA.id && sA.key, 'partage connecté : lien et clé');
+    assert.strictEqual(db.prepare('SELECT creator_id FROM build_views WHERE id = ?').get(sA.id).creator_id, 'alice', 'créateur gardé');
+    let ja = await infoAs(sA.id, 'alice');
+    assert.deepStrictEqual([ja.canPublish, ja.public, 'creator_id' in ja, 'creatorId' in ja], [true, false, false, false], 'alice peut publier ; créateur non exposé');
+    assert.strictEqual((await infoAs(sA.id, 'bob')).canPublish, false, 'bob ne peut pas publier');
+    assert.strictEqual((await infoAs(sA.id, null)).canPublish, false, 'anonyme non plus');
+    // Un autre compte : 403 (même avec une mauvaise clé) ; sans compte : 401.
+    assert.strictEqual((await pubAs(sA.id, 'bob')).status, 403, 'autre compte : 403');
+    assert.strictEqual((await pubAs(sA.id, 'bob', { key: 'wrong-key-wrong-key' })).status, 403, 'mauvaise clé : 403');
+    assert.strictEqual((await pubAs(sA.id, null, { key: sA.key })).status, 401, 'clé sans compte : 401');
+    assert.strictEqual((await infoAs(sA.id, 'alice')).public, false, 'toujours privé');
+    // Le créateur connecté publie (sans clé).
+    r = await pubAs(sA.id, 'alice');
+    assert.ok(r.ok && (await r.json()).public === true, 'créateur connecté : publié');
+    ja = await infoAs(sA.id, 'alice');
+    assert.deepStrictEqual([ja.public, ja.mine, ja.canUnpublish, ja.canPublish], [true, true, true, false], 'public, à alice');
+    assert.strictEqual((await pubAs(sA.id, 'bob')).status, 403, 'déjà public : toujours 403 pour un autre compte');
+    assert.strictEqual(db.prepare('SELECT owner_id FROM build_views WHERE id = ?').get(sA.id).owner_id, 'alice', 'inchangé');
+
+    // Créé sans compte : la bonne clé permet de publier (le navigateur qui l'a créé, une fois connecté).
+    const sK = await shareAs(62, null);
+    assert.strictEqual(db.prepare('SELECT creator_id FROM build_views WHERE id = ?').get(sK.id).creator_id, '', 'anonyme : pas de créateur');
+    assert.strictEqual((await infoAs(sK.id, 'bob')).canPublish, false, 'sans clé, le serveur ne sait pas');
+    assert.strictEqual((await pubAs(sK.id, 'alice')).status, 403, 'sans clé : 403');
+    r = await pubAs(sK.id, 'bob', { key: sK.key });
+    assert.ok(r.ok, 'bonne clé : publié');
+    assert.strictEqual(db.prepare('SELECT owner_id FROM build_views WHERE id = ?').get(sK.id).owner_id, 'bob', 'au nom du compte connecté');
+    // Même code partagé ensuite par un compte : même lien, le créateur ne change pas.
+    const sK2 = await shareAs(63, null);
+    const again3 = await shareAs(63, 'alice');
+    assert.ok(again3.id === sK2.id && !again3.key, 'même lien, sans clé');
+    assert.strictEqual((await infoAs(sK2.id, 'alice')).canPublish, false, 'le créateur reste le premier');
+
+    // Admin : peut publier n'importe quel lien.
+    assert.strictEqual((await infoAs(sK2.id, 'bvadmin')).canPublish, true, 'admin : canPublish');
+    assert.ok((await pubAs(sK2.id, 'bvadmin')).ok, 'admin : publié');
+
+    // Lien créé par un outil (clé d'outil) : pas de créateur ; personne ne le publie depuis le site sans sa clé, sauf un admin.
+    const t1 = await (await api('/api/public/v1/builds', { method: 'POST', body: { code: encode({ ...BUILD, character_level: 64 }) }, headers: KEY, ip: '10.3.0.3' })).json();
+    assert.ok(t1.id && t1.deleteKey, 'lien d outil');
+    let jt = await infoAs(t1.id, 'alice');
+    assert.deepStrictEqual([jt.canPublish, jt.byTool], [false, true], 'lien d outil : pas de bouton');
+    assert.strictEqual((await pubAs(t1.id, 'alice')).status, 403, 'lien d outil : 403 pour un compte');
+    assert.strictEqual((await pubAs(t1.id, 'bob')).status, 403, 'lien d outil : 403 pour un autre');
+    assert.strictEqual((await infoAs(t1.id, 'bvadmin')).canPublish, true, 'lien d outil : admin canPublish');
+    assert.ok((await pubAs(t1.id, 'bvadmin')).ok, 'lien d outil : admin publie');
+    // Ce que la doc propose aux outils : passer la clé de retrait à leur utilisateur, qui publie connecté.
+    const t2 = await (await api('/api/public/v1/builds', { method: 'POST', body: { code: encode({ ...BUILD, character_level: 65 }) }, headers: KEY, ip: '10.3.0.3' })).json();
+    assert.ok((await pubAs(t2.id, 'bob', { key: t2.deleteKey })).ok, 'lien d outil : publié avec sa clé');
+    // Le POST des outils reste inchangé : public: true refusé.
+    r = await api('/api/public/v1/builds', { method: 'POST', body: { code: encode({ ...BUILD, character_level: 66 }), public: true }, headers: KEY, ip: '10.3.0.3' });
+    assert.deepStrictEqual([r.status, (await r.json()).reason], [400, 'public-needs-login'], 'API : public: true toujours refusé');
+
+    // Retrait comme avant : rendre privé (compte qui a publié ou admin), retirer le lien avec sa clé.
+    assert.strictEqual((await as(`/api/v/${sA.id}/unpublish`, 'bob', { method: 'POST', body: {} })).status, 403, 'privé : 403 pour un autre compte');
+    assert.ok((await as(`/api/v/${sA.id}/unpublish`, 'alice', { method: 'POST', body: {} })).ok, 'privé : alice');
+    assert.strictEqual((await infoAs(sA.id, 'alice')).canPublish, true, 'à nouveau publiable par son créateur');
+    assert.ok((await as(`/api/v/${sK.id}/unpublish`, 'bvadmin', { method: 'POST', body: {} })).ok, 'privé : admin');
+    assert.ok((await req(`/api/v/${sK2.id}/delete`, { method: 'POST', body: { key: 'nope' } })).status === 404, 'retrait : mauvaise clé');
+    assert.ok((await api(`/api/public/v1/builds/${t2.id}`, { method: 'DELETE', headers: { 'X-Delete-Key': t2.deleteKey }, ip: '10.3.0.3' })).ok, 'retrait d un lien public d outil avec sa clé');
+    assert.strictEqual((await req(`/api/v/${t2.id}`, { origin: null })).status, 404, 'retiré');
+    r = await req(`/api/v/${sK.id}/delete`, { method: 'POST', body: { key: sK.key }, ip: '10.3.0.4' });
+    assert.ok(r.ok, 'retrait /v avec sa clé');
     db.close();
     console.log('build-view : OK');
   } finally {

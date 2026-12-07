@@ -1,5 +1,5 @@
 // Builds publics (server/buildView.js) : « Rendre ce build public » depuis la visionneuse, connecté seulement (401
-// sinon), « Rendre privé » réservé au compte qui l'a publié et aux admins, limites, index de la liste (listingOf),
+// sinon) et créateur du lien (403 sinon, détail dans test/build-view.js), « Rendre privé » réservé au compte qui l'a publié et aux admins, limites, index de la liste (listingOf),
 // liste filtrée et triée (GET /api/v/builds, GET /api/public/v1/builds) avec ses facettes (auteur = nom du compte),
 // POST de l'API sans public: true, page /b. Serveur lancé sur une base vide. Lancé par npm test.
 const assert = require('assert');
@@ -68,12 +68,12 @@ const build = (o = {}) => ({
       headers: { 'User-Agent': 'Mozilla/5.0 test', 'X-Forwarded-For': ip, ...(origin ? { Origin: origin } : {}), ...(user ? { Cookie: `tlic_s=${users[user].web}` } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) },
       body: body ? JSON.stringify(body) : undefined,
     });
-    const share = async (b, extra = {}, ip = '10.2.0.2') => (await (await req('/api/v/share', { method: 'POST', body: { code: encode(b), ...extra }, ip })).json()).id;
+    const share = async (b, extra = {}, user) => (await (await req('/api/v/share', { method: 'POST', body: { code: encode(b), ...extra }, ip: '10.2.0.2', user })).json()).id;
     const info = async (id, user) => (await req(`/api/v/${id}`, { user, origin: null })).json();
     const list = async (qs = '') => (await req('/api/v/builds' + qs, { origin: null })).json();
 
     // Partager puis rendre public
-    const a = await share(build({ items: ['Blind Vision'], traits: ['Gale'], dps: 3e12, level: 100 }), { title: 'Erika crit' });
+    const a = await share(build({ items: ['Blind Vision'], traits: ['Gale'], dps: 3e12, level: 100 }), { title: 'Erika crit' }, 'alice');
     let j = await info(a);
     assert.deepStrictEqual([j.public, j.canUnpublish], [false, false], 'pas public au partage');
     assert.strictEqual((await req(`/api/v/${a}/publish`, { method: 'POST', body: {}, origin: 'https://evil.example' })).status, 403, 'autre site refusé');
@@ -88,11 +88,13 @@ const build = (o = {}) => ({
     assert.strictEqual((await info(a, 'bob')).canUnpublish, false, 'bob ne peut pas le retirer');
     assert.strictEqual((await info(a)).canUnpublish, false, 'sans compte non plus');
     r = await req(`/api/v/${a}/publish`, { method: 'POST', body: {}, user: 'bob' });
+    assert.strictEqual(r.status, 403, 'pas créé par bob : 403');
+    r = await req(`/api/v/${a}/publish`, { method: 'POST', body: {}, user: 'alice' });
     assert.ok(r.ok && (await r.json()).already, 'déjà public : rien ne change');
     assert.strictEqual((await info(a, 'alice')).canUnpublish, true, 'toujours à alice');
 
     // Publié par bob : alice ne peut pas le rendre privé, l'admin si
-    const b = await share(build({ hero: 'Escapist|Bing', tree: 'Blast_Nova', skill: 'Mind Control', items: ['Blind Vision', 'Air Treaders'], dps: 5e8, level: 80 }));
+    const b = await share(build({ hero: 'Escapist|Bing', tree: 'Blast_Nova', skill: 'Mind Control', items: ['Blind Vision', 'Air Treaders'], dps: 5e8, level: 80 }), {}, 'bob');
     r = await req(`/api/v/${b}/publish`, { method: 'POST', body: { title: 'Bing minions' }, user: 'bob' });
     assert.ok(r.ok, 'publié par bob');
     j = await info(b, 'alice');
@@ -109,7 +111,8 @@ const build = (o = {}) => ({
     assert.strictEqual(c.public, false, 'API : privé');
     r = await fetch(base + '/api/public/v1/builds', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.2.0.3' }, body: JSON.stringify({ code: encode(build()), public: true }) });
     assert.deepStrictEqual([r.status, (await r.json()).reason], [400, 'public-needs-login'], 'API : public: true refusé');
-    assert.ok((await req(`/api/v/${c.id}/publish`, { method: 'POST', body: {}, user: 'boss' })).ok, 'lien de l outil publié par un compte');
+    assert.strictEqual((await req(`/api/v/${c.id}/publish`, { method: 'POST', body: {}, user: 'alice' })).status, 403, 'lien de l outil : pas par un compte');
+    assert.ok((await req(`/api/v/${c.id}/publish`, { method: 'POST', body: {}, user: 'boss' })).ok, 'lien de l outil publié par un admin');
     const priv = await (await fetch(base + '/api/public/v1/builds', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.2.0.3' }, body: JSON.stringify({ code: encode(build({ level: 70 })), title: 'Private' }) })).json();
 
     let L = await list();
@@ -154,10 +157,11 @@ const build = (o = {}) => ({
     assert.ok((await req(`/api/v/${b}/unpublish`, { method: 'POST', body: {}, user: 'boss' })).ok, 'admin : rend privé celui de bob');
     assert.strictEqual((await req(`/api/v/${b}/unpublish`, { method: 'POST', body: {}, user: 'boss' })).status, 404, 'déjà privé : 404');
     assert.strictEqual(db.prepare('SELECT owner_id FROM build_views WHERE id = ?').get(a).owner_id, '', 'compte effacé en le rendant privé');
-    // Republier par bob : le build est maintenant à bob
-    assert.ok((await req(`/api/v/${a}/publish`, { method: 'POST', body: {}, user: 'bob' })).ok, 'republié par bob');
-    assert.deepStrictEqual([(await info(a, 'alice')).canUnpublish, (await info(a, 'bob')).canUnpublish], [false, true], 'republié : à bob');
-    assert.strictEqual((await list()).builds.find((x) => x.id === a).author, 'bob', 'auteur : bob');
+    // Republier : bob ne peut pas (pas son lien), alice si
+    assert.strictEqual((await req(`/api/v/${a}/publish`, { method: 'POST', body: {}, user: 'bob' })).status, 403, 'bob ne republie pas le lien d alice');
+    assert.ok((await req(`/api/v/${a}/publish`, { method: 'POST', body: {}, user: 'alice' })).ok, 'republié par alice');
+    assert.deepStrictEqual([(await info(a, 'alice')).canUnpublish, (await info(a, 'bob')).canUnpublish], [true, false], 'republié : à alice');
+    assert.strictEqual((await list()).builds.find((x) => x.id === a).author, 'alice', 'auteur : alice');
     assert.strictEqual(db.prepare("SELECT COUNT(*) n FROM build_views WHERE public_at IS NOT NULL AND owner_id = ''").get().n, 0, 'tout build public a un compte');
     // Retrait du lien avec sa clé : sorti de la liste aussi
     const del = await fetch(base + `/api/public/v1/builds/${c.id}`, { method: 'DELETE', headers: { 'X-Delete-Key': c.deleteKey, 'X-Forwarded-For': '10.2.0.3' } });

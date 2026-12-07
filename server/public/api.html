@@ -389,6 +389,7 @@ openUrl(link.url);</code></pre>
   "public": false
 }</code></pre>
   <p>Keep <code>deleteKey</code> if your tool lets its users remove the link: it is shown only once.</p>
+  <p>Only the author of a link can make it public. A link created by a tool has no author account, so nobody can make it public from its page unless they hold its <code>deleteKey</code>. To offer it to your user, open <code>https://tlicompanion.com/b/&lt;id&gt;#key=&lt;deleteKey&gt;</code> in their browser: the page keeps the key (the fragment is never sent to the server) and shows “Make this build public” once they are logged in. Give the key only to the user who made the build: it also removes the link.</p>
   <p>Errors are JSON <code>{ "error": "…", "reason": "…" }</code>:</p>
   <div class="tbl"><table><tr><th>Status</th><th>When</th></tr>
     <tr><td><code>400</code></td><td>Not a valid code. <code>reason</code>: <code>no-code</code>, <code>not-tob1</code>, <code>too-long</code>, <code>bad-base64</code>, <code>too-short</code>, <code>too-large</code>, <code>bad-zlib</code>, <code>bad-json</code>, <code>not-object</code>, <code>not-a-build</code> or <code>bad-length</code> (wrong declared length or bytes after the zlib stream). Also invalid JSON.</td></tr>
@@ -724,6 +725,7 @@ openUrl(link.url);</code></pre>
   "public": false
 }</code></pre>
   <p>Garde <code>deleteKey</code> si ton outil permet à ses utilisateurs de retirer le lien : elle n'est donnée qu'une fois.</p>
+  <p>Seul l'auteur d'un lien peut le rendre public. Un lien créé par un outil n'a pas de compte auteur : personne ne peut le rendre public depuis sa page sans sa <code>deleteKey</code>. Pour le proposer à ton utilisateur, ouvre <code>https://tlicompanion.com/b/&lt;id&gt;#key=&lt;deleteKey&gt;</code> dans son navigateur : la page garde la clé (le fragment n'est jamais envoyé au serveur) et affiche « Rendre ce build public » une fois connecté. Ne donne la clé qu'à l'utilisateur qui a fait le build : elle permet aussi de retirer le lien.</p>
   <p>Les erreurs sont en JSON <code>{ "error": "…", "reason": "…" }</code> :</p>
   <div class="tbl"><table><tr><th>Statut</th><th>Quand</th></tr>
     <tr><td><code>400</code></td><td>Code invalide. <code>reason</code> : <code>no-code</code>, <code>not-tob1</code>, <code>too-long</code>, <code>bad-base64</code>, <code>too-short</code>, <code>too-large</code>, <code>bad-zlib</code>, <code>bad-json</code>, <code>not-object</code>, <code>not-a-build</code> ou <code>bad-length</code> (longueur annoncée fausse ou octets après le flux zlib). Aussi un JSON invalide.</td></tr>

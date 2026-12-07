@@ -6,8 +6,9 @@
 //     (le build s'affiche si le TOB a joint son code TOB1, sinon un message dit que le TOB n'est pas encore ouvert).
 // Le code est décodé dans le navigateur pour l'affichage ; ici seulement pour vérifier un partage et écrire les
 // balises Open Graph (aperçu Discord). Stocké : le code, le titre et l'auteur saisis (facultatifs), un résumé
-// (héros, niveau, compétence, DPS) et la date. Pas de compte, pas d'adresse IP ; une clé secrète gardée par le
-// navigateur qui partage (on n'en garde que l'empreinte) permet de retirer le partage.
+// (héros, niveau, compétence, DPS) et la date. Pas d'adresse IP ; une clé secrète gardée par le navigateur qui partage
+// (on n'en garde que l'empreinte) permet de retirer le partage, et de le rendre public. Le compte connecté au moment du
+// partage sur /v (creator_id, jamais affiché) peut aussi le rendre public.
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -158,6 +159,9 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
   try { db.exec('ALTER TABLE build_views ADD COLUMN public_at INTEGER'); } catch { /* déjà là */ }
   try { db.exec("ALTER TABLE build_views ADD COLUMN owner_id TEXT NOT NULL DEFAULT ''"); } catch { /* déjà là */ }
   try { db.exec("ALTER TABLE build_views ADD COLUMN listing TEXT NOT NULL DEFAULT ''"); } catch { /* déjà là */ }
+  // Compte connecté qui a créé le lien sur /v (vide : anonyme, outil, ou lien antérieur). Seuls lui, la clé de
+  // retrait et un admin peuvent rendre le build public.
+  try { db.exec("ALTER TABLE build_views ADD COLUMN creator_id TEXT NOT NULL DEFAULT ''"); } catch { /* déjà là */ }
   db.exec('CREATE INDEX IF NOT EXISTS build_views_public ON build_views (public_at)');
   db.exec('CREATE INDEX IF NOT EXISTS build_views_hash ON build_views (code_hash)');
   db.exec('CREATE INDEX IF NOT EXISTS build_views_created ON build_views (created_at)');
@@ -180,7 +184,8 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
   // Partager (visionneuse et API publique) : un code TOB1, un titre et un auteur facultatifs. Le même code avec le
   // même titre et le même auteur redonne le même lien, sans clé de retrait (seul le premier peut le retirer).
   // strict : refuse aussi ce que le lecteur strict de TorchOfBuilding refuse. source : nom de l'outil (clé d'API).
-  function share({ code, title, author }, { strict = false, source = '' } = {}) {
+  // creatorId : compte connecté qui partage depuis /v (un lien déjà là garde son créateur).
+  function share({ code, title, author }, { strict = false, source = '', creatorId = '' } = {}) {
     const d = decodeTob1(code);
     if (!d.ok) throw Object.assign(new HttpError(400, `invalid TOB1 code: ${REASONS[d.error] || d.error}`), { reason: d.error });
     if (strict && !d.strict) throw Object.assign(new HttpError(400, `invalid TOB1 code: ${REASONS['bad-length']}`), { reason: 'bad-length' });
@@ -194,8 +199,8 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     if (n >= (source ? TOOL_DAY_CAP : DAY_CAP)) throw new HttpError(429, 'too many shared builds today, try again tomorrow');
     const id = newId();
     const key = crypto.randomBytes(18).toString('base64url');
-    db.prepare('INSERT INTO build_views (id, code_hash, key_hash, code, title, author, summary, source, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(id, hash, sha256('bvkey:' + key), d.code, title, author, JSON.stringify(summaryOf(d.build)), oneLine(source, 60), Date.now());
+    db.prepare('INSERT INTO build_views (id, code_hash, key_hash, code, title, author, summary, source, creator_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(id, hash, sha256('bvkey:' + key), d.code, title, author, JSON.stringify(summaryOf(d.build)), oneLine(source, 60), String(creatorId || ''), Date.now());
     return { id, key, created: true };
   }
   const unshare = (id, key) => {
@@ -214,12 +219,17 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     return /_Epic_/.test(gearIcons[name] || '');
   };
   const PUB_DAY_CAP = 2000; // publications par jour, tous visiteurs confondus
+  // Qui peut rendre un lien public : le compte qui l'a créé sur /v, qui donne sa clé de retrait (le navigateur qui l'a
+  // créé, ou un outil qui la passe à son utilisateur), ou un admin. Un lien d'outil n'a pas de créateur : clé ou admin.
+  const keyOk = (v, key) => !!(key && typeof key === 'string' && v.key_hash === sha256('bvkey:' + key));
+  const mayPublish = (v, userId, key) => !!userId && ((v.creator_id && v.creator_id === userId) || keyOk(v, key) || (Accounts && Accounts.isAdminId(userId)));
   // Rendre public : le lien garde son code ; un titre donné ici remplit celui du lien s'il est vide. ownerId : le
   // compte connecté (obligatoire), affiché comme auteur dans la liste. Déjà public : rien ne change (ni le compte).
-  function publish(id, { title } = {}, ownerId) {
+  function publish(id, { title, key } = {}, ownerId) {
     if (!ownerId) throw new HttpError(401, 'login required to make a build public');
-    const v = db.prepare('SELECT id, code, title, author, public_at FROM build_views WHERE id = ?').get(id);
+    const v = db.prepare('SELECT id, code, title, author, public_at, key_hash, creator_id FROM build_views WHERE id = ?').get(id);
     if (!v) throw new HttpError(404, 'build not found');
+    if (!mayPublish(v, ownerId, key)) throw new HttpError(403, 'only the author of this link can make it public');
     if (v.public_at) return { id, public: true, already: true };
     const n = db.prepare('SELECT COUNT(*) n FROM build_views WHERE public_at > ?').get(Date.now() - 86400000).n;
     if (n >= PUB_DAY_CAP) throw new HttpError(429, 'too many public builds today, try again tomorrow');
@@ -303,7 +313,8 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     return queryPublic(url.searchParams);
   });
 
-  // Rendre public : connecté seulement (401 sinon), origine du site, 20 par heure et par IP.
+  // Rendre public : connecté seulement (401 sinon), et créateur du lien, bonne clé ({ key }) ou admin (403 sinon) ;
+  // origine du site, 20 par heure et par IP.
   route('POST', /^\/api\/v\/([A-Za-z0-9]{8})\/publish$/, async (req, url, m) => {
     if (!originOk(req)) throw new HttpError(403, 'bad origin');
     const me = Accounts && Accounts.authOptional(req);
@@ -330,7 +341,8 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     if (!originOk(req)) throw new HttpError(403, 'bad origin');
     rateLimit('bvshare:' + clientIp(req), 20, 3600000);
     const b = await readJson(req, MAX_CODE + 4096);
-    const r = share(b);
+    const me = Accounts && Accounts.authOptional(req);
+    const r = share(b, { creatorId: me ? me.id : '' });
     return r.created ? { id: r.id, key: r.key, url: `/b/${r.id}` } : { id: r.id, url: `/b/${r.id}`, existing: true };
   });
 
@@ -346,11 +358,11 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
   // d'affichable (partage du TOB sans code TOB1).
   function lookup(id) {
     if (!ID_RE.test(id)) return null;
-    const v = db.prepare('SELECT id, code, title, author, summary, created_at, public_at, owner_id FROM build_views WHERE id = ?').get(id);
+    const v = db.prepare('SELECT id, code, title, author, summary, created_at, public_at, owner_id, creator_id, source FROM build_views WHERE id = ?').get(id);
     if (v) {
       let summary = {};
       try { summary = JSON.parse(v.summary); } catch { /* vide */ }
-      return { id, source: 'view', code: v.code, title: v.title, author: v.author, summary, created_at: v.created_at, public_at: v.public_at || null, owner_id: v.owner_id || '' };
+      return { id, source: 'view', code: v.code, title: v.title, author: v.author, summary, created_at: v.created_at, public_at: v.public_at || null, owner_id: v.owner_id || '', creator_id: v.creator_id || '', tool: v.source || '' };
     }
     const t = TobShare && TobShare.get(id);
     if (!t) return null;
@@ -362,10 +374,14 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
   route('GET', /^\/api\/v\/([A-Za-z0-9]{8})$/, (req, url, m) => {
     const r = lookup(m[1]);
     if (!r) throw new HttpError(404, 'build not found');
-    // public : dans la liste /b ; canUnpublish : le compte connecté l'a publié, ou est admin.
-    const me = r.public_at && Accounts ? Accounts.authOptional(req) : null;
-    const canUnpublish = !!(me && ((r.owner_id && r.owner_id === me.id) || Accounts.isAdminId(me.id)));
-    return { id: r.id, source: r.source, code: r.code, title: r.title, author: r.author, created_at: r.created_at, public: !!r.public_at, publishedAt: r.public_at || null, mine: !!(me && r.owner_id === me.id), canUnpublish };
+    // public : dans la liste /b ; canUnpublish : le compte connecté l'a publié, ou est admin. canPublish : le compte
+    // connecté a créé ce lien, ou est admin (le navigateur qui garde la clé de retrait peut aussi le publier) ;
+    // byTool : lien créé par un outil (pas de créateur : clé ou admin).
+    const me = r.source === 'view' && Accounts ? Accounts.authOptional(req) : null;
+    const canUnpublish = !!(r.public_at && me && ((r.owner_id && r.owner_id === me.id) || Accounts.isAdminId(me.id)));
+    const canPublish = !!(r.source === 'view' && !r.public_at && me && ((r.creator_id && r.creator_id === me.id) || Accounts.isAdminId(me.id)));
+    return { id: r.id, source: r.source, code: r.code, title: r.title, author: r.author, created_at: r.created_at, public: !!r.public_at, publishedAt: r.public_at || null,
+      mine: !!(me && r.public_at && r.owner_id === me.id), canUnpublish, canPublish, byTool: !!r.tool };
   });
 
   // Icône du héros pour l'aperçu (arbre de traits → icône du trait de base, copie /tlidb/ de builddata.json).
