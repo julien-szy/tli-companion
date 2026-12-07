@@ -1005,7 +1005,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
   const keyInfo = (id) => db.prepare('SELECT id, user_id, tool FROM api_keys WHERE id = ?').get(id);
   function needKey(req) {
     const id = apiKeyOf(req);
-    if (id == null) throw new HttpError(401, 'api key required to send corrections: Authorization: Bearer <key> with the "data" or "both" scope (request one on https://tlicompanion.com/api)');
+    if (id == null) throw new HttpError(401, 'api key required to send corrections: Authorization: Bearer <key> with the "data" right (request one, or ask an admin to add this right to your key, on https://tlicompanion.com/api)');
     const k = keyInfo(id);
     if (!k) throw new HttpError(401, 'invalid or revoked api key');
     return k;

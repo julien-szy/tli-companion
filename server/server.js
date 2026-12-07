@@ -1023,8 +1023,10 @@ route('POST', /^\/api\/apikeys\/(\d+)\/key$/, (req, url, m) => {
 });
 // Admin › Stats : joueurs actifs, trafic du site, usage de l'API publique, bande passante (server/local).
 route('GET', /^\/api\/admin\/stats$/, (req) => { adminOnly(req); if (!ext.adminStats) throw new HttpError(501, 'stats module missing'); return ext.adminStats(); });
-route('GET', /^\/api\/admin\/apikeys$/, (req) => { adminOnly(req); return { keys: PriceTools.adminList() }; });
-route('POST', /^\/api\/admin\/apikeys\/(\d+)$/, async (req, url, m) => { adminOnly(req); const b = await readJson(req); return PriceTools.adminAct(+m[1], b.action, b.value); });
+route('GET', /^\/api\/admin\/apikeys$/, (req) => { adminOnly(req); return { keys: PriceTools.adminList(), rights: PriceTools.RIGHTS }; });
+// Actions admin sur une clé (accepter, révoquer, poids, droits cochés : { action: 'right', value: { right, on } }),
+// journalisées avec l'admin dans api_keys_log (priceTools.js).
+route('POST', /^\/api\/admin\/apikeys\/(\d+)$/, async (req, url, m) => { const u = adminOnly(req); const b = await readJson(req); return PriceTools.adminAct(+m[1], b.action, b.value, u.id); });
 // API publique des prix pour les autres sites (lecture sans clé, CORS *, documentée sur /api ; écriture avec une clé
 // d'outil) et lecture des builds partagés du TOB pour le planner du site (même site seulement) : voir publicApi.js.
 const publicApi = require('./publicApi')({

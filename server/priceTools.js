@@ -1,7 +1,8 @@
 // Clés d'outils (une seule clé pour les deux API, documentées sur /api) et prix envoyés par ces outils
 // (API publique en écriture, POST /api/public/v1/prices).
 // - Un outil demande une clé depuis la page /api (compte connecté) : nom, lien, contact Discord, ce qu'il enverra, et
-//   ce dont il a besoin (scope) : prices (envoyer des prix), data (données du jeu, /api/data/v1) ou both.
+//   ce dont il a besoin : droits prices (envoyer des prix) et/ou data (données du jeu, /api/data/v1), voir RIGHTS.
+//   Un admin peut ensuite cocher ou décocher chaque droit sur la clé existante (l'outil garde sa clé).
 //   Un admin accepte, refuse ou révoque (/admin/api-keys). Le demandeur génère ensuite sa clé : affichée une seule
 //   fois, gardée hachée (sha256), jamais écrite dans les logs ; en générer une autre remplace l'ancienne.
 // - Chaque observation reçue est gardée telle quelle dans price_obs_tool (avec la clé qui l'a envoyée). Celles qui
@@ -19,7 +20,7 @@
 //   refusés (gardés de côté, statut « outlier ») sauf pour les clés illimitées, et repêchés quand plusieurs sources
 //   confirment (vrai décollage de prix, voir rescue), objets avec affixes gardés sans compter, et un admin peut ignorer
 //   d'un coup toutes les observations d'une clé (et les remettre).
-// - Données du jeu : la lecture reste ouverte sans clé. Avec une clé data ou both (dataKey, appelé par server.js avant
+// - Données du jeu : la lecture reste ouverte sans clé. Avec une clé qui a le droit data (dataKey, appelé par server.js avant
 //   datahub.js), l'outil est identifié (dernier usage, nombre de requêtes) et a une limite de débit plus haute.
 const crypto = require('crypto');
 
@@ -37,8 +38,23 @@ const RESCUE_WINDOW = 6 * 3600000;
 const RESCUE_RATIO = 1.5;
 const RESCUE_SOURCES = 3;
 const KEY_RE = /^Bearer (tlic_[A-Za-z0-9_-]{43})$/;
+// Droits d'une clé : ce qu'elle peut faire (prices : envoyer des prix ; data : données du jeu, lecture avec limite
+// plus haute et envoi de corrections). Un admin les coche sur /admin/api-keys, sans que l'outil redemande une clé.
+// Ajouter un droit = l'ajouter à cette liste (sa traduction sur la page admin est facultative). Gardés en texte
+// « prices,data » dans api_keys.rights, toujours dans l'ordre de RIGHTS.
+const RIGHTS = ['prices', 'data'];
+// Ancienne portée unique (avant le 07/12/2026), encore acceptée à la demande et renvoyée pour compatibilité :
+// prices -> [prices], data -> [data], both -> [prices, data]. Sans droit du tout : « none ».
 const SCOPES = ['prices', 'data', 'both'];
-const hasScope = (scope, need) => scope === 'both' || scope === need;
+const SCOPE_RIGHTS = { prices: ['prices'], data: ['data'], both: ['prices', 'data'] };
+const rightsOf = (r) => (r.rights != null
+  ? RIGHTS.filter((x) => String(r.rights).split(',').includes(x))
+  : (SCOPE_RIGHTS[r.scope] || ['prices']).slice());
+const scopeOf = (rights) => {
+  const p = rights.includes('prices'), d = rights.includes('data');
+  return p && d ? 'both' : p ? 'prices' : d ? 'data' : 'none';
+};
+const hasRight = (rights, need) => rights.includes(need);
 const FIELDS = new Set(['itemId', 'name', 'price', 'quantity', 'league', 'observedAt', 'rarity', 'affixes', 'player']);
 const PLAYER_MAX = 64;
 
@@ -104,6 +120,20 @@ function schema(db) {
   // 04/12/2026 : poids d'une clé dans la médiane (1 à 10, 1 = une voix comme avant).
   if (!cols.has('weight')) db.exec('ALTER TABLE api_keys ADD COLUMN weight INTEGER NOT NULL DEFAULT 1');
   // 04/12/2026 : joueur de l'outil (empreinte seulement), pour les clés illimitées.
+  // 07/12/2026 : droits cochés par un admin (liste, voir RIGHTS) à la place de la portée unique. Les clés d'avant
+  // gardent ce qu'elles avaient : prices -> prices, data -> data, both -> prices,data. La colonne scope reste tenue à
+  // jour (scopeOf) pour un retour en arrière.
+  if (!cols.has('rights')) db.exec('ALTER TABLE api_keys ADD COLUMN rights TEXT');
+  db.exec("UPDATE api_keys SET rights = CASE scope WHEN 'both' THEN 'prices,data' WHEN 'data' THEN 'data' ELSE 'prices' END WHERE rights IS NULL");
+  // 07/12/2026 : journal des actions admin sur les clés (qui, quand, quelle clé, quoi).
+  db.exec(`CREATE TABLE IF NOT EXISTS api_keys_log (
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    at       INTEGER NOT NULL,
+    admin_id TEXT,
+    key_id   INTEGER NOT NULL,
+    action   TEXT NOT NULL,
+    detail   TEXT
+  )`);
   if (!new Set(db.prepare('PRAGMA table_info(price_obs_tool)').all().map((c) => c.name)).has('player')) db.exec('ALTER TABLE price_obs_tool ADD COLUMN player TEXT');
 }
 
@@ -170,20 +200,29 @@ module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, it
     if (re && !re.test(s)) throw new HttpError(400, `${field}: invalid`);
     return s;
   };
-  const mine = (userId) => db.prepare('SELECT id, tool, url, contact, sends, scope, status, key_hint, created_at, decided_at, last_used FROM api_keys WHERE user_id = ? ORDER BY id DESC').all(userId)
-    .map((r) => ({ id: r.id, tool: r.tool, url: r.url, contact: r.contact, sends: r.sends, scope: r.scope, status: r.status, keyHint: r.key_hint, hasKey: !!r.key_hint, createdAt: r.created_at, decidedAt: r.decided_at, lastUsed: r.last_used }));
+  // rights : droits de la clé (cochés par un admin) ; scope : la même chose avec l'ancienne portée (prices, data, both, none).
+  const mine = (userId) => db.prepare('SELECT id, tool, url, contact, sends, scope, rights, status, key_hint, created_at, decided_at, last_used FROM api_keys WHERE user_id = ? ORDER BY id DESC').all(userId)
+    .map((r) => ({ id: r.id, tool: r.tool, url: r.url, contact: r.contact, sends: r.sends, rights: rightsOf(r), scope: scopeOf(rightsOf(r)), status: r.status, keyHint: r.key_hint, hasKey: !!r.key_hint, createdAt: r.created_at, decidedAt: r.decided_at, lastUsed: r.last_used }));
 
   function request(userId, body) {
     const tool = str(body.tool, 60, 'tool');
     const url = str(body.url, 200, 'url', /^https?:\/\/[^\s]+$/);
     const contact = str(body.contact, 60, 'contact');
     const sends = str(body.sends, 1000, 'sends');
-    // Sans scope (demandes faites avant le choix) : prix seulement, comme avant.
-    const scope = body.scope == null || body.scope === '' ? 'prices' : body.scope;
-    if (!SCOPES.includes(scope)) throw new HttpError(400, 'scope: prices, data or both');
+    // Ce dont l'outil a besoin : rights (liste de RIGHTS) ou l'ancienne portée scope (prices, data, both). Sans l'un
+    // ni l'autre (demandes faites avant le choix) : prix seulement, comme avant. Un admin peut ensuite changer les droits.
+    let rights;
+    if (body.rights != null) {
+      if (!Array.isArray(body.rights) || !body.rights.length || body.rights.some((x) => !RIGHTS.includes(x))) throw new HttpError(400, `rights: a list of ${RIGHTS.join(', ')}`);
+      rights = RIGHTS.filter((x) => body.rights.includes(x));
+    } else {
+      const scope = body.scope == null || body.scope === '' ? 'prices' : body.scope;
+      if (!SCOPES.includes(scope)) throw new HttpError(400, 'scope: prices, data or both');
+      rights = SCOPE_RIGHTS[scope];
+    }
     const open = db.prepare("SELECT COUNT(*) n FROM api_keys WHERE user_id = ? AND status IN ('pending', 'active')").get(userId).n;
     if (open >= 3) throw new HttpError(429, 'at most 3 open key requests per account');
-    db.prepare('INSERT INTO api_keys (user_id, tool, url, contact, sends, scope, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(userId, tool, url, contact, sends, scope, Date.now());
+    db.prepare('INSERT INTO api_keys (user_id, tool, url, contact, sends, scope, rights, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(userId, tool, url, contact, sends, scopeOf(rights), rights.join(','), Date.now());
     return { requests: mine(userId) };
   }
   // Génère la clé d'une demande acceptée : renvoyée une seule fois, l'ancienne (s'il y en avait une) ne marche plus.
@@ -202,11 +241,17 @@ module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, it
     const counts = new Map(db.prepare('SELECT key_id, status, COUNT(*) n, MAX(received_at) last FROM price_obs_tool GROUP BY key_id, status').all()
       .reduce((m, r) => { const c = m.get(r.key_id) || {}; c[r.status] = r.n; m.set(r.key_id, c); return m; }, new Map()));
     return db.prepare('SELECT k.*, u.name AS user_name FROM api_keys k LEFT JOIN users u ON u.id = k.user_id ORDER BY k.status = \'pending\' DESC, k.id DESC').all()
-      .map((r) => ({ id: r.id, user: r.user_name, tool: r.tool, url: r.url, contact: r.contact, sends: r.sends, scope: r.scope, status: r.status, ignored: !!r.ignored, weight: r.weight,
+      .map((r) => ({ id: r.id, user: r.user_name, tool: r.tool, url: r.url, contact: r.contact, sends: r.sends, rights: rightsOf(r), scope: scopeOf(rightsOf(r)), status: r.status, ignored: !!r.ignored, weight: r.weight,
         keyHint: r.key_hint, createdAt: r.created_at, decidedAt: r.decided_at, lastUsed: r.last_used, dataRequests: r.data_requests, dataUsed: r.data_used, observations: counts.get(r.id) || {} }));
   }
-  function adminAct(id, action, value) {
-    const r = db.prepare('SELECT status, ignored FROM api_keys WHERE id = ?').get(id);
+  // Journal des actions admin sur les clés (api_keys_log) : chaque action réussie, avec l'admin et le détail.
+  const logAct = (adminId, id, action, detail) => db.prepare('INSERT INTO api_keys_log (at, admin_id, key_id, action, detail) VALUES (?, ?, ?, ?, ?)')
+    .run(Date.now(), adminId == null ? null : String(adminId), id, action, detail == null ? null : JSON.stringify(detail));
+  // action : accept, refuse, revoke, ignore, unignore, weight (value : le poids), right (value : { right, on }, un droit
+  // de RIGHTS coché ou décoché sur la clé, pris en compte à la requête suivante de l'outil, sans nouvelle clé).
+  function adminAct(id, action, value, adminId = null) {
+    const r = db.prepare('SELECT status, ignored, scope, rights FROM api_keys WHERE id = ?').get(id);
+    let detail = null;
     if (!r) throw new HttpError(404, 'unknown key request');
     const set = (status) => db.prepare('UPDATE api_keys SET status = ?, decided_at = ? WHERE id = ?').run(status, Date.now(), id);
     if (action === 'accept') { if (r.status === 'active') throw new HttpError(409, 'already active'); set('active'); }
@@ -220,9 +265,19 @@ module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, it
       // Les lignes changent de forme entre illimité (une par joueur) et limité (une pour la clé) : on les refait.
       if (r.ignored) for (const lg of leaguesOf(id)) invalidate(lg);
       else { unproject(id); reproject(id); }
+      detail = { weight: value };
+    }
+    else if (action === 'right') {
+      const name = value && value.right, on = value && value.on;
+      if (!RIGHTS.includes(name) || typeof on !== 'boolean') throw new HttpError(400, `right: { "right": ${RIGHTS.map((x) => `"${x}"`).join(' | ')}, "on": true | false }`);
+      const before = rightsOf(r);
+      const rights = RIGHTS.filter((x) => (x === name ? on : before.includes(x)));
+      db.prepare('UPDATE api_keys SET rights = ?, scope = ? WHERE id = ?').run(rights.join(','), scopeOf(rights), id);
+      detail = { right: name, on, rights };
     }
     else throw new HttpError(400, 'unknown action');
-    return { keys: adminList() };
+    logAct(adminId, id, action, detail);
+    return { keys: adminList(), rights: RIGHTS };
   }
 
   // ---------- Envoi de prix ----------
@@ -233,14 +288,15 @@ module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, it
     if (!h) throw new HttpError(401, 'api key required: Authorization: Bearer <key> (request one on https://tlicompanion.com/api)');
     const m = KEY_RE.exec(h);
     if (!m) throw new HttpError(401, 'invalid api key');
-    const r = db.prepare('SELECT id, status, ignored, scope, tool, weight FROM api_keys WHERE key_hash = ?').get(sha(m[1]));
+    const r = db.prepare('SELECT id, status, ignored, scope, rights, tool, weight FROM api_keys WHERE key_hash = ?').get(sha(m[1]));
     if (!r) throw new HttpError(401, 'invalid or revoked api key');
     if (r.status !== 'active') throw new HttpError(401, 'api key revoked');
-    if (need !== 'any' && !hasScope(r.scope, need)) throw new HttpError(403, `this key is not for ${need === 'data' ? 'game data' : 'prices'}: request a key for both on https://tlicompanion.com/api`);
+    r.rights = rightsOf(r);
+    if (need !== 'any' && !hasRight(r.rights, need)) throw new HttpError(403, `this key is not for ${need === 'data' ? 'game data' : 'prices'}: it does not have the "${need}" right. An admin can add it to this key, no new key needed: ask on https://tlicompanion.com/api`);
     return r;
   }
   // Données du jeu : null sans header Authorization (lecture ouverte) ; sinon la clé (erreur si fausse, révoquée ou
-  // sans la portée data). L'usage est compté en mémoire et écrit au plus une fois par minute.
+  // sans le droit data). L'usage est compté en mémoire et écrit au plus une fois par minute.
   const dataUse = new Map();
   function flushData() {
     if (!dataUse.size) return;
@@ -394,7 +450,7 @@ module.exports = function ({ db, L, rateLimit, HttpError, Accounts, readJson, it
     return { accepted, counted, stored, rejected, rescued };
   }
 
-  return { request, mine, newKey, adminList, adminAct, submit, dataKey, flushData, anyKey: (req) => keyOf(req, 'any') };
+  return { request, mine, newKey, adminList, adminAct, submit, dataKey, flushData, anyKey: (req) => keyOf(req, 'any'), RIGHTS };
 };
 module.exports.toolCap = toolCap;
 module.exports.schema = schema;
@@ -407,3 +463,4 @@ module.exports.UNLIMITED = UNLIMITED;
 module.exports.OUTLIER_RATIO = OUTLIER_RATIO;
 module.exports.MAX_BATCH = MAX_BATCH;
 module.exports.SCOPES = SCOPES;
+module.exports.RIGHTS = RIGHTS;

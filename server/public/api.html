@@ -296,7 +296,7 @@ const table = await (await fetch('https://tlicompanion.com/api/data/v1/download/
   <p>A value is wrong or missing? Open its row on <a href="/data">/data</a> (signed in) and propose the new value with a source and a reason, or send a modified JSON file of the table. Nothing is overwritten: validators chosen by an admin review each value, accept or refuse it, and an accepted change makes a new version of the table (and of the files). Every change keeps its history (<code>history</code> on the row, <code>/api/data/v1/changes</code>), and an admin can revert one. Want to review corrections yourself? Ask on <a href="/data#reviewers">/data</a>. Your tool can also send corrections <a href="#data-send">through the API</a>.</p>
 
   <h3 id="data-send">Send corrections from your tool</h3>
-  <p>Your tool keeps in-game corrections (a curse cooldown, a skill value) or knows names for ids we show raw? Send them with the API. <b>Nothing is applied directly</b>: every item becomes a proposal in the same review queue as the site, shown with your tool's name and an “API” badge, and only a validator can accept it. You need a key with <b>Game data</b> or <b>Both</b> (<a href="#keys">below</a>).</p>
+  <p>Your tool keeps in-game corrections (a curse cooldown, a skill value) or knows names for ids we show raw? Send them with the API. <b>Nothing is applied directly</b>: every item becomes a proposal in the same review queue as the site, shown with your tool's name and an “API” badge, and only a validator can accept it. You need a key with the <b>Game data</b> right (<a href="#keys">below</a>); an admin can add it to the key you already have.</p>
   <div class="tbl"><table>
     <tr><th>Request</th><th>What it does</th></tr>
     <tr><td><code>POST /api/data/v1/proposals</code></td><td>Send one item, or <code>{ "items": [ … ] }</code> (at most 200). One proposal per item.</td></tr>
@@ -361,7 +361,7 @@ TOB1:AAAoIHja3VrpbttIEn6Vhg8js7BsiJI…</code></pre>
   <p><b>Getting the id from a pasted link:</b> trim the text, take the first capture of <code>(?:^|/b/)([A-Za-z0-9]{8})(?:\.tob1)?/?(?:[?#].*)?$</code>, then fetch <code>https://tlicompanion.com/b/&lt;id&gt;.tob1</code>. It accepts a bare id, a full link with or without a trailing <code>/</code>, <code>.tob1</code>, <code>?query</code> or <code>#hash</code>. Ids are exactly 8 letters or digits, case-sensitive.</p>
 
     <h3 id="builds-create">Create a link</h3>
-  <p>Your tool can create the short link itself, so its users never have to paste a code on <a href="/v">/v</a>. No key needed; with a key (any scope) your tool gets a higher limit.</p>
+  <p>Your tool can create the short link itself, so its users never have to paste a code on <a href="/v">/v</a>. No key needed; with a key (any rights) your tool gets a higher limit.</p>
   <ul>
     <li><code>POST https://tlicompanion.com/api/public/v1/builds</code></li>
     <li><b>Body:</b> JSON <code>{ "code": "TOB1:…", "title": "…", "author": "…" }</code> (<code>title</code> up to 80 characters and <code>author</code> up to 40, both optional), or a <code>text/plain</code> body that is only the code. The link is private: a build goes on the <a href="/b">public builds page</a> only when a logged-in account clicks “Make this build public” on its page (<code>"public": true</code> is refused with <code>reason</code> <code>public-needs-login</code>).</li>
@@ -442,7 +442,8 @@ openUrl(link.url);</code></pre>
     <li><b>Game data</b>: optional. Game data stays readable without a key; with one, your tool gets a 5 times higher rate limit and we know who to contact if something changes. Required to <a href="#data-send">send corrections</a>.</li>
     <li><b>Both</b>: the same key works for the two.</li>
   </ul>
-  <p>Send it as <code>Authorization: Bearer tlic_…</code>. An admin reviews each request; once it is accepted, generate your key: it is shown only once (we only keep a hash of it). Keep it on your server, never in a public page or a browser extension. A key used for something it was not requested for gets <code>403</code>: request a new one with “Both”.</p>
+  <p>Send it as <code>Authorization: Bearer tlic_…</code>. An admin reviews each request; once it is accepted, generate your key: it is shown only once (we only keep a hash of it). Keep it on your server, never in a public page or a browser extension. A key used for something it does not have the right for gets <code>403</code>.</p>
+  <p><b>Need more later? Keep your key.</b> Each key has a list of rights (today <code>prices</code> and <code>data</code>) that an admin can change on the existing key: ask on Discord or with the “Feedback” link, and the new right works on your next request, with the same key. No need to request a new one. <code>GET /api/apikeys</code> (signed in) lists your keys with their <code>rights</code>.</p>
 
   <h2>Contact</h2>
   <p>A question, a missing field, or you use this API? Tell us with the “Feedback” link at the bottom of the page, or on Discord.</p>
@@ -633,7 +634,7 @@ const table = await (await fetch('https://tlicompanion.com/api/data/v1/download/
   <p>Une valeur est fausse ou manque ? Ouvre sa ligne sur <a href="/data">/data</a> (connecté) et propose la nouvelle valeur avec une source et une raison, ou envoie le fichier JSON modifié de la table. Rien n'est écrasé : des validateurs choisis par un admin regardent chaque valeur, l'acceptent ou la refusent, et un changement accepté crée une nouvelle version de la table (et des fichiers). Chaque changement garde son historique (<code>history</code> sur la ligne, <code>/api/data/v1/changes</code>), et un admin peut en annuler un. Tu veux relire les corrections toi aussi ? Demande-le sur <a href="/data#reviewers">/data</a>. Ton outil peut aussi envoyer des corrections <a href="#data-send-fr">par l’API</a>.</p>
 
   <h3 id="data-send-fr">Envoyer des corrections depuis ton outil</h3>
-  <p>Ton outil garde des corrections mesurées en jeu (le temps de recharge d'une malédiction, une valeur de compétence) ou connaît le nom d'ids que nous montrons bruts ? Envoie-les par l'API. <b>Rien n'est appliqué directement</b> : chaque élément devient une proposition dans la même file que celles du site, avec le nom de ton outil et un badge « API », et seul un validateur peut l'accepter. Il faut une clé <b>Données du jeu</b> ou <b>Les deux</b> (<a href="#keys-fr">plus bas</a>).</p>
+  <p>Ton outil garde des corrections mesurées en jeu (le temps de recharge d'une malédiction, une valeur de compétence) ou connaît le nom d'ids que nous montrons bruts ? Envoie-les par l'API. <b>Rien n'est appliqué directement</b> : chaque élément devient une proposition dans la même file que celles du site, avec le nom de ton outil et un badge « API », et seul un validateur peut l'accepter. Il faut une clé qui a le droit <b>Données du jeu</b> (<a href="#keys-fr">plus bas</a>) ; un admin peut l'ajouter à la clé que tu as déjà.</p>
   <div class="tbl"><table>
     <tr><th>Requête</th><th>Ce qu'elle fait</th></tr>
     <tr><td><code>POST /api/data/v1/proposals</code></td><td>Un élément, ou <code>{ "items": [ … ] }</code> (200 au plus). Une proposition par élément.</td></tr>
@@ -698,7 +699,7 @@ TOB1:AAAoIHja3VrpbttIEn6Vhg8js7BsiJI…</code></pre>
   <p><b>Tirer l'id d'un lien collé :</b> enlever les espaces autour, prendre le premier groupe de <code>(?:^|/b/)([A-Za-z0-9]{8})(?:\.tob1)?/?(?:[?#].*)?$</code>, puis appeler <code>https://tlicompanion.com/b/&lt;id&gt;.tob1</code>. Cela accepte un id seul, un lien complet avec ou sans <code>/</code> final, <code>.tob1</code>, <code>?paramètres</code> ou <code>#ancre</code>. Un id fait exactement 8 lettres ou chiffres, et les majuscules comptent.</p>
 
     <h3 id="builds-create-fr">Créer un lien</h3>
-  <p>Ton outil peut créer le lien court lui-même : ses utilisateurs n'ont pas à coller de code sur <a href="/v">/v</a>. Pas besoin de clé ; avec une clé (n'importe quelle portée), ton outil a une limite plus haute.</p>
+  <p>Ton outil peut créer le lien court lui-même : ses utilisateurs n'ont pas à coller de code sur <a href="/v">/v</a>. Pas besoin de clé ; avec une clé (quels que soient ses droits), ton outil a une limite plus haute.</p>
   <ul>
     <li><code>POST https://tlicompanion.com/api/public/v1/builds</code></li>
     <li><b>Corps :</b> JSON <code>{ "code": "TOB1:…", "title": "…", "author": "…" }</code> (<code>title</code> jusqu'à 80 caractères et <code>author</code> jusqu'à 40, facultatifs), ou un corps <code>text/plain</code> qui est seulement le code. Le lien est privé : un build n'entre dans la <a href="/b">page des builds publics</a> que si un compte connecté clique sur « Rendre ce build public » sur sa page (<code>"public": true</code> est refusé avec la <code>reason</code> <code>public-needs-login</code>).</li>
@@ -769,7 +770,8 @@ openUrl(link.url);</code></pre>
     <li><b>Données du jeu</b> : facultatif. Les données du jeu restent lisibles sans clé ; avec une clé, ton outil a une limite 5 fois plus haute et nous savons qui prévenir si quelque chose change. Obligatoire pour <a href="#data-send-fr">envoyer des corrections</a>.</li>
     <li><b>Les deux</b> : la même clé sert aux deux.</li>
   </ul>
-  <p>Envoie-la dans <code>Authorization: Bearer tlic_…</code>. Un admin regarde chaque demande ; une fois acceptée, génère ta clé : elle n'est affichée qu'une seule fois (nous n'en gardons qu'une empreinte). Garde-la sur ton serveur, jamais dans une page publique ni une extension de navigateur. Une clé utilisée pour autre chose que ce qui a été demandé reçoit <code>403</code> : demandes-en une nouvelle avec « Les deux ».</p>
+  <p>Envoie-la dans <code>Authorization: Bearer tlic_…</code>. Un admin regarde chaque demande ; une fois acceptée, génère ta clé : elle n'est affichée qu'une seule fois (nous n'en gardons qu'une empreinte). Garde-la sur ton serveur, jamais dans une page publique ni une extension de navigateur. Une clé utilisée pour quelque chose dont elle n'a pas le droit reçoit <code>403</code>.</p>
+  <p><b>Besoin de plus ensuite ? Garde ta clé.</b> Chaque clé a une liste de droits (aujourd'hui <code>prices</code> et <code>data</code>) qu'un admin peut changer sur la clé existante : demande-le sur Discord ou avec le lien « Feedback », et le nouveau droit marche dès ta requête suivante, avec la même clé. Inutile d'en redemander une. <code>GET /api/apikeys</code> (connecté) liste tes clés avec leurs droits (<code>rights</code>).</p>
 
   <h2>Contact</h2>
   <p>Une question, un champ qui manque, ou tu utilises cette API ? Dis-le-nous avec le lien « Donner mon avis » en bas de la page, ou sur Discord.</p>

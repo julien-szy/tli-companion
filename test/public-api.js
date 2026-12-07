@@ -4,8 +4,8 @@
 // /api servie. Écriture par les outils : demande de clé, admin (accepter, révoquer, mettre de côté), clé requise,
 // validation de chaque observation, limite par clé, valeur aberrante, une clé = un joueur, poids limité des outils,
 // poids par clé réglé par l'admin (médiane, plafond, clé ignorée, bornes), poids 0 = illimité (une voix par player).
-// Une clé pour les deux API : portée (prices, data, both), données du jeu sans clé ou avec (401, 403, limite plus haute,
-// usage compté) ; page /api (menu fixe des API, doc des données), lien API du menu Dev vers /api.
+// Une clé pour les deux API : droits cochés par un admin (prices, data ; migration des anciennes portées prices, data, both),
+// données du jeu sans clé ou avec (401, 403, limite plus haute, usage compté) ; page /api (menu fixe des API, doc des données), lien API du menu Dev vers /api.
 // Observations des outils : index du repêchage (plan de requête), purge après 30 jours. Ligues publiques
 // (GET /api/public/v1/leagues : ligues visibles seulement, CORS *) et leur doc.
 // Serveur lancé sur une base vide. Lancé par npm test.
@@ -16,7 +16,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 const crypto = require('crypto');
 const { MIN_PLAYERS } = require('../server/publicApi');
-const { toolCap, schema, purgeOld, KEEP_MS } = require('../server/priceTools');
+const { toolCap, schema, purgeOld, KEEP_MS, RIGHTS } = require('../server/priceTools');
 
 assert.strictEqual(MIN_PLAYERS, 3, 'au moins 3 joueurs');
 assert.deepStrictEqual([0, 1, 2, 3, 4, 5].map((n) => toolCap(n)), [1, 1, 1, 2, 2, 3], 'outils : au plus la moitié des joueurs de l app, au moins 1');
@@ -55,6 +55,35 @@ for (let n = 0; n < 40; n++) assert.ok(toolCap(n + 1, 10) >= toolCap(n, 10), 'le
     assert.ok(now - left.m < KEEP_MS);
     assert.strictEqual(await purgeOld(mem, now, 40), 0, 'purge : rien de plus la deuxième fois');
     mem.close();
+  }
+  // Droits des clés (07/12/2026) : une base d'avant (portée unique, sans colonne rights) est migrée sans rien perdre :
+  // prices -> [prices], data -> [data], both -> [prices, data] ; relancer le schéma ne change plus rien.
+  {
+    assert.deepStrictEqual(RIGHTS, ['prices', 'data']);
+    const { DatabaseSync } = require('node:sqlite');
+    const old = new DatabaseSync(':memory:');
+    old.exec(`CREATE TABLE users (id TEXT PRIMARY KEY); INSERT INTO users VALUES ('u');
+      CREATE TABLE api_keys (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, tool TEXT NOT NULL, url TEXT NOT NULL,
+        contact TEXT NOT NULL, sends TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', ignored INTEGER NOT NULL DEFAULT 0,
+        key_hash TEXT UNIQUE, key_hint TEXT, created_at INTEGER NOT NULL, decided_at INTEGER, last_used INTEGER,
+        scope TEXT NOT NULL DEFAULT 'prices', data_requests INTEGER NOT NULL DEFAULT 0, data_used INTEGER, weight INTEGER NOT NULL DEFAULT 1)`);
+    const ins = old.prepare("INSERT INTO api_keys (user_id, tool, url, contact, sends, status, scope, created_at) VALUES ('u', ?, 'u', 'c', 's', 'active', ?, 0)");
+    for (const sc of ['prices', 'data', 'both']) ins.run(sc, sc);
+    schema(old);
+    const rows = () => old.prepare('SELECT tool, rights, scope FROM api_keys ORDER BY id').all().map((r) => [r.tool, r.rights, r.scope]);
+    assert.deepStrictEqual(rows(), [['prices', 'prices', 'prices'], ['data', 'data', 'data'], ['both', 'prices,data', 'both']], 'migration des portées');
+    old.exec("UPDATE api_keys SET rights = 'data', scope = 'data' WHERE tool = 'prices'");
+    schema(old);
+    assert.deepStrictEqual(rows()[0], ['prices', 'data', 'data'], 'relancé : les droits cochés ne sont pas écrasés');
+    assert.ok(old.prepare("SELECT 1 FROM sqlite_master WHERE name = 'api_keys_log'").get(), 'journal des actions admin');
+    old.close();
+    // Page admin : une traduction de chaque droit dans les 4 langues.
+    const page = fs.readFileSync(path.join(__dirname, '..', 'server', 'public', 'admin-api-keys.js'), 'utf8');
+    const AK = new Function(page.slice(0, page.indexOf('const rtt')) + 'return AK;')();
+    for (const lg of ['en', 'fr', 'ru', 'zh']) {
+      for (const r of RIGHTS) assert.ok(AK[lg].rt[r], `admin : droit ${r} traduit en ${lg}`);
+      assert.ok(AK[lg].rights && AK[lg].rightsHelp, `admin : libellés des droits en ${lg}`);
+    }
   }
 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tli-public-api-'));
@@ -529,6 +558,50 @@ for (let n = 0; n < 40; n++) assert.ok(toolCap(n + 1, 10) >= toolCap(n, 10), 'le
     assert.strictEqual(ad.dataRequests, 131, '1 + 130 lectures avec la clé');
     assert.ok(ad.dataUsed > 0);
     assert.strictEqual(r.json.keys.find((k) => k.id === jb.id).scope, 'both');
+    // Droits : rendus en liste (avec la portée d'avant pour compatibilité) ; la liste des droits possibles aussi.
+    assert.deepStrictEqual(r.json.rights, ['prices', 'data']);
+    assert.deepStrictEqual([ad.rights, r.json.keys.find((k) => k.id === jb.id).rights], [['data'], ['prices', 'data']]);
+    assert.deepStrictEqual((await call('GET', '/api/apikeys', { user: 'joe' })).json.requests.find((q) => q.id === jd.id).rights, ['data']);
+    // Demande avec une liste de droits (rights) au lieu de scope.
+    r = await call('POST', '/api/apikeys', { user: 'dev', body: { ...req, tool: 'Lister', rights: ['data', 'prices'] } });
+    assert.strictEqual(r.status, 200, r.text);
+    assert.deepStrictEqual([r.json.requests[0].rights, r.json.requests[0].scope], [['prices', 'data'], 'both']);
+    for (const bad of [[], ['prices', 'everything'], 'data']) assert.strictEqual((await call('POST', '/api/apikeys', { user: 'dev', body: { ...req, tool: 'Bad', rights: bad } })).status, 400, 'droits invalides : ' + JSON.stringify(bad));
+    // L'admin coche un droit sur la clé existante : la même clé (« prix » seule, 403 jusque-là) lit les données tout
+    // de suite ; décoché, 403 à nouveau. Le message dit qu'un admin peut l'ajouter, sans nouvelle clé.
+    r = await dget(k2b);
+    assert.strictEqual(r.status, 403);
+    assert.match(r.json.error, /not for game data: .*"data" right.*admin can add it to this key, no new key needed/);
+    const setRight = (id, right, on, user = 'admin') => call('POST', `/api/admin/apikeys/${id}`, { user, body: { action: 'right', value: { right, on } } });
+    assert.strictEqual((await setRight(ids[1], 'data', true, 'dev')).status, 403, 'réservé aux admins');
+    r = await setRight(ids[1], 'data', true);
+    assert.strictEqual(r.status, 200, r.text);
+    assert.deepStrictEqual(r.json.keys.find((k) => k.id === ids[1]).rights, ['prices', 'data']);
+    assert.strictEqual(r.json.keys.find((k) => k.id === ids[1]).scope, 'both');
+    assert.strictEqual((await dget(k2b)).status, 200, 'droit coché : même clé, données permises');
+    assert.strictEqual((await send(k2b, [{ itemId: C, price: 118, league: 'ss14', observedAt: iso() }])).status, 200, 'et toujours les prix');
+    r = await setRight(ids[1], 'prices', false);
+    assert.deepStrictEqual(r.json.keys.find((k) => k.id === ids[1]).rights, ['data']);
+    r = await send(k2b, [{ itemId: C, price: 118, league: 'ss14', observedAt: iso() }]);
+    assert.strictEqual(r.status, 403, 'prix décoché : refusé');
+    assert.match(r.json.error, /not for prices/);
+    r = await setRight(ids[1], 'data', false);
+    assert.deepStrictEqual([r.json.keys.find((k) => k.id === ids[1]).rights, r.json.keys.find((k) => k.id === ids[1]).scope], [[], 'none']);
+    assert.strictEqual((await dget(k2b)).status, 403, 'aucun droit : données refusées');
+    for (const bad of [{ right: 'everything', on: true }, { right: 'data', on: 'yes' }, null]) assert.strictEqual((await call('POST', `/api/admin/apikeys/${ids[1]}`, { user: 'admin', body: { action: 'right', value: bad } })).status, 400);
+    assert.strictEqual((await setRight(999999, 'data', true)).status, 404);
+    r = await setRight(ids[1], 'prices', true);
+    assert.deepStrictEqual(r.json.keys.find((k) => k.id === ids[1]).rights, ['prices']);
+    assert.strictEqual((await send(k2b, [{ itemId: C, price: 118, league: 'ss14', observedAt: iso() }])).status, 200, 'prix recoché');
+    {
+      // Journal : chaque action admin réussie, avec l'admin, la clé et le détail (les refus ne sont pas écrits).
+      const { DatabaseSync } = require('node:sqlite');
+      const rdb = new DatabaseSync(path.join(dir, 'tli.db'), { readOnly: true });
+      const lg = rdb.prepare("SELECT admin_id, action, detail FROM api_keys_log WHERE key_id = ? AND action = 'right' ORDER BY id").all(ids[1]);
+      rdb.close();
+      assert.deepStrictEqual(lg.map((x) => JSON.parse(x.detail).rights), [['prices', 'data'], ['data'], [], ['prices']]);
+      assert.ok(lg.every((x) => x.admin_id), 'admin noté');
+    }
     // Clé révoquée : 401 sur les données aussi.
     await call('POST', `/api/admin/apikeys/${jd.id}`, { user: 'admin', body: { action: 'revoke' } });
     assert.strictEqual((await dget(kData)).status, 401);

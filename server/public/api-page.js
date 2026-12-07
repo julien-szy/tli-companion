@@ -47,7 +47,7 @@ function akRender(box, requests, flash) {
   const sc = ak('sc');
   box.innerHTML = `<h2>${esc(ak('title'))}</h2>
     ${requests.length ? `<h3 style="margin-top:10px">${esc(ak('mine'))}</h3><div class="tbl"><table>${requests.map((r) => `<tr>
-      <td><b>${esc(r.tool)}</b><div class="muted">${esc(r.url)}</div><div class="muted">${esc(sc[r.scope] || r.scope || '')}</div></td>
+      <td><b>${esc(r.tool)}</b><div class="muted">${esc(r.url)}</div><div class="muted">${esc((r.rights || []).map((x) => sc[x] || x).join(' + '))}</div></td>
       <td>${esc(ak('st')[r.status] || r.status)}${r.hasKey ? `<div class="muted">${esc(ak('current'))} : <code>${esc(r.keyHint)}…</code> · ${esc(ak('lastUsed'))} : ${esc(day(r.lastUsed))}</div>` : ''}</td>
       <td>${r.status === 'active' ? `<button class="btn" data-gen="${r.id}" data-has="${r.hasKey ? 1 : 0}">${esc(r.hasKey ? ak('regen') : ak('gen'))}</button>` : ''}</td></tr>`).join('')}</table></div>` : ''}
     <div id="akKey"></div>
