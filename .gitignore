@@ -35,3 +35,6 @@ server/datahub-seed/
 
 # Copie locale de tlidb.com (node scripts/tlidb-mirror.js), jamais publiée
 data/tlidb-mirror/
+
+# Listes tirées des patch notes officiels (node scripts/patchnotes.js ssNN), jamais committées
+data/patchnotes/
