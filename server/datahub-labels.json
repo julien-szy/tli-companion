@@ -24,6 +24,10 @@
       "desc": { "en": "Effects applied to characters: duration, tick interval and tags. Mostly used by calculators.", "fr": "Effets appliqués aux personnages : durée, fréquence et mots-clés. Surtout utile aux calculateurs." } },
     "item-bases": { "group": "gear", "en": "Item bases", "fr": "Bases d'objets", "one": { "en": "Item base", "fr": "Base d'objet" },
       "desc": { "en": "Every gear base (helmets, swords, rings…) with its slot, required level and built-in stats.", "fr": "Toutes les bases d'équipement (casques, épées, anneaux…) avec l'emplacement, le niveau requis et les stats de base." } },
+    "item-base-details": { "group": "gear", "en": "Item bases: slots and missing data", "fr": "Bases d'objets : emplacements et données manquantes", "one": { "en": "Item base", "fr": "Base d'objet" },
+      "desc": { "en": "One row per item base (same id as Item bases): its kind, type path, slots in words, the affix pool of its type, other bases with the same name, refs listed both as implicit and base attribute, and notes saying what the game tables do not give for it (no name, no fixed refs, no weapon stats, empty craft list…).", "fr": "Une ligne par base d'objet (même id que Bases d'objets) : son genre, son chemin de type, ses emplacements en clair, la réserve d'affixes de son type, les autres bases du même nom, les références à la fois implicites et de base, et des notes qui disent ce que les tables du jeu ne donnent pas pour elle (pas de nom, pas de stats fixes, pas de stats d'arme, liste de craft vide…)." } },
+    "item-kinds": { "group": "gear", "en": "Item kinds", "fr": "Genres d'objets", "one": { "en": "Item kind", "fr": "Genre d'objet" },
+      "desc": { "en": "One row per item kind (the last number of a type path, 32 for 1.1.5.32): category, slots, type paths, affix pool, number of craft lines in the game file, bases of that kind and kinds sharing the same English name.", "fr": "Une ligne par genre d'objet (le dernier numéro du chemin de type, 32 pour 1.1.5.32) : catégorie, emplacements, chemins de type, réserve d'affixes, nombre de lignes de craft du fichier du jeu, bases de ce genre et genres qui portent le même nom anglais." } },
     "legendaries": { "group": "gear", "en": "Legendary items", "fr": "Objets légendaires", "one": { "en": "Legendary", "fr": "Légendaire" },
       "desc": { "en": "Every legendary item, its base and the affixes it can roll on each line.", "fr": "Chaque objet légendaire, sa base et les affixes possibles sur chaque ligne." } },
     "affixes": { "group": "gear", "en": "Affixes", "fr": "Affixes", "one": { "en": "Affix", "fr": "Affixe" },
@@ -113,7 +117,21 @@
     "variants": { "en": "Variants", "fr": "Variantes" },
     "buffTags": { "en": "Tags", "fr": "Mots-clés" },
     "bucket": { "en": "Group", "fr": "Groupe" },
-    "namespace": { "en": "Family", "fr": "Famille" }
+    "namespace": { "en": "Family", "fr": "Famille" },
+    "typePath": { "en": "Type path", "fr": "Chemin de type" },
+    "typePaths": { "en": "Type paths", "fr": "Chemins de type" },
+    "offHandSlot": { "en": "Off-hand slot listed", "fr": "Main secondaire listée" },
+    "named": { "en": "Has an in-game name", "fr": "A un nom en jeu" },
+    "affixPool": { "en": "Affix pool", "fr": "Réserve d'affixes" },
+    "affixPools": { "en": "Affix pools", "fr": "Réserves d'affixes" },
+    "craftLines": { "en": "Craft lines (game file)", "fr": "Lignes de craft (fichier du jeu)" },
+    "sameNameIds": { "en": "Same name", "fr": "Même nom" },
+    "sameNameKinds": { "en": "Kinds with the same name", "fr": "Genres du même nom" },
+    "sharedRefs": { "en": "In both implicit and base lists", "fr": "Dans les deux listes" },
+    "notes": { "en": "Notes", "fr": "Notes" },
+    "bases": { "en": "Bases", "fr": "Bases" },
+    "basesWithFixedRefs": { "en": "Bases with fixed refs", "fr": "Bases avec stats fixes" },
+    "basesWithWeaponStats": { "en": "Bases with weapon stats", "fr": "Bases avec stats d'arme" }
   },
   "kinds": {
     "measured": { "en": "Measured in game", "fr": "Mesuré en jeu", "help": { "en": "Someone measured this value in the game (tests, the character sheet, damage numbers).", "fr": "Quelqu'un a mesuré cette valeur dans le jeu (tests, fiche du personnage, chiffres des dégâts)." } },
@@ -124,6 +142,7 @@
     "shef1k-tli-dps-calc": { "en": "measured in game by SheF1k (tli-dps-calc)", "fr": "mesuré en jeu par SheF1k (tli-dps-calc)" },
     "tlicompanion-game-log": { "en": "read from the game log by TLI Companion", "fr": "lu dans le log du jeu par TLI Companion" },
     "game-text": { "en": "in-game text", "fr": "texte du jeu" },
+    "tlicompanion-derived": { "en": "joined by TLI Companion from the published tables", "fr": "joint par TLI Companion à partir des tables publiées" },
     "community": { "en": "corrected by a player, checked by a validator", "fr": "corrigé par un joueur, vérifié par un validateur" }
   }
 }
