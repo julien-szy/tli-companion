@@ -206,6 +206,52 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
         .run(COMMUNITY, patch(), 'import', SYSTEM, 'Created empty: names and texts proposed by players', now);
     });
   }
+  // ---------- Textes des systèmes du jeu (craft, corrosion, divinité…) : table « system » ----------
+  // Une ligne par système (son slug : « Craft », « Nether_Kings_Divinity ») -> { title, text: [...] } : le guide de la
+  // page, une ligne de texte par case (« » entre deux parties). Remplie depuis server/public/tlidb-sections (lignes
+  // absentes seulement : rien n'est écrasé), puis corrigée par propositions validées comme les autres tables ; la page
+  // du système (/data?e=system:…) montre ce texte-là.
+  const SYSTEM_TABLE = 'system';
+  const SYSTEM_DIR = process.env.DATAHUB_SYSTEM_DIR || path.join(__dirname, 'public', 'tlidb-sections');
+  {
+    const rows = [];
+    try {
+      const index = JSON.parse(fs.readFileSync(path.join(SYSTEM_DIR, 'index.json'), 'utf8'));
+      for (const x of index) {
+        // « Tip » (astuces de chargement, glossaire) n'est pas un système du jeu : hors de la liste comme sur /data.
+        if (!x || x.slug === 'Tip' || !ROW_RE.test(String(x.slug || ''))) continue;
+        let full;
+        try { full = JSON.parse(fs.readFileSync(path.join(SYSTEM_DIR, `${x.slug}.json`), 'utf8')); } catch { continue; }
+        const parts = [];
+        for (const t of full.tabs || []) for (const pt of t.parts || []) if (pt.type === 'text' && String(pt.text || '').trim()) parts.push(String(pt.text).split('\n').map((l) => l.trim()).filter(Boolean));
+        if (!parts.length) continue;
+        rows.push({ id: String(x.slug), data: { title: String(x.title || x.slug), text: parts.flatMap((p, i) => (i ? ['', ...p] : p)) } });
+      }
+    } catch { /* pas de systèmes (tests) */ }
+    if (rows.length) {
+      const now = Date.now();
+      tx(() => {
+        let t = tableRow(SYSTEM_TABLE);
+        if (!t) {
+          db.prepare('INSERT INTO hub_tables (id, title, kind, ref, version, seed_hash, row_count, created_at, updated_at) VALUES (?, ?, ?, ?, 1, NULL, 0, ?, ?)')
+            .run(SYSTEM_TABLE, 'Game systems', 'game-file', JSON.stringify({ source: 'game-text' }), now, now);
+          db.prepare('INSERT INTO hub_versions (tbl, version, patch, action, user_id, note, at) VALUES (?, 1, ?, ?, ?, ?, ?)')
+            .run(SYSTEM_TABLE, patch(), 'import', SYSTEM, 'Texts of the game systems (crafting, corrosion, divinity…)', now);
+          t = tableRow(SYSTEM_TABLE);
+        }
+        const has = db.prepare('SELECT 1 FROM hub_rows WHERE tbl = ? AND id = ?');
+        const ins = db.prepare('INSERT INTO hub_rows (tbl, id, data, meta, version, updated_at) VALUES (?, ?, ?, NULL, ?, ?)');
+        let added = 0;
+        for (const r of rows) if (!has.get(SYSTEM_TABLE, r.id)) { ins.run(SYSTEM_TABLE, r.id, JSON.stringify(r.data), t.version, now); added++; }
+        if (added) {
+          db.prepare('UPDATE hub_tables SET row_count = (SELECT COUNT(*) FROM hub_rows WHERE tbl = ?), updated_at = ? WHERE id = ?').run(SYSTEM_TABLE, now, SYSTEM_TABLE);
+          audit(SYSTEM, 'import', SYSTEM_TABLE, { rows: added });
+          // Fichier téléchargeable de cette version : refait avec les nouvelles lignes.
+          for (const f of fs.readdirSync(OUT_DIR)) if (f.startsWith(SYSTEM_TABLE + '.')) try { fs.unlinkSync(path.join(OUT_DIR, f)); } catch { /* déjà parti */ }
+        }
+      });
+    }
+  }
   let commCache = { v: -1, map: new Map() };
   function community() {
     const t = tableRow(COMMUNITY);

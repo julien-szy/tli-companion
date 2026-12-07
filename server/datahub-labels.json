@@ -52,6 +52,8 @@
       "desc": { "en": "The stats of each minion type, level by level.", "fr": "Les stats de chaque type de serviteur, niveau par niveau." } },
     "community-names": { "group": "technical", "en": "Names proposed by players", "fr": "Noms proposés par les joueurs", "one": { "en": "Name", "fr": "Nom" },
       "desc": { "en": "Names of tags, stats and weapon kinds, and skill descriptions, proposed by players and accepted by a validator. They take priority over the known names wherever the id appears.", "fr": "Noms des tags, des stats et des types d'armes, et descriptions des compétences, proposés par les joueurs et acceptés par un validateur. Ils passent devant les noms connus partout où l'id apparaît." } },
+    "system": { "group": "technical", "en": "Game systems", "fr": "Systèmes du jeu", "one": { "en": "System", "fr": "Système" },
+      "desc": { "en": "The guide text of each game system (crafting, corrosion, Nether King's Divinity…), one line per value in \"text\". Corrections are proposed and accepted by a validator like any other value.", "fr": "Le texte guide de chaque système du jeu (craft, corrosion, divinité…), une ligne par valeur dans « text ». Les corrections sont proposées puis acceptées par un validateur comme toute autre valeur." } },
     "stats": { "group": "technical", "en": "Stat ids", "fr": "Identifiants de stats", "one": { "en": "Stat", "fr": "Stat" },
       "desc": { "en": "Internal list of stats and how calculators group them. For developers.", "fr": "Liste interne des stats et de leur regroupement dans les calculateurs. Pour les développeurs." } },
     "tags": { "group": "technical", "en": "Tag ids", "fr": "Identifiants de mots-clés", "one": { "en": "Tag", "fr": "Mot-clé" },
@@ -121,6 +123,7 @@
   "sources": {
     "shef1k-tli-dps-calc": { "en": "measured in game by SheF1k (tli-dps-calc)", "fr": "mesuré en jeu par SheF1k (tli-dps-calc)" },
     "tlicompanion-game-log": { "en": "read from the game log by TLI Companion", "fr": "lu dans le log du jeu par TLI Companion" },
+    "game-text": { "en": "in-game text", "fr": "texte du jeu" },
     "community": { "en": "corrected by a player, checked by a validator", "fr": "corrigé par un joueur, vérifié par un validateur" }
   }
 }

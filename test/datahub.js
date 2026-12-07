@@ -117,9 +117,18 @@ for (const t of manifest.tables) {
     { id: '2', data: { id: 2, name: 'Frost Nova', levels: [{ level: 1, dmg: 5 }] } },
   ];
   writeSeed(skills);
+  // Guides des systèmes du jeu (table « system ») : un système avec deux parties de texte, et « Tip » (pas un système).
+  const sysDir = path.join(dir, 'systems');
+  fs.mkdirSync(sysDir);
+  fs.writeFileSync(path.join(sysDir, 'index.json'), JSON.stringify([{ slug: 'Craft', title: 'Craft', tabs: [] }, { slug: 'Tip', title: 'Tip', tabs: [] }]));
+  fs.writeFileSync(path.join(sysDir, 'Craft.json'), JSON.stringify({ slug: 'Craft', tabs: [
+    { id: 'Affix', parts: [{ type: 'table', head: [], rows: [] }] },
+    { id: 'Craft', parts: [{ type: 'text', text: 'Crafting adds affixes.\nTruth Embers can be used to re-roll the values.' }, { type: 'text', text: 'Second part.' }] },
+  ] }));
+  fs.writeFileSync(path.join(sysDir, 'Tip.json'), JSON.stringify({ slug: 'Tip', tabs: [{ id: 'Tip', parts: [{ type: 'text', text: 'A tip.' }] }] }));
   const start = async () => {
     const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'server.js')], {
-      env: { ...process.env, PORT: String(port), DATA_DIR: dir, HOST: '127.0.0.1', DATAHUB_SEED: seedDir }, stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...process.env, PORT: String(port), DATA_DIR: dir, HOST: '127.0.0.1', DATAHUB_SEED: seedDir, DATAHUB_SYSTEM_DIR: sysDir }, stdio: ['ignore', 'pipe', 'pipe'],
     });
     let log = '';
     srv.stdout.on('data', (d) => (log += d));
@@ -160,7 +169,7 @@ for (const t of manifest.tables) {
     let idx = ok(r, 'index');
     assert.strictEqual(r.headers.get('access-control-allow-origin'), '*');
     assert.match(r.headers.get('cache-control'), /max-age/);
-    assert.deepStrictEqual(idx.tables.map((t) => [t.id, t.version, t.rows, t.kind]), [['community-names', 1, 0, 'measured'], ['refers', 1, 1, 'game-file'], ['skills', 1, 2, 'measured']]);
+    assert.deepStrictEqual(idx.tables.map((t) => [t.id, t.version, t.rows, t.kind]), [['community-names', 1, 0, 'measured'], ['refers', 1, 1, 'game-file'], ['skills', 1, 2, 'measured'], ['system', 1, 1, 'game-file']]);
     assert.strictEqual(idx.license, 'CC0-1.0');
     assert.strictEqual(idx.patch, 'SS14');
     assert.ok(idx.credits.some((c) => c.url === 'https://github.com/SheF1k/tli-dps-calc'), 'crédit SheF1k');
@@ -237,7 +246,7 @@ for (const t of manifest.tables) {
     ok(r, 'version 1');
     assert.match(r.headers.get('cache-control'), /immutable/);
     let pack = ok(await call('GET', '/api/data/v1/download/pack.json'), 'paquet');
-    assert.strictEqual(pack.tables.length, 3);
+    assert.strictEqual(pack.tables.length, 4);
     const rev0 = pack.revision;
 
     // ---------- Propositions ----------
@@ -485,6 +494,38 @@ for (const t of manifest.tables) {
     await new Promise((res) => setTimeout(res, 300));
     srv = await start();
     assert.strictEqual(ok(await call('GET', '/api/datahub/proposals', val), 'rien').proposals.filter((x) => x.by === 'Source update').length, 0);
+
+    // ---------- Textes des systèmes (table « system ») : proposés, validés et annulés comme les autres valeurs ----------
+    const sysRow = ok(await call('GET', '/api/data/v1/tables/system/rows/Craft'), 'ligne système');
+    assert.deepStrictEqual(sysRow.data, { title: 'Craft', text: ['Crafting adds affixes.', 'Truth Embers can be used to re-roll the values.', '', 'Second part.'] }, 'guide : une valeur par ligne, une ligne vide entre les parties');
+    err(await call('GET', '/api/data/v1/tables/system/rows/Tip'), 404, null, 'Tip : pas un système');
+    const sy = { table: 'system', kind: 'game-file', source: 'https://torchlight.xd.com/ss14pn?lang=en', reason: 'Wrong item name' };
+    const fixed = 'Truth Fossils can be used to re-roll the values.';
+    err(await call('POST', '/api/datahub/proposals', anon, { ...sy, row: 'Craft', path: 'text.1', value: fixed }), 401, null, 'compte requis');
+    err(await call('POST', '/api/datahub/proposals', bob, { ...sy, row: 'Nope', path: 'text.1', value: fixed }), 400, /unknown id "Nope"/, 'système inconnu');
+    err(await call('POST', '/api/datahub/proposals', bob, { ...sy, row: 'Craft', path: 'text.9', value: fixed }), 400, /unknown value "text\[9\]"/, 'ligne inconnue');
+    err(await call('POST', '/api/datahub/proposals', bob, { ...sy, reason: '', row: 'Craft', path: 'text.1', value: fixed }), 400, /reason required/, 'raison obligatoire');
+    err(await call('POST', '/api/datahub/proposals', bob, { ...sy, rows: [{ id: 'Craft', data: { text: sysRow.data.text } }] }), 400, /nothing changed/, 'rien de changé');
+    // Le texte entier envoyé (formulaire de la page) : seule la ligne changée devient une valeur à valider.
+    const pSys = ok(await call('POST', '/api/datahub/proposals', bob, { ...sy, rows: [{ id: 'Craft', data: { text: [sysRow.data.text[0], fixed, '', 'Second part.'] } }] }), 'proposition système');
+    assert.strictEqual(pSys.table, 'system');
+    const qSys = ok(await call('GET', `/api/datahub/proposals/${pSys.id}`, val), 'détail');
+    assert.deepStrictEqual(qSys.changes.map((c) => [c.row, c.pathText, c.old, c.new]), [['Craft', 'text[1]', 'Truth Embers can be used to re-roll the values.', fixed]]);
+    assert.strictEqual(ok(await call('GET', '/api/data/v1/tables/system/rows/Craft'), 'rien avant validation').data.text[1], 'Truth Embers can be used to re-roll the values.');
+    err(await call('POST', '/api/datahub/decide', bob, { proposalId: pSys.id, decision: 'accept' }), 403, null, 'pas sa propre proposition');
+    ok(await call('POST', '/api/datahub/decide', val, { proposalId: pSys.id, decision: 'accept' }), 'accepter le texte');
+    assert.strictEqual(ok(await call('GET', '/api/data/v1/tables/system/rows/Craft'), 'appliqué').data.text[1], fixed);
+    assert.strictEqual(ok(await call('GET', '/api/data/v1/download/system.json'), 'fichier refait').rows.find((x) => x.id === 'Craft').data.text[1], fixed);
+    // Par l'API (clé data) : une ligne du texte, comme toute valeur ; un texte trop long ou d'un autre type est refusé.
+    const sysApi = ok(await call('POST', P, kh(keyData), { items: [
+      { type: 'value', table: 'system', row: 'Craft', path: 'text.3', value: 'Second part, fixed.', patch: 'SS14', source: 'SS14 patch notes' },
+      { type: 'value', table: 'system', row: 'Craft', path: 'text.3', value: 3, source: 'SS14 patch notes' },
+      { type: 'value', table: 'system', row: 'Craft', path: 'text.3', value: 'x'.repeat(2001), source: 'SS14 patch notes' },
+    ] }), 'API système');
+    assert.deepStrictEqual(sysApi.results.map((x) => x.ok), [true, false, false]);
+    assert.match(sysApi.results[1].error, /expected string/);
+    assert.match(sysApi.results[2].error, /at most 2000/);
+    assert.strictEqual(ok(await call('GET', `${P}/${sysApi.results[0].id}`, kh(keyData)), 'en attente').status, 'pending');
 
     console.log('datahub : OK');
   } finally {

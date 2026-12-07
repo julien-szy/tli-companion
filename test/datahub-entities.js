@@ -124,6 +124,24 @@ const { spawn } = require('child_process');
     assert.deepStrictEqual({ kind: row.entity.kind, id: row.entity.id }, { kind: 'skill', id: '10' });
     assert.strictEqual(row.entity.url, '/api/data/v1/entities/skill/10');
 
+    // Systèmes du jeu : le guide vient de la table « system » (corrigeable par proposition), textes SS14 à jour.
+    const craft = await get('/api/data/v1/entities/system/Craft');
+    assert.deepStrictEqual([craft.description.editable.table, craft.description.editable.row], ['system', 'Craft'], 'guide modifiable');
+    const craftTxt = craft.description.blocks.join('\n');
+    assert.ok(/Truth Fossils can be used to re-roll/.test(craftTxt) && !/Truth Embers/.test(craftTxt), 'Truth Fossil, pas Truth Embers');
+    assert.deepStrictEqual(craft.rows.map((r) => [r.table, r.row || r.id]), [['system', 'Craft']], 'ligne source : table system');
+    // Fine Ember (200003) et sa version liée (201003) : chacun son lien.
+    assert.deepStrictEqual([craft.system.goodsLinks.Fine_Ember, craft.system.goodsBound.Fine_Ember], ['200003', '201003']);
+    assert.deepStrictEqual([craft.system.goodsLinks.Precious_Ember, craft.system.goodsBound.Precious_Ember], ['200028', '201028']);
+    assert.strictEqual(craft.system.boundLabel, 'Bound');
+    const nk = (await get('/api/data/v1/entities/system/Nether_Kings_Divinity')).description.blocks.join('\n');
+    assert.ok(/links between Divinities have 40% increased affix effect; -30% effect for its own Brand Talents/.test(nk), 'Judgment SS14');
+    assert.ok(/projected at 12% strength/.test(nk), 'Contamination SS14');
+    assert.ok(/Corroded once \(except First Aember/.test((await get('/api/data/v1/entities/system/Corrosion')).description.blocks.join('\n')), 'exception First Aember');
+    const sysT = await get('/api/data/v1/tables/system/rows/Craft');
+    assert.ok(Array.isArray(sysT.data.text) && sysT.data.title === 'Craft', 'ligne brute { title, text }');
+    assert.ok(!(await get('/api/data/v1/tables/system?limit=50')).rows.some((r) => r.id === 'Tip'), 'Tip n est pas un système');
+
     // La page /data elle-même : pas de script en ligne (CSP script-src 'self').
     const html = await (await fetch(base + '/data')).text();
     assert.ok(!/<script>(?!\s*<\/script>)|<script(?![^>]*\bsrc=)[^>]*>\s*\S/.test(html), 'pas de script en ligne');

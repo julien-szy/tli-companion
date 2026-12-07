@@ -60,6 +60,7 @@ const T = {
   affixFamily: { en: 'Same affix, other values', fr: 'Même affixe, autres valeurs', ru: 'Тот же аффикс, другие значения', zh: '同词缀其他数值' },
   affixValues: { en: 'Values', fr: 'Valeurs', ru: 'Значения', zh: '数值' },
   sysItems: { en: 'Related items', fr: 'Objets liés', ru: 'Связанные предметы', zh: '相关道具' },
+  sysBound: { en: 'Bound', fr: 'Lié', ru: 'Привязанный', zh: '绑定' },
   goodsMentioned: { en: 'Also in {s}', fr: 'Aussi dans {s}', ru: 'Также в {s}', zh: '另见 {s}' },
   season: { en: 'Season', fr: 'Saison', ru: 'Сезон', zh: '赛季' },
   price: { en: 'Market price', fr: 'Prix du marché', ru: 'Цена', zh: '市场价格' },
@@ -705,10 +706,20 @@ module.exports = function entities(ctx) {
     const x = S.index.find((y) => y.slug === String(id));
     if (!x) return null;
     const total = x.tabs.reduce((a, t) => a + t.n, 0);
-    // Liens vers nos fiches d'objets (slug tlidb -> id) pour les lignes des tables.
+    // Liens vers nos fiches d'objets (slug tlidb -> id) pour les lignes des tables. « Bound X » reprend le slug de « X » :
+    // le lien principal va à l'objet échangeable (200003 Fine Ember), la version liée a son propre lien à côté
+    // (goodsBound : 201003 Bound Fine Ember), chacun avec son libellé.
     const goodsLinks = {};
-    for (const [gid, pg] of Object.entries(goodsSrc().pages)) if (pg && pg.slug) goodsLinks[pg.slug] = gid;
-    const help = S.extra[x.slug].help;
+    const goodsBound = {};
+    const pagesG = goodsSrc().pages;
+    for (const [gid, pg] of Object.entries(pagesG)) if (pg && pg.slug && !pg.boundOf) goodsLinks[pg.slug] = gid;
+    for (const [gid, pg] of Object.entries(pagesG)) {
+      if (!pg || !pg.slug || !pg.boundOf) continue;
+      if (goodsLinks[pg.slug]) goodsBound[pg.slug] = gid; else goodsLinks[pg.slug] = gid;
+    }
+    // Guide : la ligne de la table « system » (corrigée par propositions validées), sinon le texte du fichier.
+    const sysRow = rowData('system', x.slug);
+    const help = sysRow && Array.isArray(sysRow.text) ? sysRow.text.join('\n').split(/\n{2,}/).filter((h) => h.trim()) : S.extra[x.slug].help;
     // Objets liés à ce système que ses tables ne montrent pas déjà (organes pour Graft, objets de corrosion…) : en cartes.
     const inPage = S.extra[x.slug].slugs || new Set();
     const C = catalog();
@@ -720,9 +731,9 @@ module.exports = function entities(ctx) {
       kind: 'system', kindTitle: tx('systemOne', lang), id: x.slug, table: null, name: x.title, names: { en: x.title },
       ...(S.extra[x.slug].icon ? { icon: iconUrl(S.extra[x.slug].icon) } : {}),
       facts: [{ key: 'tabs', label: tx('systemTabs', lang), value: String(x.tabs.length) }, { key: 'rows', label: tx('systemRows', lang), value: total.toLocaleString('en') }],
-      description: help.length ? { blocks: help.slice(0, 6).flatMap((h) => guideBlocks(h, x.title)), source: 'game', editable: null } : null,
-      system: { file: `/tlidb-sections/${encodeURIComponent(x.slug)}.json`, tabs: x.tabs, goodsLinks, ...(items.length ? { items, itemsTitle: tx('sysItems', lang) } : {}) },
-      sections: [], links: [], rows: [],
+      description: help.length ? { blocks: help.slice(0, 6).flatMap((h) => guideBlocks(h, x.title)), source: 'game', editable: sysRow ? { table: 'system', row: x.slug, lines: sysRow.text } : null } : null,
+      system: { file: `/tlidb-sections/${encodeURIComponent(x.slug)}.json`, tabs: x.tabs, goodsLinks, goodsBound, boundLabel: tx('sysBound', lang), ...(items.length ? { items, itemsTitle: tx('sysItems', lang) } : {}) },
+      sections: [], links: [], rows: sysRow ? rowsBlock([{ table: 'system', id: x.slug }], lang) : [],
       source: { name: 'Torchlight: Infinite (in-game text)', url: null },
     };
   }
