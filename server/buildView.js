@@ -122,6 +122,9 @@ function listingOf(b, isLegendary = () => false) {
   const base = String(tr.tree || '').replace(/_/g, ' ').toLowerCase();
   return {
     ...s, items: uniq(items, 12), skills: uniq(sk.map((x) => x && x.name), 6),
+    // Version de TorchOfBuilding qui a fait le code (reported.app, codes de la 0.11.2 et après) : le build ne porte
+    // ni saison ni version du jeu, seulement celle de l'appli.
+    tob: String((b.reported && typeof b.reported === 'object' && b.reported.app) || '').slice(0, 30),
     traits: uniq(nodes.filter((n) => typeof n === 'string' && n.toLowerCase() !== base), 10),
   };
 }
@@ -139,6 +142,23 @@ const REASONS = {
   'bad-json': 'the inflated data is not UTF-8 JSON', 'not-object': 'the JSON is not an object', 'not-a-build': 'the JSON object has none of the build fields (skills, items, traits, talents…)',
   'bad-length': 'the declared length is not the JSON length, or bytes follow the zlib stream (TorchOfBuilding refuses it)',
 };
+// Saisons, pour les badges de la liste /b : début de chaque saison (UTC). Un build appartient à la saison où son lien
+// a été créé (le code ne dit ni la saison ni la version du jeu). Saison suivante : SEASON_STARTS=15:2027-02-05T02:00Z
+// (plusieurs, séparés par des virgules) dans l'environnement du serveur, ou une ligne ici.
+const SEASONS = [{ season: 14, start: Date.UTC(2026, 9, 16, 2) }]; // SS14 Tartarus : 16 oct. 2026, 11 h KST
+function seasonTable(env = process.env) {
+  const out = SEASONS.slice();
+  for (const part of String(env.SEASON_STARTS || '').split(',')) {
+    const m = /^\s*(\d{1,3})\s*:\s*(\S+)\s*$/.exec(part);
+    const t = m ? Date.parse(m[2]) : NaN;
+    if (m && Number.isFinite(t)) { const i = out.findIndex((x) => x.season === +m[1]); if (i >= 0) out.splice(i, 1); out.push({ season: +m[1], start: t }); }
+  }
+  return out.sort((a, b) => a.start - b.start);
+}
+// Saison d'une date (null : avant la première connue).
+const seasonAt = (table, t) => { let s = null; for (const x of table) if (x.start <= t) s = x.season; return s; };
+// Robots d'aperçu (Discord, réseaux sociaux, moteurs) : leurs visites ne comptent pas comme des vues.
+const BOT_UA = /bot|crawl|spider|slurp|preview|embed|discord|slack|telegram|whatsapp|facebookexternalhit|twitter|skype|curl|wget|python|node-fetch|go-http|java\/|headless/i;
 const oneLine = (s, max) => String(s || '').normalize('NFKC').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
 
 module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, HttpError, TobShare, PriceTools, Accounts, PUBLIC_DIR, SECURITY_HEADERS }) {
@@ -162,6 +182,8 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
   // Compte connecté qui a créé le lien sur /v (vide : anonyme, outil, ou lien antérieur). Seuls lui, la clé de
   // retrait et un admin peuvent rendre le build public.
   try { db.exec("ALTER TABLE build_views ADD COLUMN creator_id TEXT NOT NULL DEFAULT ''"); } catch { /* déjà là */ }
+  // Vues de la page d'un build public (/b/<id>), pour le tri « populaires » de la liste : voir countView.
+  try { db.exec('ALTER TABLE build_views ADD COLUMN views INTEGER NOT NULL DEFAULT 0'); } catch { /* déjà là */ }
   db.exec('CREATE INDEX IF NOT EXISTS build_views_public ON build_views (public_at)');
   db.exec('CREATE INDEX IF NOT EXISTS build_views_hash ON build_views (code_hash)');
   db.exec('CREATE INDEX IF NOT EXISTS build_views_created ON build_views (created_at)');
@@ -252,7 +274,9 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
   const publicBuilds = () => {
     if (pubList && Date.now() - pubAt < 60000) return pubList;
     pubAt = Date.now();
-    pubList = db.prepare(`SELECT v.id, v.title, COALESCE(u.name, '') author, v.public_at, v.listing FROM build_views v LEFT JOIN users u ON u.id = v.owner_id
+    const seasons = seasonTable();
+    const current = seasonAt(seasons, Date.now());
+    pubList = db.prepare(`SELECT v.id, v.title, COALESCE(u.name, '') author, v.public_at, v.created_at, v.views, v.listing FROM build_views v LEFT JOIN users u ON u.id = v.owner_id
       WHERE v.public_at IS NOT NULL ORDER BY v.public_at DESC`).all().map((r) => {
       let l = {};
       try { l = JSON.parse(r.listing) || {}; } catch { /* vide */ }
@@ -260,14 +284,35 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
         id: r.id, title: r.title, author: r.author, date: r.public_at, hero: l.hero || '', heroTitle: l.heroTitle || '', tree: l.tree || '',
         level: Number.isInteger(l.level) ? l.level : null, skill: l.skill || '', dps: Number.isFinite(l.dps) ? l.dps : null,
         items: Array.isArray(l.items) ? l.items : [], skills: Array.isArray(l.skills) ? l.skills : [], traits: Array.isArray(l.traits) ? l.traits : [],
+        views: r.views || 0, created: r.created_at, season: seasonAt(seasons, r.created_at || r.public_at), tob: typeof l.tob === 'string' ? l.tob : '',
       };
-    });
+    }).map((x) => ({ ...x, oldSeason: current != null && x.season !== current }));
+    pubList.season = current;
     return pubList;
   };
+
+  // Compteur de vues (tri « populaires ») : une vue par visiteur, par build et par jour (UTC). Rien de personnel
+  // n'est gardé : en mémoire seulement, l'empreinte sha256(sel du processus + jour + IP + id), oubliée au changement
+  // de jour (ou au redémarrage) ; en base, seulement le total par build. Les robots d'aperçu ne comptent pas.
+  const viewSalt = crypto.randomBytes(16).toString('hex');
+  let seen = new Set(), seenDay = '';
+  function countView(req, id) {
+    if (BOT_UA.test(String(req.headers['user-agent'] || '')) || !req.headers['user-agent']) return false;
+    const day = new Date().toISOString().slice(0, 10);
+    if (day !== seenDay || seen.size > 500000) { seen = new Set(); seenDay = day; }
+    const h = sha256(viewSalt + day + clientIp(req) + id);
+    if (seen.has(h)) return false;
+    seen.add(h);
+    if (!db.prepare('UPDATE build_views SET views = views + 1 WHERE id = ? AND public_at IS NOT NULL').run(id).changes) return false;
+    const x = pubList && pubList.find((b) => b.id === id);
+    if (x) x.views++;
+    return true;
+  }
   // Filtres : tree, skill (une valeur), item et trait (plusieurs, tous requis), q (texte : titre, auteur, héros,
   // compétence, objets), level / dps mini et maxi. Tri : dps, level, date, title. Facettes (nombre de builds par
   // valeur) calculées sur les builds qui passent tous les autres filtres, comme les pourcentages de poe.ninja.
-  const SORTS = { dps: (x) => x.dps ?? -1, level: (x) => x.level ?? -1, date: (x) => x.date, title: (x) => (x.title || x.hero).toLowerCase() };
+  // popular : vues de la page du build (countView).
+  const SORTS = { dps: (x) => x.dps ?? -1, level: (x) => x.level ?? -1, date: (x) => x.date, title: (x) => (x.title || x.hero).toLowerCase(), popular: (x) => x.views };
   function queryPublic(p) {
     const list = (k) => p.getAll(k).flatMap((x) => String(x).split(',')).map((x) => x.trim()).filter(Boolean).slice(0, 10);
     const num = (k) => { const x = Number(p.get(k)); return p.get(k) != null && p.get(k) !== '' && Number.isFinite(x) ? x : null; };
@@ -301,7 +346,7 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     const offset = Math.max(0, Math.trunc(num('offset') || 0));
     const limit = Math.max(1, Math.min(200, Math.trunc(num('limit') || 50)));
     return {
-      total: rows.length, all: all.length, offset, limit, sort, dir: dir > 0 ? 'asc' : 'desc', maxDps: rows.reduce((m, x) => Math.max(m, x.dps || 0), 0),
+      total: rows.length, all: all.length, offset, limit, sort, dir: dir > 0 ? 'asc' : 'desc', maxDps: rows.reduce((m, x) => Math.max(m, x.dps || 0), 0), season: all.season ?? null,
       facets, facetTotals: counts,
       builds: rows.slice(offset, offset + limit).map((x) => ({ ...x, url: `/b/${x.id}` })),
     };
@@ -538,6 +583,7 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     // /b/<id> : visionneuse publique, ou le TOB pour un partage du TOB quand on y a accès.
     serveShort(req, res, id, tobAllowed) {
       const r = lookup(id);
+      if (r && r.public_at && req.method === 'GET') countView(req, id);
       if (r && r.source === 'tob' && tobAllowed) { res.writeHead(302, { Location: `/builds/?share=${id}` }); return res.end(); }
       sendPage(res, r ? 200 : 404, page(r));
     },
@@ -547,3 +593,5 @@ module.exports.decodeTob1 = decodeTob1;
 module.exports.summaryOf = summaryOf;
 module.exports.buildDps = buildDps;
 module.exports.listingOf = listingOf;
+module.exports.seasonTable = seasonTable;
+module.exports.seasonAt = seasonAt;

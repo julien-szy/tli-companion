@@ -1,6 +1,8 @@
 // Builds publics (/b), façon poe.ninja/builds mais dans le style du site : les builds que leurs auteurs ont rendus
-// publics depuis la visionneuse (/b/<id>, « Rendre ce build public », connecté seulement). En haut, les héros (portrait et part des builds) ; à gauche, des filtres avec leur part (compétence
-// principale, objets légendaires, traits) ; au centre, la table triable. Les filtres sont dans l'adresse (lien
+// publics depuis la visionneuse (/b/<id>, « Rendre ce build public », connecté seulement). En haut, les héros qui ont
+// des builds (puces : portrait et nombre) ; à gauche, des filtres avec leur part (compétence principale, objets
+// légendaires, traits) ; au centre, des cartes (ou la table, au choix, gardé dans le navigateur), triées par date,
+// DPS ou vues. Badges : saison du build (SS14) et « ancienne saison ». Les filtres sont dans l'adresse (lien
 // partageable). Liste et filtres côté serveur : GET /api/v/builds (buildView.js, queryPublic).
 'use strict';
 
@@ -13,6 +15,8 @@ const PS = {
     level: 'Level', dps: 'DPS', min: 'min', max: 'max', dpsPh: 'e.g. 1.5M', by: 'by {a}', loadMore: 'Show more', loading: 'Loading…', err: 'Could not load the builds',
     empty: 'No public build matches these filters.', none: 'No public build yet.', cta: 'Paste a TOB1 code in the build viewer, then log in and click “Make this build public”.', viewer: 'Open the build viewer',
     filters: 'Filters', allHeroes: 'All heroes', noFacet: 'nothing here',
+    sortBy: 'Sort', sRecent: 'Recent', sDps: 'DPS', sPopular: 'Popular', vCards: 'Cards', vTable: 'Table', views: '{n} views', viewsOne: '1 view',
+    cViews: 'Views', oldSeason: 'Old season', oldSeasonT: 'Made before the current season (SS{s}): it may not match the game anymore.', seasonT: 'Made during season {s}', lv: 'Lv {n}', noSkill: 'No main skill',
   },
   fr: {
     title: 'Builds publics', sub: 'Les builds que les joueurs ont rendus publics depuis la visionneuse. Choisis un héros, une compétence ou un objet pour affiner la liste, puis ouvre un build pour copier son code TOB1.',
@@ -22,6 +26,8 @@ const PS = {
     level: 'Niveau', dps: 'DPS', min: 'min', max: 'max', dpsPh: 'ex. 1.5M', by: 'par {a}', loadMore: 'Voir plus', loading: 'Chargement…', err: 'Impossible de charger les builds',
     empty: 'Aucun build public ne correspond à ces filtres.', none: "Pas encore de build public.", cta: 'Colle un code TOB1 dans la visionneuse, puis connecte-toi et clique sur « Rendre ce build public ».', viewer: 'Ouvrir la visionneuse',
     filters: 'Filtres', allHeroes: 'Tous les héros', noFacet: 'rien ici',
+    sortBy: 'Trier', sRecent: 'Récents', sDps: 'DPS', sPopular: 'Populaires', vCards: 'Cartes', vTable: 'Tableau', views: '{n} vues', viewsOne: '1 vue',
+    cViews: 'Vues', oldSeason: 'Ancienne saison', oldSeasonT: 'Créé avant la saison en cours (SS{s}) : il peut ne plus correspondre au jeu.', seasonT: 'Créé pendant la saison {s}', lv: 'Niv. {n}', noSkill: 'Pas de compétence principale',
   },
   ru: {
     title: 'Публичные билды', sub: 'Билды, которые игроки сделали публичными в просмотрщике. Выберите героя, умение или предмет, чтобы сузить список, и откройте билд, чтобы скопировать его код TOB1.',
@@ -31,6 +37,8 @@ const PS = {
     level: 'Уровень', dps: 'DPS', min: 'мин', max: 'макс', dpsPh: 'напр. 1.5M', by: 'автор: {a}', loadMore: 'Показать ещё', loading: 'Загрузка…', err: 'Не удалось загрузить билды',
     empty: 'Нет публичных билдов с такими фильтрами.', none: 'Публичных билдов пока нет.', cta: 'Вставьте код TOB1 в просмотрщик, затем войдите в аккаунт и нажмите «Сделать билд публичным».', viewer: 'Открыть просмотрщик',
     filters: 'Фильтры', allHeroes: 'Все герои', noFacet: 'пусто',
+    sortBy: 'Сортировка', sRecent: 'Новые', sDps: 'DPS', sPopular: 'Популярные', vCards: 'Карточки', vTable: 'Таблица', views: 'Просмотров: {n}', viewsOne: '1 просмотр',
+    cViews: 'Просмотры', oldSeason: 'Прошлый сезон', oldSeasonT: 'Создан до текущего сезона (SS{s}): может уже не соответствовать игре.', seasonT: 'Создан в сезоне {s}', lv: 'Ур. {n}', noSkill: 'Нет основного умения',
   },
   zh: {
     title: '公开构筑', sub: '玩家在构筑查看器中公开的构筑。选择英雄、技能或装备来筛选列表，然后打开构筑复制其 TOB1 代码。',
@@ -40,6 +48,8 @@ const PS = {
     level: '等级', dps: 'DPS', min: '最小', max: '最大', dpsPh: '如 1.5M', by: '作者：{a}', loadMore: '显示更多', loading: '加载中…', err: '无法加载构筑',
     empty: '没有符合这些筛选条件的公开构筑。', none: '还没有公开构筑。', cta: '在构筑查看器中粘贴 TOB1 代码，然后登录并点击“公开此构筑”。', viewer: '打开构筑查看器',
     filters: '筛选', allHeroes: '全部英雄', noFacet: '无',
+    sortBy: '排序', sRecent: '最新', sDps: 'DPS', sPopular: '热门', vCards: '卡片', vTable: '表格', views: '{n} 次浏览', viewsOne: '1 次浏览',
+    cViews: '浏览', oldSeason: '旧赛季', oldSeasonT: '创建于当前赛季（SS{s}）之前：可能已与游戏不符。', seasonT: '创建于赛季 {s}', lv: '等级 {n}', noSkill: '无主技能',
   },
 };
 const ps = (k, vars) => {
@@ -89,6 +99,9 @@ const F = { tree: '', skill: '', item: [], trait: [], q: '', levelMin: '', level
   for (const k of ['tree', 'skill', 'q', 'levelMin', 'levelMax', 'dpsMin', 'dpsMax', 'sort', 'dir']) if (p.get(k)) F[k] = p.get(k);
   for (const k of ['item', 'trait']) F[k] = p.getAll(k).filter(Boolean);
 })();
+// Vue : cartes (par défaut) ou table ; ?view=table dans l'adresse, sinon le dernier choix (localStorage).
+const VIEW_KEY = 'pbView';
+let VIEW = (() => { const v = new URLSearchParams(location.search).get('view') || (() => { try { return localStorage.getItem(VIEW_KEY); } catch { return ''; } })(); return v === 'table' ? 'table' : 'cards'; })();
 const st = { data: null, rows: [], open: { skill: false, item: false, trait: false }, fq: '', seq: 0 };
 function params(extra = {}) {
   const p = new URLSearchParams();
@@ -102,6 +115,7 @@ function syncUrl() {
   const p = params();
   if (p.get('sort') === 'date' && !F.dir) p.delete('sort');
   for (const k of ['dpsMin', 'dpsMax']) if (F[k]) p.set(k, F[k]);
+  if (VIEW === 'table') p.set('view', 'table');
   const lang = new URLSearchParams(location.search).get('lang');
   if (lang) p.set('lang', lang);
   const qs = p.toString();
@@ -156,6 +170,10 @@ function shell() {
           <label class="pb-range"><span>${esc(ps('dps'))}</span><input id="pbDpsMin" placeholder="${esc(ps('dpsPh'))}" value="${esc(F.dpsMin)}"><i>–</i><input id="pbDpsMax" placeholder="${esc(ps('max'))}" value="${esc(F.dpsMax)}"></label>
           <div class="pb-chips" id="pbChips"></div>
         </div>
+        <div class="pb-tools">
+          <div class="pb-seg" id="pbSort" role="group" aria-label="${esc(ps('sortBy'))}"><span class="pb-seg-l">${esc(ps('sortBy'))}</span>${[['date', 'sRecent'], ['dps', 'sDps'], ['popular', 'sPopular']].map(([k, l]) => `<button type="button" data-act="sortby" data-v="${k}">${esc(ps(l))}</button>`).join('')}</div>
+          <div class="pb-seg" id="pbView" role="group">${[['cards', 'vCards', '▦'], ['table', 'vTable', '☰']].map(([k, l, ic]) => `<button type="button" data-act="view" data-v="${k}" title="${esc(ps(l))}"><span aria-hidden="true">${ic}</span> ${esc(ps(l))}</button>`).join('')}</div>
+        </div>
         <div id="pbTable"><p class="muted">${esc(ps('loading'))}</p></div>
       </section>
     </div>`;
@@ -175,7 +193,7 @@ function shell() {
     const el = e.target.closest('[data-act]');
     if (el) {
       const { act, k, v } = el.dataset;
-      if (act === 'tree') { F.tree = F.tree === v ? '' : v; load(); }
+      if (act === 'tree') { F.tree = !v || F.tree === v ? '' : v; load(); }
       else if (act === 'facet') {
         if (k === 'skill') F.skill = F.skill === v ? '' : v;
         else F[k] = F[k].includes(v) ? F[k].filter((x) => x !== v) : F[k].concat(v);
@@ -188,6 +206,10 @@ function shell() {
         if (F.sort === v) F.dir = (F.dir || (v === 'title' ? 'asc' : 'desc')) === 'asc' ? 'desc' : 'asc';
         else { F.sort = v; F.dir = ''; }
         load();
+      } else if (act === 'sortby') {
+        if (F.sort !== v || F.dir) { F.sort = v; F.dir = ''; load(); }
+      } else if (act === 'view') {
+        if (VIEW !== v) { VIEW = v; try { localStorage.setItem(VIEW_KEY, v); } catch { /* privé */ } syncUrl(); drawTable(); }
       } else if (act === 'page') load(true);
       return;
     }
@@ -197,17 +219,26 @@ function shell() {
   });
 }
 
+// Héros : seulement ceux qui ont au moins un build (avec les autres filtres), en puces compactes (portrait et
+// nombre), plus « Tous les héros » qui retire le filtre. Le héros choisi reste affiché même à 0.
 function drawHeroes() {
   const d = st.data;
   const tot = d.facetTotals.tree;
-  const heroes = BD.heroes.map((h) => ({ h, n: d.facets.tree[h.slug] || 0 })).sort((a, b) => b.n - a.n || a.h.hero.localeCompare(b.h.hero));
-  // Arbres inconnus de builddata (nouveau héros) : tuiles sans portrait.
-  for (const [slug, n] of Object.entries(d.facets.tree)) if (!heroBySlug(slug)) heroes.push({ h: { slug, name: slug.replace(/_/g, ' '), hero: '' }, n });
-  document.getElementById('pbHeroes').innerHTML = heroes.map(({ h, n }) => {
-    const p = pct(n, tot);
-    return `<button class="pb-hero${F.tree === h.slug ? ' on' : ''}${F.tree && F.tree !== h.slug ? ' dim' : ''}${n ? '' : ' zero'}" data-act="tree" data-v="${esc(h.slug)}" title="${esc(`${h.hero ? h.hero + ' · ' : ''}${h.name} — ${n}`)}">
-      ${img(heroPortrait(h), 'pb-por')}<span class="nm">${esc(h.name)}</span><span class="hn">${esc(String(h.hero || '').split(' ').pop())}</span><span class="pc">${fmtPct(p)}</span></button>`;
-  }).join('');
+  const list = Object.entries(d.facets.tree).map(([slug, n]) => ({ h: heroBySlug(slug) || { slug, name: slug.replace(/_/g, ' '), hero: '' }, n }));
+  if (F.tree && !list.some((x) => x.h.slug === F.tree)) list.push({ h: heroBySlug(F.tree) || { slug: F.tree, name: F.tree.replace(/_/g, ' '), hero: '' }, n: 0 });
+  list.sort((a, b) => b.n - a.n || a.h.name.localeCompare(b.h.name));
+  const box = document.getElementById('pbHeroes');
+  if (!list.length) { box.innerHTML = ''; box.hidden = true; return; }
+  box.hidden = false;
+  box.innerHTML = `<button class="pb-hchip all${F.tree ? '' : ' on'}" data-act="tree" data-v="" aria-pressed="${!F.tree}"><span class="nm">${esc(ps('allHeroes'))}</span><span class="n">${tot}</span></button>`
+    + list.map(({ h, n }) => {
+      const on = F.tree === h.slug;
+      return `<button class="pb-hchip${on ? ' on' : ''}" data-act="tree" data-v="${esc(h.slug)}" aria-pressed="${on}" title="${esc(`${h.hero ? h.hero + ' · ' : ''}${h.name} — ${n}`)}">
+      ${img(heroPortrait(h), 'pb-hpor')}<span class="nm">${esc(h.name)}</span><span class="n">${n}</span></button>`;
+    }).join('');
+  // Petit écran (rangée qui défile) : le héros choisi reste en vue.
+  const on = box.querySelector('.pb-hchip.on:not(.all)');
+  if (on && box.scrollWidth > box.clientWidth) box.scrollLeft = Math.max(0, on.offsetLeft - box.offsetLeft - 40);
 }
 
 function facetRows(k, icon) {
@@ -248,6 +279,8 @@ function drawChips() {
 
 function drawTable() {
   const d = st.data;
+  if (!d) return;
+  drawTools();
   document.getElementById('pbCount').innerHTML = `${esc(d.total === 1 ? ps('foundOne') : ps('found', { n: '\u0001' })).replace('\u0001', `<b>${esc(new Intl.NumberFormat(LOCALE).format(d.total))}</b>`)}${d.total !== d.all ? ` <span class="muted">${esc(ps('of', { n: d.all }))}</span>` : ''}`;
   const box = document.getElementById('pbTable');
   if (!d.all) {
@@ -260,27 +293,61 @@ function drawTable() {
     return `<th class="${cls} sort${on ? ' on' : ''}" data-act="sort" data-v="${key}" aria-sort="${on ? (d.dir === 'asc' ? 'ascending' : 'descending') : 'none'}">${esc(label)}<span class="ar">${on ? (d.dir === 'asc' ? '▲' : '▼') : '↕'}</span></th>`;
   };
   const max = d.maxDps || 1;
+  const pager = st.rows.length < d.total ? `<div class="pb-pager"><button class="btn" data-act="page">${esc(ps('loadMore'))} <span class="muted">${st.rows.length} / ${d.total}</span></button></div>` : '';
+  if (VIEW === 'cards') { box.innerHTML = `<div class="pb-cards">${st.rows.map((x) => cardHtml(x, d)).join('')}</div>${pager}`; return; }
   const rows = st.rows.map((x) => {
     const h = heroBySlug(x.tree);
     const name = x.title || [x.hero, x.skill].filter(Boolean).join(' — ') || x.id;
     const items = x.items.slice(0, 5).map((n) => `<span class="pb-it" title="${esc(n)}">${img(ICONS.gear && ICONS.gear[n], 'pb-iic')}</span>`).join('') + (x.items.length > 5 ? `<span class="pb-itn">+${x.items.length - 5}</span>` : '');
     const bar = x.dps ? Math.max(3, Math.min(100, (Math.log10(x.dps + 1) / Math.log10(max + 1)) ** 4 * 100)) : 0;
     return `<tr data-id="${esc(x.id)}">
-      <td class="c-name"><a href="/b/${esc(x.id)}">${esc(name)}</a>${x.author ? `<div class="muted small">${esc(ps('by', { a: x.author }))}</div>` : ''}</td>
+      <td class="c-name"><a href="/b/${esc(x.id)}">${esc(name)}</a>${badges(x, d)}${x.author ? `<div class="muted small">${esc(ps('by', { a: x.author }))}</div>` : ''}</td>
       <td class="c-hero"><div class="pb-cell">${img(heroPortrait(h), 'pb-hic')}<div><div>${esc(x.hero || (h ? h.hero : ''))}</div><div class="muted small">${esc(h ? h.name : x.tree.replace(/_/g, ' '))}</div></div></div></td>
       <td class="c-lv num">${x.level ?? '–'}</td>
       <td class="c-skill">${x.skill ? `<div class="pb-cell">${img(ICONS.skill && ICONS.skill[x.skill], 'pb-sic')}<span>${esc(x.skill)}</span></div>` : '<span class="muted">–</span>'}</td>
       <td class="c-dps num">${x.dps ? `<div class="pb-dps"><b>${esc(compact(x.dps))}</b><span class="bar"><i style="width:${bar.toFixed(1)}%"></i></span></div>` : '<span class="muted">–</span>'}</td>
       <td class="c-items"><div class="pb-items">${items}</div></td>
-      <td class="c-date muted small">${esc(new Date(x.date).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' }))}</td></tr>`;
+      <td class="c-views num muted">${esc(nfmt(x.views || 0))}</td>
+      <td class="c-date muted small">${esc(fmtDate(x.date))}</td></tr>`;
   }).join('');
   box.innerHTML = `<div class="pb-tablewrap"><table class="pb-table">
-    <thead><tr>${sortTh('title', ps('cBuild'), 'c-name')}<th class="c-hero">${esc(ps('cHero'))}</th>${sortTh('level', ps('cLevel'), 'c-lv num')}<th class="c-skill">${esc(ps('cSkill'))}</th>${sortTh('dps', ps('cDps'), 'c-dps num')}<th class="c-items">${esc(ps('cItems'))}</th>${sortTh('date', ps('cDate'), 'c-date')}</tr></thead>
-    <tbody>${rows}</tbody></table></div>
-    ${st.rows.length < d.total ? `<div class="pb-pager"><button class="btn" data-act="page">${esc(ps('loadMore'))} <span class="muted">${st.rows.length} / ${d.total}</span></button></div>` : ''}`;
+    <thead><tr>${sortTh('title', ps('cBuild'), 'c-name')}<th class="c-hero">${esc(ps('cHero'))}</th>${sortTh('level', ps('cLevel'), 'c-lv num')}<th class="c-skill">${esc(ps('cSkill'))}</th>${sortTh('dps', ps('cDps'), 'c-dps num')}<th class="c-items">${esc(ps('cItems'))}</th>${sortTh('popular', ps('cViews'), 'c-views num')}${sortTh('date', ps('cDate'), 'c-date')}</tr></thead>
+    <tbody>${rows}</tbody></table></div>${pager}`;
 }
 
+const nfmt = (n) => new Intl.NumberFormat(LOCALE).format(n);
+const fmtDate = (t) => new Date(t).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
+// Badges : saison du build (date de création de son lien), et « ancienne saison » si ce n'est pas la saison en cours.
+function badges(x, d) {
+  const out = [];
+  if (x.season != null) out.push(`<span class="pb-badge season" title="${esc(ps('seasonT', { s: x.season }))}">SS${esc(String(x.season))}</span>`);
+  if (x.oldSeason && d.season != null) out.push(`<span class="pb-badge old" title="${esc(ps('oldSeasonT', { s: d.season }))}">${esc(ps('oldSeason'))}</span>`);
+  return out.length ? `<span class="pb-badges">${out.join('')}</span>` : '';
+}
+// Carte : toute la carte est un lien vers /b/<id>.
+function cardHtml(x, d) {
+  const h = heroBySlug(x.tree);
+  const name = x.title || [x.hero, x.skill].filter(Boolean).join(' — ') || x.id;
+  const items = x.items.slice(0, 6).map((n) => `<span class="pb-it" title="${esc(n)}">${img(ICONS.gear && ICONS.gear[n], 'pb-iic')}</span>`).join('') + (x.items.length > 6 ? `<span class="pb-itn">+${x.items.length - 6}</span>` : '');
+  const hero = [x.hero || (h ? h.hero : ''), h ? h.name : x.tree.replace(/_/g, ' ')].filter(Boolean).join(' · ');
+  return `<a class="pb-card" href="/b/${esc(x.id)}">
+    <div class="pb-card-top">${img(heroPortrait(h), 'pb-cpor')}${badges(x, d)}${x.level ? `<span class="pb-clv">${esc(ps('lv', { n: x.level }))}</span>` : ''}</div>
+    <div class="pb-card-body">
+      <div class="pb-ctitle">${esc(name)}</div>
+      <div class="pb-chero muted small">${esc(hero)}</div>
+      <div class="pb-cskill">${x.skill ? `${img(ICONS.skill && ICONS.skill[x.skill], 'pb-sic')}<span>${esc(x.skill)}</span>` : `<span class="muted">${esc(ps('noSkill'))}</span>`}${x.dps ? `<b class="pb-cdps" title="DPS">${esc(compact(x.dps))}<small> DPS</small></b>` : ''}</div>
+      ${items ? `<div class="pb-items">${items}</div>` : ''}
+      <div class="pb-cfoot muted small"><span class="au">${x.author ? esc(ps('by', { a: x.author })) : ''}</span><span>${x.views ? `${esc(x.views === 1 ? ps('viewsOne') : ps('views', { n: nfmt(x.views) }))} · ` : ''}${esc(fmtDate(x.date))}</span></div>
+    </div></a>`;
+}
+
+function drawTools() {
+  const sort = st.data ? st.data.sort : F.sort;
+  for (const b of document.querySelectorAll('#pbSort button')) { const on = b.dataset.v === sort; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
+  for (const b of document.querySelectorAll('#pbView button')) { const on = b.dataset.v === VIEW; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
+}
 function draw() {
+  drawTools();
   drawHeroes();
   drawFacets();
   drawChips();
