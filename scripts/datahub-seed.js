@@ -58,18 +58,30 @@ function build() {
   fs.mkdirSync(OUT, { recursive: true });
   for (const f of fs.readdirSync(OUT)) if (/\.json(\.gz)?$/.test(f)) fs.unlinkSync(path.join(OUT, f));
   const index = { builtAt: new Date().toISOString(), patch: manifest.patch, tables: [] };
+  // Tables dérivées (spec.derive) : calculées ici à partir d'autres tables (scripts/datahub-item-bases.js).
+  const derived = {};
+  const derivedOf = (spec) => {
+    if (!derived[spec.derive]) {
+      if (spec.derive !== 'item-bases') throw new Error(`${spec.id} : dérivation inconnue ${spec.derive}`);
+      derived[spec.derive] = require('./datahub-item-bases').load(path.join(SHEF1K, 'data', 'derived'), fs.existsSync(GAME_NAMES) ? GAME_NAMES : null);
+    }
+    const d = derived[spec.derive];
+    if (d.missing) { console.warn(`${spec.id} : non écrite, entrées absentes : ${d.missing.join(', ')}`); return null; }
+    return d[spec.id];
+  };
   for (const spec of manifest.tables) {
     const src = manifest.sources[spec.source];
     if (!src) throw new Error(`${spec.id} : source inconnue ${spec.source}`);
     const shef = spec.source === 'shef1k-tli-dps-calc';
-    const file = path.join(shef ? SHEF1K : ROOT, spec.file);
-    const rows = rowsOf(JSON.parse(fs.readFileSync(file, 'utf8')), spec);
+    let json;
+    if (spec.derive) { json = derivedOf(spec); if (!json) continue; } else json = JSON.parse(fs.readFileSync(path.join(shef ? SHEF1K : ROOT, spec.file), 'utf8'));
+    const rows = rowsOf(json, spec);
     // Source de chaque valeur : celle de tli-dps-calc (fichier + sourceId + classe) ou la nôtre.
     const label = shef ? shefSources[spec.file.replace(/^data\//, '')] : null;
     if (shef && !label) throw new Error(`${spec.id} : absent de data/sources.json de tli-dps-calc`);
     const kind = shef ? KIND[label.sourceClass] : spec.kind || 'game-file';
     if (!kind) throw new Error(`${spec.id} : classe de source inconnue ${label && label.sourceClass}`);
-    const commit = commits[spec.source];
+    const commit = commits[spec.source] || (spec.derive ? commits['tlicompanion-game-log'] : null);
     const ref = {
       source: spec.source,
       sourceId: shef ? label.sourceId : null,

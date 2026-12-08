@@ -63,7 +63,7 @@ function gameNames(dir) {
     return new Map((Array.isArray(a) ? a : []).map((x) => [String(x.id), x]));
   };
   const G = {};
-  for (const f of ['skills', 'base-items', 'gear-base', 'legendary', 'talent-variants', 'pactspirit', 'buffs', 'memory-kind', 'legendary-slate']) G[f] = fam(f);
+  for (const f of ['skills', 'base-items', 'gear-base', 'gear-kind', 'legendary', 'talent-variants', 'pactspirit', 'buffs', 'memory-kind', 'legendary-slate']) G[f] = fam(f);
   G.traitNode = new Map([...fam('trait-node').values()].filter((x) => Array.isArray(x.values)).map((x) => [String(x.values[0]), x]));
   G.bySkill = new Map();
   G.byEn = new Map();
@@ -222,11 +222,21 @@ function buildNames(tablesDir, namesDir) {
   for (const r of load('character-buffs.json') || []) put('character-buffs', r.id, null, { g: G.buffs.get(String(r.id)) });
   const bases = gameIds.bases || {};
   const typeName = (s) => String(s || '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  // Type d'une base : celui de game-ids quand il l'a, sinon le nom du genre (gear-kind de tli-game-names, 4e élément du
+  // chemin de type : « Wand » pour 1.1.5.2 et 1.1.5.32). Les bases sans nom n'ont pas de ligne ici (leur genre est dans
+  // item-base-details.kind -> item-kinds).
+  const kindName = (r) => { const k = Array.isArray(r.types) ? G['gear-kind'].get(String(r.types[3])) : null; return (k && k.name) || undefined; };
+  const kindsSeen = new Map();
   for (const r of load('item-bases.json') || []) {
     const b = bases[r.id];
     const g = [G['base-items'].get(String(r.id)), G['gear-base'].get(String(r.id))].find((x) => x && x.name);
-    put('item-bases', r.id, b && b.name, { g, sub: b ? typeName(b.type) : undefined });
+    const sub = b ? typeName(b.type) : kindName(r);
+    put('item-bases', r.id, b && b.name, { g, sub });
+    put('item-base-details', r.id, b && b.name, { g, sub });
+    if (Array.isArray(r.types) && !kindsSeen.has(r.types[3])) kindsSeen.set(r.types[3], r.types.join('.'));
   }
+  // Genres d'objets : nom du genre, et en sous-titre le chemin de type (deux genres « Wand » : 1.1.5.2 et 1.1.5.32).
+  for (const [k, g] of G['gear-kind']) put('item-kinds', k, null, { g, sub: kindsSeen.get(Number(k)) });
   for (const r of load('legendaries.json') || []) {
     const n = (gameIds.items || {})[r.id] || (itemName(r.id) || {}).name_en;
     const i = itemName(r.id);

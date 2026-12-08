@@ -21,6 +21,12 @@
    "license": "CC0-1.0",
    "credit": "Table of in-game names by id (English, Chinese, Russian, Korean), used for the names shown on /data and in the API (names, ?lang=). The table is dedicated to the public domain (CC0 1.0); the names themselves are in-game text of Torchlight: Infinite (© XD Inc.)."
   },
+  "tlicompanion-derived": {
+      "label": "TLI Companion — derived from the tables above",
+      "url": "https://tlicompanion.com/data",
+      "license": "CC0-1.0",
+      "credit": "Joins computed by TLI Companion from published tables only (item bases and affix pools by SheF1k, gear kinds and lines from tli-game-names), dedicated to the public domain (CC0 1.0). Nothing is added that those tables do not contain; the notes field says what is missing."
+    },
   "community": {
       "label": "Community proposal",
       "url": "https://tlicompanion.com/data",
@@ -37,6 +43,8 @@
     { "id": "direct-dot-curves", "title": "Direct damage over time curves", "source": "shef1k-tli-dps-calc", "file": "data/derived/direct-dot-curves.json", "key": ["stoneId"] },
     { "id": "hero-traits", "title": "Hero traits", "source": "shef1k-tli-dps-calc", "file": "data/derived/hero-traits.json" },
     { "id": "item-bases", "title": "Item bases", "source": "shef1k-tli-dps-calc", "file": "data/derived/item-bases.json" },
+    { "id": "item-base-details", "title": "Item bases: slots, pools and missing data", "source": "tlicompanion-derived", "file": "scripts/datahub-item-bases.js", "derive": "item-bases", "kind": "game-file" },
+    { "id": "item-kinds", "title": "Item kinds (type paths)", "source": "tlicompanion-derived", "file": "scripts/datahub-item-bases.js", "derive": "item-bases", "kind": "game-file" },
     { "id": "legendaries", "title": "Legendary items", "source": "shef1k-tli-dps-calc", "file": "data/derived/legendaries.json" },
     { "id": "memories", "title": "Hero memories", "source": "shef1k-tli-dps-calc", "file": "data/derived/memories.json" },
     { "id": "minion-attributes", "title": "Minion attributes by level", "source": "shef1k-tli-dps-calc", "file": "data/derived/minion-attributes.json" },
