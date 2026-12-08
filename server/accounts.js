@@ -460,6 +460,9 @@ module.exports = function setupAccounts({ db, route, HttpError, sha256, clientIp
       tob: tobOk(u.id), beta: !!(u.beta_at && u.beta_consent_at), betaConsent: !!(u.beta_at && u.beta_consent_at), betaPending: !!(u.beta_at && !u.beta_consent_at), betaApply, admin: isAdminId(u.id) };
   }
   route('GET', /^\/api\/me$/, (req) => profile(auth(req).id));
+  // En-tête du site (layout.js, sur chaque page) : le même profil, ou { me: null } en 200 pour un visiteur sans compte,
+  // pour ne pas laisser une erreur 401 dans la console. /api/me garde son 401 (page compte, bêta, app).
+  route('GET', /^\/api\/me\/session$/, (req) => { const u = authOptional(req); return { me: u ? profile(u.id) : null }; });
   route('PATCH', /^\/api\/me$/, async (req) => {
     const u = auth(req);
     const b = await readJson(req);

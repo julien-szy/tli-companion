@@ -26,6 +26,7 @@ const { GROUP_MAX, TOTAL_MAX, SEARCH_RATE } = require('../server/siteSearch');
   assert.ok(layout.includes('id="gsBtn"') && layout.includes('id="gsNav"'), 'bouton de l\'en-tête et lien du menu mobile');
   assert.ok(/e\.key === '\/'/.test(layout) && /toLowerCase\(\) === 'k'/.test(layout), 'raccourcis / et Ctrl+K');
   assert.ok(/\/api\/search\?q=/.test(layout), 'une seule requête');
+  assert.ok(layout.includes("fetch('/api/me/session'") && !layout.includes("fetch('/api/me',"), 'en-tête : pas de 401 pour un visiteur');
   assert.ok(!/fetch\([^)]*\/api\/search/.test(layout.slice(0, layout.indexOf('async function runSearch'))), 'aucune recherche avant la frappe');
   const css = fs.readFileSync(path.join(pub, 'style.css'), 'utf8');
   const light = fs.readFileSync(path.join(pub, 'style.light.css'), 'utf8');
@@ -109,6 +110,16 @@ const build = (o = {}) => ({
     assert.strictEqual((await fetch(`${base}/api/v/${sh.id}/publish`, { method: 'POST', headers: H, body: '{}' })).status, 200, 'publié');
     const priv = await (await fetch(base + '/api/v/share', { method: 'POST', headers: H, body: JSON.stringify({ code: encode(build({ tree: 'Anger', hero: 'Rehan', skill: 'Whirlwind' })), title: 'Erika secret' }) })).json();
     assert.ok(priv.id, 'build privé');
+
+    // En-tête : /api/me/session répond 200 même sans compte (pas d'erreur 401 dans la console) ; /api/me garde son 401.
+    const UA = { 'User-Agent': 'Mozilla/5.0 test', 'X-Forwarded-For': '10.6.0.1' };
+    let r0 = await fetch(base + '/api/me/session', { headers: UA });
+    assert.deepStrictEqual([r0.status, await r0.json()], [200, { me: null }], 'visiteur : 200, me null');
+    r0 = await fetch(base + '/api/me/session', { headers: { ...UA, Cookie: 'tlic_s=wrong' } });
+    assert.deepStrictEqual([r0.status, (await r0.json()).me], [200, null], 'cookie inconnu : 200, me null');
+    r0 = await fetch(base + '/api/me/session', { headers: { ...UA, Cookie: `tlic_s=${web}` } });
+    assert.strictEqual((await r0.json()).me.name, 'alice', 'connecté : le profil');
+    assert.strictEqual((await fetch(base + '/api/me', { headers: UA })).status, 401, '/api/me inchangé');
 
     let ip = 1;
     const get = async (q, lang = 'en', status = 200) => {

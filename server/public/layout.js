@@ -479,7 +479,8 @@ function renderLayout() {
     document.getElementById('themeSwitch').onclick = () => setTheme(!isLight());
     setTheme(isLight());
     // Connecté (bêta) : le bouton Compte affiche le pseudo.
-    fetch('/api/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((me) => {
+    fetch('/api/me/session', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
+      const me = j && j.me;
       const b = document.getElementById('accBtn');
       if (me && me.name && b) { b.textContent = me.name; window.ME = me; document.dispatchEvent(new Event('me')); }
       // TOB et guides : seulement pour les comptes qui y ont accès (fermés au public pour l'instant).
