@@ -323,6 +323,7 @@ const DX = {
     dwDesc: 'The description', dwDescSub: 'Missing or wrong text', dwTag: 'A tag name', dwTagSub: 'A tag with a wrong or missing name', dwOther: 'Another value', dwOtherSub: 'Any value of the source tables (technical)',
     dwSeries: 'Which number?', dwMinMax: 'Which end?', min: 'Minimum', max: 'Maximum', dwPickVal: 'Pick the value', dwSearch: 'Search a value (name or number)', dwBack: '← Back', close: 'Close',
     dwTagPick: 'Which tag?', noOption: 'Nothing to correct here yet: use “Another value”.',
+    soon: 'Coming soon', soonSub: 'Reserved for the map planner: the ids and the API are ready, the data comes later.', soonTable: 'This table is reserved: no data yet. Its id and its place in the API (category {c}) are already fixed, so tools can plan for it.', soonApi: 'Category in the API',
   },
   fr: {
     statEntries: 'Entrées', statKinds: 'Catégories', statPatch: 'Patch du jeu', statLicence: 'Licence', browse: 'Parcourir les données', heroTitle: 'Données du jeu Torchlight: Infinite', heroSub: 'Chaque compétence, légendaire, base d’objet, talent et pacte avec ses vrais chiffres, niveau par niveau. Vérifié par des joueurs, libre de réutilisation, ouvert aux développeurs.',
@@ -343,6 +344,7 @@ const DX = {
     dwDesc: 'La description', dwDescSub: 'Texte manquant ou faux', dwTag: 'Le nom d’un tag', dwTagSub: 'Un tag au nom faux ou manquant', dwOther: 'Une autre valeur', dwOtherSub: 'N’importe quelle valeur des tables sources (technique)',
     dwSeries: 'Quel nombre ?', dwMinMax: 'Quelle borne ?', min: 'Minimum', max: 'Maximum', dwPickVal: 'Choisis la valeur', dwSearch: 'Chercher une valeur (nom ou nombre)', dwBack: '← Retour', close: 'Fermer',
     dwTagPick: 'Quel tag ?', noOption: 'Rien à corriger ici pour l’instant : utilise « Une autre valeur ».',
+    soon: 'Bientôt', soonSub: 'Réservé au planificateur de cartes : les ids et l’API sont prêts, les données arrivent plus tard.', soonTable: 'Cette table est réservée : pas encore de données. Son id et sa place dans l’API (catégorie {c}) sont déjà fixés, les outils peuvent s’y préparer.', soonApi: 'Catégorie dans l’API',
   },
   ru: {
     statEntries: 'Записей', statKinds: 'Категорий', statPatch: 'Патч игры', statLicence: 'Лицензия', browse: 'Разделы', heroTitle: 'Игровые данные Torchlight: Infinite', heroSub: 'Каждое умение, легендарный предмет, базовый предмет, талант и дух договора с реальными цифрами по уровням. Проверено игроками, свободно для использования, открыто для разработчиков.',
@@ -362,6 +364,7 @@ const DX = {
     dwDesc: 'Описание', dwDescSub: 'Текст отсутствует или неверен', dwTag: 'Название тега', dwTagSub: 'Тег с неверным или отсутствующим названием', dwOther: 'Другое значение', dwOtherSub: 'Любое значение исходных таблиц (технически)',
     dwSeries: 'Какое число?', dwMinMax: 'Какая граница?', min: 'Минимум', max: 'Максимум', dwPickVal: 'Выберите значение', dwSearch: 'Поиск значения', dwBack: '← Назад', close: 'Закрыть',
     dwTagPick: 'Какой тег?', noOption: 'Здесь пока нечего исправлять: используйте «Другое значение».',
+    soon: 'Скоро', soonSub: 'Зарезервировано для планировщика карт: id и API готовы, данные появятся позже.', soonTable: 'Эта таблица зарезервирована: данных пока нет. Её id и место в API (категория {c}) уже закреплены, инструменты могут на них рассчитывать.', soonApi: 'Категория в API',
   },
   zh: {
     statEntries: '条目', statKinds: '分类', statPatch: '游戏版本', statLicence: '许可', browse: '浏览数据', heroTitle: '火炬之光：无限 游戏数据', heroSub: '每个技能、传奇、装备基底、天赋和契灵的真实数值，逐级展示。由玩家核对，可自由使用，向开发者开放。',
@@ -381,6 +384,7 @@ const DX = {
     dwDesc: '描述', dwDescSub: '文本缺失或错误', dwTag: '标签名称', dwTagSub: '名称错误或缺失的标签', dwOther: '其他数值', dwOtherSub: '来源表中的任意数值（技术）',
     dwSeries: '哪个数值？', dwMinMax: '哪一端？', min: '最小值', max: '最大值', dwPickVal: '选择数值', dwSearch: '搜索数值', dwBack: '← 返回', close: '关闭',
     dwTagPick: '哪个标签？', noOption: '这里暂时没有可修正的内容：请使用“其他数值”。',
+    soon: '即将推出', soonSub: '为地图规划器预留：id 和 API 已就绪，数据稍后提供。', soonTable: '此表已预留：暂无数据。它的 id 和在 API 中的位置（分类 {c}）已经确定，工具可以提前适配。', soonApi: 'API 中的分类',
   },
 };
 const DXL = DX[LANG] || DX.en;
@@ -444,6 +448,11 @@ const TAG_FAM = { fire: 'fire', cold: 'cold', lightning: 'lightning', erosion: '
 const tagCls = (name, key) => { const f = TAG_FAM[String(key || name || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')]; return f ? ` tg tg-${f}` : ''; };
 const tagChip = (name, key) => `<span class="dx-tag${elemCls(name)}${tagCls(name, key)}">${esc(name)}</span>`;
 const typeBadge = (label, key) => (label ? `<span class="dx-type t-${esc(key || 'x')}">${esc(label)}</span>` : '');
+const soonBadge = () => `<span class="dx-soon">${esc(xt('soon'))}</span>`;
+// Tables réservées (index.plannedGroups) : un bloc par thème, chaque table avec son badge et sa description.
+const plannedHtml = (I) => (I.plannedGroups || []).map((g) => `<section class="dx-planned"><h2 class="dx-h2">${esc(g.icon || '')} ${esc(g.title)} ${soonBadge()}</h2>
+  <p class="muted">${esc(xt('soonSub'))} <a class="small" href="/api/data/v1/categories/${esc(g.id)}">/api/data/v1/categories/${esc(g.id)}</a></p>
+  <div class="dx-soongrid">${g.tables.map((id) => (I.planned || []).find((t) => t.id === id)).filter(Boolean).map((t) => `<a class="dx-sooncard" href="/data?t=${esc(t.id)}"><span class="dx-soontop"><b>${esc(t.title)}</b>${soonBadge()}</span><span class="muted small">${esc(t.description || '')}</span><code class="small">${esc(t.id)}</code></a>`).join('')}</div></section>`).join('');
 const kindBadge = (kind, label) => `<span class="dh-kind ${esc(kind)}">${esc(label || kind)}</span>`;
 const fmtNum = (v) => (typeof v === 'number' ? nf3.format(v) : v == null ? '–' : String(v));
 let KINDS = null; // /api/data/v1/entities
@@ -493,11 +502,11 @@ async function pageHome() {
     <div class="dx-cats">${KINDS.map((k) => `<a class="dx-cat k-${esc(k.id)}" href="/data?k=${esc(k.id)}">
       <span class="dx-cat-art">${(k.sample || []).length ? k.sample.map((src) => `<img src="${esc(src)}" alt="" loading="lazy">`).join('') : `<span class="dx-cat-glyph">${esc(k.icon)}</span>`}</span>
       <span class="dx-cat-body"><span class="dx-cat-top"><b>${esc(k.title)}</b><span class="dx-cat-n">${esc(nf0.format(k.shown ?? k.count))}</span></span>
-      <span class="dx-cat-d">${esc(k.description || '')}</span><span class="dx-cat-go">${esc(xt('openPage'))} →</span></span></a>`).join('')}</div></div>
+      <span class="dx-cat-d">${esc(k.description || '')}</span><span class="dx-cat-go">${esc(xt('openPage'))} →</span></span></a>`).join('')}</div>${plannedHtml(I)}</div>
     <section class="dx-devband"><div><h2>🔧 ${esc(xt('devBand'))}</h2><p class="muted">${esc(xt('devBandSub'))}</p></div>
       <div class="dx-devbtns"><a class="btn" href="/api#data">${esc(xt('apiDoc'))}</a><a class="btn" href="${esc(I.pack.latest)}" download>⬇ ${esc(xt('dlAll'))}</a></div>
       <details class="dx-raw"><summary>${esc(xt('rawTables'))} <span class="muted small">— ${esc(xt('rawTablesSub'))}</span></summary>
-        <div class="dx-rawgrid">${I.groups.map((g) => `<div><h3>${esc(g.icon || '')} ${esc(g.title)}</h3>${g.tables.map((id) => byId.get(id)).map((t) => `<a class="dx-rawt" href="/data?t=${esc(t.id)}"><b>${esc(t.title)}</b> <span class="muted small">${esc(nf0.format(t.rows))}</span> ${kindBadge(t.kind, t.kindLabel)}</a>`).join('')}</div>`).join('')}</div></details></section>
+        <div class="dx-rawgrid">${I.groups.map((g) => `<div><h3>${esc(g.icon || '')} ${esc(g.title)}</h3>${g.tables.map((id) => byId.get(id)).map((t) => `<a class="dx-rawt" href="/data?t=${esc(t.id)}"><b>${esc(t.title)}</b> <span class="muted small">${esc(nf0.format(t.rows))}</span> ${kindBadge(t.kind, t.kindLabel)}</a>`).join('')}</div>`).join('')}${(I.plannedGroups || []).map((g) => `<div><h3>${esc(g.icon || '')} ${esc(g.title)}</h3>${g.tables.map((id) => (I.planned || []).find((t) => t.id === id)).filter(Boolean).map((t) => `<a class="dx-rawt" href="/data?t=${esc(t.id)}"><b>${esc(t.title)}</b> ${soonBadge()}</a>`).join('')}</div>`).join('')}</div></details></section>
     <details class="card dh-howto"><summary><b>${esc(xt('about'))}</b></summary>
       <p>${esc(dt('licence'))}</p><p class="small muted">${esc(dt('namesNote'))}</p>
       <ul>${I.credits.map((c) => `<li><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.label)}</a> — ${esc(c.license)}. <span class="muted">${esc(c.credit || '')}</span></li>`).join('')}</ul>
@@ -1428,6 +1437,16 @@ function textForm(box, row, text, prev) {
 
 // ---------------- /data?t= : une table ----------------
 const tst = { q: '', changed: false, offset: 0 };
+function pagePlanned(tbl) {
+  const t = IDX.planned.find((x) => x.id === tbl);
+  const g = (IDX.plannedGroups || []).find((x) => x.id === t.group);
+  const url = `/api/data/v1/categories/${t.group}`;
+  root.innerHTML = `${crumbs([{ label: xt('rawTables') }, { label: t.title }])}
+    <section class="pagehead"><h1>${esc(t.title)} ${soonBadge()}</h1><p>${esc(t.description || '')}</p></section>
+    <section class="card"><p>${esc(xt('soonTable', { c: t.group }))}</p>
+      <dl class="dx-facts-dl"><dt>${esc(xt('ids'))}</dt><dd><code>${esc(t.id)}</code></dd><dt>${esc(xt('soonApi'))}</dt><dd><a href="${esc(url)}"><code>${esc(url)}</code></a></dd></dl></section>
+    ${g ? plannedHtml({ ...IDX, plannedGroups: [g] }) : ''}`;
+}
 async function pageTable(tbl) {
   const p = new URLSearchParams({ offset: tst.offset, limit: 50 });
   if (tst.q) p.set('q', tst.q);
@@ -1772,7 +1791,8 @@ function skeleton() {
       else if (k === 'talent' && q.get('tree')) await pageTalentTree(q.get('tree'));
       else if (k === 'talent' && !q.get('all') && !q.get('type') && !q.get('tag') && !q.get('missing')) await pageTalents(q.get('q') || '');
       else { bst.q = q.get('q') || ''; bst.cat = q.get('cat') || ''; bst.type = q.get('type') || ''; bst.pos = q.get('pos') || ''; bst.tag = q.get('tag') || ''; bst.missing = q.get('missing') || ''; await pageBrowse(k); }
-    } else if (t && IDX.tables.some((x) => x.id === t)) await (q.get('r') ? pageRow(t, q.get('r')) : pageTable(t));
+    } else if (t && (IDX.planned || []).some((x) => x.id === t)) pagePlanned(t);
+    else if (t && IDX.tables.some((x) => x.id === t)) await (q.get('r') ? pageRow(t, q.get('r')) : pageTable(t));
     else await pageHome();
   } catch (e) { root.innerHTML = `<div class="card"><p class="muted">${esc(e.message)}</p><p><a href="/data">${esc(dt('back'))}</a></p></div>`; }
 })();

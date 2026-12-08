@@ -679,6 +679,52 @@ for (const t of manifest.tables) {
     assert.notStrictEqual(r.headers.get('etag'), etag);
     assert.strictEqual(r.json.tables.find((x) => x.id === 'stats').rows.length, 251);
 
+    // ---------- Catégorie réservée « maps » (planificateur de cartes) : tables coming-soon, 0 ligne ----------
+    {
+      const SOON = ['map-mods', 'monster-damage-reduction', 'probes', 'map-tiers'];
+      cats = ok(await call('GET', '/api/data/v1/categories'), 'liste avec maps');
+      const maps = cats.categories.find((c) => c.id === 'maps');
+      assert.ok(maps, 'catégorie maps listée');
+      assert.strictEqual(maps.kind, 'group');
+      assert.strictEqual(maps.status, 'coming-soon');
+      assert.strictEqual(maps.rows, 0);
+      assert.deepStrictEqual(maps.tables.map((x) => x.id), SOON, 'ids stables, dans l’ordre');
+      for (const x of maps.tables) { assert.strictEqual(x.status, 'coming-soon', x.id); assert.strictEqual(x.rows, 0, x.id); assert.ok(x.description, `description de ${x.id}`); }
+      assert.ok(cats.categories.filter((c) => c.id !== 'maps').every((c) => c.status === 'available' && c.tables.every((x) => x.status === 'available')), 'les autres : available');
+      for (const [lang, title] of [['fr', 'Cartes'], ['ru', 'Карты'], ['zh', '地图']]) {
+        const c = ok(await call('GET', `/api/data/v1/categories?lang=${lang}`), lang).categories.find((x) => x.id === 'maps');
+        assert.strictEqual(c.title, title, `titre ${lang}`);
+        assert.ok(c.tables.every((x) => x.title && x.description), `tables traduites ${lang}`);
+      }
+      r = await call('GET', '/api/data/v1/categories/maps');
+      const mc = ok(r, 'catégorie maps entière');
+      assert.strictEqual(mc.format, 'tlicompanion-gamedata-category');
+      assert.strictEqual(mc.category.id, 'maps');
+      assert.strictEqual(mc.category.status, 'coming-soon');
+      assert.deepStrictEqual(mc.tables.map((x) => x.id), SOON);
+      for (const x of mc.tables) { assert.deepStrictEqual(x.rows, [], `${x.id} vide`); assert.strictEqual(x.rowCount, 0); assert.strictEqual(x.status, 'coming-soon'); assert.strictEqual(x.group, 'maps'); }
+      assert.ok(r.headers.get('etag').startsWith('W/"cat-maps-en-'), 'ETag maps');
+      assert.strictEqual((await call('GET', '/api/data/v1/categories/maps', { ...anon, 'If-None-Match': r.headers.get('etag') })).status, 304, 'maps : 304');
+      assert.deepStrictEqual(ok(await call('GET', '/api/data/v1/categories/maps?tables=probes&lang=fr'), 'maps sous-ensemble').tables.map((x) => [x.id, x.title]), [['probes', 'Sondes']]);
+      err(await call('GET', '/api/data/v1/categories/maps?tables=stats'), 400, /not in category "maps"/, 'table hors maps');
+      // Index : à part (planned), pas dans tables ni groups ; rien à télécharger ni à proposer.
+      const ix = ok(await call('GET', '/api/data/v1'), 'index');
+      assert.deepStrictEqual(ix.planned.map((x) => x.id), SOON);
+      assert.deepStrictEqual(ix.plannedGroups, [{ id: 'maps', title: 'Maps', icon: '🗺️', tables: SOON }]);
+      assert.ok(!ix.tables.some((x) => SOON.includes(x.id)) && !ix.groups.some((g) => g.id === 'maps'), 'pas dans tables / groups');
+      err(await call('GET', '/api/data/v1/tables/probes'), 404, /coming soon/, 'table prévue : 404 clair');
+      err(await call('GET', '/api/data/v1/download/map-mods.json'), 404, /coming soon/, 'pas de téléchargement');
+      const pk = ok(await call('GET', '/api/data/v1/download/pack.json'), 'paquet');
+      assert.ok(!SOON.some((id) => JSON.stringify(Object.keys(pk.tables || {})).includes(id)), 'paquet sans tables prévues');
+      assert.ok(!ok(await call('GET', '/api/data/v1/search?q=probes'), 'recherche').results.some((x) => SOON.includes(x.table)));
+      // Page /data : badge Coming soon traduit, bloc des tables prévues sur l'accueil et page de chaque table.
+      const js = fs.readFileSync(path.join(__dirname, '..', 'server', 'public', 'data.js'), 'utf8');
+      for (const w of ["soon: 'Coming soon'", "soon: 'Bientôt'", "soon: 'Скоро'", "soon: '即将推出'"]) assert.ok(js.includes(w), `badge : ${w}`);
+      assert.ok(js.includes('${plannedHtml(I)}'), 'accueil : bloc Coming soon');
+      assert.ok(js.includes('(IDX.planned || []).some((x) => x.id === t)) pagePlanned(t)'), '/data?t=probes');
+      assert.ok(fs.readFileSync(path.join(__dirname, '..', 'server', 'public', 'data.css'), 'utf8').includes('.dx-soon {'), 'style du badge');
+    }
+
     console.log('datahub : OK');
   } finally {
     srv.kill();

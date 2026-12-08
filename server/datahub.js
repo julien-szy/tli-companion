@@ -197,6 +197,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
   const tableRow = (id) => db.prepare('SELECT * FROM hub_tables WHERE id = ?').get(id);
   function needTable(id) {
     const t = TABLE_RE.test(String(id || '')) && tableRow(id);
+    if (!t && plannedIds().includes(id)) throw new HttpError(404, `table "${id}" is coming soon: no data yet (see /api/data/v1/categories/${LABELS.tables[id].group})`);
     if (!t) throw new HttpError(404, `unknown table "${String(id || '').slice(0, 40)}"`);
     return t;
   }
@@ -982,6 +983,19 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       updatedAt: new Date(t.updated_at).toISOString(),
       download: { latest: `/api/data/v1/download/${t.id}.json`, versioned: `/api/data/v1/download/${latest}` } };
   }
+  // Tables prévues (datahub-labels.json, status "coming-soon") : une place réservée, sans ligne, tant qu'aucune table du
+  // même id n'existe en base. Listées dans les catégories et sur /data (badge Coming soon) ; jamais dans le paquet, la
+  // recherche, le sitemap ni les propositions. Dès qu'une vraie table de cet id arrive, elle prend sa place.
+  const SOON = 'coming-soon';
+  function plannedIds() {
+    const have = new Set(db.prepare('SELECT id FROM hub_tables').all().map((t) => t.id));
+    return Object.keys(LABELS.tables).filter((id) => LABELS.tables[id].status === SOON && !have.has(id));
+  }
+  function plannedMeta(id, lang = 'en') {
+    const L = LABELS.tables[id] || {};
+    const g = LABELS.groups.find((x) => x.id === L.group) || { id: 'technical' };
+    return { id, title: tr(L, lang) || id, description: tr(L.desc, lang), group: g.id, groupTitle: tr(g, lang) || g.id, status: SOON, rows: 0 };
+  }
   // Thèmes de la page /data : une table sans libellé (ajoutée plus tard) va dans « Technique » plutôt que de disparaître.
   function groupsOf(ids) {
     const order = [...Object.keys(LABELS.tables), ...ids.filter((id) => !LABELS.tables[id])];
@@ -996,10 +1010,10 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
   // données (révision du paquet, versions et nombres de lignes des tables, noms, patch), gardée gzippée en mémoire ;
   // ETag faible tiré de cet état : un If-None-Match juste répond 304 sans rien construire.
   function categoryDefs() {
-    const ids = db.prepare('SELECT id FROM hub_tables ORDER BY id').all().map((t) => t.id);
-    const groups = groupsOf(ids).map((g) => ({ id: g.id, kind: 'group', en: g.en, fr: g.fr, icon: g.icon || null, desc: null, tables: g.tables }));
+    const ids = [...db.prepare('SELECT id FROM hub_tables ORDER BY id').all().map((t) => t.id), ...plannedIds()];
+    const groups = groupsOf(ids).map((g) => ({ id: g.id, kind: 'group', en: g.en, fr: g.fr, ru: g.ru, zh: g.zh, ko: g.ko, icon: g.icon || null, desc: null, tables: g.tables }));
     const fine = (LABELS.categories || []).filter((c) => !groups.some((g) => g.id === c.id))
-      .map((c) => ({ id: c.id, kind: 'game', en: c.en, fr: c.fr, icon: c.icon || null, desc: c.desc || null, tables: (c.tables || []).filter((t) => ids.includes(t)) }))
+      .map((c) => ({ id: c.id, kind: 'game', en: c.en, fr: c.fr, ru: c.ru, zh: c.zh, ko: c.ko, icon: c.icon || null, desc: c.desc || null, tables: (c.tables || []).filter((t) => ids.includes(t)) }))
       .filter((c) => c.tables.length);
     return [...groups, ...fine];
   }
@@ -1009,12 +1023,13 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
     return {
       lang, patch: patch(), revision: +metaGet('pack_rev', '0'),
       about: 'GET /api/data/v1/categories/{id} returns every table of a category with all its rows (no pagination). Optional: ?lang=en|fr|ru|zh|ko, ?tables=a,b (a subset of the category). ETag / If-None-Match -> 304.',
-      categories: categoryDefs().map((c) => ({
-        id: c.id, kind: c.kind, title: tr(c, lang) || c.id, description: tr(c.desc, lang), icon: c.icon,
-        rows: c.tables.reduce((n, id) => n + all.get(id).row_count, 0),
-        tables: c.tables.map((id) => { const t = all.get(id); return { id, title: tr(LABELS.tables[id], lang) || t.title, rows: t.row_count, version: t.version }; }),
-        url: `/api/data/v1/categories/${c.id}`,
-      })),
+      _status: 'Each table has a status: "available" (rows published) or "coming-soon" (a reserved id, no rows yet, filled later). A category whose tables are all coming soon is "coming-soon" too.',
+      categories: categoryDefs().map((c) => {
+        const tables = c.tables.map((id) => { const t = all.get(id); return t ? { id, title: tr(LABELS.tables[id], lang) || t.title, status: 'available', rows: t.row_count, version: t.version } : { id, title: tr(LABELS.tables[id], lang) || id, description: tr((LABELS.tables[id] || {}).desc, lang), status: SOON, rows: 0, version: 0 }; });
+        return { id: c.id, kind: c.kind, title: tr(c, lang) || c.id, description: tr(c.desc, lang), icon: c.icon,
+          status: tables.every((t) => t.status === SOON) ? SOON : 'available',
+          rows: tables.reduce((n, t) => n + t.rows, 0), tables, url: `/api/data/v1/categories/${c.id}` };
+      }),
     };
   }
   const CAT_CACHE = new Map(); // clé -> { gz, etag }, état des données courant seulement
@@ -1044,12 +1059,13 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
     const { c, lang } = plan;
     const body = {
       format: 'tlicompanion-gamedata-category', formatVersion: 1,
-      category: { id: c.id, kind: c.kind, title: tr(c, lang) || c.id, description: tr(c.desc, lang) },
+      category: { id: c.id, kind: c.kind, title: tr(c, lang) || c.id, description: tr(c.desc, lang), status: c.tables.every((id) => !tableRow(id)) ? SOON : 'available' },
       lang, patch: patch(), revision: +metaGet('pack_rev', '0'), version: plan.hash,
       license: MANIFEST.license || 'CC0-1.0', homepage: `${SITE}/data`, namesNotice: NAMES.notice, credits: credits(),
       _values: 'Each row has the table kind and source unless its "values" map gives another kind/source for a path (dotted, [n] for array items).',
       tables: plan.tables.map((id) => {
         const t = tableRow(id);
+        if (!t) { const { rows: count, ...meta } = plannedMeta(id, lang); return { ...meta, rowCount: count, rows: [] }; }
         const { rows: count, ...meta } = tableMeta(t, lang);
         const rows = db.prepare('SELECT id, data, meta, version FROM hub_rows WHERE tbl = ? ORDER BY rowid').all(id).map((r) => rowOut(t, r, lang));
         return { ...meta, rowCount: count, rows };
@@ -1100,6 +1116,9 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       tables,
       pack: { latest: '/api/data/v1/download/pack.json', versioned: `/api/data/v1/download/${pn}`, revision: +metaGet('pack_rev', '0') },
       categories: { list: '/api/data/v1/categories', one: '/api/data/v1/categories/{id}' },
+      // Tables réservées, sans données pour l'instant (pas dans tables : rien à télécharger).
+      planned: plannedIds().map((id) => plannedMeta(id, lang)),
+      plannedGroups: groupsOf(plannedIds()).map((g) => ({ id: g.id, title: tr(g, lang), icon: g.icon, tables: g.tables })),
       notPublished: { held: MANIFEST.held || [], excluded: MANIFEST.excluded || [] },
     };
   }

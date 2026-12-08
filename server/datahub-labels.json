@@ -7,6 +7,7 @@
     { "id": "talents", "en": "Talents and divinity", "fr": "Talents et divinité", "icon": "🌟" },
     { "id": "pacts", "en": "Pactspirits", "fr": "Pactes", "icon": "🐾" },
     { "id": "enemies", "en": "Monsters and minions", "fr": "Monstres et serviteurs", "icon": "👹" },
+    { "id": "maps", "en": "Maps", "fr": "Cartes", "ru": "Карты", "zh": "地图", "icon": "🗺️" },
     { "id": "technical", "en": "Technical tables", "fr": "Tables techniques", "icon": "⚙️" }
   ],
   "_categories": "Catégories de /api/data/v1/categories : chaque thème (groups) en est une, plus ces découpages plus fins pour un planificateur de builds (une table peut être dans un thème et une catégorie fine).",
@@ -16,6 +17,7 @@
     { "id": "affixes", "en": "Affixes", "fr": "Affixes", "desc": { "en": "Gear affixes, affix pools and Auction House affix searches.", "fr": "Affixes d'équipement, réserves d'affixes et recherches d'affixes de l'hôtel des ventes." }, "tables": ["affixes", "affixes-2", "affix-pools", "xchg-affix-refers"] },
     { "id": "legendaries", "en": "Legendary items", "fr": "Objets légendaires", "desc": { "en": "Legendary items only.", "fr": "Les objets légendaires seuls." }, "tables": ["legendaries"] }
   ],
+  "_planned": "Tables prévues (status coming-soon) : réservées pour le planificateur de cartes, sans ligne tant que les données ne sont pas là. Listées par /api/data/v1/categories (0 ligne) et sur /data avec un badge Coming soon, absentes du paquet, de la recherche et du sitemap. Ids stables : ne pas les renommer.",
   "tables": {
     "skill-damage": { "group": "skills", "en": "Skill damage by level", "fr": "Dégâts des compétences par niveau", "one": { "en": "Damage", "fr": "Dégâts" },
       "desc": { "en": "The base damage of each skill, level by level (minimum and maximum), and the effectiveness of added damage.", "fr": "Les dégâts de base de chaque compétence, niveau par niveau (minimum et maximum), et l'efficacité des dégâts ajoutés." } },
@@ -61,6 +63,14 @@
       "desc": { "en": "Accuracy, dodge and physical damage of a reference monster at each level.", "fr": "Précision, esquive et dégâts physiques d'un monstre de référence à chaque niveau." } },
     "minion-attributes": { "group": "enemies", "en": "Minion stats by level", "fr": "Stats des serviteurs par niveau", "one": { "en": "Minion", "fr": "Serviteur" },
       "desc": { "en": "The stats of each minion type, level by level.", "fr": "Les stats de chaque type de serviteur, niveau par niveau." } },
+    "map-mods": { "group": "maps", "status": "coming-soon", "en": "Map mods", "fr": "Mods de carte", "ru": "Модификаторы карт", "zh": "地图词缀", "one": { "en": "Map mod", "fr": "Mod de carte" },
+      "desc": { "en": "Map affixes and what they do: monster buffs, player penalties and rewards, with their values by map tier.", "fr": "Les affixes de carte et leurs effets : bonus des monstres, malus du joueur et récompenses, avec leurs valeurs selon le palier de carte.", "ru": "Аффиксы карт и их эффекты: усиления монстров, штрафы игроку и награды, со значениями по уровню карты.", "zh": "地图词缀及其效果：怪物增益、玩家减益与奖励，以及各地图阶级的数值。" } },
+    "monster-damage-reduction": { "group": "maps", "status": "coming-soon", "en": "Monster damage reduction", "fr": "Réduction de dégâts des monstres", "ru": "Снижение урона монстрами", "zh": "怪物伤害减免", "one": { "en": "Monster level", "fr": "Niveau de monstre" },
+      "desc": { "en": "Monster defenses by map level and map mods: armor, resistances and damage reduction, to compute the DPS a build really deals in a map.", "fr": "Les défenses des monstres selon le niveau de carte et les mods : armure, résistances et réduction de dégâts, pour calculer le DPS réel d’un build sur une carte.", "ru": "Защита монстров по уровню карты и модификаторам: броня, сопротивления и снижение урона — для расчёта реального DPS билда на карте.", "zh": "按地图等级和地图词缀划分的怪物防御：护甲、抗性和伤害减免，用于计算构筑在地图中的实际 DPS。" } },
+    "probes": { "group": "maps", "status": "coming-soon", "en": "Probes", "fr": "Sondes", "ru": "Зонды", "zh": "探针", "one": { "en": "Probe", "fr": "Sonde" },
+      "desc": { "en": "Every probe, the map mods it adds or changes and its effects.", "fr": "Chaque sonde, les mods de carte qu’elle ajoute ou modifie et ses effets.", "ru": "Каждый зонд, модификаторы карты, которые он добавляет или меняет, и его эффекты.", "zh": "每种探针、它添加或改变的地图词缀及其效果。" } },
+    "map-tiers": { "group": "maps", "status": "coming-soon", "en": "Map tiers", "fr": "Paliers de carte", "ru": "Уровни карт", "zh": "地图阶级", "one": { "en": "Map tier", "fr": "Palier de carte" },
+      "desc": { "en": "Each map tier with its area level and monster level.", "fr": "Chaque palier de carte avec son niveau de zone et le niveau des monstres.", "ru": "Каждый уровень карты с уровнем зоны и уровнем монстров.", "zh": "每个地图阶级及其区域等级和怪物等级。" } },
     "community-names": { "group": "technical", "en": "Names proposed by players", "fr": "Noms proposés par les joueurs", "one": { "en": "Name", "fr": "Nom" },
       "desc": { "en": "Names of tags, stats and weapon kinds, and skill descriptions, proposed by players and accepted by a validator. They take priority over the known names wherever the id appears.", "fr": "Noms des tags, des stats et des types d'armes, et descriptions des compétences, proposés par les joueurs et acceptés par un validateur. Ils passent devant les noms connus partout où l'id apparaît." } },
     "system": { "group": "technical", "en": "Game systems", "fr": "Systèmes du jeu", "one": { "en": "System", "fr": "Système" },
