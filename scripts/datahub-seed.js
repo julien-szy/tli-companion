@@ -9,6 +9,9 @@
 // Noms en jeu : la table tli-game-names (../tli-game-names par défaut, ou --names / TLI_GAME_NAMES) passe devant nos
 // correspondances ; absente, on garde nos correspondances seules (voir datahub-names.js).
 //
+// Tables de source tli-game-names (probes, compasses) : lues dans ce dossier ; « omit » retire les champs de noms (texte du
+// jeu, pas sous CC0 : servis à part par names.json, voir datahub-names.js).
+//
 // Seules les tables de « tables » sont écrites : celles de « held » (licence pas claire) et « excluded » jamais.
 const fs = require('fs');
 const path = require('path');
@@ -54,7 +57,7 @@ function build() {
     process.exit(1);
   }
   const shefSources = JSON.parse(fs.readFileSync(path.join(SHEF1K, 'data', 'sources.json'), 'utf8'));
-  const commits = { 'shef1k-tli-dps-calc': gitCommit(SHEF1K), 'tlicompanion-game-log': gitCommit(ROOT) };
+  const commits = { 'shef1k-tli-dps-calc': gitCommit(SHEF1K), 'tlicompanion-game-log': gitCommit(ROOT), 'tli-game-names': gitCommit(GAME_NAMES) };
   fs.mkdirSync(OUT, { recursive: true });
   for (const f of fs.readdirSync(OUT)) if (/\.json(\.gz)?$/.test(f)) fs.unlinkSync(path.join(OUT, f));
   const index = { builtAt: new Date().toISOString(), patch: manifest.patch, tables: [] };
@@ -73,8 +76,11 @@ function build() {
     const src = manifest.sources[spec.source];
     if (!src) throw new Error(`${spec.id} : source inconnue ${spec.source}`);
     const shef = spec.source === 'shef1k-tli-dps-calc';
+    const gn = spec.source === 'tli-game-names';
+    if (gn && !fs.existsSync(path.join(GAME_NAMES, spec.file))) { console.warn(`${spec.id} : non écrite, ${spec.file} absent de ${GAME_NAMES}`); continue; }
     let json;
-    if (spec.derive) { json = derivedOf(spec); if (!json) continue; } else json = JSON.parse(fs.readFileSync(path.join(shef ? SHEF1K : ROOT, spec.file), 'utf8'));
+    if (spec.derive) { json = derivedOf(spec); if (!json) continue; } else json = JSON.parse(fs.readFileSync(path.join(shef ? SHEF1K : gn ? GAME_NAMES : ROOT, spec.file), 'utf8'));
+    if (spec.omit && Array.isArray(json)) json = json.map((d) => Object.fromEntries(Object.entries(d).filter(([k]) => !spec.omit.includes(k))));
     const rows = rowsOf(json, spec);
     // Source de chaque valeur : celle de tli-dps-calc (fichier + sourceId + classe) ou la nôtre.
     const label = shef ? shefSources[spec.file.replace(/^data\//, '')] : null;

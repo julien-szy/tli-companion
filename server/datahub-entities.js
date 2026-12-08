@@ -46,6 +46,7 @@ const T = {
   nkMax: { en: 'Max active', fr: 'Actives au maximum', ru: 'Макс. активных', zh: '最多生效' },
   nkGuide: { en: 'How it works', fr: 'Fonctionnement', ru: 'Как это работает', zh: '玩法说明' },
   nkNodes: { en: 'Brand talent nodes only for {t}', fr: 'Nœuds de marque propres à {t}', ru: 'Узлы клейма только для {t}', zh: '仅限{t}的烙印天赋' },
+  mapFx: { en: 'Map effects (game files)', fr: 'Effets sur la carte (fichiers du jeu)', ru: 'Эффекты на карте (файлы игры)', zh: '地图效果（游戏文件）' },
   goodsEffects: { en: 'Effects', fr: 'Effets', ru: 'Эффекты', zh: '效果' },
   goodsAbout: { en: 'Description', fr: 'Description', ru: 'Описание', zh: '描述' },
   goodsSystem: { en: 'Game system', fr: 'Système du jeu', ru: 'Игровая система', zh: '游戏系统' },
@@ -570,6 +571,12 @@ module.exports = function entities(ctx) {
   const lineText = (t) => String(t).split('\n').map((l) => l.trim()).filter(Boolean).join(' / ');
   // Modèle d'un affixe (valeurs remplacées par #) : les paliers d'un même affixe ont le même modèle.
   const affixTpl = (s) => String(s || '').replace(/[+-]?\(?\d+(\.\d+)?([–-]\d+(\.\d+)?)?\)?/g, '#').replace(/\s+/g, ' ').trim();
+  // Tables de la catégorie Cartes reliées aux fiches d'objets (même id) : effets lus tels quels, « portée : valeurs ».
+  const MAP_TABLES = ['probes', 'compasses'];
+  const scopeLabel = (k) => String(k || '').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/^./, (c) => c.toUpperCase());
+  function mapRows(id) {
+    return MAP_TABLES.map((table) => ({ table, d: rowData(table, id) })).filter((x) => x.d);
+  }
   function goodsEntity(id, lang) {
     const G = goodsSrc();
     const x = G.byId.get(String(id));
@@ -614,6 +621,11 @@ module.exports = function entities(ctx) {
     }
     const slate = slateExtra(x, lang);
     if (slate) sections.unshift(...slate.sections);
+    const mrows = mapRows(String(x.id));
+    for (const m of mrows) {
+      const items = (m.d.effects || []).map((e) => ({ text: `${scopeLabel(e.scope)}: ${(e.values || []).join(', ')}` }));
+      if (items.length) sections.unshift({ id: `map-${m.table}`, title: tx('mapFx', lang), items });
+    }
     for (const e of pg.extra || []) sections.push({ id: 'x-' + e.title, title: e.title, items: e.rows.map((t) => ({ text: t })), ...(e.more ? { hiddenText: `+${e.more}` } : {}) });
     const facts = [];
     if (c && c.facet) facts.push({ key: 'type', label: tx('type', lang), value: c.facet });
@@ -645,7 +657,7 @@ module.exports = function entities(ctx) {
       type: c ? c.facet : null, facts, ...(slate && slate.shapes.length ? { shapes: { title: tx('slateShapes', lang), list: slate.shapes } } : {}),
       description: descBlocks.length ? { blocks: descBlocks, source: 'game', editable: null } : null,
       ...(G.priced[x.id] ? { price: { url: `/prices/${encodeURIComponent(x.id)}`, label: tx('priceSee', lang), title: tx('price', lang) } } : {}),
-      sections, links, rows: [],
+      sections, links, rows: rowsBlock(mrows.map((m) => ({ table: m.table, id: String(x.id) })), lang),
       source: pg.slug ? { name: 'Torchlight: Infinite (in-game text)', url: null } : null,
     };
   }
@@ -1079,6 +1091,8 @@ module.exports = function entities(ctx) {
     if (['skill-stones', 'supports'].includes(tbl)) { const r = C.dupTo[id] || id; return C.cards.skill.some((c) => c.id === r) ? { kind: 'skill', id: r } : null; }
     if (['attack-coefficients', 'direct-dot-curves'].includes(tbl)) return C.cards.skill.some((c) => c.id === id) ? { kind: 'skill', id } : null;
     if (tbl === 'skill-damage') { const n = nameOf(tbl, id); const c = n && C.cards.skill.find((x) => x.n.en === n.en && ['active', 'passive', 'triggered', 'activation', 'module'].includes(x.facet)) || (n && C.cards.skill.find((x) => x.n.en === n.en)); return c ? { kind: 'skill', id: c.id } : null; }
+    // Sondes et compas : mêmes ids que l'objet (fiche goods).
+    if (MAP_TABLES.includes(tbl)) return (C.cards.goods || []).some((c) => c.id === id) ? { kind: 'goods', id } : null;
     for (const k of KINDS) if (k.id !== 'skill' && k.tables.includes(tbl) && (C.cards[k.id] || []).some((c) => c.id === id)) return { kind: k.id, id };
     return null;
   }

@@ -220,6 +220,13 @@ function buildNames(tablesDir, namesDir) {
   for (const r of load('talents.json') || []) { const x = (gameIds.talents || {})[r.id]; put('talents', r.id, x && x.name, { g: G['talent-variants'].get(String(r.id)), sub: x && x.tree }); }
   for (const r of load('pactspirits.json') || []) put('pactspirits', r.id, (gameIds.servants || {})[r.id], { g: G.pactspirit.get(String(r.id)) });
   for (const r of load('character-buffs.json') || []) put('character-buffs', r.id, null, { g: G.buffs.get(String(r.id)) });
+  // Sondes et compas (tables probes, compasses, lues dans tli-game-names) : leur nom vient de la même ligne ; l'icône est
+  // celle de l'objet du même id (data/items_seed_en.json, ou server/goods_seed.json envoyé avec le serveur).
+  const goods = new Map(((tryJson(path.join(ROOT, 'server', 'goods_seed.json')) || {}).items || []).map((i) => [String(i.id), i]));
+  for (const [tbl, f] of [['probes', 'probe-effects'], ['compasses', 'compass-effects']]) {
+    const a = namesDir ? tryJson(path.join(namesDir, `${f}.json`)) : null;
+    for (const r of Array.isArray(a) ? a : []) { const i = items.get(String(r.id)) || goods.get(String(r.id)); put(tbl, r.id, i && i.name_en, { g: r, icon: (i && i.img && String(i.img).replace('https://cdn.tlidb.com/', 'https://tlicompanion.com/tlidb/')) || undefined, sub: r.rarity ? r.rarity.replace(/^./, (c) => c.toUpperCase()) : undefined }); }
+  }
   const bases = gameIds.bases || {};
   const typeName = (s) => String(s || '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
   // Type d'une base : celui de game-ids quand il l'a, sinon le nom du genre (gear-kind de tli-game-names, 4e élément du

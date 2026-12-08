@@ -672,3 +672,4 @@ html:has(link[data-light]) .px-slot, html:has(link[data-light]) .px-ttab th.on {
 .dx-sooncard:hover { border-color: rgba(242, 198, 109, .6); opacity: 1; }
 .dx-soontop { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
 .dx-sooncard code { color: var(--muted); }
+.dx-sooncard.dx-ready { border-style: solid; opacity: 1; }

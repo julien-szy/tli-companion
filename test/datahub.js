@@ -45,7 +45,12 @@ assert.deepStrictEqual(tagNames(
     { id: '7048', name: 'Other Test', names: { ru: 'Другое' }, skillId: 1371 }]);
   w(gn, 'talent-variants.json', [{ id: '100011', name: 'Elimination Test', names: { ru: 'Устранение', 'zh-CN': '淘汰' } }]);
   w(gn, 'buffs.json', [{ id: '5', name: 'Buff Test', names: {} }, { id: '6', name: null, names: {} }]);
+  w(gn, 'probe-effects.json', [{ id: '12000', name: 'Probe Test', names: { ru: 'Зонд', 'zh-CN': '探针', ko: '탐침' }, rarity: 'rare', effects: [{ scope: 'drops', values: [20] }] }]);
+  w(gn, 'compass-effects.json', [{ id: '10001', name: 'Compass Test', names: {}, rarity: 'legendary', effects: [] }]);
   const N = buildNames(tables, gn).tables;
+  assert.deepStrictEqual([N.probes['12000'].en, N.probes['12000'].ru, N.probes['12000'].zh, N.probes['12000'].ko, N.probes['12000'].sub], ['Probe Test', 'Зонд', '探针', '탐침', 'Rare'], 'sonde : noms de tli-game-names');
+  assert.match(N.probes['12000'].icon || '', /^https:\/\/tlicompanion\.com\/tlidb\/.+Probe.+\.webp$/, 'icône de l’objet du même id, servie par le site');
+  assert.strictEqual(N.compasses['10001'].en, 'Compass Test');
   assert.deepStrictEqual([N['skill-stones']['1370'].en, N['skill-stones']['1370'].ru, N['skill-stones']['1370'].zh, N['skill-stones']['1370'].ko],
     ['Chain Lightning Test', 'Цепная молния', '闪电链', '번개 사슬'], 'un id -> noms en/ru/zh/ko (objet de la pierre)');
   assert.strictEqual(N['skill-stones']['1371'].en, 'Other Test', 'sinon skillId = numéro de la pierre');
@@ -89,6 +94,13 @@ for (const t of manifest.tables) {
   assert.ok(!/price|torchofbuilding|tlidb|tli-pob/i.test(JSON.stringify(t)), `${t.id} : rien de prix / TorchOfBuilding / tlidb`);
 }
 
+// Catégorie Cartes : sondes et compas lus dans tli-game-names, sans les champs de noms (texte du jeu, servi à part).
+for (const [id, file] of [['probes', 'probe-effects.json'], ['compasses', 'compass-effects.json']]) {
+  const t = manifest.tables.find((x) => x.id === id);
+  assert.ok(t && t.source === 'tli-game-names' && t.file === file && t.kind === 'game-file', `${id} déclarée`);
+  assert.deepStrictEqual(t.omit, ['name', 'names'], `${id} : noms retirés des valeurs`);
+}
+
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tli-datahub-'));
   const seedDir = path.join(dir, 'seed');
@@ -96,7 +108,8 @@ for (const t of manifest.tables) {
   const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
   const tok = () => crypto.randomBytes(32).toString('base64url');
   // Noms en jeu, à part (pas sous CC0) : « Flame Orb » n'est pas dans les données, on le trouve quand même.
-  const NAMES1 = { notice: 'Names: (c) XD Inc., NOT CC0', tables: { skills: { 1: { en: 'Flame Orb', zh: '火球', ru: 'Огненный шар', ko: '화염 구슬', icon: '/i/orb.webp', sub: 'Spell' } } },
+  const NAMES1 = { notice: 'Names: (c) XD Inc., NOT CC0', tables: { skills: { 1: { en: 'Flame Orb', zh: '火球', ru: 'Огненный шар', ko: '화염 구슬', icon: '/i/orb.webp', sub: 'Spell' } },
+    probes: { 12000: { en: 'Flourishing Profound Probe', zh: '繁荣之幽邃探针', sub: 'Rare' } }, compasses: { 10001: { en: 'Sinful Plunder Compass', sub: 'Rare' } } },
     texts: { 20: '+20 Test' }, stats: { 5: { t: '+{v} Frost' } } };
   const writeSeed = (skills, names = NAMES1) => {
     fs.mkdirSync(seedDir, { recursive: true });
@@ -381,7 +394,7 @@ for (const t of manifest.tables) {
       { id: '1', data: { id: 1, name: 'Fireball', levels: [{ level: 1, dmg: 10 }, { level: 2, dmg: 20 }] } },
       { id: '2', data: { id: 2, name: 'Frost Nova', levels: [{ level: 1, dmg: 5 }], tags: ['cold'] } },
       { id: '3', data: { id: 3, name: 'Blink', levels: [] } },
-    ], { notice: NAMES1.notice, tables: { skills: { ...NAMES1.tables.skills, 2: { en: 'Frost Nova' } } } });
+    ], { notice: NAMES1.notice, tables: { ...NAMES1.tables, skills: { ...NAMES1.tables.skills, 2: { en: 'Frost Nova' } } } });
     srv = await start();
     assert.strictEqual(ok(await call('GET', '/api/data/v1/tables/skills'), 'table').total, 2, 'pas de nouvelle ligne avant validation');
     // Noms changés : servis tout de suite, fichiers refaits (sans nouvelle version des valeurs).
@@ -681,7 +694,7 @@ for (const t of manifest.tables) {
 
     // ---------- Catégorie réservée « maps » (planificateur de cartes) : tables coming-soon, 0 ligne ----------
     {
-      const SOON = ['map-mods', 'monster-damage-reduction', 'probes', 'map-tiers'];
+      const SOON = ['map-mods', 'monster-damage-reduction', 'map-tiers'];
       cats = ok(await call('GET', '/api/data/v1/categories'), 'liste avec maps');
       const maps = cats.categories.find((c) => c.id === 'maps');
       assert.ok(maps, 'catégorie maps listée');
@@ -705,24 +718,61 @@ for (const t of manifest.tables) {
       for (const x of mc.tables) { assert.deepStrictEqual(x.rows, [], `${x.id} vide`); assert.strictEqual(x.rowCount, 0); assert.strictEqual(x.status, 'coming-soon'); assert.strictEqual(x.group, 'maps'); }
       assert.ok(r.headers.get('etag').startsWith('W/"cat-maps-en-'), 'ETag maps');
       assert.strictEqual((await call('GET', '/api/data/v1/categories/maps', { ...anon, 'If-None-Match': r.headers.get('etag') })).status, 304, 'maps : 304');
-      assert.deepStrictEqual(ok(await call('GET', '/api/data/v1/categories/maps?tables=probes&lang=fr'), 'maps sous-ensemble').tables.map((x) => [x.id, x.title]), [['probes', 'Sondes']]);
+      assert.deepStrictEqual(ok(await call('GET', '/api/data/v1/categories/maps?tables=map-tiers&lang=fr'), 'maps sous-ensemble').tables.map((x) => [x.id, x.title]), [['map-tiers', 'Paliers de carte']]);
       err(await call('GET', '/api/data/v1/categories/maps?tables=stats'), 400, /not in category "maps"/, 'table hors maps');
       // Index : à part (planned), pas dans tables ni groups ; rien à télécharger ni à proposer.
       const ix = ok(await call('GET', '/api/data/v1'), 'index');
       assert.deepStrictEqual(ix.planned.map((x) => x.id), SOON);
       assert.deepStrictEqual(ix.plannedGroups, [{ id: 'maps', title: 'Maps', icon: '🗺️', tables: SOON }]);
       assert.ok(!ix.tables.some((x) => SOON.includes(x.id)) && !ix.groups.some((g) => g.id === 'maps'), 'pas dans tables / groups');
-      err(await call('GET', '/api/data/v1/tables/probes'), 404, /coming soon/, 'table prévue : 404 clair');
+      err(await call('GET', '/api/data/v1/tables/map-tiers'), 404, /coming soon/, 'table prévue : 404 clair');
       err(await call('GET', '/api/data/v1/download/map-mods.json'), 404, /coming soon/, 'pas de téléchargement');
       const pk = ok(await call('GET', '/api/data/v1/download/pack.json'), 'paquet');
       assert.ok(!SOON.some((id) => JSON.stringify(Object.keys(pk.tables || {})).includes(id)), 'paquet sans tables prévues');
-      assert.ok(!ok(await call('GET', '/api/data/v1/search?q=probes'), 'recherche').results.some((x) => SOON.includes(x.table)));
+      assert.ok(!ok(await call('GET', '/api/data/v1/search?q=map tiers'), 'recherche').results.some((x) => SOON.includes(x.table)));
       // Page /data : badge Coming soon traduit, bloc des tables prévues sur l'accueil et page de chaque table.
       const js = fs.readFileSync(path.join(__dirname, '..', 'server', 'public', 'data.js'), 'utf8');
       for (const w of ["soon: 'Coming soon'", "soon: 'Bientôt'", "soon: 'Скоро'", "soon: '即将推出'"]) assert.ok(js.includes(w), `badge : ${w}`);
       assert.ok(js.includes('${plannedHtml(I)}'), 'accueil : bloc Coming soon');
-      assert.ok(js.includes('(IDX.planned || []).some((x) => x.id === t)) pagePlanned(t)'), '/data?t=probes');
+      assert.ok(js.includes('(IDX.planned || []).some((x) => x.id === t)) pagePlanned(t)'), '/data?t=map-tiers');
       assert.ok(fs.readFileSync(path.join(__dirname, '..', 'server', 'public', 'data.css'), 'utf8').includes('.dx-soon {'), 'style du badge');
+    }
+
+    // ---------- Sondes et compas (tli-game-names) : tables publiées comme les autres, reliées à la fiche de l'objet ----------
+    {
+      const now = Date.now();
+      const ref = JSON.stringify({ source: 'tli-game-names', file: 'probe-effects.json' });
+      const addT = (id, rows) => {
+        db.prepare('INSERT INTO hub_tables (id, title, kind, ref, version, seed_hash, row_count, created_at, updated_at) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?)').run(id, id, 'game-file', ref, 'x', rows.length, now, now);
+        for (const r of rows) db.prepare('INSERT INTO hub_rows (tbl, id, data, meta, version, updated_at) VALUES (?, ?, ?, NULL, 1, ?)').run(id, r.id, JSON.stringify(r), now);
+      };
+      addT('probes', [{ id: '12000', rarity: 'rare', effects: [{ scope: 'drops', values: [20] }, { scope: 'yourDamage', values: [-25] }] }]);
+      addT('compasses', [{ id: '10001', rarity: 'rare', effects: [{ scope: 'monsterLife', values: [10] }] }]);
+      const maps = ok(await call('GET', '/api/data/v1/categories'), 'liste').categories.find((c) => c.id === 'maps');
+      assert.strictEqual(maps.status, 'available', 'catégorie avec des données');
+      assert.deepStrictEqual(maps.tables.map((x) => [x.id, x.status, x.rows]), [['map-mods', 'coming-soon', 0], ['monster-damage-reduction', 'coming-soon', 0], ['probes', 'available', 1], ['compasses', 'available', 1], ['map-tiers', 'coming-soon', 0]]);
+      const mc = ok(await call('GET', '/api/data/v1/categories/maps?lang=zh'), 'maps remplie');
+      assert.strictEqual(mc.category.status, 'available');
+      const pr = mc.tables.find((x) => x.id === 'probes');
+      assert.strictEqual(pr.title, '探针');
+      assert.strictEqual(pr.rows[0].name, '繁荣之幽邃探针', 'nom traduit');
+      assert.deepStrictEqual(pr.rows[0].data.effects[0], { scope: 'drops', values: [20] });
+      assert.strictEqual(pr.kind, 'game-file');
+      // Index, table, paquet, recherche
+      const ix = ok(await call('GET', '/api/data/v1'), 'index');
+      assert.ok(ix.tables.some((x) => x.id === 'probes') && ix.groups.find((g) => g.id === 'maps').tables.includes('compasses'), 'dans l’index');
+      assert.ok(!ix.planned.some((x) => x.id === 'probes'), 'plus prévue');
+      ok(await call('GET', '/api/data/v1/tables/probes'), 'table probes');
+      ok(await call('GET', '/api/data/v1/download/compasses.json'), 'téléchargement');
+      const hit = ok(await call('GET', '/api/data/v1/search?q=Flourishing'), 'recherche').results.find((x) => x.table === 'probes');
+      assert.ok(hit, 'recherche : la sonde');
+      assert.deepStrictEqual(hit.entity && [hit.entity.kind, hit.entity.id], ['goods', '12000'], 'reliée à la fiche de l’objet');
+      // Fiche de l'objet (dans le sitemap) : effets de la carte et la ligne source (corrections possibles).
+      const ent = ok(await call('GET', '/api/data/v1/entities/goods/12000'), 'fiche sonde');
+      const fx = ent.sections.find((x) => x.id === 'map-probes');
+      assert.deepStrictEqual(fx.items.map((x) => x.text), ['Drops: 20', 'Your damage: -25'], 'effets lus tels quels');
+      assert.deepStrictEqual(ent.rows.map((x) => [x.table, x.row]), [['probes', '12000']]);
+      assert.match(await (await fetch(base + '/sitemap-data.xml')).text(), /k=goods&amp;id=12000/, 'sitemap : la fiche de la sonde');
     }
 
     console.log('datahub : OK');

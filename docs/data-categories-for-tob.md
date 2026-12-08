@@ -34,24 +34,40 @@ Each table of `/categories` has a `status`: `"available"` (rows published) or
 coming soon has `"status": "coming-soon"` too (also in `category.status` of
 `/categories/<id>`).
 
-`maps` is reserved for a map planner (how map mods affect a build, DPS against
-monster damage reduction, probes) and will be filled later. Its table ids are fixed:
+`maps` is for a map planner (how map mods affect a build, DPS against monster damage
+reduction, probes, compasses). Its table ids are fixed:
 
-| id | will hold |
-| --- | --- |
-| `map-mods` | map affixes and their effects (monster buffs, player penalties, rewards), values by map tier |
-| `monster-damage-reduction` | monster armor, resistances and damage reduction by map level and mods |
-| `probes` | every probe, the map mods it adds or changes, its effects |
-| `map-tiers` | each map tier with its area level and monster level |
+| id | status | holds |
+| --- | --- | --- |
+| `map-mods` | coming soon | map affixes and their effects (monster buffs, player penalties, rewards), values by map tier |
+| `monster-damage-reduction` | coming soon | monster armor, resistances and damage reduction by map level and mods |
+| `probes` | available | the 15 Netherrealm probes: `rarity`, `effects` |
+| `compasses` | available | the 93 Netherrealm compasses: `rarity`, `effects` |
+| `map-tiers` | coming soon | each map tier with its area level and monster level |
 
-Until then: `/categories` lists them with `rows: 0`; `/categories/maps` answers
-`200` with each table empty (`rows: []`, `rowCount: 0`, `status`, `title`,
-`description`, `group`), with an ETag like any category. They are not in the pack,
-search, sitemap or the index `tables` (the index lists them in `planned` and
-`plannedGroups`); `/tables/<id>` and downloads give `404` ("coming soon"). When a
-real table with one of these ids is imported, it replaces the placeholder with the
-same id and `status` becomes `"available"`. Declared in `server/datahub-labels.json`
+`probes` and `compasses` come from tli-game-names (`probe-effects.json`,
+`compass-effects.json`, CC0) through `scripts/datahub-seed.js`, like every other
+table: in the pack, search, proposals and `/tables/<id>`. A row id is the item id, so
+`/api/data/v1/entities/goods/<id>` (in the sitemap) is the same probe or compass, with
+a "Map effects" section. `effects` is a list of `{ "scope", "values" }` read as is from
+the game files: `drops`, `goblins`, `yourDamage`, `monsterLife`, `monsters`,
+`bosses`, `rarity`, `ember`, `gear`, `memories`, `compass`, `beacons` and league
+mechanics (`vorax`, `lunaria`, `overrealm`…). The values are not turned into
+sentences: no game text says what each scope means yet. Names (en, zh, ru, ko) and
+icons are in `names` / `icon` like other rows.
+
+Coming-soon tables: `/categories` lists them with `rows: 0`; `/categories/maps` gives
+them empty (`rows: []`, `rowCount: 0`, `status`, `title`, `description`, `group`).
+They are not in the pack, search, sitemap or the index `tables` (the index lists them
+in `planned` and `plannedGroups`); `/tables/<id>` and downloads give `404` ("coming
+soon"). When a real table with one of these ids is imported, it takes its place and
+`status` becomes `"available"`. Declared in `server/datahub-labels.json`
 (`"status": "coming-soon"`); /data shows them with a "Coming soon" badge.
+
+Not imported on purpose: `tracker-compasses.json` (id, name and rarity only, no effects;
+the names are already on the item pages) and `void-chart-nodes.json` (Void Chart
+nodes: map reward bonuses, 1 094 of the 1 542 named "Micro Node"; it says nothing about
+a build or monster defenses). Either can be added later as its own table.
 
 ## Caching
 
