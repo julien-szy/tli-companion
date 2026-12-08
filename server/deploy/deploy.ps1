@@ -17,7 +17,7 @@ $ssh = @("-i", $Key, "-o", "IdentitiesOnly=yes")
 $id = "{0}-{1}" -f (Get-Date -Format "yyyyMMddHHmmss"), ([guid]::NewGuid().ToString("N").Substring(0, 8))
 $tmp = Join-Path $env:TEMP "tli-server-$id.tgz"
 $remote = "/tmp/tli-server-$id.tgz"
-$parts = @("server.js", "db.js", "sanitize.js", "ai.js", "accounts.js", "social.js", "publicApi.js", "priceTools.js", "tobShare.js", "buildView.js", "accountBuilds.js", "accountChars.js", "beta.js", "beta-protocols.json", "guides.js", "datahub.js", "datahub-entities.js", "datahub-reviewers.js", "datahub-sources.json", "datahub-labels.json", "advice.js", "league.js", "leagues.js", "item_names_seed.json", "goods_seed.json", "tlidb-icons.json", "item_cats.json", "loot_pacts.json", "package.json", "public")
+$parts = @("server.js", "db.js", "sanitize.js", "ai.js", "accounts.js", "social.js", "publicApi.js", "priceTools.js", "tobShare.js", "buildView.js", "buildCard.js", "accountBuilds.js", "accountChars.js", "beta.js", "beta-protocols.json", "guides.js", "datahub.js", "datahub-entities.js", "datahub-reviewers.js", "datahub-sources.json", "datahub-labels.json", "advice.js", "league.js", "leagues.js", "item_names_seed.json", "goods_seed.json", "tlidb-icons.json", "item_cats.json", "loot_pacts.json", "package.json", "public")
 # Modules npm du serveur (WebAssembly et JavaScript seulement, sans binaire natif : copiés tels quels depuis ce PC).
 # Avant le premier envoi : npm ci --omit=dev dans le dossier server. Sans eux, pas d'image d'aperçu des builds.
 if (Test-Path (Join-Path $root "node_modules")) { $parts += "node_modules" } else { Write-Warning "server\node_modules absent : lance 'npm ci --omit=dev' dans server (images d'apercu des builds)." }
