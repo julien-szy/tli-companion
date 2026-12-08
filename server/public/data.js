@@ -323,7 +323,7 @@ const DX = {
     dwDesc: 'The description', dwDescSub: 'Missing or wrong text', dwTag: 'A tag name', dwTagSub: 'A tag with a wrong or missing name', dwOther: 'Another value', dwOtherSub: 'Any value of the source tables (technical)',
     dwSeries: 'Which number?', dwMinMax: 'Which end?', min: 'Minimum', max: 'Maximum', dwPickVal: 'Pick the value', dwSearch: 'Search a value (name or number)', dwBack: '← Back', close: 'Close',
     dwTagPick: 'Which tag?', noOption: 'Nothing to correct here yet: use “Another value”.',
-    soon: 'Coming soon', soonSub: 'Reserved for the map planner: the ids and the API are ready, the data comes later.', soonTable: 'This table is reserved: no data yet. Its id and its place in the API (category {c}) are already fixed, so tools can plan for it.', soonApi: 'Category in the API',
+    soon: 'Coming soon', soonSub: 'Reserved for the map planner: the ids and the API are ready, the data comes later.', soonTable: 'This table is reserved: no data yet. Its id and its place in the API (category {c}) are already fixed, so tools can plan for it.', soonApi: 'Category in the API', soonPart: 'For the map planner: some tables are ready, the others are reserved and come later.',
   },
   fr: {
     statEntries: 'Entrées', statKinds: 'Catégories', statPatch: 'Patch du jeu', statLicence: 'Licence', browse: 'Parcourir les données', heroTitle: 'Données du jeu Torchlight: Infinite', heroSub: 'Chaque compétence, légendaire, base d’objet, talent et pacte avec ses vrais chiffres, niveau par niveau. Vérifié par des joueurs, libre de réutilisation, ouvert aux développeurs.',
@@ -344,7 +344,7 @@ const DX = {
     dwDesc: 'La description', dwDescSub: 'Texte manquant ou faux', dwTag: 'Le nom d’un tag', dwTagSub: 'Un tag au nom faux ou manquant', dwOther: 'Une autre valeur', dwOtherSub: 'N’importe quelle valeur des tables sources (technique)',
     dwSeries: 'Quel nombre ?', dwMinMax: 'Quelle borne ?', min: 'Minimum', max: 'Maximum', dwPickVal: 'Choisis la valeur', dwSearch: 'Chercher une valeur (nom ou nombre)', dwBack: '← Retour', close: 'Fermer',
     dwTagPick: 'Quel tag ?', noOption: 'Rien à corriger ici pour l’instant : utilise « Une autre valeur ».',
-    soon: 'Bientôt', soonSub: 'Réservé au planificateur de cartes : les ids et l’API sont prêts, les données arrivent plus tard.', soonTable: 'Cette table est réservée : pas encore de données. Son id et sa place dans l’API (catégorie {c}) sont déjà fixés, les outils peuvent s’y préparer.', soonApi: 'Catégorie dans l’API',
+    soon: 'Bientôt', soonSub: 'Réservé au planificateur de cartes : les ids et l’API sont prêts, les données arrivent plus tard.', soonTable: 'Cette table est réservée : pas encore de données. Son id et sa place dans l’API (catégorie {c}) sont déjà fixés, les outils peuvent s’y préparer.', soonApi: 'Catégorie dans l’API', soonPart: 'Pour le planificateur de cartes : certaines tables sont prêtes, les autres sont réservées et arrivent plus tard.',
   },
   ru: {
     statEntries: 'Записей', statKinds: 'Категорий', statPatch: 'Патч игры', statLicence: 'Лицензия', browse: 'Разделы', heroTitle: 'Игровые данные Torchlight: Infinite', heroSub: 'Каждое умение, легендарный предмет, базовый предмет, талант и дух договора с реальными цифрами по уровням. Проверено игроками, свободно для использования, открыто для разработчиков.',
@@ -364,7 +364,7 @@ const DX = {
     dwDesc: 'Описание', dwDescSub: 'Текст отсутствует или неверен', dwTag: 'Название тега', dwTagSub: 'Тег с неверным или отсутствующим названием', dwOther: 'Другое значение', dwOtherSub: 'Любое значение исходных таблиц (технически)',
     dwSeries: 'Какое число?', dwMinMax: 'Какая граница?', min: 'Минимум', max: 'Максимум', dwPickVal: 'Выберите значение', dwSearch: 'Поиск значения', dwBack: '← Назад', close: 'Закрыть',
     dwTagPick: 'Какой тег?', noOption: 'Здесь пока нечего исправлять: используйте «Другое значение».',
-    soon: 'Скоро', soonSub: 'Зарезервировано для планировщика карт: id и API готовы, данные появятся позже.', soonTable: 'Эта таблица зарезервирована: данных пока нет. Её id и место в API (категория {c}) уже закреплены, инструменты могут на них рассчитывать.', soonApi: 'Категория в API',
+    soon: 'Скоро', soonSub: 'Зарезервировано для планировщика карт: id и API готовы, данные появятся позже.', soonTable: 'Эта таблица зарезервирована: данных пока нет. Её id и место в API (категория {c}) уже закреплены, инструменты могут на них рассчитывать.', soonApi: 'Категория в API', soonPart: 'Для планировщика карт: часть таблиц готова, остальные зарезервированы и появятся позже.',
   },
   zh: {
     statEntries: '条目', statKinds: '分类', statPatch: '游戏版本', statLicence: '许可', browse: '浏览数据', heroTitle: '火炬之光：无限 游戏数据', heroSub: '每个技能、传奇、装备基底、天赋和契灵的真实数值，逐级展示。由玩家核对，可自由使用，向开发者开放。',
@@ -384,7 +384,7 @@ const DX = {
     dwDesc: '描述', dwDescSub: '文本缺失或错误', dwTag: '标签名称', dwTagSub: '名称错误或缺失的标签', dwOther: '其他数值', dwOtherSub: '来源表中的任意数值（技术）',
     dwSeries: '哪个数值？', dwMinMax: '哪一端？', min: '最小值', max: '最大值', dwPickVal: '选择数值', dwSearch: '搜索数值', dwBack: '← 返回', close: '关闭',
     dwTagPick: '哪个标签？', noOption: '这里暂时没有可修正的内容：请使用“其他数值”。',
-    soon: '即将推出', soonSub: '为地图规划器预留：id 和 API 已就绪，数据稍后提供。', soonTable: '此表已预留：暂无数据。它的 id 和在 API 中的位置（分类 {c}）已经确定，工具可以提前适配。', soonApi: 'API 中的分类',
+    soon: '即将推出', soonSub: '为地图规划器预留：id 和 API 已就绪，数据稍后提供。', soonTable: '此表已预留：暂无数据。它的 id 和在 API 中的位置（分类 {c}）已经确定，工具可以提前适配。', soonApi: 'API 中的分类', soonPart: '用于地图规划器：部分数据表已就绪，其余已预留，稍后提供。',
   },
 };
 const DXL = DX[LANG] || DX.en;
@@ -450,9 +450,14 @@ const tagChip = (name, key) => `<span class="dx-tag${elemCls(name)}${tagCls(name
 const typeBadge = (label, key) => (label ? `<span class="dx-type t-${esc(key || 'x')}">${esc(label)}</span>` : '');
 const soonBadge = () => `<span class="dx-soon">${esc(xt('soon'))}</span>`;
 // Tables réservées (index.plannedGroups) : un bloc par thème, chaque table avec son badge et sa description.
-const plannedHtml = (I) => (I.plannedGroups || []).map((g) => `<section class="dx-planned"><h2 class="dx-h2">${esc(g.icon || '')} ${esc(g.title)} ${soonBadge()}</h2>
-  <p class="muted">${esc(xt('soonSub'))} <a class="small" href="/api/data/v1/categories/${esc(g.id)}">/api/data/v1/categories/${esc(g.id)}</a></p>
-  <div class="dx-soongrid">${g.tables.map((id) => (I.planned || []).find((t) => t.id === id)).filter(Boolean).map((t) => `<a class="dx-sooncard" href="/data?t=${esc(t.id)}"><span class="dx-soontop"><b>${esc(t.title)}</b>${soonBadge()}</span><span class="muted small">${esc(t.description || '')}</span><code class="small">${esc(t.id)}</code></a>`).join('')}</div></section>`).join('');
+// Les tables déjà remplies du même thème (sondes, compas) viennent d'abord, avec leur nombre de lignes.
+const plannedHtml = (I) => (I.plannedGroups || []).map((g) => {
+  const ready = ((I.groups || []).find((x) => x.id === g.id) || { tables: [] }).tables.map((id) => (I.tables || []).find((t) => t.id === id)).filter(Boolean);
+  const soon = g.tables.map((id) => (I.planned || []).find((t) => t.id === id)).filter(Boolean);
+  return `<section class="dx-planned"><h2 class="dx-h2">${esc(g.icon || '')} ${esc(g.title)}${ready.length ? '' : ` ${soonBadge()}`}</h2>
+  <p class="muted">${esc(xt(ready.length ? 'soonPart' : 'soonSub'))} <a class="small" href="/api/data/v1/categories/${esc(g.id)}">/api/data/v1/categories/${esc(g.id)}</a></p>
+  <div class="dx-soongrid">${ready.map((t) => `<a class="dx-sooncard dx-ready" href="/data?t=${esc(t.id)}"><span class="dx-soontop"><b>${esc(t.title)}</b><span class="muted small">${esc(nf0.format(t.rows))}</span></span><span class="muted small">${esc(t.description || '')}</span><code class="small">${esc(t.id)}</code></a>`).join('')}${soon.map((t) => `<a class="dx-sooncard" href="/data?t=${esc(t.id)}"><span class="dx-soontop"><b>${esc(t.title)}</b>${soonBadge()}</span><span class="muted small">${esc(t.description || '')}</span><code class="small">${esc(t.id)}</code></a>`).join('')}</div></section>`;
+}).join('');
 const kindBadge = (kind, label) => `<span class="dh-kind ${esc(kind)}">${esc(label || kind)}</span>`;
 const fmtNum = (v) => (typeof v === 'number' ? nf3.format(v) : v == null ? '–' : String(v));
 let KINDS = null; // /api/data/v1/entities

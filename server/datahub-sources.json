@@ -16,10 +16,10 @@
       "credit": "Values the TLI Companion app reads from the log the game writes (UE_game.log), dedicated to the public domain (CC0 1.0)."
     },
     "tli-game-names": {
-   "label": "tli-game-names — in-game name table (en, zh, ru, ko)",
+   "label": "tli-game-names — in-game name table (en, zh, ru, ko) and map item effects",
    "url": "https://tlicompanion.com/data",
    "license": "CC0-1.0",
-   "credit": "Table of in-game names by id (English, Chinese, Russian, Korean), used for the names shown on /data and in the API (names, ?lang=). The table is dedicated to the public domain (CC0 1.0); the names themselves are in-game text of Torchlight: Infinite (© XD Inc.)."
+   "credit": "Table of in-game names by id (English, Chinese, Russian, Korean), used for the names shown on /data and in the API (names, ?lang=). Also the source of the probes and compasses tables (probe-effects.json, compass-effects.json: rarity and effect values read from the game files). The table is dedicated to the public domain (CC0 1.0); the names themselves are in-game text of Torchlight: Infinite (© XD Inc.) and are served apart from the values."
   },
   "tlicompanion-derived": {
       "label": "TLI Companion — derived from the tables above",
@@ -58,6 +58,8 @@
     { "id": "supports", "title": "Support skills", "source": "shef1k-tli-dps-calc", "file": "data/derived/supports.json" },
     { "id": "tags", "title": "Tags", "source": "shef1k-tli-dps-calc", "file": "data/derived/tags.json" },
     { "id": "talents", "title": "Talents", "source": "shef1k-tli-dps-calc", "file": "data/derived/talents.json" },
+    { "id": "probes", "title": "Probes (Netherrealm probe effects)", "source": "tli-game-names", "file": "probe-effects.json", "omit": ["name", "names"], "kind": "game-file" },
+    { "id": "compasses", "title": "Compasses (Netherrealm compass effects)", "source": "tli-game-names", "file": "compass-effects.json", "omit": ["name", "names"], "kind": "game-file" },
     { "id": "xchg-affix-refers", "title": "Auction House search refers → item affix", "source": "tlicompanion-game-log", "file": "data/xchg-affixes.json", "select": "refers", "kind": "game-file" }
   ],
   "held": [
