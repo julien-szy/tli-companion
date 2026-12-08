@@ -1180,6 +1180,18 @@ const SECURITY_HEADERS = {
 };
 // Visionneuse de builds (codes TOB1) : /v et les liens courts /b/<id>, voir buildView.js.
 const BuildView = require('./buildView')({ db, route, readJson, rateLimit, clientIp, sha256, HttpError, TobShare, PriceTools, Accounts, PUBLIC_DIR, SECURITY_HEADERS });
+// Recherche globale de l'en-tête (GET /api/search) : héros, builds publics, fiches de /data, objets avec un prix.
+const pricedMemo = new WeakMap();
+require('./siteSearch')({ db, route, rateLimit, clientIp, HttpError, PUBLIC_DIR, dataSearch: Datahub.siteSearch, pricedItems: () => {
+  const t = priceTable(L.DEFAULT);
+  if (!pricedMemo.has(t)) {
+    const list = t.items.filter((x) => x.name).sort((a, b) => b.players - a.players);
+    const byName = new Map();
+    for (const x of list) { const k = x.name.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, ''); if (!byName.has(k)) byName.set(k, x.id); }
+    pricedMemo.set(t, { list, byId: new Set(list.map((x) => x.id)), byName });
+  }
+  return pricedMemo.get(t);
+} });
 
 // ---------------- Téléchargement de l'application ----------------
 // DOWNLOAD_DIR contient l'installateur et latest.json { version, file, size, sha256, date }.

@@ -7,6 +7,21 @@ const bigNum = (n) => (n >= 1e6 ? nf1.format(n / 1e6) + ' M' : n >= 1e3 ? nf1.fo
 const heroFor = (id) => list.find((h) => h.gameId === +id) || (heroMap[id] ? list.find((h) => h.key === heroMap[id].key) : null);
 const className = (id) => { const h = heroFor(id); return h ? heroLabel(h) : t('unknownClass', { id }); };
 
+// Builds publics de chaque héros (/b?tree=<arbre>) : nombre par arbre, lu une fois dans les facettes de la liste /b.
+// L'arbre s'écrit comme dans les builds (« Vendettas_Sting ») ; heroes.json a une clé en minuscules (« vendettas_sting »).
+let PUB_TREES = {};
+const treeKey = (s) => String(s || '').toLowerCase().replace(/['’]/g, '').replace(/\s+/g, '_');
+const pubTreesReady = fetch('/api/v/builds?limit=1').then((r) => (r.ok ? r.json() : null)).then((d) => {
+  for (const [tree, n] of Object.entries((d && d.facets && d.facets.tree) || {})) PUB_TREES[treeKey(tree)] = { tree, n };
+}).catch(() => {});
+function pubBuildsLink(h, big) {
+  if (!h) return '';
+  const p = PUB_TREES[treeKey(h.key)] || PUB_TREES[treeKey(h.trait)];
+  const tree = p ? p.tree : String(h.trait).replace(/['’]/g, '').replace(/\s+/g, '_');
+  const label = p && p.n ? t('srchBuildsN', { n: p.n }) : t('srchSeeBuilds');
+  return `<a class="meta-pb${big ? ' big' : ''}${p && p.n ? '' : ' none'}" href="/b?tree=${encodeURIComponent(tree)}">📋 ${esc(label)}${big ? ' →' : ''}</a>`;
+}
+
 // Noms des talents / arbres / pactes (ids du jeu) et icônes hébergées.
 let GN = {}, ICONS = {};
 async function init() {
@@ -73,7 +88,7 @@ const curParams = () => `server=${encodeURIComponent(cur.server)}&season=${cur.s
 async function load() {
   history.replaceState(null, '', '?' + FILTERS.filter((k) => k !== 'board').map((k) => `${k === 'ssf' ? 'mode' : k}=${encodeURIComponent($('f_' + k).value)}`).join('&'));
   $('content').innerHTML = `<div class="empty">${esc(t('loading'))}</div>`;
-  snap = await api(`/api/meta?${curParams()}&names=1`);
+  [snap] = await Promise.all([api(`/api/meta?${curParams()}&names=1`), pubTreesReady]);
   $('srcInfo').textContent = t('metaInfo2', { total: nf0.format(snap.total), servers: snap.servers.join(', '), date: new Date(cur.capturedAt).toLocaleString(LOCALE, { dateStyle: 'medium', timeStyle: 'short' }) });
   // Tier : présence dans le top 100 (60 %) + DPS médian (40 %), comme dans l'app.
   const maxTop = Math.max(1, ...snap.classes.map((c) => c.inTop100));
@@ -87,12 +102,12 @@ async function load() {
       <th class="r hide-sm">${esc(t('inTop100'))}</th><th class="r">${esc(t('medianDps'))}</th></tr></thead><tbody>
     ${classes.map((c) => `<tr class="click" data-hero="${c.heroId}">
       <td><span class="tier t${c.tier}" title="${c.score}/100">${c.tier}</span></td>
-      <td>${portrait(heroFor(c.heroId))}<b>${esc(className(c.heroId))}</b></td><td class="r">${nf0.format(c.players)}</td>
+      <td>${portrait(heroFor(c.heroId))}<b>${esc(className(c.heroId))}</b> ${pubBuildsLink(heroFor(c.heroId))}</td><td class="r">${nf0.format(c.players)}</td>
       <td class="bar-cell" style="width:24%"><div class="bar" style="width:${Math.min(100, (c.players / snap.total) * 250)}%"></div><span>${pct(c.players / snap.total)}</span></td>
       <td class="r hide-sm">${c.inTop100}</td><td class="r">${bigNum(c.medianDps)}</td></tr>
       <tr class="detail" data-detail="${c.heroId}" hidden><td colspan="6"></td></tr>`).join('')}
     </tbody></table>`;
-  document.querySelectorAll('tr[data-hero]').forEach((tr) => (tr.onclick = () => toggle(+tr.dataset.hero)));
+  document.querySelectorAll('tr[data-hero]').forEach((tr) => (tr.onclick = (e) => { if (!e.target.closest('a')) toggle(+tr.dataset.hero); }));
 }
 
 function toggle(heroId) {
@@ -110,6 +125,7 @@ function toggle(heroId) {
       <div class="card"><h2>${esc(t('skillsTitle'))}</h2><table><tbody>${c.skills.slice(0, 8).map((p) => item(p, c.sampleWithSkills)).join('') || `<tr><td class="muted">${esc(t('none'))}</td></tr>`}</tbody></table>
         <h2 style="margin-top:14px">${esc(t('supportsTitle'))}</h2><table><tbody>${c.supports.slice(0, 12).map((p) => item(p, c.sampleWithSkills)).join('')}</tbody></table></div>
     </div>
+    <p style="margin:0 0 12px">${pubBuildsLink(heroFor(heroId), true)}</p>
     <h2 style="margin:6px 0 8px">${esc(t('bestPlayers'))}</h2><div data-players="${heroId}" class="muted">${esc(t('loading'))}</div>
     <p class="muted">${esc(t('getAppMeta'))}</p>`;
   row.hidden = false;

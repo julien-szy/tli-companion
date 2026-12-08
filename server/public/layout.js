@@ -3,6 +3,9 @@
 window.SITE_STR = {
   en: {
     themeDark: 'Dark theme', themeLight: 'Light theme',
+    // Recherche globale (en-tête)
+    srchBtn: 'Search', srchPh: 'Search items, skills, heroes, builds…', srchLabel: 'Search the site', srchHint: 'Type at least 2 characters', srchEmpty: 'Nothing found for “{q}”', srchErr: 'Search unavailable, try again', srchKeys: '↑ ↓ to move · Enter to open · Esc to close',
+    srchG_hero: 'Heroes', srchG_build: 'Public builds', srchG_skill: 'Skills', srchG_legendary: 'Legendaries', srchG_item: 'Items', srchG_data: 'Game data', srchG_page: 'Pages', srchPrice: 'Price', srchBuildsN: '{n} public builds', srchSeeBuilds: 'See public builds',
     leagueTip: 'League (season + mode): every price, strategy and ranking shown comes from this league only',
     navHome: 'Home', navPublicBuilds: 'Builds', navRank: 'Rankings', navRankLeague: 'League ranking', navPacts: 'Pactspirits', navGuide: 'Guide', navDownload: 'Download', navApi: 'API', navDev: 'Dev', navDevData: 'Game data', navDevReview: 'Review corrections', navAdmin: 'Admin', navAdminKeys: 'API keys', navAdminData: 'Game data: validators & history', navAdminStats: 'Stats', navAccount: 'Account',
     supButton: 'Support', supTitle: 'Support TLI Companion', supCta: 'Buy me a coffee', supFooter: 'Like the tool? Support it on Buy Me a Coffee',
@@ -80,6 +83,9 @@ window.SITE_STR = {
   },
   fr: {
     themeDark: 'Thème sombre', themeLight: 'Thème clair',
+    // Recherche globale (en-tête)
+    srchBtn: 'Rechercher', srchPh: 'Objets, compétences, héros, builds…', srchLabel: 'Rechercher sur le site', srchHint: 'Tape au moins 2 caractères', srchEmpty: 'Rien trouvé pour « {q} »', srchErr: 'Recherche indisponible, réessaie', srchKeys: '↑ ↓ pour se déplacer · Entrée pour ouvrir · Échap pour fermer',
+    srchG_hero: 'Héros', srchG_build: 'Builds publics', srchG_skill: 'Compétences', srchG_legendary: 'Légendaires', srchG_item: 'Objets', srchG_data: 'Données du jeu', srchG_page: 'Pages', srchPrice: 'Prix', srchBuildsN: '{n} builds publics', srchSeeBuilds: 'Voir les builds publics',
     leagueTip: 'Ligue (saison + mode) : prix, stratégies et classements affichés viennent de cette ligue seulement',
     navHome: 'Accueil', navPublicBuilds: 'Builds', navRank: 'Classement', navRankLeague: 'Classement de la ligue', navPacts: 'Pactes', navGuide: 'Débuter', navDownload: 'Télécharger', navApi: 'API', navDev: 'Dév', navDevData: 'Données du jeu', navDevReview: 'Revue des corrections', navAdmin: 'Admin', navAdminKeys: 'Clés d\'API', navAdminData: 'Données : validateurs et historique', navAdminStats: 'Stats', navAccount: 'Compte',
     supButton: 'Soutenir', supTitle: 'Soutenir TLI Companion', supCta: 'Offrir un café', supFooter: "L'outil te plaît ? Soutiens-le sur Buy Me a Coffee",
@@ -155,6 +161,9 @@ window.SITE_STR = {
   // Русский (à faire relire par des joueurs natifs)
   ru: {
     themeDark: "Тёмная тема",
+    // Recherche globale (en-tête)
+    srchBtn: "Поиск", srchPh: "Предметы, умения, герои, билды…", srchLabel: "Поиск по сайту", srchHint: "Введите хотя бы 2 символа", srchEmpty: "Ничего не найдено по запросу «{q}»", srchErr: "Поиск недоступен, попробуйте ещё раз", srchKeys: "↑ ↓ — выбор · Enter — открыть · Esc — закрыть",
+    srchG_hero: "Герои", srchG_build: "Публичные билды", srchG_skill: "Умения", srchG_legendary: "Легендарные", srchG_item: "Предметы", srchG_data: "Данные игры", srchG_page: "Страницы", srchPrice: "Цена", srchBuildsN: "Публичных билдов: {n}", srchSeeBuilds: "Смотреть публичные билды",
     leagueTip: "Лига (сезон + режим): все цены, стратегии и рейтинги показаны только для этой лиги",
     themeLight: "Светлая тема",
     navHome: "Главная", navPublicBuilds: "Билды", navRank: "Рейтинг", navRankLeague: "Рейтинг лиги",
@@ -291,6 +300,9 @@ window.SITE_STR = {
   // 简体中文 (à faire relire par des joueurs natifs)
   zh: {
     themeDark: "深色主题",
+    // Recherche globale (en-tête)
+    srchBtn: "搜索", srchPh: "搜索道具、技能、英雄、构筑…", srchLabel: "站内搜索", srchHint: "请至少输入 2 个字符", srchEmpty: "未找到“{q}”的结果", srchErr: "搜索暂不可用，请重试", srchKeys: "↑ ↓ 选择 · Enter 打开 · Esc 关闭",
+    srchG_hero: "英雄", srchG_build: "公开构筑", srchG_skill: "技能", srchG_legendary: "传奇装备", srchG_item: "道具", srchG_data: "游戏数据", srchG_page: "页面", srchPrice: "价格", srchBuildsN: "{n} 个公开构筑", srchSeeBuilds: "查看公开构筑",
     leagueTip: "赛季联赛（赛季 + 模式）：显示的价格、攻略和排行均只来自该联赛",
     themeLight: "浅色主题",
     navHome: "首页", navPublicBuilds: "构筑", navRank: "排行榜", navRankLeague: "联赛排行榜",
@@ -457,8 +469,10 @@ function renderLayout() {
     const link = (href, key, id) => `<a href="${href}" class="${page === id ? 'on' : ''}">${esc(t(key))}</a>`;
     header.innerHTML = `
       <a class="brand" href="/"><img class="logo" src="/logo.svg" alt="">TLI Companion</a>
-      <nav>${link('/', 'navHome', 'home')}${link('/meta', 'navMeta', 'meta')}${link('/b', 'navPublicBuilds', 'pbuilds')}<span id="tobNav" hidden>${link('/builds/', 'navBuilds', 'builds')}${link('/guides', 'navGuides', 'guides')}</span><details id="rankNav" class="devnav"><summary class="${['strategies', 'strategy', 'league'].includes(page) || /^\/(strategies|league|s\/)/.test(location.pathname) ? 'on' : ''}">${esc(t('navRank'))} ▾</summary><div class="devmenu">${link('/league', 'navRankLeague', 'league')}${link('/strategies', 'navStrategies', 'strategies')}</div></details>${link('/prices', 'navPrices', 'prices')}${link('/pacts', 'navPacts', 'pacts')}<span id="guideNav"${PAGES_OFF ? ' hidden' : ''}>${link('/guide', 'navGuide', 'guide')}</span>${link('/download', 'navDownload', 'download')}<details id="devNav" class="devnav"><summary class="${/^\/(api|data)(\/|$)/.test(location.pathname) ? 'on' : ''}">${esc(t('navDev'))} ▾</summary><div class="devmenu"><a href="/data">${esc(t('navDevData'))}</a><a href="/data/review" id="devNavReview" hidden>${esc(t('navDevReview'))}</a><a href="/api">${esc(t('navApi'))}</a></div></details><details id="adminNav" class="devnav" hidden><summary class="${/^\/admin(\/|$)/.test(location.pathname) ? 'on' : ''}">${esc(t('navAdmin'))} ▾</summary><div class="devmenu"><a href="/admin/api-keys">${esc(t('navAdminKeys'))}</a><a href="/data/review#rvAdmin">${esc(t('navAdminData'))}</a><a href="/admin/stats">${esc(t('navAdminStats'))}</a></div></details></nav>
-      <div class="right"><a class="btn discord" href="${DISCORD_URL}" target="_blank" rel="noopener" title="Discord"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.4 18.4 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18.1a19.9 19.9 0 0 0 6 3l1.3-2.1a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.8 19.8 0 0 0 6-3c.5-5.2-.8-9.7-3.6-13.7zM8.3 15.4c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm7.4 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg><span>Discord</span></a><a class="btn coffee" href="${SUPPORT_URL}" target="_blank" rel="noopener">☕ ${esc(t('supButton'))}</a><button class="lang" id="themeSwitch"></button><select class="lang" id="leagueSwitch" aria-label="League"></select><select class="lang" id="langSwitch" aria-label="Language"></select><a class="btn" id="accBtn" href="/account">${esc(t('navAccount'))}</a></div>`;
+      <nav><a href="#" id="gsNav" class="gs-navlink" aria-haspopup="dialog">${SEARCH_SVG}${esc(t('srchBtn'))}</a>${link('/', 'navHome', 'home')}${link('/meta', 'navMeta', 'meta')}${link('/b', 'navPublicBuilds', 'pbuilds')}<span id="tobNav" hidden>${link('/builds/', 'navBuilds', 'builds')}${link('/guides', 'navGuides', 'guides')}</span><details id="rankNav" class="devnav"><summary class="${['strategies', 'strategy', 'league'].includes(page) || /^\/(strategies|league|s\/)/.test(location.pathname) ? 'on' : ''}">${esc(t('navRank'))} ▾</summary><div class="devmenu">${link('/league', 'navRankLeague', 'league')}${link('/strategies', 'navStrategies', 'strategies')}</div></details>${link('/prices', 'navPrices', 'prices')}${link('/pacts', 'navPacts', 'pacts')}<span id="guideNav"${PAGES_OFF ? ' hidden' : ''}>${link('/guide', 'navGuide', 'guide')}</span>${link('/download', 'navDownload', 'download')}<details id="devNav" class="devnav"><summary class="${/^\/(api|data)(\/|$)/.test(location.pathname) ? 'on' : ''}">${esc(t('navDev'))} ▾</summary><div class="devmenu"><a href="/data">${esc(t('navDevData'))}</a><a href="/data/review" id="devNavReview" hidden>${esc(t('navDevReview'))}</a><a href="/api">${esc(t('navApi'))}</a></div></details><details id="adminNav" class="devnav" hidden><summary class="${/^\/admin(\/|$)/.test(location.pathname) ? 'on' : ''}">${esc(t('navAdmin'))} ▾</summary><div class="devmenu"><a href="/admin/api-keys">${esc(t('navAdminKeys'))}</a><a href="/data/review#rvAdmin">${esc(t('navAdminData'))}</a><a href="/admin/stats">${esc(t('navAdminStats'))}</a></div></details></nav>
+      <div class="right"><button type="button" class="gs-btn" id="gsBtn" aria-haspopup="dialog" aria-label="${esc(t('srchLabel'))}" title="${esc(t('srchLabel'))} (/ · Ctrl+K)">${SEARCH_SVG}<span class="gs-ph">${esc(t('srchBtn'))}…</span><kbd>/</kbd></button><a class="btn discord" href="${DISCORD_URL}" target="_blank" rel="noopener" title="Discord"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.4 18.4 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18.1a19.9 19.9 0 0 0 6 3l1.3-2.1a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.8 19.8 0 0 0 6-3c.5-5.2-.8-9.7-3.6-13.7zM8.3 15.4c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm7.4 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg><span>Discord</span></a><a class="btn coffee" href="${SUPPORT_URL}" target="_blank" rel="noopener">☕ ${esc(t('supButton'))}</a><button class="lang" id="themeSwitch"></button><select class="lang" id="leagueSwitch" aria-label="League"></select><select class="lang" id="langSwitch" aria-label="Language"></select><a class="btn" id="accBtn" href="/account">${esc(t('navAccount'))}</a></div>`;
+    // Recherche globale : bouton de l'en-tête (ordinateur) ou lien du menu (mobile).
+    for (const id of ['gsBtn', 'gsNav']) document.getElementById(id).onclick = (e) => { e.preventDefault(); openSearch(); };
     // Menu Classement (ligue, stratégies) : se ferme en cliquant ailleurs.
     const rk = document.getElementById('rankNav');
     if (rk) document.addEventListener('click', (e) => { if (rk.open && !rk.contains(e.target)) rk.open = false; });
@@ -500,6 +514,127 @@ function renderLayout() {
     const dl = document.querySelector('header.site nav a[href="/download"]');
     if (dl && !dl.querySelector('.ver')) dl.insertAdjacentHTML('beforeend', ` <span class="ver">v${v.version.replace(/[^\d.]/g, '')}</span>`);
   }).catch(() => {});
+}
+
+// ---------- Recherche globale (en-tête) ----------
+// Fenêtre ouverte par le bouton de l'en-tête, « / » ou Ctrl+K. Rien n'est chargé avant la première frappe : chaque
+// recherche est un seul GET /api/search (héros, builds publics, fiches de /data, objets avec un prix), retardé pendant
+// la frappe et gardé en mémoire. Les pages du site sont cherchées ici, sans requête.
+const SEARCH_SVG = '<svg class="gs-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+const SEARCH_EMOJI = { hero: '🦸', build: '📋', skill: '✨', legendary: '👑', item: '💎', data: '📚', page: '🧭' };
+const SEARCH_PAGES = [['/meta', 'navMeta'], ['/b', 'navPublicBuilds'], ['/league', 'navRankLeague'], ['/strategies', 'navStrategies'], ['/prices', 'navPrices'], ['/pacts', 'navPacts'], ['/data', 'navDevData'], ['/download', 'navDownload'], ['/api', 'navApi']];
+const searchNorm = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+const searchCache = new Map();
+let searchTimer = 0, searchCtl = null, searchSel = -1, searchReturn = null;
+// Met en évidence le texte cherché dans un nom (texte échappé).
+function searchMark(name, q) {
+  const s = String(name || ''), i = q ? searchNorm(s).indexOf(searchNorm(q)) : -1;
+  if (i < 0 || searchNorm(s).length !== s.length) return esc(s);
+  return `${esc(s.slice(0, i))}<mark>${esc(s.slice(i, i + q.length))}</mark>${esc(s.slice(i + q.length))}`;
+}
+function openSearch() {
+  let box = document.getElementById('gsBox');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'gsBox';
+    box.className = 'gs-bg';
+    box.hidden = true;
+    box.innerHTML = `<div class="gs-modal" role="dialog" aria-modal="true" aria-label="${esc(t('srchLabel'))}">
+      <div class="gs-in">${SEARCH_SVG}<input id="gsQ" type="search" role="combobox" aria-expanded="true" aria-controls="gsList" aria-autocomplete="list" autocomplete="off" spellcheck="false" maxlength="60" placeholder="${esc(t('srchPh'))}"><kbd class="gs-esc">Esc</kbd></div>
+      <div id="gsList" class="gs-list" role="listbox" aria-label="${esc(t('srchLabel'))}"></div>
+      <div class="gs-foot">${esc(t('srchKeys'))}</div></div>`;
+    document.body.appendChild(box);
+    const q = document.getElementById('gsQ');
+    box.addEventListener('mousedown', (e) => { if (e.target === box) closeSearch(); });
+    box.querySelector('.gs-esc').onclick = closeSearch;
+    q.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => runSearch(q.value), 180); });
+    q.addEventListener('keydown', (e) => {
+      const opts = [...box.querySelectorAll('.gs-opt')];
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (opts.length) searchActive((searchSel + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length); }
+      else if (e.key === 'Enter') { const o = opts[searchSel] || opts[0]; if (o) { e.preventDefault(); location.href = o.href; } }
+    });
+    box.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); closeSearch(); } });
+    // Image introuvable : l'emoji du groupe à sa place (pas d'onerror en ligne, la CSP l'interdit).
+    box.addEventListener('error', (e) => {
+      const img = e.target;
+      if (img.tagName !== 'IMG' || !img.classList.contains('gs-pic')) return;
+      const g = img.closest('.gs-group');
+      img.outerHTML = `<span class="gs-pic gs-emo" aria-hidden="true">${SEARCH_EMOJI[g && g.dataset.g] || '•'}</span>`;
+    }, true);
+    box.addEventListener('mousemove', (e) => { const o = e.target.closest('.gs-opt'); if (o) searchActive(+o.dataset.i, true); });
+  }
+  if (!box.hidden) return;
+  searchReturn = document.activeElement;
+  box.hidden = false;
+  document.documentElement.classList.add('gs-open');
+  const q = document.getElementById('gsQ');
+  q.focus();
+  q.select();
+  runSearch(q.value);
+}
+function closeSearch() {
+  const box = document.getElementById('gsBox');
+  if (!box || box.hidden) return;
+  box.hidden = true;
+  document.documentElement.classList.remove('gs-open');
+  if (searchCtl) searchCtl.abort();
+  if (searchReturn && searchReturn.focus) searchReturn.focus();
+}
+function searchActive(i, noScroll) {
+  const opts = [...document.querySelectorAll('#gsList .gs-opt')];
+  searchSel = i;
+  opts.forEach((o, k) => o.setAttribute('aria-selected', k === i ? 'true' : 'false'));
+  const q = document.getElementById('gsQ');
+  if (opts[i]) { q.setAttribute('aria-activedescendant', opts[i].id); if (!noScroll) opts[i].scrollIntoView({ block: 'nearest' }); } else q.removeAttribute('aria-activedescendant');
+}
+async function runSearch(raw) {
+  const q = String(raw || '').trim().slice(0, 60);
+  const low = searchNorm(q);
+  const pages = SEARCH_PAGES.filter(([href, key]) => !low || searchNorm(`${t(key)}\n${STR.en[key] || ''}\n${href}`).includes(low))
+    .map(([href, key]) => ({ name: t(key), url: href, emoji: SEARCH_EMOJI.page }));
+  if (q.length < 2) return showSearch(q, [{ id: 'page', items: pages }], q ? t('srchHint') : '');
+  if (searchCtl) searchCtl.abort();
+  let data = searchCache.get(LANG + '\n' + low);
+  if (!data) {
+    searchCtl = new AbortController();
+    document.getElementById('gsList').classList.add('busy');
+    try {
+      const r = await fetch(`/api/search?q=${encodeURIComponent(q)}&lang=${encodeURIComponent(LANG)}`, { signal: searchCtl.signal });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      data = await r.json();
+      if (searchCache.size > 100) searchCache.clear();
+      searchCache.set(LANG + '\n' + low, data);
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+      document.getElementById('gsList').classList.remove('busy');
+      return showSearch(q, pages.length ? [{ id: 'page', items: pages }] : [], t('srchErr'));
+    }
+    document.getElementById('gsList').classList.remove('busy');
+  }
+  if (searchNorm(document.getElementById('gsQ').value.trim()) !== low) return; // une frappe plus récente attend
+  const groups = data.groups.concat(pages.length ? [{ id: 'page', items: pages }] : []);
+  showSearch(q, groups, groups.length ? '' : t('srchEmpty', { q }));
+}
+function showSearch(q, groups, note) {
+  const list = document.getElementById('gsList');
+  let i = 0;
+  const pic = (x, g) => (x.icon ? `<img class="gs-pic${g === 'hero' ? ' round' : ''}" src="${esc(x.icon)}" alt="" loading="lazy">` : `<span class="gs-pic gs-emo" aria-hidden="true">${x.emoji || SEARCH_EMOJI[g] || '•'}</span>`);
+  const sub = (x, g) => (g === 'hero' ? [x.sub, x.count ? t('srchBuildsN', { n: x.count }) : t('srchSeeBuilds')] : [x.sub]).filter(Boolean).join(' · ');
+  list.innerHTML = (note ? `<div class="gs-note">${esc(note)}</div>` : '') + groups.filter((g) => g.items.length).map((g) => `<div class="gs-group" data-g="${esc(g.id)}" role="group" aria-label="${esc(t('srchG_' + g.id))}"><div class="gs-gh" aria-hidden="true">${SEARCH_EMOJI[g.id] || ''} ${esc(t('srchG_' + g.id))}</div>
+    ${g.items.map((x) => `<div class="gs-row"><a class="gs-opt" role="option" id="gsO${i}" data-i="${i++}" href="${esc(x.url)}" aria-selected="false">${pic(x, g.id)}<span class="gs-txt"><b>${searchMark(x.name, q)}</b>${sub(x, g.id) ? `<small>${esc(sub(x, g.id))}</small>` : ''}</span></a>${x.price && x.price !== x.url ? `<a class="gs-price" href="${esc(x.price)}">💰 ${esc(t('srchPrice'))}</a>` : x.price ? `<span class="gs-price on">💰 ${esc(t('srchPrice'))}</span>` : ''}</div>`).join('')}</div>`).join('');
+  searchActive(q.length >= 2 && i ? 0 : -1);
+}
+// Raccourcis : « / » (hors champ de saisie) et Ctrl+K / ⌘K, sur toutes les pages qui ont l'en-tête.
+if (!window.__gsKeys) {
+  window.__gsKeys = true;
+  document.addEventListener('keydown', (e) => {
+    if (!document.querySelector('header.site')) return;
+    const typing = e.target && (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName));
+    if (((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') || (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey)) {
+      e.preventDefault();
+      openSearch();
+    }
+  });
 }
 
 // Formulaire d'avis : texte brut seulement, envoyé à /api/feedback. Le champ « website » est un piège à robots (invisible).

@@ -1061,7 +1061,8 @@ module.exports = function entities(ctx) {
     };
   }
   // GET /api/data/v1/entities/search?q= : toutes les fiches, les plus proches d'abord (une seule par chose du jeu).
-  function search(q, lang) {
+  // withEn (recherche du site, siteSearch.js) : ajoute le nom anglais de chaque carte, pour la relier à son prix.
+  function search(q, lang, { withEn = false } = {}) {
     const s = String(q.get('q') || '').trim().slice(0, 80).toLowerCase();
     if (s.length < 2) throw new HttpError(400, 'q: at least 2 characters');
     const limit = Math.min(100, Math.max(1, +q.get('limit') || 30));
@@ -1069,7 +1070,7 @@ module.exports = function entities(ctx) {
     const hits = [];
     KINDS.forEach((k, ki) => { for (const c of C.cards[k.id] || []) if (c.low.includes(s)) hits.push({ k: k.id, ki, c, sc: score(c, s) }); });
     hits.sort((a, b) => a.sc - b.sc || a.ki - b.ki || a.c.n.en.length - b.c.n.en.length);
-    return { q: s, lang, total: hits.length, results: hits.slice(0, limit).map((h) => cardOut(h.k, h.c, lang)) };
+    return { q: s, lang, total: hits.length, results: hits.slice(0, limit).map((h) => (withEn ? { ...cardOut(h.k, h.c, lang), en: h.c.n.en } : cardOut(h.k, h.c, lang))) };
   }
   // Une ligne de table -> sa fiche (pour relier les anciennes adresses /data?t=&r= et la recherche par table).
   function entityOf(tbl, id) {

@@ -1304,7 +1304,12 @@ ${body}`;
     SMAP = { key, xml: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${h(SITE + u)}</loc></url>`).join('\n')}\n</urlset>\n` };
     return SMAP.xml;
   }
-  return { handle, syncSeed, writePack, servePage, sitemap };
+  // Recherche du site (en-tête, siteSearch.js) : fiches et genres de /data, sans passer par la limite de l'API.
+  const siteSearch = {
+    entities: (q, lang, limit) => Entities.search(new URLSearchParams({ q, limit: String(limit) }), LANGS.includes(lang) ? lang : 'en', { withEn: true }).results,
+    kinds: (lang) => Entities.kinds(LANGS.includes(lang) ? lang : 'en').kinds,
+  };
+  return { handle, syncSeed, writePack, servePage, sitemap, siteSearch };
 };
 module.exports.diffValues = diffValues;
 module.exports.same = same;
