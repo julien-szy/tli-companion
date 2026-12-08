@@ -36,6 +36,68 @@ const BUILD = {
   for (const s of ['https://tlicompanion.com/b/abcd12345', 'https://tlicompanion.com/v', 'abcd-123', 'TOB1:abcd1234']) assert.strictEqual(idOf(s), null, s);
 }
 
+// ---- Faits pour les nouveaux joueurs et coût de l'équipement (server/public/buildfacts.js) ----
+{
+  const BF = require('../server/public/buildfacts.js');
+  const SK = [
+    { name: 'Frost Spike', tags: ['Attack', 'Melee', 'Projectile', 'Shadow Strike', 'Cold', 'Area'] },
+    { name: 'Fireball', tags: ['Spell', 'Projectile', 'Fire', 'Ranged'] },
+    { name: 'Mixed', tags: ['Attack', 'Spell', 'Melee', 'Ranged', 'Fire', 'Lightning'] },
+    { name: 'Raise', tags: ['Summon', 'Persistent'] },
+  ];
+  assert.strictEqual(BF.mainSkillOf({ skills: { main: 'Fireball', active: [{ name: 'Frost Spike' }] } }), 'Fireball', 'skills.main d abord');
+  assert.strictEqual(BF.mainSkillOf({ skills: { active: [null, { name: 'Frost Spike' }] } }), 'Frost Spike', 'sinon la première active');
+  assert.strictEqual(BF.mainSkillOf({}), '');
+  assert.deepStrictEqual(BF.skillFacts('frost  spike', SK), { skill: 'Frost Spike', kind: 'attack', delivery: 'melee', elements: ['cold'], projectile: true }, 'mêlée, froid, projectiles');
+  assert.deepStrictEqual(BF.skillFacts('Fireball', SK), { skill: 'Fireball', kind: 'spell', delivery: 'ranged', elements: ['fire'], projectile: true }, 'sort à distance');
+  const mx = BF.skillFacts('Mixed', SK);
+  assert.deepStrictEqual([mx.kind, mx.delivery, mx.elements], [null, null, ['fire', 'lightning']], 'tags qui ne tranchent pas : rien affirmé');
+  assert.deepStrictEqual(BF.skillFacts('Raise', SK), { skill: 'Raise', kind: 'summon', delivery: null, elements: [], projectile: false });
+  assert.strictEqual(BF.skillFacts('Unknown', SK), null, 'compétence inconnue : rien');
+  assert.strictEqual(BF.skillFacts('', SK), null);
+  // Points forts : seuils fixes, rien sans stats.
+  const res = (v, m = 60) => ({ value: v, max: m, total: v });
+  assert.deepStrictEqual(BF.strengths(null), []);
+  assert.deepStrictEqual(BF.strengths({ defence: { resistances: { fire: res(60), cold: res(60), lightning: res(61), erosion: res(60) }, attack_block: 10, spell_block: 0, evade_chance: 6 } }), [{ key: 'resCapped' }], 'toutes au max');
+  assert.deepStrictEqual(BF.strengths({ defence: { resistances: { fire: res(60), cold: res(54), lightning: res(57), erosion: res(49) }, attack_block: 100, spell_block: 100, evade_chance: 6.4 } }),
+    [{ key: 'block', value: { attack: 100, spell: 100 } }], 'une résistance sous le max : pas « au max »');
+  assert.deepStrictEqual(BF.strengths({ defence: { resistances: { fire: res(60) }, attack_block: 0, spell_block: 55, evade_chance: 72 } }),
+    [{ key: 'block', value: { attack: 0, spell: 55 } }, { key: 'evade', value: 72 }], 'résistances manquantes : rien affirmé');
+  // Coût : seuls les légendaires cotés (catégorie gear), le reste « prix inconnu » ; prix frais avant l'ancien.
+  const prices = [
+    { id: 113222, name: 'Phantom', price: 12000, cat: 'gear' },
+    { id: 113343, name: "Pantheon's Elegy", price: 3200, cat: 'gear', stale: true },
+    { id: 9, name: "Pantheon's Elegy", price: 3000, cat: 'gear' },
+    { id: 7054, name: 'Frost Spike', price: 50, cat: 'skills' },
+    { id: 5, name: 'Glacier Caster Shield', price: 850, cat: 'gear' },
+  ];
+  const leg = { kind: 'legendary' };
+  const items = [
+    { slot: 'Amulet', name: 'Phantom', craft: leg },
+    { slot: 'Belt', name: "Pantheon's Elegy", craft: leg },
+    { slot: 'Helmet', name: "Ranger's Broken Mask", craft: { kind: 'crafted', base: "Ranger's Broken Mask" } },
+    { slot: 'Off Hand', name: 'Glacier Caster Shield', craft: { kind: 'crafted', base: 'Glacier Caster Shield' } },
+    { slot: 'Boots', name: "Lone Walker's Boots", craft: leg },
+    { slot: 'Ring 1', name: 'Frost Spike', craft: leg },
+  ];
+  const c = BF.gearCost(items, prices);
+  assert.strictEqual(c.total, 15000, 'total des prix connus');
+  assert.deepStrictEqual([c.priced, c.unknown, c.stale], [2, 4, 0]);
+  assert.deepStrictEqual(c.rows.map((x) => [x.slot, x.id || null, x.unknown || false]), [
+    ['Amulet', 113222, false], ['Belt', 9, false], ['Helmet', null, true], ['Off Hand', null, true], ['Boots', null, true], ['Ring 1', null, true],
+  ], 'cotés du plus cher au moins cher, puis sans prix ; un objet rare au nom d un légendaire n est pas coté ; autre catégorie ignorée');
+  const none = BF.gearCost([{ slot: 'Helmet', name: 'X', craft: leg }], prices);
+  assert.deepStrictEqual([none.total, none.unknown], [null, 1], 'aucun prix : total null, jamais 0 inventé');
+  assert.strictEqual(BF.gearCost(items, []).total, null, 'sans prix du tout');
+  const st = BF.gearCost([{ slot: 'Belt', name: "Pantheon's Elegy", craft: leg }], prices.filter((p) => p.id !== 9));
+  assert.deepStrictEqual([st.total, st.stale, st.rows[0].stale], [3200, 1, true], 'ancien prix compté et signalé');
+  assert.strictEqual(BF.priceHref(113222), '/prices/113222');
+  assert.strictEqual(BF.priceHref('x'), null);
+  // La page ne lit plus /api/me elle-même (401 pour un visiteur sans compte).
+  const vjs = fs.readFileSync(path.join(__dirname, '../server/public/viewer.js'), 'utf8');
+  assert.ok(!/fetch\(\s*'\/api\/me'/.test(vjs), 'viewer.js n appelle pas /api/me');
+}
+
 // ---- Lecture des codes ----
 {
   const code = encode(BUILD);
@@ -125,6 +187,8 @@ const BUILD = {
     assert.ok(/og:description" content="Erika \(Cateye\) · Lv 95 · Corrosive Throw · 3\.86T DPS · by Snoop/.test(html), 'og:description');
     assert.ok(html.includes(`og:url" content="https://tlicompanion.com/b/${sh.id}"`), 'og:url');
     assert.ok(/<script src="\/viewer\.js/.test(html) && !/<script>/.test(html), 'script externe seulement (CSP)');
+    assert.ok(/<script src="\/buildfacts\.js[^"]*"><\/script>\s*<script src="\/viewer\.js/.test(html), 'buildfacts.js chargé avant viewer.js');
+    assert.strictEqual(got.account, null, 'visiteur sans compte : account null');
     assert.ok(/script-src 'self'/.test(r.csp || ''), 'CSP');
     r = await req('/b/zzzzzzzz', { origin: null });
     assert.strictEqual(r.status, 404, 'lien inconnu : 404');
@@ -317,6 +381,9 @@ const BUILD = {
     assert.deepStrictEqual([ja.canPublish, ja.public, 'creator_id' in ja, 'creatorId' in ja], [true, false, false, false], 'alice peut publier ; créateur non exposé');
     assert.strictEqual((await infoAs(sA.id, 'bob')).canPublish, false, 'bob ne peut pas publier');
     assert.strictEqual((await infoAs(sA.id, null)).canPublish, false, 'anonyme non plus');
+    // Compte connecté renvoyé avec le lien (la page n'appelle pas /api/me, 401 sans compte) : son nom seulement.
+    assert.deepStrictEqual(ja.account, { name: db.prepare('SELECT name FROM users WHERE id = ?').get('alice').name }, 'account : le compte connecté');
+    assert.strictEqual((await infoAs(sA.id, null)).account, null, 'account : null sans compte');
     // Un autre compte : 403 (même avec une mauvaise clé) ; sans compte : 401.
     assert.strictEqual((await pubAs(sA.id, 'bob')).status, 403, 'autre compte : 403');
     assert.strictEqual((await pubAs(sA.id, 'bob', { key: 'wrong-key-wrong-key' })).status, 403, 'mauvaise clé : 403');
