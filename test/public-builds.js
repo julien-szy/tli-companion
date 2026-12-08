@@ -9,7 +9,7 @@ const os = require('os');
 const path = require('path');
 const zlib = require('zlib');
 const { spawn } = require('child_process');
-const { listingOf } = require('../server/buildView');
+const { listingOf, seasonTable, seasonAt } = require('../server/buildView');
 
 const encode = (obj) => {
   const json = Buffer.from(JSON.stringify(obj), 'utf8');
@@ -32,6 +32,17 @@ const build = (o = {}) => ({
   assert.deepStrictEqual(l.skills, ['Corrosive Throw', 'Blink'], 'compétences actives');
   assert.deepStrictEqual(l.traits, ['Gale', 'Hunt'], 'traits choisis, sans le trait de base');
   assert.deepStrictEqual(listingOf({ items: [{ name: 'Rare Thing' }], skills: {} }, (n) => n === 'Rare Thing').items, ['Rare Thing'], 'légendaire par son icône');
+}
+
+// ---- Saisons (badges) ----
+{
+  const t = seasonTable({});
+  assert.strictEqual(seasonAt(t, Date.UTC(2026, 9, 16, 3)), 14, 'SS14 depuis le 16 oct. 2026');
+  assert.strictEqual(seasonAt(t, Date.UTC(2026, 9, 15)), null, 'avant SS14 : inconnue');
+  const t2 = seasonTable({ SEASON_STARTS: '15:2027-02-05T02:00Z, bad, 16:nope' });
+  assert.deepStrictEqual(t2.map((x) => x.season), [14, 15], 'SEASON_STARTS ajoute une saison, ignore le reste');
+  assert.strictEqual(seasonAt(t2, Date.UTC(2027, 2, 1)), 15, 'SS15 après son début');
+  assert.strictEqual(listingOf({ skills: {}, reported: { app: 'TorchOfBuilding 0.11.2', loadouts: [] } }).tob, 'TorchOfBuilding 0.11.2', 'version de TorchOfBuilding gardée');
 }
 
 (async () => {
@@ -143,6 +154,29 @@ const build = (o = {}) => ({
     assert.deepStrictEqual((await list('?sort=title')).builds.map((x) => x.title), ['Bing minions', 'Erika crit', 'Tool build'], 'tri titre A→Z');
     L = await list('?sort=dps&limit=1&offset=1');
     assert.deepStrictEqual([L.total, L.builds.length, L.builds[0].id], [3, 1, c.id], 'pages');
+    // Saison : créé pendant SS14, saison en cours (tant que SS15 n'est pas configurée)
+    L = await list();
+    assert.deepStrictEqual([L.season, L.builds[0].season, L.builds[0].oldSeason], [14, 14, false], 'badge SS14');
+    // Vues : une par visiteur (IP), par build et par jour ; robots et builds privés non comptés
+    const page = (id, ip, ua = 'Mozilla/5.0 (Windows NT 10.0) Chrome/130') => fetch(base + '/b/' + id, { headers: { 'User-Agent': ua, 'X-Forwarded-For': ip } });
+    await page(b, '10.3.0.1'); await page(b, '10.3.0.1'); await page(b, '10.3.0.2');
+    await page(b, '10.3.0.3', 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)');
+    await page(c.id, '10.3.0.1');
+    await page(priv.id, '10.3.0.1');
+    const views = (id) => db.prepare('SELECT views FROM build_views WHERE id = ?').get(id).views;
+    assert.deepStrictEqual([views(b), views(c.id), views(a), views(priv.id)], [2, 1, 0, 0], 'vues : une par IP et par jour, sans robots ni privés');
+    L = await list('?sort=popular');
+    assert.deepStrictEqual(L.builds.map((x) => [x.id, x.views]), [[b, 2], [c.id, 1], [a, 0]], 'tri populaires');
+    assert.strictEqual(L.sort, 'popular', 'tri populaires reconnu');
+    assert.deepStrictEqual((await list('?sort=popular&dir=asc')).builds.map((x) => x.id), [a, c.id, b], 'populaires croissant');
+    assert.deepStrictEqual((await list('?sort=popular&tree=Wind_Stalker')).builds.map((x) => x.id), [c.id, a], 'populaires + filtre héros');
+    // Ancienne saison : lien créé avant le début de la saison en cours
+    db.prepare('UPDATE build_views SET created_at = ? WHERE id = ?').run(Date.UTC(2026, 8, 1), a);
+    await req(`/api/v/${priv.id}/publish`, { method: 'POST', body: {}, user: 'boss' }); // relit la liste
+    await req(`/api/v/${priv.id}/unpublish`, { method: 'POST', body: {}, user: 'boss' });
+    const old = (await list()).builds.find((x) => x.id === a);
+    assert.deepStrictEqual([old.season, old.oldSeason], [null, true], 'ancienne saison');
+    assert.strictEqual((await list()).builds.find((x) => x.id === b).oldSeason, false, 'les autres restent de la saison');
     // API publique : même liste, CORS ouvert
     r = await fetch(base + '/api/public/v1/builds?tree=Blast_Nova', { headers: { Origin: 'https://some-tool.example', 'X-Forwarded-For': '10.2.0.4' } });
     assert.strictEqual(r.headers.get('access-control-allow-origin'), '*', 'CORS');
