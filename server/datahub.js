@@ -1501,7 +1501,6 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
   // ---------- Page /data pré-remplie par le serveur ----------
   // Le contenu principal (fiche, liste, accueil) arrive dans le HTML : Google l'indexe et personne ne voit de page vide
   // pendant les appels à l'API ; data.js le remplace ensuite par la page complète (filtres, curseur, courbes…).
-  const SITE = 'https://tlicompanion.com';
   const h = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const cut = (t, n) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t; };
   const dataHref = (k, id) => `/data?k=${encodeURIComponent(k)}${id != null ? `&id=${encodeURIComponent(id)}` : ''}`;
