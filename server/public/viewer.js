@@ -658,22 +658,6 @@ function summaryHtml(v, items) {
     ${legs.length ? `<div class="sr col"><span>${esc(vs('sumLegs'))}</span><ul>${legs.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></div>` : ''}
   </aside>`;
 }
-// Coût estimé de l'équipement porté (BuildFacts.gearCost) : total en FE et détail par objet, « prix inconnu » sinon.
-const gearCostOf = (items) => (PRICES && window.BuildFacts ? BuildFacts.gearCost(items, PRICES.items, (it) => rarityOf(it) === 'leg') : null);
-function costHtml(items) {
-  const head = `<h3>${esc(vs('cost'))}</h3>`;
-  if (PRICES === null) return `<div class="bv-cost" id="cost">${head}<p class="muted small">${esc(vs('costLoading'))}</p></div>`;
-  const c = gearCostOf(items);
-  if (!c) return `<div class="bv-cost" id="cost">${head}<p class="muted small">${esc(vs('costErr'))}</p></div>`;
-  if (!c.rows.length) return '';
-  const row = (x) => `<tr><td class="muted">${esc(x.slot)}</td><td>${x.id ? `<a href="/prices/${encodeURIComponent(x.id)}" title="${esc(vs('seePrice'))}">${esc(x.name)}</a>` : esc(x.name)}</td>
-    <td class="r">${x.unknown ? `<span class="muted">${esc(vs('costUnknown'))}</span>` : `<b>${esc(feNum(x.price))}</b> ${esc(vs('fe'))}${x.stale ? ` <small class="muted" title="${esc(vs('costOldTip'))}">(${esc(vs('costOld'))})</small>` : ''}`}</td></tr>`;
-  return `<div class="bv-cost" id="cost">${head}
-    <div class="total">${c.total != null ? `≈ <b>${esc(feNum(c.total))}</b> ${esc(vs('fe'))}` : '—'}</div>
-    <p class="muted small">${esc(vs('costEst', { l: leagueName(PRICES.league) }))}${c.total != null && c.unknown ? ` ${esc(vs('costMiss', { n: c.unknown }))}` : ''}</p>
-    ${c.total == null ? `<p class="muted small">${esc(vs('costNone'))}</p>` : ''}
-    <table class="bv-costt">${c.rows.map(row).join('')}</table></div>`;
-}
 function gearHtml(v, b) {
   st.cards = {};
   const items = wornItems(v, b);
@@ -688,7 +672,7 @@ function gearHtml(v, b) {
   const spareHtml = spare.length ? `<details class="bv-fold"><summary>${esc(vs('spare', { n: spare.length }))}</summary><div class="bv-gear">${spare.map((i) => itemCard(i, i.slot)).join('')}</div></details>` : '';
   if (gearView !== 'game') {
     return `<section class="bv-sec" id="gear"><h2>${esc(vs('gear'))}${toggle}</h2>${note}
-    <div class="bv-gear">${SLOTS.map((s) => itemCard(bySlot.get(s), s)).join('')}${extra.map((i) => itemCard(i, i.slot)).join('')}</div>${costHtml(items)}${spareHtml}</section>`;
+    <div class="bv-gear">${SLOTS.map((s) => itemCard(bySlot.get(s), s)).join('')}${extra.map((i) => itemCard(i, i.slot)).join('')}</div>${spareHtml}</section>`;
   }
   const picked = st.pick && bySlot.get(st.pick) ? itemCard(bySlot.get(st.pick), st.pick) : '';
   return `<section class="bv-sec" id="gear"><h2>${esc(vs('gear'))}${toggle}</h2>
@@ -700,7 +684,7 @@ function gearHtml(v, b) {
       </div>
       ${summaryHtml(v, items)}
     </div>
-    <div class="bv-pick">${picked}</div>${costHtml(items)}${spareHtml}</section>`;
+    <div class="bv-pick">${picked}</div>${spareHtml}</section>`;
 }
 // Fiche de l'objet survolé, comme une infobulle du jeu (une seule, placée à côté de la case).
 function gearEvents(root) {
@@ -1538,7 +1522,6 @@ function headerHtml(v) {
   const title = (st.share && st.share.title) || (b.tlicompanion && b.tlicompanion.name) || '';
   const author = st.share && st.share.author;
   const L = loadouts(b);
-  const cost = gearCostOf(wornItems(v, b));
   return `<div class="bv-top">
     <div class="bv-id">${iconImg(portrait, 'hic')}<div>
       ${title ? `<h1>${esc(title)}</h1>` : ''}
@@ -1549,7 +1532,6 @@ function headerHtml(v) {
       <div class="bv-kpis">
         ${mainSkill ? `<div class="kpi">${iconImg(skillIcon(mainSkill), 'kic')}<div><div class="k">${esc(vs('mainSkill'))}</div><div class="v">${esc(mainSkill)}</div></div></div>` : ''}
         <div class="kpi"><div><div class="k">${esc(vs('dps'))}</div>${dps ? `<div class="v big">${esc(compact(dps.value))}</div><div class="muted small">${esc(dps.label || vs('dpsFrom'))}</div>${dps.main ? `<div class="muted small">${esc(vs('dpsMain', { n: compact(dps.main) }))}</div>` : ''}` : `<div class="muted">${esc(vs('noDps'))}</div>`}</div></div>
-        ${cost && cost.total != null ? `<a class="kpi kpi-cost" href="#cost"><div><div class="k">${esc(vs('costKpi'))}</div><div class="v">≈ ${esc(feNum(cost.total))} ${esc(vs('fe'))}</div><div class="muted small">${esc(leagueName(PRICES.league))}</div></div></a>` : ''}
       </div>
       ${buildNotes(b).length ? `<div class="row"><button type="button" class="btn bv-notesbtn" id="bvNotesBtn">${esc(vs('bnotesBtn'))}</button></div>` : ''}
       ${L.length > 1 ? `<div class="bv-lo" role="tablist"><span class="muted small">${esc(vs('loadout'))}</span>${L.map((l, i) => `<button class="chip${i === st.lo ? ' on' : ''}" data-lo="${i}" role="tab" aria-selected="${i === st.lo}">${esc(l.name)}</button>`).join('')}</div>` : ''}
