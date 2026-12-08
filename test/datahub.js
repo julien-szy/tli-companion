@@ -635,6 +635,61 @@ for (const [id, file] of [['probes', 'probe-effects.json'], ['compasses', 'compa
     assert.ok(au.some((a) => a.action === 'reject' && a.detail.bulk && a.detail.proposals.length === 5), 'journal : refus groupé');
     // Une seconde action groupée ne redécide rien : déjà plus en attente.
     assert.strictEqual(ok(await call('POST', '/api/datahub/decide-bulk', val, { selection: { ids: [fB1.proposals[7].id] }, decision: 'accept', dryRun: true }), 'déjà décidée').selected, 0);
+    // ---------- Historique public des corrections acceptées : total, pages, ordre, filtres, une ligne par validation ----------
+    {
+      const CH = '/api/data/v1/changes';
+      const legacy = ok(await call('GET', `${CH}?limit=5`), 'format actuel');
+      assert.strictEqual(legacy.changes.length, 5);
+      assert.ok(legacy.total > 150 && legacy.page === undefined, 'sans page : changes et total, comme avant');
+      const p1 = ok(await call('GET', `${CH}?limit=40&page=1`), 'page 1');
+      assert.deepStrictEqual([p1.total, p1.page, p1.pages, p1.limit, p1.changes.length], [legacy.total, 1, Math.ceil(legacy.total / 40), 40, 40], 'total et pages');
+      const all = [];
+      for (let n = 1; n <= p1.pages; n++) all.push(...ok(await call('GET', `${CH}?limit=40&page=${n}`), `page ${n}`).changes);
+      assert.strictEqual(all.length, p1.total, 'chaque correction une fois');
+      assert.ok(all.every((c, i) => !i || c.id < all[i - 1].id), 'de la plus récente à la plus ancienne');
+      assert.strictEqual(ok(await call('GET', `${CH}?limit=40&page=${p1.pages}`), 'dernière').changes.length, p1.total - 40 * (p1.pages - 1));
+      const out = ok(await call('GET', `${CH}?limit=40&page=${p1.pages + 1}`), 'hors limite');
+      assert.deepStrictEqual([out.changes.length, out.total, out.pages, out.page], [0, p1.total, p1.pages, p1.pages + 1], 'page hors limite : vide, avec le nombre de pages');
+      for (const bad of ['0', '-1', 'abc', '1.5']) err(await call('GET', `${CH}?page=${bad}`), 400, /page/, `page ${bad}`);
+      err(await call('GET', `${CH}?table=nope`), 404, null, 'table inconnue');
+      err(await call('GET', `${CH}?decision=x`), 400, /decision/, 'validation invalide');
+      // Filtres : table, auteur (nom affiché), les deux.
+      const fs1 = ok(await call('GET', `${CH}?table=skills&limit=100&page=1`), 'table');
+      assert.ok(fs1.total >= 2 && fs1.total < p1.total && fs1.changes.every((c) => c.table === 'skills'), 'filtre table');
+      const fa = ok(await call('GET', `${CH}?author=TorchOfBuilding&limit=100&page=1`), 'auteur');
+      assert.ok(fa.total >= 145 && fa.changes.every((c) => c.by === 'TorchOfBuilding' && c.api), 'filtre auteur (outil)');
+      const fta = ok(await call('GET', `${CH}?author=TorchOfBuilding&table=skills&limit=100&page=1`), 'auteur + table');
+      assert.ok(fta.total >= 1 && fta.changes.every((c) => c.by === 'TorchOfBuilding' && c.table === 'skills'), 'table + auteur');
+      const human = all.find((c) => !c.api && c.by && c.by !== 'Source update');
+      const fh = ok(await call('GET', `${CH}?author=${encodeURIComponent(human.by)}&limit=100&page=1`), 'auteur (compte)');
+      assert.ok(fh.total >= 1 && fh.changes.every((c) => c.by === human.by), 'filtre auteur (compte, par son nom)');
+      assert.strictEqual(ok(await call('GET', `${CH}?author=Nobody%20at%20all&page=1`), 'auteur inconnu').total, 0);
+      // Une ligne par validation : la validation groupée (des centaines de valeurs) = un seul groupe, le plus récent.
+      const G1 = ok(await call('GET', `${CH}/groups?limit=3&page=1`), 'groupes');
+      assert.strictEqual(G1.totalChanges, p1.total);
+      assert.strictEqual(G1.pages, Math.ceil(G1.total / 3));
+      const big = G1.groups[0];
+      assert.ok(big.n >= 145 && big.n === ra.changes, `validation groupée : un groupe (${big.n} / ${ra.changes})`);
+      assert.ok(['community-names', 'skills'].every((t) => big.tables.includes(t)), 'tables de la validation');
+      assert.ok(big.authors.some((x) => x.name === 'TorchOfBuilding') && typeof big.reviewer === 'string' && big.changes.length === 3, 'auteurs, validateur, aperçu');
+      let gsum = 0;
+      let last = Infinity;
+      for (let n = 1; n <= G1.pages; n++) {
+        for (const g of ok(await call('GET', `${CH}/groups?limit=3&page=${n}`), `groupes ${n}`).groups) { gsum += g.n; assert.ok(g.changes[0].id < last, 'groupes du plus récent au plus ancien'); last = g.changes[0].id; }
+      }
+      assert.strictEqual(gsum, G1.totalChanges, 'chaque correction dans un seul groupe');
+      assert.strictEqual(ok(await call('GET', `${CH}/groups?page=${G1.pages + 9}&limit=3`), 'groupes hors limite').groups.length, 0);
+      const gd = ok(await call('GET', `${CH}?decision=${big.key}&limit=50&page=2`), 'valeurs du groupe');
+      assert.deepStrictEqual([gd.total, gd.pages], [big.n, Math.ceil(big.n / 50)]);
+      assert.ok(gd.changes.length === 50 && gd.changes.every((c) => String(c.decidedAt) === big.key), 'valeurs d’une validation, page 2');
+      assert.ok(ok(await call('GET', `${CH}/groups?table=skills&page=1`), 'groupes filtrés').groups.every((g) => g.tables.join() === 'skills'), 'groupes : filtre table');
+      // Filtres proposés : tables et auteurs ; aucun id de compte dans le journal public.
+      const F = ok(await call('GET', `${CH}/facets`), 'facettes');
+      assert.ok(F.tables.some((t) => t.id === 'community-names' && t.n >= 145) && F.authors.some((x) => x.name === 'TorchOfBuilding'), 'facettes');
+      assert.strictEqual(F.tables.reduce((n, t) => n + t.n, 0), p1.total);
+      const pub = JSON.stringify([F, G1, p1]);
+      for (const u of Object.values(users)) assert.ok(!pub.includes(u.id), 'pas d’id de compte dans le journal public');
+    }
     // ---------- Catégories : tout le contenu d'un thème en un appel (TorchOfBuilding) ----------
     // Une table de 250 lignes (plus que la page maximale de 100) dans le thème « technique ».
     {

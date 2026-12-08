@@ -957,16 +957,89 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       .map((a) => ({ id: a.id, at: a.at, by: a.user_id ? userName(a.user_id) : null, action: a.action, table: a.tbl, detail: a.detail ? JSON.parse(a.detail) : null })) };
   });
   // Changements acceptés récents, pour l'annulation (admin) et le journal public.
-  function recentChanges(tbl, limit, before) {
+  // Filtres (journal public) : table, auteur par son nom affiché (outil de l'API ou nom du compte : jamais un id de
+  // compte), validation (decided_at : toutes les valeurs d'une même décision, groupée ou non, ont la même date).
+  function changesWhere({ tbl, author, decision, before } = {}) {
     const args = [];
     let where = "c.status IN ('accepted', 'reverted')";
     if (tbl) { where += ' AND c.tbl = ?'; args.push(tbl); }
+    if (author) {
+      const ids = db.prepare('SELECT id FROM users WHERE name = ?').all(author).map((r) => r.id);
+      if (author === userName(SYSTEM)) ids.push(SYSTEM);
+      where += ` AND (p.tool = ? OR (COALESCE(p.tool, '') = '' AND p.user_id IN (${ids.map(() => '?').join(', ') || 'NULL'})))`;
+      args.push(author, ...ids);
+    }
+    if (decision) { where += ' AND c.decided_at = ?'; args.push(decision); }
     if (before) { where += ' AND c.id < ?'; args.push(before); }
-    return db.prepare(`SELECT c.*, p.kind pkind, p.source psource, p.reason preason, p.user_id proposer, p.tool ptool FROM hub_changes c LEFT JOIN hub_proposals p ON p.id = c.proposal_id
-      WHERE ${where} ORDER BY c.id DESC LIMIT ?`).all(...args, limit).map((c) => ({
-      ...changeOut(c), table: c.tbl, kind: c.pkind || null, source: c.psource || null, reason: c.preason || c.comment || null,
-      by: c.ptool || (c.proposer ? userName(c.proposer) : null), ...(c.ptool ? { api: true } : {}), revertOf: c.revert_of || null,
-    }));
+    return { where, args };
+  }
+  const CHANGES_FROM = 'FROM hub_changes c LEFT JOIN hub_proposals p ON p.id = c.proposal_id';
+  const changeRow = (c) => ({
+    ...changeOut(c), table: c.tbl, kind: c.pkind || null, source: c.psource || null, reason: c.preason || c.comment || null,
+    by: c.ptool || (c.proposer ? userName(c.proposer) : null), ...(c.ptool ? { api: true } : {}), revertOf: c.revert_of || null,
+  });
+  function recentChanges(tbl, limit, before, f = {}, offset = 0) {
+    const { where, args } = changesWhere({ ...f, tbl, before });
+    return db.prepare(`SELECT c.*, p.kind pkind, p.source psource, p.reason preason, p.user_id proposer, p.tool ptool ${CHANGES_FROM}
+      WHERE ${where} ORDER BY c.id DESC LIMIT ? OFFSET ?`).all(...args, limit, offset).map(changeRow);
+  }
+  const countChanges = (f) => { const { where, args } = changesWhere(f); return db.prepare(`SELECT COUNT(*) n ${CHANGES_FROM} WHERE ${where}`).get(...args).n; };
+  // Numéro de page (à partir de 1) ; une page au-delà de la dernière renvoie une liste vide (pages dit combien il y en a).
+  function pageOf(sp, limit) {
+    if (!sp.has('page')) return null;
+    const page = Number(sp.get('page'));
+    if (!Number.isInteger(page) || page < 1 || page > 1e6) throw new HttpError(400, 'page: a whole number, 1 or more');
+    return { page, offset: (page - 1) * limit };
+  }
+  function changeFilters(sp) {
+    const tbl = sp.get('table') || '';
+    if (tbl) needTable(tbl);
+    const author = (sp.get('author') || '').slice(0, 80);
+    const d = sp.get('decision');
+    if (d != null && d !== '' && !/^\d{1,15}$/.test(d)) throw new HttpError(400, 'decision: the key of a group (see /api/data/v1/changes/groups)');
+    return { tbl, author, decision: d ? +d : 0 };
+  }
+  // GET /api/data/v1/changes : { changes } (les plus récentes d'abord), et total ; avec page=N : page, pages, limit.
+  function changesPage(sp) {
+    const f = changeFilters(sp);
+    const limit = Math.min(100, Math.max(1, Math.floor(+sp.get('limit')) || 50));
+    const pg = pageOf(sp, limit);
+    const changes = recentChanges(f.tbl, limit, pg ? 0 : +sp.get('before') || 0, f, pg ? pg.offset : 0);
+    const total = countChanges(f);
+    return { changes, total, ...(pg ? { page: pg.page, pages: Math.ceil(total / limit), limit } : {}) };
+  }
+  // GET /api/data/v1/changes/groups : une ligne par validation (les valeurs décidées ensemble, souvent des centaines
+  // pour un envoi d'outil), les plus récentes d'abord. key : à passer en decision= pour lister ses valeurs.
+  function changeGroups(sp) {
+    const f = changeFilters(sp);
+    const limit = Math.min(100, Math.max(1, Math.floor(+sp.get('limit')) || 25));
+    const pg = pageOf(sp, limit) || { page: 1, offset: 0 };
+    const { where, args } = changesWhere(f);
+    const grp = `${CHANGES_FROM} WHERE ${where} GROUP BY c.decided_at, c.reviewer_id`;
+    const total = db.prepare(`SELECT COUNT(*) n FROM (SELECT 1 ${grp})`).get(...args).n;
+    const totalChanges = countChanges(f);
+    const preview = db.prepare(`SELECT c.*, p.kind pkind, p.source psource, p.reason preason, p.user_id proposer, p.tool ptool ${CHANGES_FROM}
+      WHERE ${where} AND c.decided_at IS ? AND c.reviewer_id IS ? ORDER BY c.id DESC LIMIT 3`);
+    const who = db.prepare(`SELECT p.tool, p.user_id, COUNT(*) n ${CHANGES_FROM} WHERE ${where} AND c.decided_at IS ? AND c.reviewer_id IS ? GROUP BY p.tool, p.user_id ORDER BY n DESC`);
+    const groups = db.prepare(`SELECT c.decided_at d, c.reviewer_id r, COUNT(*) n, MAX(c.id) mx, GROUP_CONCAT(DISTINCT c.tbl) tbls ${grp} ORDER BY mx DESC LIMIT ? OFFSET ?`)
+      .all(...args, limit, pg.offset).map((g) => {
+        const authors = new Map();
+        for (const a of who.all(...args, g.d, g.r)) { const name = a.tool || (a.user_id ? userName(a.user_id) : null); if (name) authors.set(name, (authors.get(name) || 0) + a.n); }
+        return { key: String(g.d || 0), at: g.d || null, reviewer: g.r ? userName(g.r) : null, n: g.n, tables: String(g.tbls || '').split(',').filter(Boolean),
+          authors: [...authors].map(([name, n]) => ({ name, n })), changes: preview.all(...args, g.d, g.r).map(changeRow) };
+      });
+    return { groups, total, totalChanges, page: pg.page, pages: Math.ceil(total / limit), limit };
+  }
+  // GET /api/data/v1/changes/facets : les tables et les auteurs du journal, pour les filtres.
+  function changeFacets() {
+    const where = "c.status IN ('accepted', 'reverted')";
+    const tables = db.prepare(`SELECT c.tbl id, COUNT(*) n ${CHANGES_FROM} WHERE ${where} GROUP BY c.tbl ORDER BY n DESC`).all();
+    const authors = new Map();
+    for (const a of db.prepare(`SELECT p.tool, p.user_id, COUNT(*) n ${CHANGES_FROM} WHERE ${where} AND p.id IS NOT NULL GROUP BY p.tool, p.user_id`).all()) {
+      const name = a.tool || userName(a.user_id);
+      authors.set(name, (authors.get(name) || 0) + a.n);
+    }
+    return { tables, authors: [...authors].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)) };
   }
 
   // ---------- Lecture publique : /api/data/v1/… ----------
@@ -1499,11 +1572,10 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
         let id;
         try { id = decodeURIComponent(m[2]); } catch { throw new HttpError(400, 'bad row id'); }
         body = rowDetail(needTable(m[1]), id, langOf(url.searchParams));
-      } else if (p === '/api/data/v1/changes') {
-        const tbl = url.searchParams.get('table');
-        if (tbl) needTable(tbl);
-        body = { changes: recentChanges(tbl, Math.min(100, +url.searchParams.get('limit') || 50), +url.searchParams.get('before') || 0) };
-      } else throw new HttpError(404, 'unknown route: see /api/data/v1');
+      } else if (p === '/api/data/v1/changes') body = changesPage(url.searchParams);
+      else if (p === '/api/data/v1/changes/groups') body = changeGroups(url.searchParams);
+      else if (p === '/api/data/v1/changes/facets') body = changeFacets();
+      else throw new HttpError(404, 'unknown route: see /api/data/v1');
       const json = JSON.stringify(body);
       res.writeHead(200, { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=60' });
       res.end(req.method === 'HEAD' ? undefined : json);

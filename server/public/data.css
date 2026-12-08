@@ -36,6 +36,15 @@
 .dh-st { font-size: 11px; padding: 2px 7px; border-radius: 4px; background: #222631; color: var(--muted); }
 .dh-st.accepted { color: #7fd99a; } .dh-st.rejected { color: var(--neg); } .dh-st.pending { color: #f2c66d; } .dh-st.reverted { color: #8ab8ff; }
 .dh-pager { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+.dh-pager { flex-wrap: wrap; }
+.dh-pager [aria-disabled=true] { opacity: .45; pointer-events: none; }
+.dh-pgnum { min-width: 30px; padding: 4px 8px; border-radius: 6px; text-align: center; border: 1px solid var(--line); text-decoration: none; }
+.dh-pgnum.on { background: var(--accent, #6b8afd); border-color: transparent; color: #fff; }
+.dh-hgroups { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.dh-hgroup { margin: 0; padding: 10px 14px; }
+.dh-hgroup > summary { cursor: pointer; }
+.dh-hgroup .dh-diff { margin-top: 6px; }
+.dh-hbody { overflow-x: auto; }
 .dh-howto code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; background: rgba(0, 0, 0, .18); padding: 1px 5px; border-radius: 4px; }
 .dh-howto li { margin: 4px 0; }
 .dh-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
