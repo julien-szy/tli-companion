@@ -75,13 +75,23 @@ const BUILD = {
   assert.strictEqual(summaryOf({ skills: { active: [null, { name: 'Aim' }] } }).skill, 'Aim', 'sans main : première compétence active');
 }
 
+// ---- Carte d'aperçu (buildCard.js) : texte échappé dans le SVG, héros retrouvé par son arbre de traits ----
+{
+  const Card = require('../server/buildCard')({ PUBLIC_DIR: path.join(__dirname, '..', 'server', 'public'), remotePortraits: false });
+  const svg = Card.svg({ title: '<script>alert(1)</script> & "x"', hero: "Tom's", skill: 'AB', author: '</svg>' });
+  assert.ok(svg.includes('&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;x&quot;') && !svg.includes('<script>') && !svg.includes(''), 'SVG : texte échappé');
+  assert.ok(svg.includes('by &lt;/svg&gt;') && svg.trim().endsWith('</svg>') && svg.split('</svg>').length === 2, 'SVG : auteur échappé');
+  assert.deepStrictEqual(Card.heroInfo('Wind_Stalker').hero, 'Cateye Erika', 'héros par son arbre');
+  assert.deepStrictEqual([Card.heroInfo('Ice-Fire_Fusion').trait, Card.heroInfo('Unknown_Tree').trait], ['Ice-Fire Fusion', 'Unknown Tree'], 'trait');
+}
+
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tli-build-view-'));
   const port = 20000 + Math.floor(Math.random() * 20000);
   // TOB réservé à un compte (tob-access.json) : un visiteur d'un autre hôte que localhost n'y a pas accès.
   fs.writeFileSync(path.join(dir, 'tob-access.json'), JSON.stringify({ userIds: ['someone'], adminIds: ['bvadmin'] }));
   const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'server.js')], {
-    env: { ...process.env, PORT: String(port), DATA_DIR: dir, HOST: '127.0.0.1' }, stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, PORT: String(port), DATA_DIR: dir, HOST: '127.0.0.1', TLI_CARD_REMOTE: '0' }, stdio: ['ignore', 'pipe', 'pipe'],
   });
   let log = '';
   srv.stdout.on('data', (d) => (log += d));
@@ -122,13 +132,63 @@ const BUILD = {
     let html = r.html;
     assert.strictEqual(r.status, 200, 'page publique');
     assert.ok(html.includes('<meta property="og:title" content="My bErika/b build">'), 'og:title');
-    assert.ok(/og:description" content="Erika \(Cateye\) · Lv 95 · Corrosive Throw · 3\.86T DPS · by Snoop/.test(html), 'og:description');
+    assert.ok(html.includes('og:description" content="Cateye Erika · Wind Stalker · Lv 95 · Corrosive Throw · 3.86T DPS · by Snoop"'), 'og:description : héros · trait · niveau · compétence · DPS · auteur');
     assert.ok(html.includes(`og:url" content="https://tlicompanion.com/b/${sh.id}"`), 'og:url');
+    assert.ok(html.includes('<meta property="og:site_name" content="TLI Companion">') && html.includes('<meta name="theme-color" content="#ff8a3d">'), 'og:site_name, theme-color');
+    assert.ok(html.includes('<title>My bErika/b build — TLI Companion</title>'), '<title>');
     assert.ok(/<script src="\/viewer\.js/.test(html) && !/<script>/.test(html), 'script externe seulement (CSP)');
     assert.ok(/script-src 'self'/.test(r.csp || ''), 'CSP');
+    // Image d'aperçu (buildCard.js) : modules WebAssembly de server/package.json (npm ci dans server).
+    const cardDeps = (() => { try { for (const m of ['@resvg/resvg-wasm', '@jsquash/webp/package.json']) require.resolve(m, { paths: [path.join(__dirname, '..', 'server')] }); return true; } catch { return false; } })();
+    const ogImage = (h) => ((/<meta property="og:image" content="([^"]*)">/.exec(h) || [])[1] || '').replace(/&amp;/g, '&');
+    const png = async (p, ip, headers = {}) => {
+      const x = await fetch(base + p, { headers: { 'X-Forwarded-For': ip, ...headers } });
+      const b = Buffer.from(await x.arrayBuffer());
+      return { status: x.status, type: x.headers.get('content-type'), cache: x.headers.get('cache-control') || '', etag: x.headers.get('etag'), b,
+        size: b.length >= 24 && b.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) ? [b.readUInt32BE(16), b.readUInt32BE(20)] : null };
+    };
+    if (cardDeps) {
+      const img = ogImage(html);
+      assert.ok(new RegExp(`^https://tlicompanion\\.com/b/${sh.id}/card\\.png\\?v=[0-9a-f]{12}$`).test(img), 'og:image : la carte du build ' + img);
+      for (const [p, c] of [['og:image:type', 'image/png'], ['og:image:width', '1200'], ['og:image:height', '630']]) assert.ok(html.includes(`<meta property="${p}" content="${c}">`), p);
+      assert.ok(html.includes('<meta name="twitter:card" content="summary_large_image">'), 'twitter:card');
+      let c = await png(new URL(img).pathname + new URL(img).search, '10.0.0.30');
+      assert.deepStrictEqual([c.status, c.type, c.size], [200, 'image/png', [1200, 630]], 'carte : PNG 1200×630');
+      assert.ok(/immutable/.test(c.cache) && c.etag, 'carte à jour (?v=) : gardée longtemps, ETag');
+      const first = c.b;
+      c = await png(`/b/${sh.id}/card.png`, '10.0.0.30');
+      assert.ok(c.status === 200 && c.b.equals(first) && /max-age=600\b/.test(c.cache), 'sans ?v= : même image, cache court');
+      c = await png(`/b/${sh.id}/card.png`, '10.0.0.30', { 'If-None-Match': c.etag });
+      assert.strictEqual(c.status, 304, 'If-None-Match : 304');
+      c = await png('/b/zzzzzzzz/card.png', '10.0.0.30');
+      assert.deepStrictEqual([c.status, c.type, c.size], [404, 'image/png', [1200, 630]], 'id inconnu : 404 avec la carte du site');
+      c = await png('/b/card.png', '10.0.0.30');
+      assert.deepStrictEqual([c.status, c.type, c.size], [200, 'image/png', [1200, 630]], 'carte du site');
+      assert.strictEqual((await fetch(`${base}/b/${sh.id}/card.png`, { method: 'POST', headers: { 'X-Forwarded-For': '10.0.0.30' } })).status, 405, 'POST : 405');
+      let lim = 0;
+      for (let i = 0; i < 61; i++) lim = (await fetch(`${base}/b/${sh.id}/card.png`, { method: 'HEAD', headers: { 'X-Forwarded-For': '10.0.0.31' } })).status;
+      assert.strictEqual(lim, 429, 'carte : 61e demande dans la minute refusée');
+    } else {
+      console.log('build-view : modules de la carte absents (npm ci dans server) : repli testé');
+      assert.ok(html.includes('<meta name="twitter:card" content="summary">'), 'sans carte : twitter:card summary');
+      assert.strictEqual((await fetch(`${base}/b/${sh.id}/card.png`, { headers: { 'X-Forwarded-For': '10.0.0.30' } })).status, 503, 'sans modules : 503');
+    }
+    // Texte échappé : guillemets, apostrophes et & du titre et de l'auteur.
+    r = await req('/api/v/share', { method: 'POST', body: { code, title: 'Tom & "Jerry\'s" build', author: 'A&B "q"' }, ip: '10.0.0.32' });
+    const esc = await r.json();
+    html = (await remote(`/b/${esc.id}`)).html;
+    assert.ok(html.includes('<meta property="og:title" content="Tom &amp; &quot;Jerry&#39;s&quot; build">'), 'og:title échappé');
+    assert.ok(html.includes('by A&amp;B &quot;q&quot;"') && !html.includes('"Jerry'), 'og:description échappée');
+    assert.ok(html.includes('<title>Tom &amp; &quot;Jerry&#39;s&quot; build — TLI Companion</title>'), '<title> échappé');
+    if (cardDeps) {
+      const c = await png(`/b/${esc.id}/card.png`, '10.0.0.32');
+      assert.deepStrictEqual([c.status, c.size], [200, [1200, 630]], 'carte d un titre à échapper');
+    }
     r = await req('/b/zzzzzzzz', { origin: null });
     assert.strictEqual(r.status, 404, 'lien inconnu : 404');
-    assert.ok(!(await r.text()).includes('og:title'), 'sans Open Graph');
+    html = await r.text();
+    assert.ok(html.includes('<meta property="og:title" content="Build not found">') && html.includes('og:url" content="https://tlicompanion.com/b/zzzzzzzz"'), 'lien inconnu : balises génériques');
+    assert.ok(!html.includes('Corrosive') && (!cardDeps || ogImage(html) === 'https://tlicompanion.com/b/card.png?v=1'), 'lien inconnu : rien du build, carte du site');
     r = await req('/v', { origin: null });
     assert.ok(r.status === 200 && (await r.text()).includes('viewer.js'), '/v servie');
     // Code TOB1 brut : /b/<id>.tob1 (adresse principale) et /api/public/v1/builds/<id>/tob1 (alias)
@@ -159,6 +219,9 @@ const BUILD = {
     assert.strictEqual((await req(`/api/v/${sh.id}/delete`, { method: 'POST', body: { key: 'wrong' } })).status, 404, 'mauvaise clé');
     assert.ok((await req(`/api/v/${sh.id}/delete`, { method: 'POST', body: { key: sh.key } })).ok, 'retiré avec sa clé');
     assert.strictEqual((await req(`/api/v/${sh.id}`, { origin: null })).status, 404, 'plus là');
+    r = await remote(`/b/${sh.id}`);
+    assert.ok(r.status === 404 && r.html.includes('og:title" content="Build not found"') && !r.html.includes('Erika'), 'lien retiré : balises génériques');
+    if (cardDeps) assert.strictEqual((await png(`/b/${sh.id}/card.png`, '10.0.0.33')).status, 404, 'lien retiré : carte 404');
     assert.strictEqual((await fetch(`${base}/b/${sh.id}.tob1`, { headers: { 'X-Forwarded-For': '10.0.0.20' } })).status, 404, 'code brut retiré : 404');
     // Limite : 20 partages par heure et par IP
     let last = 0;
@@ -187,6 +250,7 @@ const BUILD = {
     assert.deepStrictEqual([got.source, got.code], ['tob', code], 'code TOB1 du partage du TOB servi');
     r = await remote(`/b/${noCode.id}`);
     assert.strictEqual(r.status, 200, 'partage du TOB sans code : page (message)');
+    assert.ok(r.html.includes('og:title" content="From TOB"') && r.html.includes('shared from the TOB planner'), 'partage du TOB sans code : balises génériques');
     got = await (await req(`/api/v/${noCode.id}`, { origin: null })).json();
     assert.strictEqual(got.code, null, 'pas de code : la page dit que le TOB n est pas ouvert');
     r = await fetch(`${base}/b/${withCode.id}.tob1`, { headers: { 'X-Forwarded-For': '10.0.0.22' } });
