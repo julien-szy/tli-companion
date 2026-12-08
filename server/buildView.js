@@ -376,12 +376,13 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     if (!r) throw new HttpError(404, 'build not found');
     // public : dans la liste /b ; canUnpublish : le compte connecté l'a publié, ou est admin. canPublish : le compte
     // connecté a créé ce lien, ou est admin (le navigateur qui garde la clé de retrait peut aussi le publier) ;
-    // byTool : lien créé par un outil (pas de créateur : clé ou admin).
-    const me = r.source === 'view' && Accounts ? Accounts.authOptional(req) : null;
+    // byTool : lien créé par un outil (pas de créateur : clé ou admin). account : le compte connecté ({ name }) ou
+    // null, pour que la page n'appelle pas /api/me (401 pour un visiteur sans compte) avant de proposer la publication.
+    const me = Accounts ? Accounts.authOptional(req) : null;
     const canUnpublish = !!(r.public_at && me && ((r.owner_id && r.owner_id === me.id) || Accounts.isAdminId(me.id)));
     const canPublish = !!(r.source === 'view' && !r.public_at && me && ((r.creator_id && r.creator_id === me.id) || Accounts.isAdminId(me.id)));
     return { id: r.id, source: r.source, code: r.code, title: r.title, author: r.author, created_at: r.created_at, public: !!r.public_at, publishedAt: r.public_at || null,
-      mine: !!(me && r.public_at && r.owner_id === me.id), canUnpublish, canPublish, byTool: !!r.tool };
+      mine: !!(me && r.public_at && r.owner_id === me.id), canUnpublish, canPublish, byTool: !!r.tool, account: me ? { name: String(me.name || '') } : null };
   });
 
   // Icône du héros pour l'aperçu (arbre de traits → icône du trait de base, copie /tlidb/ de builddata.json).
