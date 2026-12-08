@@ -19,13 +19,39 @@ download for the limits (30 per minute per address without a key).
 ## Categories
 
 - Every group of the `/data` page: `skills`, `gear`, `heroes`, `talents`, `pacts`,
-  `enemies`, `technical` (`kind: "group"`).
+  `enemies`, `maps`, `technical` (`kind: "group"`).
 - Finer ones for a build planner (`kind: "game"`): `supports`, `items` (item bases,
   details, kinds, prisms), `affixes` (affixes, affixes-2, affix pools, Auction House
   searches) and `legendaries`.
 
 A table can be in a group and in a finer category. A finer category whose tables
 are all missing is left out of the list.
+
+## Status, and the reserved `maps` category
+
+Each table of `/categories` has a `status`: `"available"` (rows published) or
+`"coming-soon"` (a reserved id, no rows yet). A category whose tables are all
+coming soon has `"status": "coming-soon"` too (also in `category.status` of
+`/categories/<id>`).
+
+`maps` is reserved for a map planner (how map mods affect a build, DPS against
+monster damage reduction, probes) and will be filled later. Its table ids are fixed:
+
+| id | will hold |
+| --- | --- |
+| `map-mods` | map affixes and their effects (monster buffs, player penalties, rewards), values by map tier |
+| `monster-damage-reduction` | monster armor, resistances and damage reduction by map level and mods |
+| `probes` | every probe, the map mods it adds or changes, its effects |
+| `map-tiers` | each map tier with its area level and monster level |
+
+Until then: `/categories` lists them with `rows: 0`; `/categories/maps` answers
+`200` with each table empty (`rows: []`, `rowCount: 0`, `status`, `title`,
+`description`, `group`), with an ETag like any category. They are not in the pack,
+search, sitemap or the index `tables` (the index lists them in `planned` and
+`plannedGroups`); `/tables/<id>` and downloads give `404` ("coming soon"). When a
+real table with one of these ids is imported, it replaces the placeholder with the
+same id and `status` becomes `"available"`. Declared in `server/datahub-labels.json`
+(`"status": "coming-soon"`); /data shows them with a "Coming soon" badge.
 
 ## Caching
 

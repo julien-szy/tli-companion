@@ -663,3 +663,12 @@ html:has(link[data-light]) .px-slot, html:has(link[data-light]) .px-ttab th.on {
 .dh-grp { padding: 6px 0 6px 12px; border-bottom: 1px solid var(--line); }
 .dh-grp details { margin-top: 4px; }
 .dh-grp .dh-actions { margin-top: 0; }
+/* Tables réservées (Coming soon) : catégorie Cartes, en attente des données. */
+.dx-soon { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .02em; padding: 2px 8px; border-radius: 999px; vertical-align: middle; white-space: nowrap; color: #f2c66d; border: 1px dashed rgba(242, 198, 109, .6); background: rgba(242, 198, 109, .08); }
+.dx-planned { margin-top: 22px; }
+.dx-planned .dx-h2 { display: flex; gap: 10px; align-items: center; }
+.dx-soongrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; margin-top: 10px; }
+.dx-sooncard { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 10px; text-decoration: none; color: inherit; opacity: .9; }
+.dx-sooncard:hover { border-color: rgba(242, 198, 109, .6); opacity: 1; }
+.dx-soontop { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.dx-sooncard code { color: var(--muted); }
