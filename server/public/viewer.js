@@ -128,6 +128,42 @@ Object.entries({
     stFire: '火焰', stCold: '冰冷', stLight: '闪电', stEro: '腐蚀', stPhys: '物理', stOver: '总计 {t}%（上限 {m}%）',
     stLifeRegen: '生命回复 / 秒', stLifeRegain: '生命回收', stEsRegain: '护盾回收', stUps: '每秒使用', stAvgHit: '平均击中', stCrit: '暴击率', stCritDmg: '暴击伤害' },
 }).forEach(([l, o]) => { if (VS[l]) Object.assign(VS[l], o); });
+// Code TOB1 replié, résumé pour les nouveaux joueurs (buildfacts.js) et coût estimé de l'équipement (prix du site).
+// kd : nature de la compétence (attack, spell, summon) et portée (melee, ranged) ; el : élément tel qu'il suit « dégâts ».
+Object.entries({
+  en: { copyCode: 'Copy the code', showCode: 'Show the code', codeHint: 'Paste it in TorchOfBuilding, TOB or tli-dps-calc to open the build.',
+    aboutTip: 'Read from the main skill’s tags and from the stats saved in the build code: nothing is guessed.',
+    kd: { attack: 'attack', attack_melee: 'melee attack', attack_ranged: 'ranged attack', spell: 'spell', spell_melee: 'melee spell', spell_ranged: 'ranged spell', summon: 'summon skill', summon_melee: 'melee summon skill', summon_ranged: 'ranged summon skill', melee: 'melee skill', ranged: 'ranged skill' },
+    el: { physical: 'physical', fire: 'fire', cold: 'cold', lightning: 'lightning', erosion: 'erosion' }, elDmg: '{l} damage', and: ' and ', proj: 'projectiles',
+    strongs: 'Strong points', resCapped: 'all resistances at max', blockBoth: '{a}% attack block, {s}% spell block', blockAtk: '{a}% attack block', blockSp: '{s}% spell block', evadeN: '{n}% evade chance',
+    cost: 'Estimated gear cost', costKpi: 'Gear cost', costEst: 'Estimate for {l}: median prices seen by TLI Companion players, the item’s own affixes and corrosion are not counted.',
+    costUnknown: 'unknown price', costNone: 'None of the worn items has a known price (rare items with random affixes are never priced).', costLoading: 'Loading prices…', costErr: 'Prices are unavailable right now.',
+    costMiss: '{n} items without a known price are not counted.', costOld: 'old price', costOldTip: 'No recent sale: last price seen', seePrice: 'See the price', fe: 'FE', colon: ': ' },
+  fr: { copyCode: 'Copier le code', showCode: 'Voir le code', codeHint: 'À coller dans TorchOfBuilding, le TOB ou tli-dps-calc pour ouvrir le build.',
+    aboutTip: 'Tiré des tags de la compétence principale et des stats enregistrées dans le code du build : rien n’est deviné.',
+    kd: { attack: 'attaque', attack_melee: 'attaque de mêlée', attack_ranged: 'attaque à distance', spell: 'sort', spell_melee: 'sort de mêlée', spell_ranged: 'sort à distance', summon: "compétence d'invocation", summon_melee: "invocation de mêlée", summon_ranged: 'invocation à distance', melee: 'compétence de mêlée', ranged: 'compétence à distance' },
+    el: { physical: 'physiques', fire: 'de feu', cold: 'de froid', lightning: 'de foudre', erosion: "d'érosion" }, elDmg: 'dégâts {l}', and: ' et ', proj: 'projectiles',
+    strongs: 'Points forts', resCapped: 'toutes les résistances au max', blockBoth: '{a} % de blocage des attaques, {s} % des sorts', blockAtk: '{a} % de blocage des attaques', blockSp: '{s} % de blocage des sorts', evadeN: "{n} % de chance d'esquive",
+    cost: "Coût estimé de l'équipement", costKpi: "Coût de l'équipement", costEst: 'Estimation pour {l} : prix médians vus par les joueurs de TLI Companion, sans compter les affixes ni la corrosion de chaque objet.',
+    costUnknown: 'prix inconnu', costNone: "Aucun objet porté n'a de prix connu (les objets rares aux affixes variables ne sont jamais cotés).", costLoading: 'Chargement des prix…', costErr: 'Les prix sont indisponibles pour le moment.',
+    costMiss: '{n} objets sans prix connu ne sont pas comptés.', costOld: 'ancien prix', costOldTip: 'Pas de vente récente : dernier prix vu', seePrice: 'Voir le prix', fe: 'FE', colon: ' : ' },
+  ru: { copyCode: 'Копировать код', showCode: 'Показать код', codeHint: 'Вставьте его в TorchOfBuilding, TOB или tli-dps-calc, чтобы открыть билд.',
+    aboutTip: 'По тегам основного умения и статам, сохранённым в коде билда: ничего не угадывается.',
+    kd: { attack: 'атака', attack_melee: 'атака ближнего боя', attack_ranged: 'атака дальнего боя', spell: 'чары', spell_melee: 'чары ближнего боя', spell_ranged: 'чары дальнего боя', summon: 'призыв', summon_melee: 'призыв ближнего боя', summon_ranged: 'призыв дальнего боя', melee: 'умение ближнего боя', ranged: 'умение дальнего боя' },
+    el: { physical: 'физический', fire: 'огонь', cold: 'холод', lightning: 'молния', erosion: 'эрозия' }, elDmg: 'урон: {l}', and: ' и ', proj: 'снаряды',
+    strongs: 'Сильные стороны', resCapped: 'все сопротивления на максимуме', blockBoth: 'блок атак {a}%, блок чар {s}%', blockAtk: 'блок атак {a}%', blockSp: 'блок чар {s}%', evadeN: 'шанс уклонения {n}%',
+    cost: 'Примерная стоимость снаряжения', costKpi: 'Стоимость снаряжения', costEst: 'Оценка для {l}: медианные цены игроков TLI Companion, без учёта аффиксов и коррозии каждого предмета.',
+    costUnknown: 'цена неизвестна', costNone: 'Ни у одного надетого предмета нет известной цены (редкие предметы со случайными аффиксами не оцениваются).', costLoading: 'Загрузка цен…', costErr: 'Цены сейчас недоступны.',
+    costMiss: 'Предметы без известной цены ({n}) не учтены.', costOld: 'старая цена', costOldTip: 'Нет недавних продаж: последняя цена', seePrice: 'Цена', fe: 'FE', colon: ': ' },
+  zh: { copyCode: '复制代码', showCode: '显示代码', codeHint: '粘贴到 TorchOfBuilding、TOB 或 tli-dps-calc 即可打开此构筑。',
+    aboutTip: '依据主技能的标签和构筑代码中保存的属性，没有任何猜测。',
+    kd: { attack: '攻击', attack_melee: '近战攻击', attack_ranged: '远程攻击', spell: '法术', spell_melee: '近战法术', spell_ranged: '远程法术', summon: '召唤技能', summon_melee: '近战召唤技能', summon_ranged: '远程召唤技能', melee: '近战技能', ranged: '远程技能' },
+    el: { physical: '物理', fire: '火焰', cold: '冰冷', lightning: '闪电', erosion: '腐蚀' }, elDmg: '{l}伤害', and: '、', proj: '投射物',
+    strongs: '优势', resCapped: '全部抗性已满', blockBoth: '攻击格挡 {a}%，法术格挡 {s}%', blockAtk: '攻击格挡 {a}%', blockSp: '法术格挡 {s}%', evadeN: '闪避几率 {n}%',
+    cost: '装备估价', costKpi: '装备估价', costEst: '{l} 的估价：TLI Companion 玩家看到的中位价格，不计各件装备自身的词缀和腐化。',
+    costUnknown: '价格未知', costNone: '所穿装备都没有已知价格（随机词缀的稀有装备从不估价）。', costLoading: '正在加载价格…', costErr: '价格暂时不可用。',
+    costMiss: '{n} 件没有已知价格的装备未计入。', costOld: '旧价格', costOldTip: '近期无成交：最后看到的价格', seePrice: '查看价格', fe: 'FE', colon: '：', sep: '，' },
+}).forEach(([l, o]) => { if (VS[l]) Object.assign(VS[l], o); });
 const vs = (k, vars) => {
   let s = (VS[LANG] || VS.en)[k] ?? VS.en[k] ?? k;
   if (typeof s === 'string' && vars) s = s.replace(/\{(\w+)\}/g, (m, n) => (vars[n] != null ? vars[n] : m));
@@ -273,6 +309,24 @@ const loadData = Promise.all([
   fetch('/heroes.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) for (const h of j.heroes || []) if (h.trait && h.portrait) PORTRAITS.set(h.trait.toLowerCase(), h.portrait); }).catch(() => {}),
 ]);
 const PORTRAITS = new Map();
+// Prix du site pour le coût de l'équipement (ligue choisie dans le menu) : { league, items } ; null tant qu'ils ne
+// sont pas là, false si la demande a échoué. Pas attendus pour afficher le build : la page est refaite à leur arrivée.
+let PRICES = null;
+const priceMap = new Map(); // nom en minuscules -> objet coté (catégorie gear)
+const pricesReady = (typeof leagueReady !== 'undefined' ? leagueReady : Promise.resolve())
+  .then(() => fetch(typeof withLeague === 'function' ? withLeague('/api/prices/table') : '/api/prices/table'))
+  .then((r) => (r.ok ? r.json() : null))
+  .then((j) => {
+    if (!j || !Array.isArray(j.items)) { PRICES = false; return; }
+    PRICES = { league: j.league || '', items: j.items };
+    for (const p of j.items) if (p && p.cat === 'gear' && p.name) { const k = p.name.toLowerCase(); if (!priceMap.has(k) || (priceMap.get(k).stale && !p.stale)) priceMap.set(k, p); }
+  })
+  .catch(() => { PRICES = false; })
+  .then(() => { if (st.build) render(); });
+const leagueName = (id) => { const l = (typeof LEAGUES !== 'undefined' && Array.isArray(LEAGUES) ? LEAGUES : []).find((x) => x.id === id); return l ? l.name : id || ''; };
+// Objet légendaire porté qui a une page de prix (/prices/<id>), sinon null.
+const priceOf = (it) => (it && it.name && rarityOf(it) === 'leg' ? priceMap.get(String(it.name).toLowerCase()) || null : null);
+const feNum = (v) => (v >= 100 ? v.toLocaleString(LOCALE, { maximumFractionDigits: 0 }) : v.toLocaleString(LOCALE, { maximumFractionDigits: 2 }));
 // Icônes tirées de tlidb (copie servie sous /tlidb/) : mémoires du héros, suivants (lettre de recommandation), prismes.
 const TLIDB_IMG = '/tlidb/';
 const MEM_ICON = { origin: 'BenYuanDeZhuiYi', discipline: 'ShouJiDeZhuiYi', progress: 'FenJinDeZhuiYi' };
@@ -560,8 +614,11 @@ function itemCard(it, slot) {
     : '';
   const shown = all.filter((x) => x.t);
   const tag = corr ? `<span class="tag corr">${esc(vs('corroded'))} · ${esc(corr)}</span>` : '';
+  // Page de prix de l'objet (légendaire coté sur le site) : prix médian et lien.
+  const pr = priceOf(it);
+  const prTag = pr ? `<a class="iprice" href="/prices/${encodeURIComponent(pr.id)}"${pr.stale ? ` title="${esc(vs('costOldTip'))}"` : ''}>≈ ${esc(feNum(pr.price))} ${esc(vs('fe'))}${pr.stale ? ` <small>(${esc(vs('costOld'))})</small>` : ''} · ${esc(vs('seePrice'))} →</a>` : '';
   return `<div class="bv-item r-${r}">
-    <div class="ihead">${iconImg(ic, 'gic')}<div><div class="slot">${esc(slot || it.slot || '')}</div><div class="iname"><span${dxAttr(it.name, 'legendary,item,goods')}>${esc(it.name || '?')}</span></div>${base && base !== it.name ? `<div class="muted small"><span${dxAttr(base, 'item')}>${esc(base)}</span></div>` : ''}${tag}</div></div>
+    <div class="ihead">${iconImg(ic, 'gic')}<div><div class="slot">${esc(slot || it.slot || '')}</div><div class="iname"><span${dxAttr(it.name, 'legendary,item,goods')}>${esc(it.name || '?')}</span></div>${base && base !== it.name ? `<div class="muted small"><span${dxAttr(base, 'item')}>${esc(base)}</span></div>` : ''}${tag}${prTag}</div></div>
     ${body || (shown.length ? `<ul class="lines">${shown.map(li).join('')}</ul>` : '')}</div>`;
 }
 // Emplacements de l'équipement façon jeu : grille de 8 colonnes × 6 rangées (ligne, colonne de début / fin).
@@ -601,6 +658,22 @@ function summaryHtml(v, items) {
     ${legs.length ? `<div class="sr col"><span>${esc(vs('sumLegs'))}</span><ul>${legs.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></div>` : ''}
   </aside>`;
 }
+// Coût estimé de l'équipement porté (BuildFacts.gearCost) : total en FE et détail par objet, « prix inconnu » sinon.
+const gearCostOf = (items) => (PRICES && window.BuildFacts ? BuildFacts.gearCost(items, PRICES.items, (it) => rarityOf(it) === 'leg') : null);
+function costHtml(items) {
+  const head = `<h3>${esc(vs('cost'))}</h3>`;
+  if (PRICES === null) return `<div class="bv-cost" id="cost">${head}<p class="muted small">${esc(vs('costLoading'))}</p></div>`;
+  const c = gearCostOf(items);
+  if (!c) return `<div class="bv-cost" id="cost">${head}<p class="muted small">${esc(vs('costErr'))}</p></div>`;
+  if (!c.rows.length) return '';
+  const row = (x) => `<tr><td class="muted">${esc(x.slot)}</td><td>${x.id ? `<a href="/prices/${encodeURIComponent(x.id)}" title="${esc(vs('seePrice'))}">${esc(x.name)}</a>` : esc(x.name)}</td>
+    <td class="r">${x.unknown ? `<span class="muted">${esc(vs('costUnknown'))}</span>` : `<b>${esc(feNum(x.price))}</b> ${esc(vs('fe'))}${x.stale ? ` <small class="muted" title="${esc(vs('costOldTip'))}">(${esc(vs('costOld'))})</small>` : ''}`}</td></tr>`;
+  return `<div class="bv-cost" id="cost">${head}
+    <div class="total">${c.total != null ? `≈ <b>${esc(feNum(c.total))}</b> ${esc(vs('fe'))}` : '—'}</div>
+    <p class="muted small">${esc(vs('costEst', { l: leagueName(PRICES.league) }))}${c.total != null && c.unknown ? ` ${esc(vs('costMiss', { n: c.unknown }))}` : ''}</p>
+    ${c.total == null ? `<p class="muted small">${esc(vs('costNone'))}</p>` : ''}
+    <table class="bv-costt">${c.rows.map(row).join('')}</table></div>`;
+}
 function gearHtml(v, b) {
   st.cards = {};
   const items = wornItems(v, b);
@@ -615,7 +688,7 @@ function gearHtml(v, b) {
   const spareHtml = spare.length ? `<details class="bv-fold"><summary>${esc(vs('spare', { n: spare.length }))}</summary><div class="bv-gear">${spare.map((i) => itemCard(i, i.slot)).join('')}</div></details>` : '';
   if (gearView !== 'game') {
     return `<section class="bv-sec" id="gear"><h2>${esc(vs('gear'))}${toggle}</h2>${note}
-    <div class="bv-gear">${SLOTS.map((s) => itemCard(bySlot.get(s), s)).join('')}${extra.map((i) => itemCard(i, i.slot)).join('')}</div>${spareHtml}</section>`;
+    <div class="bv-gear">${SLOTS.map((s) => itemCard(bySlot.get(s), s)).join('')}${extra.map((i) => itemCard(i, i.slot)).join('')}</div>${costHtml(items)}${spareHtml}</section>`;
   }
   const picked = st.pick && bySlot.get(st.pick) ? itemCard(bySlot.get(st.pick), st.pick) : '';
   return `<section class="bv-sec" id="gear"><h2>${esc(vs('gear'))}${toggle}</h2>
@@ -627,7 +700,7 @@ function gearHtml(v, b) {
       </div>
       ${summaryHtml(v, items)}
     </div>
-    <div class="bv-pick">${picked}</div>${spareHtml}</section>`;
+    <div class="bv-pick">${picked}</div>${costHtml(items)}${spareHtml}</section>`;
 }
 // Fiche de l'objet survolé, comme une infobulle du jeu (une seule, placée à côté de la case).
 function gearEvents(root) {
@@ -1377,7 +1450,13 @@ async function copyText(text, btn) {
     const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
     try { document.execCommand('copy'); } catch { /* rien */ } ta.remove();
   }
-  if (btn) { const o = btn.textContent; btn.textContent = vs('copied'); setTimeout(() => (btn.textContent = o), 1500); }
+  // Confirmation visible sur le bouton (« ✓ Copié ! » en vert), puis retour au texte d'origine.
+  if (btn) {
+    if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+    clearTimeout(btn._copyT);
+    btn.textContent = `✓ ${vs('copied')}`; btn.classList.add('copied');
+    btn._copyT = setTimeout(() => { btn.textContent = btn.dataset.label; btn.classList.remove('copied'); }, 1800);
+  }
 }
 
 function pastePage(err) {
@@ -1416,6 +1495,35 @@ function pastePage(err) {
   ta.focus();
 }
 
+// Une ou deux lignes pour les nouveaux joueurs (BuildFacts) : ce que disent les tags de la compétence principale, puis
+// les points forts lus dans les stats du code. Rien quand les données ne disent rien.
+function aboutHtml(v, b) {
+  if (!window.BuildFacts) return '';
+  const lines = [];
+  const f = BuildFacts.skillFacts(BuildFacts.mainSkillOf(v), BD.skills);
+  if (f) {
+    const kd = vs('kd') || {};
+    const parts = [];
+    const k = f.kind && f.delivery ? `${f.kind}_${f.delivery}` : f.kind || f.delivery;
+    if (k && kd[k]) parts.push(kd[k]);
+    if (f.elements.length) { const el = vs('el') || {}; parts.push(vs('elDmg', { l: f.elements.map((e) => el[e] || e).join(vs('and')) })); }
+    if (f.projectile) parts.push(vs('proj'));
+    if (parts.length) { const s = parts.join(VS[LANG] && VS[LANG].sep ? VS[LANG].sep : ', '); lines.push(`<b>${esc(f.skill)}</b>${esc(vs('colon'))}${esc(s.charAt(0).toUpperCase() + s.slice(1))}`); }
+  }
+  const rl = repLoadout(b);
+  const strong = rl ? BuildFacts.strengths(rl.e.summary).map((x) => {
+    const n = (y) => stNum(y, 1);
+    if (x.key === 'block') {
+      const a = x.value.attack >= 50, s = x.value.spell >= 50;
+      return vs(a && s ? 'blockBoth' : a ? 'blockAtk' : 'blockSp', { a: n(x.value.attack), s: n(x.value.spell) });
+    }
+    if (x.key === 'evade') return vs('evadeN', { n: n(x.value) });
+    return vs(x.key);
+  }) : [];
+  if (strong.length) lines.push(`${esc(vs('strongs'))}${esc(vs('colon'))}${esc(strong.join(' · '))}`);
+  return lines.length ? `<div class="bv-about" title="${esc(vs('aboutTip'))}">${lines.map((l) => `<p>${l}</p>`).join('')}</div>` : '';
+}
+
 function headerHtml(v) {
   const b = st.build;
   const h = heroOf(v);
@@ -1430,23 +1538,27 @@ function headerHtml(v) {
   const title = (st.share && st.share.title) || (b.tlicompanion && b.tlicompanion.name) || '';
   const author = st.share && st.share.author;
   const L = loadouts(b);
+  const cost = gearCostOf(wornItems(v, b));
   return `<div class="bv-top">
     <div class="bv-id">${iconImg(portrait, 'hic')}<div>
       ${title ? `<h1>${esc(title)}</h1>` : ''}
       <div class="${title ? 'hsub' : 'htitle'}">${esc(heroName || '?')}${b.character_level ? ` <span class="lvl">${esc(vs('lv', { n: b.character_level }))}</span>` : ''}</div>
       ${heroSub ? `<div class="muted">${esc(heroSub)}</div>` : ''}
       ${author ? `<div class="muted small">${esc(vs('by', { a: author }))}</div>` : ''}
+      ${aboutHtml(v, b)}
       <div class="bv-kpis">
         ${mainSkill ? `<div class="kpi">${iconImg(skillIcon(mainSkill), 'kic')}<div><div class="k">${esc(vs('mainSkill'))}</div><div class="v">${esc(mainSkill)}</div></div></div>` : ''}
         <div class="kpi"><div><div class="k">${esc(vs('dps'))}</div>${dps ? `<div class="v big">${esc(compact(dps.value))}</div><div class="muted small">${esc(dps.label || vs('dpsFrom'))}</div>${dps.main ? `<div class="muted small">${esc(vs('dpsMain', { n: compact(dps.main) }))}</div>` : ''}` : `<div class="muted">${esc(vs('noDps'))}</div>`}</div></div>
+        ${cost && cost.total != null ? `<a class="kpi kpi-cost" href="#cost"><div><div class="k">${esc(vs('costKpi'))}</div><div class="v">≈ ${esc(feNum(cost.total))} ${esc(vs('fe'))}</div><div class="muted small">${esc(leagueName(PRICES.league))}</div></div></a>` : ''}
       </div>
       ${buildNotes(b).length ? `<div class="row"><button type="button" class="btn bv-notesbtn" id="bvNotesBtn">${esc(vs('bnotesBtn'))}</button></div>` : ''}
       ${L.length > 1 ? `<div class="bv-lo" role="tablist"><span class="muted small">${esc(vs('loadout'))}</span>${L.map((l, i) => `<button class="chip${i === st.lo ? ' on' : ''}" data-lo="${i}" role="tab" aria-selected="${i === st.lo}">${esc(l.name)}</button>`).join('')}</div>` : ''}
     </div></div>
     <div class="bv-code">
-      <pre class="codefull" tabindex="0">${esc(st.code)}</pre>
+      <div class="actions"><button class="btn primary bv-copybtn" id="bvCopy" aria-live="polite">📋 ${esc(vs('copyCode'))}</button>${TOB_OPEN && st.share && st.share.id ? `<a class="btn" href="torchofbuilding://import/${esc(st.share.id)}" title="${esc(vs('openTobTip'))}">${esc(vs('openTob'))}</a>` : ''}</div>
+      <div class="muted small right">${esc(vs('codeHint'))}</div>
       ${st.strict ? '' : `<div class="warn small">${esc(vs('warnLen'))}</div>`}
-      <div class="actions"><button class="btn" id="bvCopy">${esc(vs('copy'))}</button>${TOB_OPEN && st.share && st.share.id ? `<a class="btn primary" href="torchofbuilding://import/${esc(st.share.id)}" title="${esc(vs('openTobTip'))}">${esc(vs('openTob'))}</a>` : ''}</div>
+      <details class="bv-codefold"><summary>${esc(vs('showCode'))}</summary><pre class="codefull" tabindex="0">${esc(st.code)}</pre></details>
       ${TOB_OPEN && TOB_OPEN_MIN && st.share && st.share.id ? `<div class="muted small right">${esc(vs('openTobMin', { v: TOB_OPEN_MIN }))}</div>` : ''}
       ${st.share && st.share.id && st.share.source === 'view' ? pubHtml() : ''}
       ${st.share && st.share.id ? '' : `<div class="row"><button class="btn" id="bvShare">🔗 ${esc(vs('share'))}</button>${shareId ? '' : `<button class="btn" id="bvNew">${esc(vs('newBuild'))}</button>`}</div>
@@ -1472,11 +1584,15 @@ function pubHtml() {
 async function publishBox() {
   const box = document.getElementById('bvPubBox');
   if (!box) return;
-  // Le menu lit /api/me en arrière-plan : s'il n'a pas encore répondu, on le lit ici.
-  let me = window.ME && window.ME.name ? window.ME : null;
-  if (!me) me = await fetch('/api/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  if (!me || !me.name) me = null;
+  // Compte connecté : celui du menu (window.ME), sinon celui que GET /api/v/<id> renvoie (account). Jamais /api/me
+  // ici : il répond 401 à un visiteur sans compte.
   const s = st.share;
+  let me = window.ME && window.ME.name ? window.ME : null;
+  if (!me && s.account === undefined) {
+    const j = await fetch(`/api/v/${s.id}`, { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    s.account = j ? j.account || null : null;
+  }
+  if (!me && s.account && s.account.name) me = s.account;
   document.getElementById('bvPub').hidden = true;
   if (!me) {
     box.innerHTML = `<div class="pubform"><p class="pubwarn">${esc(vs('pubLogin'))}</p>
@@ -1519,7 +1635,7 @@ async function refreshShare() {
   if (r.ok) { const j = await r.json(); st.share = shareOf(j); }
   render();
 }
-const shareOf = (j) => ({ id: j.id, title: j.title, author: j.author, source: j.source, public: !!j.public, canUnpublish: !!j.canUnpublish, canPublish: !!j.canPublish });
+const shareOf = (j) => ({ id: j.id, title: j.title, author: j.author, source: j.source, public: !!j.public, canUnpublish: !!j.canUnpublish, canPublish: !!j.canPublish, account: j.account || null });
 // Lien déjà là (même code : pas de clé) : le serveur dit si le compte connecté peut le publier.
 const canPublishOf = async (id) => { try { const r = await fetch(`/api/v/${id}`, { credentials: 'same-origin' }); return r.ok && !!(await r.json()).canPublish; } catch { return false; } };
 

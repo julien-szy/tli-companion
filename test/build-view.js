@@ -36,6 +36,68 @@ const BUILD = {
   for (const s of ['https://tlicompanion.com/b/abcd12345', 'https://tlicompanion.com/v', 'abcd-123', 'TOB1:abcd1234']) assert.strictEqual(idOf(s), null, s);
 }
 
+// ---- Faits pour les nouveaux joueurs et coût de l'équipement (server/public/buildfacts.js) ----
+{
+  const BF = require('../server/public/buildfacts.js');
+  const SK = [
+    { name: 'Frost Spike', tags: ['Attack', 'Melee', 'Projectile', 'Shadow Strike', 'Cold', 'Area'] },
+    { name: 'Fireball', tags: ['Spell', 'Projectile', 'Fire', 'Ranged'] },
+    { name: 'Mixed', tags: ['Attack', 'Spell', 'Melee', 'Ranged', 'Fire', 'Lightning'] },
+    { name: 'Raise', tags: ['Summon', 'Persistent'] },
+  ];
+  assert.strictEqual(BF.mainSkillOf({ skills: { main: 'Fireball', active: [{ name: 'Frost Spike' }] } }), 'Fireball', 'skills.main d abord');
+  assert.strictEqual(BF.mainSkillOf({ skills: { active: [null, { name: 'Frost Spike' }] } }), 'Frost Spike', 'sinon la première active');
+  assert.strictEqual(BF.mainSkillOf({}), '');
+  assert.deepStrictEqual(BF.skillFacts('frost  spike', SK), { skill: 'Frost Spike', kind: 'attack', delivery: 'melee', elements: ['cold'], projectile: true }, 'mêlée, froid, projectiles');
+  assert.deepStrictEqual(BF.skillFacts('Fireball', SK), { skill: 'Fireball', kind: 'spell', delivery: 'ranged', elements: ['fire'], projectile: true }, 'sort à distance');
+  const mx = BF.skillFacts('Mixed', SK);
+  assert.deepStrictEqual([mx.kind, mx.delivery, mx.elements], [null, null, ['fire', 'lightning']], 'tags qui ne tranchent pas : rien affirmé');
+  assert.deepStrictEqual(BF.skillFacts('Raise', SK), { skill: 'Raise', kind: 'summon', delivery: null, elements: [], projectile: false });
+  assert.strictEqual(BF.skillFacts('Unknown', SK), null, 'compétence inconnue : rien');
+  assert.strictEqual(BF.skillFacts('', SK), null);
+  // Points forts : seuils fixes, rien sans stats.
+  const res = (v, m = 60) => ({ value: v, max: m, total: v });
+  assert.deepStrictEqual(BF.strengths(null), []);
+  assert.deepStrictEqual(BF.strengths({ defence: { resistances: { fire: res(60), cold: res(60), lightning: res(61), erosion: res(60) }, attack_block: 10, spell_block: 0, evade_chance: 6 } }), [{ key: 'resCapped' }], 'toutes au max');
+  assert.deepStrictEqual(BF.strengths({ defence: { resistances: { fire: res(60), cold: res(54), lightning: res(57), erosion: res(49) }, attack_block: 100, spell_block: 100, evade_chance: 6.4 } }),
+    [{ key: 'block', value: { attack: 100, spell: 100 } }], 'une résistance sous le max : pas « au max »');
+  assert.deepStrictEqual(BF.strengths({ defence: { resistances: { fire: res(60) }, attack_block: 0, spell_block: 55, evade_chance: 72 } }),
+    [{ key: 'block', value: { attack: 0, spell: 55 } }, { key: 'evade', value: 72 }], 'résistances manquantes : rien affirmé');
+  // Coût : seuls les légendaires cotés (catégorie gear), le reste « prix inconnu » ; prix frais avant l'ancien.
+  const prices = [
+    { id: 113222, name: 'Phantom', price: 12000, cat: 'gear' },
+    { id: 113343, name: "Pantheon's Elegy", price: 3200, cat: 'gear', stale: true },
+    { id: 9, name: "Pantheon's Elegy", price: 3000, cat: 'gear' },
+    { id: 7054, name: 'Frost Spike', price: 50, cat: 'skills' },
+    { id: 5, name: 'Glacier Caster Shield', price: 850, cat: 'gear' },
+  ];
+  const leg = { kind: 'legendary' };
+  const items = [
+    { slot: 'Amulet', name: 'Phantom', craft: leg },
+    { slot: 'Belt', name: "Pantheon's Elegy", craft: leg },
+    { slot: 'Helmet', name: "Ranger's Broken Mask", craft: { kind: 'crafted', base: "Ranger's Broken Mask" } },
+    { slot: 'Off Hand', name: 'Glacier Caster Shield', craft: { kind: 'crafted', base: 'Glacier Caster Shield' } },
+    { slot: 'Boots', name: "Lone Walker's Boots", craft: leg },
+    { slot: 'Ring 1', name: 'Frost Spike', craft: leg },
+  ];
+  const c = BF.gearCost(items, prices);
+  assert.strictEqual(c.total, 15000, 'total des prix connus');
+  assert.deepStrictEqual([c.priced, c.unknown, c.stale], [2, 4, 0]);
+  assert.deepStrictEqual(c.rows.map((x) => [x.slot, x.id || null, x.unknown || false]), [
+    ['Amulet', 113222, false], ['Belt', 9, false], ['Helmet', null, true], ['Off Hand', null, true], ['Boots', null, true], ['Ring 1', null, true],
+  ], 'cotés du plus cher au moins cher, puis sans prix ; un objet rare au nom d un légendaire n est pas coté ; autre catégorie ignorée');
+  const none = BF.gearCost([{ slot: 'Helmet', name: 'X', craft: leg }], prices);
+  assert.deepStrictEqual([none.total, none.unknown], [null, 1], 'aucun prix : total null, jamais 0 inventé');
+  assert.strictEqual(BF.gearCost(items, []).total, null, 'sans prix du tout');
+  const st = BF.gearCost([{ slot: 'Belt', name: "Pantheon's Elegy", craft: leg }], prices.filter((p) => p.id !== 9));
+  assert.deepStrictEqual([st.total, st.stale, st.rows[0].stale], [3200, 1, true], 'ancien prix compté et signalé');
+  assert.strictEqual(BF.priceHref(113222), '/prices/113222');
+  assert.strictEqual(BF.priceHref('x'), null);
+  // La page ne lit plus /api/me elle-même (401 pour un visiteur sans compte).
+  const vjs = fs.readFileSync(path.join(__dirname, '../server/public/viewer.js'), 'utf8');
+  assert.ok(!/fetch\(\s*'\/api\/me'/.test(vjs), 'viewer.js n appelle pas /api/me');
+}
+
 // ---- Lecture des codes ----
 {
   const code = encode(BUILD);
@@ -75,13 +137,23 @@ const BUILD = {
   assert.strictEqual(summaryOf({ skills: { active: [null, { name: 'Aim' }] } }).skill, 'Aim', 'sans main : première compétence active');
 }
 
+// ---- Carte d'aperçu (buildCard.js) : texte échappé dans le SVG, héros retrouvé par son arbre de traits ----
+{
+  const Card = require('../server/buildCard')({ PUBLIC_DIR: path.join(__dirname, '..', 'server', 'public'), remotePortraits: false });
+  const svg = Card.svg({ title: '<script>alert(1)</script> & "x"', hero: "Tom's", skill: 'AB', author: '</svg>' });
+  assert.ok(svg.includes('&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;x&quot;') && !svg.includes('<script>') && !svg.includes(''), 'SVG : texte échappé');
+  assert.ok(svg.includes('by &lt;/svg&gt;') && svg.trim().endsWith('</svg>') && svg.split('</svg>').length === 2, 'SVG : auteur échappé');
+  assert.deepStrictEqual(Card.heroInfo('Wind_Stalker').hero, 'Cateye Erika', 'héros par son arbre');
+  assert.deepStrictEqual([Card.heroInfo('Ice-Fire_Fusion').trait, Card.heroInfo('Unknown_Tree').trait], ['Ice-Fire Fusion', 'Unknown Tree'], 'trait');
+}
+
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tli-build-view-'));
   const port = 20000 + Math.floor(Math.random() * 20000);
   // TOB réservé à un compte (tob-access.json) : un visiteur d'un autre hôte que localhost n'y a pas accès.
   fs.writeFileSync(path.join(dir, 'tob-access.json'), JSON.stringify({ userIds: ['someone'], adminIds: ['bvadmin'] }));
   const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'server.js')], {
-    env: { ...process.env, PORT: String(port), DATA_DIR: dir, HOST: '127.0.0.1' }, stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, PORT: String(port), DATA_DIR: dir, HOST: '127.0.0.1', TLI_CARD_REMOTE: '0' }, stdio: ['ignore', 'pipe', 'pipe'],
   });
   let log = '';
   srv.stdout.on('data', (d) => (log += d));
@@ -122,13 +194,65 @@ const BUILD = {
     let html = r.html;
     assert.strictEqual(r.status, 200, 'page publique');
     assert.ok(html.includes('<meta property="og:title" content="My bErika/b build">'), 'og:title');
-    assert.ok(/og:description" content="Erika \(Cateye\) · Lv 95 · Corrosive Throw · 3\.86T DPS · by Snoop/.test(html), 'og:description');
+    assert.ok(html.includes('og:description" content="Cateye Erika · Wind Stalker · Lv 95 · Corrosive Throw · 3.86T DPS · by Snoop"'), 'og:description : héros · trait · niveau · compétence · DPS · auteur');
     assert.ok(html.includes(`og:url" content="https://tlicompanion.com/b/${sh.id}"`), 'og:url');
+    assert.ok(html.includes('<meta property="og:site_name" content="TLI Companion">') && html.includes('<meta name="theme-color" content="#ff8a3d">'), 'og:site_name, theme-color');
+    assert.ok(html.includes('<title>My bErika/b build — TLI Companion</title>'), '<title>');
     assert.ok(/<script src="\/viewer\.js/.test(html) && !/<script>/.test(html), 'script externe seulement (CSP)');
+    assert.ok(/<script src="\/buildfacts\.js[^"]*"><\/script>\s*<script src="\/viewer\.js/.test(html), 'buildfacts.js chargé avant viewer.js');
+    assert.strictEqual(got.account, null, 'visiteur sans compte : account null');
     assert.ok(/script-src 'self'/.test(r.csp || ''), 'CSP');
+    // Image d'aperçu (buildCard.js) : modules WebAssembly de server/package.json (npm ci dans server).
+    const cardDeps = (() => { try { for (const m of ['@resvg/resvg-wasm', '@jsquash/webp/package.json']) require.resolve(m, { paths: [path.join(__dirname, '..', 'server')] }); return true; } catch { return false; } })();
+    const ogImage = (h) => ((/<meta property="og:image" content="([^"]*)">/.exec(h) || [])[1] || '').replace(/&amp;/g, '&');
+    const png = async (p, ip, headers = {}) => {
+      const x = await fetch(base + p, { headers: { 'X-Forwarded-For': ip, ...headers } });
+      const b = Buffer.from(await x.arrayBuffer());
+      return { status: x.status, type: x.headers.get('content-type'), cache: x.headers.get('cache-control') || '', etag: x.headers.get('etag'), b,
+        size: b.length >= 24 && b.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) ? [b.readUInt32BE(16), b.readUInt32BE(20)] : null };
+    };
+    if (cardDeps) {
+      const img = ogImage(html);
+      assert.ok(new RegExp(`^https://tlicompanion\\.com/b/${sh.id}/card\\.png\\?v=[0-9a-f]{12}$`).test(img), 'og:image : la carte du build ' + img);
+      for (const [p, c] of [['og:image:type', 'image/png'], ['og:image:width', '1200'], ['og:image:height', '630']]) assert.ok(html.includes(`<meta property="${p}" content="${c}">`), p);
+      assert.ok(html.includes('<meta name="twitter:card" content="summary_large_image">'), 'twitter:card');
+      let c = await png(new URL(img).pathname + new URL(img).search, '10.0.0.30');
+      assert.deepStrictEqual([c.status, c.type, c.size], [200, 'image/png', [1200, 630]], 'carte : PNG 1200×630');
+      assert.ok(/immutable/.test(c.cache) && c.etag, 'carte à jour (?v=) : gardée longtemps, ETag');
+      const first = c.b;
+      c = await png(`/b/${sh.id}/card.png`, '10.0.0.30');
+      assert.ok(c.status === 200 && c.b.equals(first) && /max-age=600\b/.test(c.cache), 'sans ?v= : même image, cache court');
+      c = await png(`/b/${sh.id}/card.png`, '10.0.0.30', { 'If-None-Match': c.etag });
+      assert.strictEqual(c.status, 304, 'If-None-Match : 304');
+      c = await png('/b/zzzzzzzz/card.png', '10.0.0.30');
+      assert.deepStrictEqual([c.status, c.type, c.size], [404, 'image/png', [1200, 630]], 'id inconnu : 404 avec la carte du site');
+      c = await png('/b/card.png', '10.0.0.30');
+      assert.deepStrictEqual([c.status, c.type, c.size], [200, 'image/png', [1200, 630]], 'carte du site');
+      assert.strictEqual((await fetch(`${base}/b/${sh.id}/card.png`, { method: 'POST', headers: { 'X-Forwarded-For': '10.0.0.30' } })).status, 405, 'POST : 405');
+      let lim = 0;
+      for (let i = 0; i < 61; i++) lim = (await fetch(`${base}/b/${sh.id}/card.png`, { method: 'HEAD', headers: { 'X-Forwarded-For': '10.0.0.31' } })).status;
+      assert.strictEqual(lim, 429, 'carte : 61e demande dans la minute refusée');
+    } else {
+      console.log('build-view : modules de la carte absents (npm ci dans server) : repli testé');
+      assert.ok(html.includes('<meta name="twitter:card" content="summary">'), 'sans carte : twitter:card summary');
+      assert.strictEqual((await fetch(`${base}/b/${sh.id}/card.png`, { headers: { 'X-Forwarded-For': '10.0.0.30' } })).status, 503, 'sans modules : 503');
+    }
+    // Texte échappé : guillemets, apostrophes et & du titre et de l'auteur.
+    r = await req('/api/v/share', { method: 'POST', body: { code, title: 'Tom & "Jerry\'s" build', author: 'A&B "q"' }, ip: '10.0.0.32' });
+    const esc = await r.json();
+    html = (await remote(`/b/${esc.id}`)).html;
+    assert.ok(html.includes('<meta property="og:title" content="Tom &amp; &quot;Jerry&#39;s&quot; build">'), 'og:title échappé');
+    assert.ok(html.includes('by A&amp;B &quot;q&quot;"') && !html.includes('"Jerry'), 'og:description échappée');
+    assert.ok(html.includes('<title>Tom &amp; &quot;Jerry&#39;s&quot; build — TLI Companion</title>'), '<title> échappé');
+    if (cardDeps) {
+      const c = await png(`/b/${esc.id}/card.png`, '10.0.0.32');
+      assert.deepStrictEqual([c.status, c.size], [200, [1200, 630]], 'carte d un titre à échapper');
+    }
     r = await req('/b/zzzzzzzz', { origin: null });
     assert.strictEqual(r.status, 404, 'lien inconnu : 404');
-    assert.ok(!(await r.text()).includes('og:title'), 'sans Open Graph');
+    html = await r.text();
+    assert.ok(html.includes('<meta property="og:title" content="Build not found">') && html.includes('og:url" content="https://tlicompanion.com/b/zzzzzzzz"'), 'lien inconnu : balises génériques');
+    assert.ok(!html.includes('Corrosive') && (!cardDeps || ogImage(html) === 'https://tlicompanion.com/b/card.png?v=1'), 'lien inconnu : rien du build, carte du site');
     r = await req('/v', { origin: null });
     assert.ok(r.status === 200 && (await r.text()).includes('viewer.js'), '/v servie');
     // Code TOB1 brut : /b/<id>.tob1 (adresse principale) et /api/public/v1/builds/<id>/tob1 (alias)
@@ -159,6 +283,9 @@ const BUILD = {
     assert.strictEqual((await req(`/api/v/${sh.id}/delete`, { method: 'POST', body: { key: 'wrong' } })).status, 404, 'mauvaise clé');
     assert.ok((await req(`/api/v/${sh.id}/delete`, { method: 'POST', body: { key: sh.key } })).ok, 'retiré avec sa clé');
     assert.strictEqual((await req(`/api/v/${sh.id}`, { origin: null })).status, 404, 'plus là');
+    r = await remote(`/b/${sh.id}`);
+    assert.ok(r.status === 404 && r.html.includes('og:title" content="Build not found"') && !r.html.includes('Erika'), 'lien retiré : balises génériques');
+    if (cardDeps) assert.strictEqual((await png(`/b/${sh.id}/card.png`, '10.0.0.33')).status, 404, 'lien retiré : carte 404');
     assert.strictEqual((await fetch(`${base}/b/${sh.id}.tob1`, { headers: { 'X-Forwarded-For': '10.0.0.20' } })).status, 404, 'code brut retiré : 404');
     // Limite : 20 partages par heure et par IP
     let last = 0;
@@ -187,6 +314,7 @@ const BUILD = {
     assert.deepStrictEqual([got.source, got.code], ['tob', code], 'code TOB1 du partage du TOB servi');
     r = await remote(`/b/${noCode.id}`);
     assert.strictEqual(r.status, 200, 'partage du TOB sans code : page (message)');
+    assert.ok(r.html.includes('og:title" content="From TOB"') && r.html.includes('shared from the TOB planner'), 'partage du TOB sans code : balises génériques');
     got = await (await req(`/api/v/${noCode.id}`, { origin: null })).json();
     assert.strictEqual(got.code, null, 'pas de code : la page dit que le TOB n est pas ouvert');
     r = await fetch(`${base}/b/${withCode.id}.tob1`, { headers: { 'X-Forwarded-For': '10.0.0.22' } });
@@ -317,6 +445,9 @@ const BUILD = {
     assert.deepStrictEqual([ja.canPublish, ja.public, 'creator_id' in ja, 'creatorId' in ja], [true, false, false, false], 'alice peut publier ; créateur non exposé');
     assert.strictEqual((await infoAs(sA.id, 'bob')).canPublish, false, 'bob ne peut pas publier');
     assert.strictEqual((await infoAs(sA.id, null)).canPublish, false, 'anonyme non plus');
+    // Compte connecté renvoyé avec le lien (la page n'appelle pas /api/me, 401 sans compte) : son nom seulement.
+    assert.deepStrictEqual(ja.account, { name: db.prepare('SELECT name FROM users WHERE id = ?').get('alice').name }, 'account : le compte connecté');
+    assert.strictEqual((await infoAs(sA.id, null)).account, null, 'account : null sans compte');
     // Un autre compte : 403 (même avec une mauvaise clé) ; sans compte : 401.
     assert.strictEqual((await pubAs(sA.id, 'bob')).status, 403, 'autre compte : 403');
     assert.strictEqual((await pubAs(sA.id, 'bob', { key: 'wrong-key-wrong-key' })).status, 403, 'mauvaise clé : 403');

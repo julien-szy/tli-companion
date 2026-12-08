@@ -13,6 +13,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
+const createCard = require('./buildCard');
 
 const ID_RE = /^[A-Za-z0-9]{8}$/;
 const TAG = 'TOB1:';
@@ -122,6 +123,9 @@ function listingOf(b, isLegendary = () => false) {
   const base = String(tr.tree || '').replace(/_/g, ' ').toLowerCase();
   return {
     ...s, items: uniq(items, 12), skills: uniq(sk.map((x) => x && x.name), 6),
+    // Version de TorchOfBuilding qui a fait le code (reported.app, codes de la 0.11.2 et après) : le build ne porte
+    // ni saison ni version du jeu, seulement celle de l'appli.
+    tob: String((b.reported && typeof b.reported === 'object' && b.reported.app) || '').slice(0, 30),
     traits: uniq(nodes.filter((n) => typeof n === 'string' && n.toLowerCase() !== base), 10),
   };
 }
@@ -139,9 +143,28 @@ const REASONS = {
   'bad-json': 'the inflated data is not UTF-8 JSON', 'not-object': 'the JSON is not an object', 'not-a-build': 'the JSON object has none of the build fields (skills, items, traits, talents…)',
   'bad-length': 'the declared length is not the JSON length, or bytes follow the zlib stream (TorchOfBuilding refuses it)',
 };
+// Saisons, pour les badges de la liste /b : début de chaque saison (UTC). Un build appartient à la saison où son lien
+// a été créé (le code ne dit ni la saison ni la version du jeu). Saison suivante : SEASON_STARTS=15:2027-02-05T02:00Z
+// (plusieurs, séparés par des virgules) dans l'environnement du serveur, ou une ligne ici.
+const SEASONS = [{ season: 14, start: Date.UTC(2026, 9, 16, 2) }]; // SS14 Tartarus : 16 oct. 2026, 11 h KST
+function seasonTable(env = process.env) {
+  const out = SEASONS.slice();
+  for (const part of String(env.SEASON_STARTS || '').split(',')) {
+    const m = /^\s*(\d{1,3})\s*:\s*(\S+)\s*$/.exec(part);
+    const t = m ? Date.parse(m[2]) : NaN;
+    if (m && Number.isFinite(t)) { const i = out.findIndex((x) => x.season === +m[1]); if (i >= 0) out.splice(i, 1); out.push({ season: +m[1], start: t }); }
+  }
+  return out.sort((a, b) => a.start - b.start);
+}
+// Saison d'une date (null : avant la première connue).
+const seasonAt = (table, t) => { let s = null; for (const x of table) if (x.start <= t) s = x.season; return s; };
+// Robots d'aperçu (Discord, réseaux sociaux, moteurs) : leurs visites ne comptent pas comme des vues.
+const BOT_UA = /bot|crawl|spider|slurp|preview|embed|discord|slack|telegram|whatsapp|facebookexternalhit|twitter|skype|curl|wget|python|node-fetch|go-http|java\/|headless/i;
 const oneLine = (s, max) => String(s || '').normalize('NFKC').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
 
 module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, HttpError, TobShare, PriceTools, Accounts, PUBLIC_DIR, SECURITY_HEADERS }) {
+  // Image d'aperçu des liens (buildCard.js).
+  const Card = createCard({ PUBLIC_DIR });
   db.exec(`CREATE TABLE IF NOT EXISTS build_views (
     id          TEXT PRIMARY KEY,
     code_hash   TEXT NOT NULL,
@@ -162,6 +185,8 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
   // Compte connecté qui a créé le lien sur /v (vide : anonyme, outil, ou lien antérieur). Seuls lui, la clé de
   // retrait et un admin peuvent rendre le build public.
   try { db.exec("ALTER TABLE build_views ADD COLUMN creator_id TEXT NOT NULL DEFAULT ''"); } catch { /* déjà là */ }
+  // Vues de la page d'un build public (/b/<id>), pour le tri « populaires » de la liste : voir countView.
+  try { db.exec('ALTER TABLE build_views ADD COLUMN views INTEGER NOT NULL DEFAULT 0'); } catch { /* déjà là */ }
   db.exec('CREATE INDEX IF NOT EXISTS build_views_public ON build_views (public_at)');
   db.exec('CREATE INDEX IF NOT EXISTS build_views_hash ON build_views (code_hash)');
   db.exec('CREATE INDEX IF NOT EXISTS build_views_created ON build_views (created_at)');
@@ -252,7 +277,9 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
   const publicBuilds = () => {
     if (pubList && Date.now() - pubAt < 60000) return pubList;
     pubAt = Date.now();
-    pubList = db.prepare(`SELECT v.id, v.title, COALESCE(u.name, '') author, v.public_at, v.listing FROM build_views v LEFT JOIN users u ON u.id = v.owner_id
+    const seasons = seasonTable();
+    const current = seasonAt(seasons, Date.now());
+    pubList = db.prepare(`SELECT v.id, v.title, COALESCE(u.name, '') author, v.public_at, v.created_at, v.views, v.listing FROM build_views v LEFT JOIN users u ON u.id = v.owner_id
       WHERE v.public_at IS NOT NULL ORDER BY v.public_at DESC`).all().map((r) => {
       let l = {};
       try { l = JSON.parse(r.listing) || {}; } catch { /* vide */ }
@@ -260,14 +287,35 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
         id: r.id, title: r.title, author: r.author, date: r.public_at, hero: l.hero || '', heroTitle: l.heroTitle || '', tree: l.tree || '',
         level: Number.isInteger(l.level) ? l.level : null, skill: l.skill || '', dps: Number.isFinite(l.dps) ? l.dps : null,
         items: Array.isArray(l.items) ? l.items : [], skills: Array.isArray(l.skills) ? l.skills : [], traits: Array.isArray(l.traits) ? l.traits : [],
+        views: r.views || 0, created: r.created_at, season: seasonAt(seasons, r.created_at || r.public_at), tob: typeof l.tob === 'string' ? l.tob : '',
       };
-    });
+    }).map((x) => ({ ...x, oldSeason: current != null && x.season !== current }));
+    pubList.season = current;
     return pubList;
   };
+
+  // Compteur de vues (tri « populaires ») : une vue par visiteur, par build et par jour (UTC). Rien de personnel
+  // n'est gardé : en mémoire seulement, l'empreinte sha256(sel du processus + jour + IP + id), oubliée au changement
+  // de jour (ou au redémarrage) ; en base, seulement le total par build. Les robots d'aperçu ne comptent pas.
+  const viewSalt = crypto.randomBytes(16).toString('hex');
+  let seen = new Set(), seenDay = '';
+  function countView(req, id) {
+    if (BOT_UA.test(String(req.headers['user-agent'] || '')) || !req.headers['user-agent']) return false;
+    const day = new Date().toISOString().slice(0, 10);
+    if (day !== seenDay || seen.size > 500000) { seen = new Set(); seenDay = day; }
+    const h = sha256(viewSalt + day + clientIp(req) + id);
+    if (seen.has(h)) return false;
+    seen.add(h);
+    if (!db.prepare('UPDATE build_views SET views = views + 1 WHERE id = ? AND public_at IS NOT NULL').run(id).changes) return false;
+    const x = pubList && pubList.find((b) => b.id === id);
+    if (x) x.views++;
+    return true;
+  }
   // Filtres : tree, skill (une valeur), item et trait (plusieurs, tous requis), q (texte : titre, auteur, héros,
   // compétence, objets), level / dps mini et maxi. Tri : dps, level, date, title. Facettes (nombre de builds par
   // valeur) calculées sur les builds qui passent tous les autres filtres, comme les pourcentages de poe.ninja.
-  const SORTS = { dps: (x) => x.dps ?? -1, level: (x) => x.level ?? -1, date: (x) => x.date, title: (x) => (x.title || x.hero).toLowerCase() };
+  // popular : vues de la page du build (countView).
+  const SORTS = { dps: (x) => x.dps ?? -1, level: (x) => x.level ?? -1, date: (x) => x.date, title: (x) => (x.title || x.hero).toLowerCase(), popular: (x) => x.views };
   function queryPublic(p) {
     const list = (k) => p.getAll(k).flatMap((x) => String(x).split(',')).map((x) => x.trim()).filter(Boolean).slice(0, 10);
     const num = (k) => { const x = Number(p.get(k)); return p.get(k) != null && p.get(k) !== '' && Number.isFinite(x) ? x : null; };
@@ -301,7 +349,7 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     const offset = Math.max(0, Math.trunc(num('offset') || 0));
     const limit = Math.max(1, Math.min(200, Math.trunc(num('limit') || 50)));
     return {
-      total: rows.length, all: all.length, offset, limit, sort, dir: dir > 0 ? 'asc' : 'desc', maxDps: rows.reduce((m, x) => Math.max(m, x.dps || 0), 0),
+      total: rows.length, all: all.length, offset, limit, sort, dir: dir > 0 ? 'asc' : 'desc', maxDps: rows.reduce((m, x) => Math.max(m, x.dps || 0), 0), season: all.season ?? null,
       facets, facetTotals: counts,
       builds: rows.slice(offset, offset + limit).map((x) => ({ ...x, url: `/b/${x.id}` })),
     };
@@ -376,12 +424,13 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     if (!r) throw new HttpError(404, 'build not found');
     // public : dans la liste /b ; canUnpublish : le compte connecté l'a publié, ou est admin. canPublish : le compte
     // connecté a créé ce lien, ou est admin (le navigateur qui garde la clé de retrait peut aussi le publier) ;
-    // byTool : lien créé par un outil (pas de créateur : clé ou admin).
-    const me = r.source === 'view' && Accounts ? Accounts.authOptional(req) : null;
+    // byTool : lien créé par un outil (pas de créateur : clé ou admin). account : le compte connecté ({ name }) ou
+    // null, pour que la page n'appelle pas /api/me (401 pour un visiteur sans compte) avant de proposer la publication.
+    const me = Accounts ? Accounts.authOptional(req) : null;
     const canUnpublish = !!(r.public_at && me && ((r.owner_id && r.owner_id === me.id) || Accounts.isAdminId(me.id)));
     const canPublish = !!(r.source === 'view' && !r.public_at && me && ((r.creator_id && r.creator_id === me.id) || Accounts.isAdminId(me.id)));
     return { id: r.id, source: r.source, code: r.code, title: r.title, author: r.author, created_at: r.created_at, public: !!r.public_at, publishedAt: r.public_at || null,
-      mine: !!(me && r.public_at && r.owner_id === me.id), canUnpublish, canPublish, byTool: !!r.tool };
+      mine: !!(me && r.public_at && r.owner_id === me.id), canUnpublish, canPublish, byTool: !!r.tool, account: me ? { name: String(me.name || '') } : null };
   });
 
   // Icône du héros pour l'aperçu (arbre de traits → icône du trait de base, copie /tlidb/ de builddata.json).
@@ -399,28 +448,100 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     return traitIcons.get(tree) || '';
   };
 
-  // Page de la visionneuse, avec les balises Open Graph du build quand il y en a un.
+  // Aperçu d'un lien (Discord…) : ce que montre la carte /b/<id>/card.png et les balises Open Graph. tag : empreinte
+  // du contenu (change quand le partage du TOB est mis à jour), mise dans l'adresse de l'image pour les caches.
+  const CARD_VERSION = '1';
+  function cardInfo(r) {
+    const s = r.summary || {};
+    const h = Card.heroInfo(s.tree);
+    const hero = h.hero || [s.heroTitle, s.hero].filter(Boolean).join(' ');
+    return {
+      title: r.title || s.name || [hero || 'Torchlight: Infinite build', s.skill].filter(Boolean).join(' — '),
+      hero, trait: h.trait, portraitUrl: h.portrait, level: s.level || null, skill: s.skill || '', dps: s.dps || null, author: r.author || '',
+      tag: sha256(['bvcard', CARD_VERSION, r.code, r.title, r.author].join('\n')).slice(0, 12),
+    };
+  }
+  // Page de la visionneuse, avec les balises Open Graph : celles du build quand il y en a un, sinon celles du site
+  // (lien inconnu ou retiré, partage du TOB sans code, /v). id : l'id demandé (lien inconnu compris).
   let tpl = null;
-  function page(r) {
+  function page(r, id) {
     const file = path.join(PUBLIC_DIR, 'viewer.html');
     const mtime = fs.statSync(file).mtimeMs;
     if (!tpl || tpl.mtime !== mtime) tpl = { mtime, html: fs.readFileSync(file, 'utf8') };
-    let meta = '';
-    let title = 'TLI Companion — Build viewer';
+    const card = Card.available();
+    let title, desc, img = '', alt = '';
     if (r && r.code) {
-      const s = r.summary || {};
-      const hero = s.hero ? `${s.hero}${s.heroTitle ? ` (${s.heroTitle})` : ''}` : 'Torchlight: Infinite build';
-      title = r.title || s.name || [hero, s.skill].filter(Boolean).join(' — ');
-      const desc = [hero, s.level ? `Lv ${s.level}` : '', s.skill, s.dps ? `${compact(s.dps)} DPS` : '', r.author ? `by ${r.author}` : ''].filter(Boolean).join(' · ');
-      const img = heroIcon(s.tree);
-      meta = [
-        ['og:type', 'website'], ['og:site_name', 'TLI Companion'], ['og:title', title], ['og:description', desc + ' — open it in TOB, TorchOfBuilding or tli-dps-calc with its TOB1 code.'],
-        ['og:url', `${SITE}/b/${r.id}`], ...(img ? [['og:image', SITE + img]] : []),
-      ].map(([p, c]) => `<meta property="${p}" content="${escAttr(c)}">`).join('\n')
-        + `\n<meta name="twitter:card" content="summary">\n<meta name="theme-color" content="#ff8a3d">\n<meta name="description" content="${escAttr(desc)}">`;
-      title = `${title} — TLI Companion`;
+      const c = cardInfo(r);
+      title = c.title;
+      desc = [c.hero, c.trait, c.level ? `Lv ${c.level}` : '', c.skill, c.dps ? `${compact(c.dps)} DPS` : '', c.author ? `by ${c.author}` : ''].filter(Boolean).join(' · ');
+      if (card) { img = `${SITE}/b/${r.id}/card.png?v=${c.tag}`; alt = [c.title, c.hero, c.skill].filter(Boolean).join(' — '); } else if (heroIcon((r.summary || {}).tree)) img = SITE + heroIcon(r.summary.tree);
+    } else {
+      title = r ? r.title || 'Torchlight: Infinite build' : id ? 'Build not found' : 'Build viewer';
+      desc = r ? 'A Torchlight: Infinite build shared from the TOB planner.'
+        : id ? 'This build link is unknown or was removed by its author. Share and browse Torchlight: Infinite builds on TLI Companion.'
+          : 'Paste a TOB1 code to see a whole Torchlight: Infinite build: gear, skills, talents and DPS, and share it with a short link.';
+      if (card) { img = `${SITE}/b/card.png?v=${CARD_VERSION}`; alt = 'TLI Companion — Torchlight: Infinite builds'; }
     }
-    return tpl.html.replace(/<title>[^<]*<\/title>/, `<title>${escAttr(title)}</title>`).replace('<!--og-->', meta);
+    const tags = [
+      ['og:type', 'website'], ['og:site_name', 'TLI Companion'], ['og:title', title], ['og:description', desc],
+      ['og:url', id ? `${SITE}/b/${id}` : `${SITE}/v`],
+      ...(img ? [['og:image', img]] : []),
+      ...(img && card ? [['og:image:type', 'image/png'], ['og:image:width', String(Card.W)], ['og:image:height', String(Card.H)], ['og:image:alt', alt]] : []),
+    ].map(([p, c]) => `<meta property="${p}" content="${escAttr(c)}">`);
+    tags.push(...[
+      ['twitter:card', img && card ? 'summary_large_image' : 'summary'], ['twitter:title', title], ['twitter:description', desc], ...(img ? [['twitter:image', img]] : []),
+      ['theme-color', '#ff8a3d'], ['description', desc],
+    ].map(([n, c]) => `<meta name="${n}" content="${escAttr(c)}">`));
+    return tpl.html.replace(/<title>[^<]*<\/title>/, `<title>${escAttr(`${title} — TLI Companion`)}</title>`).replace('<!--og-->', tags.join('\n'));
+  }
+
+  // Image d'aperçu : /b/<id>/card.png (le build), /b/card.png (le site, pour les liens inconnus et /v). PNG gardés en
+  // mémoire par contenu (64 au plus) ; un rendu prend ~0,2 s : 60 demandes par minute et par IP, dont 12 rendus, et
+  // 240 rendus par minute en tout. ?v= : empreinte du contenu, l'image est alors gardée longtemps par les caches.
+  const CARD_RE = /^\/b\/(?:([A-Za-z0-9]{8})\/)?card\.png$/;
+  const cards = new Map(); // clé -> Promise<Buffer>
+  function cardPng(key, info, generic) {
+    if (cards.has(key)) { const p = cards.get(key); cards.delete(key); cards.set(key, p); return { png: p, cached: true }; }
+    const p = Card.render(info, generic);
+    cards.set(key, p);
+    p.catch(() => cards.delete(key));
+    while (cards.size > 64) cards.delete(cards.keys().next().value);
+    return { png: p, cached: false };
+  }
+  async function handleCard(req, res, url) {
+    const m = CARD_RE.exec(url.pathname);
+    if (!m) return false;
+    const send = (status, body, headers) => {
+      res.writeHead(status, { 'X-Content-Type-Options': 'nosniff', 'Cross-Origin-Resource-Policy': 'cross-origin', ...headers });
+      res.end(req.method === 'HEAD' ? undefined : body);
+    };
+    const text = (status, msg, extra = {}) => send(status, msg + '\n', { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', ...extra });
+    if (req.method !== 'GET' && req.method !== 'HEAD') return text(405, 'method not allowed', { Allow: 'GET, HEAD' }), true;
+    if (!Card.available()) return text(503, 'preview images are not available on this server'), true;
+    const ip = clientIp(req);
+    try { rateLimit('bvcard:' + ip, 60, 60000); } catch { return text(429, 'too many requests, try again in a minute', { 'Retry-After': '60' }), true; }
+    const r = m[1] ? lookup(m[1]) : null;
+    const known = !!(r && r.code);
+    const info = known ? cardInfo(r) : { title: 'Torchlight: Infinite builds' };
+    const key = known ? `${r.id}:${info.tag}` : 'site';
+    const etag = `"${known ? info.tag : 'site' + CARD_VERSION}"`;
+    const fresh = known ? url.searchParams.get('v') === info.tag : url.searchParams.get('v') === CARD_VERSION;
+    // Lien inconnu, retiré ou sans code : la carte du site, avec un 404.
+    const status = !m[1] || known ? 200 : 404;
+    const cache = status === 404 ? 'public, max-age=300' : fresh ? 'public, max-age=604800, immutable' : 'public, max-age=600';
+    if (status === 200 && String(req.headers['if-none-match'] || '').split(',').map((x) => x.trim()).includes(etag)) {
+      res.writeHead(304, { ETag: etag, 'Cache-Control': cache }); res.end(); return true;
+    }
+    if (!cards.has(key)) {
+      try { rateLimit('bvcardr:' + ip, 12, 60000); rateLimit('bvcardr:all', 240, 60000); } catch { return text(429, 'too many preview images, try again in a minute', { 'Retry-After': '60' }), true; }
+    }
+    let png;
+    try { png = await cardPng(key, info, !known).png; } catch (e) {
+      console.error('carte de build', e && e.message);
+      return text(500, 'could not draw the preview image'), true;
+    }
+    send(status, png, { 'Content-Type': 'image/png', 'Content-Length': png.length, 'Cache-Control': cache, ...(status === 200 ? { ETag: etag } : {}) });
+    return true;
   }
   const sendPage = (res, status, html) => {
     res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', ...SECURITY_HEADERS });
@@ -525,7 +646,7 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
 
   return {
     handleRaw,
-    async handlePublic(req, res, url) { return handleRaw(req, res, url) || (await handleApi(req, res, url)); },
+    async handlePublic(req, res, url) { return handleRaw(req, res, url) || (await handleCard(req, res, url)) || (await handleApi(req, res, url)); },
     decodeTob1,
     summaryOf,
     // /b : la liste des builds publics.
@@ -534,12 +655,13 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
       fs.readFile(file, 'utf8', (e, html) => (e ? sendPage(res, 404, 'not found') : sendPage(res, 200, html)));
     },
     // /v : la page vide (coller un code).
-    servePaste(req, res) { sendPage(res, 200, page(null)); },
+    servePaste(req, res) { sendPage(res, 200, page(null, '')); },
     // /b/<id> : visionneuse publique, ou le TOB pour un partage du TOB quand on y a accès.
     serveShort(req, res, id, tobAllowed) {
       const r = lookup(id);
+      if (r && r.public_at && req.method === 'GET') countView(req, id);
       if (r && r.source === 'tob' && tobAllowed) { res.writeHead(302, { Location: `/builds/?share=${id}` }); return res.end(); }
-      sendPage(res, r ? 200 : 404, page(r));
+      sendPage(res, r ? 200 : 404, page(r, id));
     },
   };
 };
@@ -547,3 +669,5 @@ module.exports.decodeTob1 = decodeTob1;
 module.exports.summaryOf = summaryOf;
 module.exports.buildDps = buildDps;
 module.exports.listingOf = listingOf;
+module.exports.seasonTable = seasonTable;
+module.exports.seasonAt = seasonAt;

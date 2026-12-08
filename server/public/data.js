@@ -27,6 +27,7 @@ const DH = {
     notPub: 'Not published here (and why)', pack: 'Everything in one file',
     rvTitle: 'Check corrections', rvSub: 'Accept or refuse each value. Accepting creates a new version of the table and rebuilds its files. You cannot accept your own corrections.',
     rvOnly: 'Only validators chosen by an admin can check corrections.', rvNone: 'Nothing waiting. 🎉',
+    rvTotal: "{n} proposal(s) waiting", loadMore: "Load more ({n} left)", selAll: "Select all ({n})", selNone: "Clear the selection", selCount: "{n} selected", selCountSkip: "{n} selected · {k} would stay waiting", selectOne: "Select this proposal", bulkAccept: "Accept the selection", bulkReject: "Refuse the selection", bulkCm: "Comment for the whole selection (required to refuse)", grpTitle: "Groups", grpTables: "By table", grpAuthors: "By author or API key", grpBatches: "By sending (same API request)", grpCheck: "Select this group ({n})", grpShow: "Show only these", grpShowAll: "Show all", grpInfo: "{n} proposal(s) · {c} value(s)", grpMine: "{n} of yours", grpSamples: "Examples (before → after)", grpMore: "+{n} more sendings not shown", showing: "Showing: {what}", single: "single proposal", confirmAccept: "Accept {n} proposal(s) ({c} values)?", confirmReject: "Refuse {n} proposal(s) ({c} values)?\nComment: “{m}”", confirmSkip: "{k} will stay waiting (changed since, or your own).", needComment: "Write a comment to refuse: the proposers will see it.", selEmpty: "Nothing selected.", bulkDone: "{n} proposal(s) decided ({c} values).", skippedHead: "{n} left waiting:", skip_conflict: "changed since", skip_own: "your own proposal", skip_empty: "nothing waiting",
     by: 'by {by}', base: 'on v{v}', row: 'Entry', path: 'Value', old: 'Current value', newV: 'Proposed', comment: 'Comment (required to refuse)',
     accept: 'Accept', reject: 'Refuse', acceptSel: 'Accept selected', rejectSel: 'Refuse selected', acceptAll: 'Accept all {n}', rejectAll: 'Refuse all {n}', conflict: 'Changed since: now {v}',
     admin: 'Admin', validators: 'Validators', addVal: 'Add (account name or id)', add: 'Add', remove: 'Remove', patchL: 'Game patch of the files', save: 'Save',
@@ -58,6 +59,7 @@ const DH = {
     notPub: 'Non publié ici (et pourquoi)', pack: 'Tout en un fichier',
     rvTitle: 'Vérifier les corrections', rvSub: 'Accepte ou refuse chaque valeur. Accepter crée une nouvelle version de la table et refait ses fichiers. Tu ne peux pas accepter tes propres corrections.',
     rvOnly: 'Seuls les validateurs choisis par un admin peuvent vérifier les corrections.', rvNone: 'Rien en attente. 🎉',
+    rvTotal: "{n} proposition(s) en attente", loadMore: "Charger la suite ({n} restantes)", selAll: "Tout cocher ({n})", selNone: "Tout décocher", selCount: "{n} sélectionnée(s)", selCountSkip: "{n} sélectionnée(s) · {k} resteraient en attente", selectOne: "Cocher cette proposition", bulkAccept: "Accepter la sélection", bulkReject: "Refuser la sélection", bulkCm: "Commentaire pour toute la sélection (obligatoire pour refuser)", grpTitle: "Groupes", grpTables: "Par table", grpAuthors: "Par auteur ou clé API", grpBatches: "Par envoi (même requête API)", grpCheck: "Cocher ce groupe ({n})", grpShow: "Afficher seulement", grpShowAll: "Tout afficher", grpInfo: "{n} proposition(s) · {c} valeur(s)", grpMine: "{n} à toi", grpSamples: "Exemples (avant → après)", grpMore: "+{n} autres envois non affichés", showing: "Affiché : {what}", single: "proposition seule", confirmAccept: "Accepter {n} proposition(s) ({c} valeurs) ?", confirmReject: "Refuser {n} proposition(s) ({c} valeurs) ?\nCommentaire : « {m} »", confirmSkip: "{k} resteront en attente (modifiées depuis, ou à toi).", needComment: "Écris un commentaire pour refuser : les auteurs le verront.", selEmpty: "Rien de coché.", bulkDone: "{n} proposition(s) décidée(s) ({c} valeurs).", skippedHead: "{n} restée(s) en attente :", skip_conflict: "modifiée depuis", skip_own: "ta propre proposition", skip_empty: "plus rien en attente",
     by: 'par {by}', base: 'sur la v{v}', row: 'Entrée', path: 'Valeur', old: 'Valeur actuelle', newV: 'Proposée', comment: 'Commentaire (obligatoire pour refuser)',
     accept: 'Accepter', reject: 'Refuser', acceptSel: 'Accepter la sélection', rejectSel: 'Refuser la sélection', acceptAll: 'Tout accepter ({n})', rejectAll: 'Tout refuser ({n})', conflict: 'Modifiée depuis : maintenant {v}',
     admin: 'Admin', validators: 'Validateurs', addVal: 'Ajouter (nom du compte ou id)', add: 'Ajouter', remove: 'Retirer', patchL: 'Patch du jeu des fichiers', save: 'Enregistrer',
@@ -65,8 +67,8 @@ const DH = {
     sysPen: "Corriger le texte de ce système", sysEn: "Texte en anglais : une ligne du guide par ligne, une ligne vide entre les parties", sysHelp: "Seules les lignes changées sont envoyées, et un validateur vérifie chacune avant qu’elle s’affiche.", sysSame: "Rien n’a changé.", apiSent: "Envoyé par un outil via l’API (sa clé)", patchL: "version du jeu", nmPen: "Proposer un nom pour cet id", nmTitle: "Nom — {what} {id}", nm_tag: "tag", nm_stat: "stat", nm_weapon: "type d’arme", nmCur: "Nom actuel", nmNone: "pas encore de nom", nmEn: "Nom en anglais (obligatoire)", nmHelp: "Le nom tel que le jeu l’affiche. Une fois accepté par un validateur, il s’affiche partout où cet id apparaît, et dans l’API.", nmStatHelp: "Écris {v} là où va la valeur, par ex. +{v}% Fire Damage. Une fois accepté, il s’affiche partout où cette stat apparaît, et dans l’API.", nmOther: "Autres langues (facultatif)", descPen: "Proposer une nouvelle description", descEn: "Description en anglais (obligatoire) : une ligne vide sépare les parties", descHelp: "Écris les nombres au niveau 20 : le tableau par niveau remplit les valeurs de chaque niveau.", descNone: "Pas encore de description.", descCommunity: "Texte proposé par un joueur et accepté par un validateur, au niveau 20 ; le tableau dessous remplit les valeurs de chaque niveau.", lvShortNote: "Seulement les lignes dont les valeurs changent avec le niveau. « Texte complet par niveau » montre toute la description.", lvNoChange: "Aucune ligne de la description ne change avec le niveau.", lvChanges: "Ce qui change", fullText: "Texte complet par niveau", shortText: "Seulement ce qui change",     propose: 'Proposer une correction pour cette valeur', pickHelp: 'Clique sur ✎ à côté d’une valeur de la page pour proposer une correction, ou cherche-la dans les détails techniques.', levelL: 'Niveau', fieldL: 'Champ', searchVals: 'Chercher une valeur (nom, chemin ou nombre)', allVals: 'Toutes les valeurs ({n})', skTitle: 'Compétence', skType: 'Type', skTags: 'Tags', skOtherTags: 'Tags cachés', skMain: 'Stat principale', skWeapons: 'Armes', skNeeds: 'Soutient', skExcludes: 'Ne soutient pas', skMana: 'Multiplicateur de coût en mana', skCast: 'Temps d’incantation', skEff: 'Efficacité des dégâts ajoutés', skDesc: 'Description', skDescNote: 'Texte du jeu (anglais) tiré de Torchlight of Building, au niveau 20 ; le tableau dessous remplit les valeurs de chaque niveau.', skLevels: 'Par niveau', skCharLv: 'Niveau du personnage', skLines: 'Effets fixes', skAlts: 'Variantes', skMinion: 'Compétences des serviteurs', skDamage: 'Valeurs de dégâts', skDamageNote: 'Valeurs de {t} #{id} : ✎ propose une correction là-bas.', showAllLv: 'Tous les niveaux ({n})', str: 'Force', dex: 'Dextérité', int: 'Intelligence', skSlots: 'Emplacements', skSealed: 'Mana scellé', skFixed: 'Affixes fixes', levelSame: 'Pareil à chaque niveau', skKind: 'Genre', noStatName: 'stat {id} (pas encore de nom)', showAll: 'Tout afficher ({n})', rawToggle: 'Détails techniques / brut', sameAll: 'Pareil sur chaque ligne', usually: 'sauf là où c’est indiqué', effect: 'Effet', groupN: 'Groupe {g}',
   },
   // Russe et chinois : seulement les textes des tableaux de valeurs ; le reste retombe sur l'anglais.
-  ru: { sysPen: "Исправить текст этой системы", sysEn: "Текст на английском: одна строка руководства на строку, пустая строка между частями", sysHelp: "Отправляются только изменённые строки, валидатор проверяет каждую перед показом.", sysSame: "Ничего не изменилось.", apiSent: "Отправлено инструментом через API (его ключ)", patchL: "версия игры", nmPen: "Предложить название для этого id", nmTitle: "Название: {what} {id}", nm_tag: "тег", nm_stat: "стат", nm_weapon: "тип оружия", nmCur: "Текущее название", nmNone: "пока нет", nmEn: "Название на английском (обязательно)", nmHelp: "Название, как его показывает игра. После одобрения валидатором оно появится везде, где встречается этот id, и в API.", nmStatHelp: "Пишите {v} на месте значения, например +{v}% Fire Damage. После одобрения появится везде, где встречается этот стат, и в API.", nmOther: "Другие языки (необязательно)", descPen: "Предложить новое описание", descEn: "Описание на английском (обязательно): пустая строка разделяет части", descHelp: "Пишите числа для 20 уровня: таблица по уровням подставит значения каждого уровня.", descNone: "Описания пока нет.", descCommunity: "Текст предложен игроком и одобрен валидатором, на 20 уровне; таблица ниже подставляет значения каждого уровня.", lvShortNote: "Только строки, значения которых меняются с уровнем. «Полный текст по уровням» показывает всё описание.", lvNoChange: "Ни одна строка описания не меняется с уровнем.", lvChanges: "Что меняется", fullText: "Полный текст по уровням", shortText: "Только изменения", propose: 'Предложить исправление', pickHelp: 'Нажмите ✎ рядом со значением, чтобы предложить исправление, или найдите его в технических деталях.', levelL: 'Уровень', fieldL: 'Поле', searchVals: 'Поиск значения', allVals: 'Все значения ({n})', skTitle: 'Умение', skType: 'Тип', skTags: 'Теги', skOtherTags: 'Скрытые теги', skMain: 'Основной атрибут', skWeapons: 'Оружие', skNeeds: 'Поддерживает', skExcludes: 'Не поддерживает', skMana: 'Множитель затрат маны', skCast: 'Время применения', skEff: 'Эффективность добавленного урона', skDesc: 'Описание', skDescNote: 'Текст игры (английский) из Torchlight of Building, на 20 уровне; таблица ниже подставляет значения каждого уровня.', skLevels: 'По уровням', skCharLv: 'Уровень персонажа', skLines: 'Постоянные эффекты', skAlts: 'Варианты', skMinion: 'Умения миньонов', skDamage: 'Значения урона', skDamageNote: 'Значения из {t} #{id}: ✎ предлагает исправление там.', showAllLv: 'Все уровни ({n})', str: 'Сила', dex: 'Ловкость', int: 'Интеллект', skSlots: 'Слоты', skSealed: 'Запечатанная мана', skFixed: 'Фиксированные аффиксы', levelSame: 'Одинаково на всех уровнях', skKind: 'Вид', noStatName: 'стат {id} (пока без названия)', showAll: 'Показать все ({n})', rawToggle: 'Технические детали / сырые данные', sameAll: 'Одинаково во всех строках', usually: 'кроме указанных строк', effect: 'Эффект', groupN: 'Группа {g}' },
-  zh: { sysPen: "修正此系统的文本", sysEn: "英文文本：每行对应指南的一行，各部分之间空一行", sysHelp: "只发送修改过的行，每行在显示前都由验证者检查。", sysSame: "没有改动。", apiSent: "由工具通过 API 发送（其密钥）", patchL: "游戏版本", nmPen: "为此 id 提出名称", nmTitle: "{what} {id} 的名称", nm_tag: "标签", nm_stat: "属性", nm_weapon: "武器类型", nmCur: "当前名称", nmNone: "暂无", nmEn: "英文名称（必填）", nmHelp: "游戏中显示的名称。验证者接受后，会显示在此 id 出现的所有地方以及 API 中。", nmStatHelp: "在数值的位置写 {v}，例如 +{v}% Fire Damage。接受后，会显示在此属性出现的所有地方以及 API 中。", nmOther: "其他语言（可选）", descPen: "提出新的描述", descEn: "英文描述（必填）：用空行分隔各部分", descHelp: "按 20 级填写数字：等级表会填入每级的数值。", descNone: "暂无描述。", descCommunity: "由玩家提出并经验证者接受的文本，为 20 级数值；下表填入每级数值。", lvShortNote: "只显示数值随等级变化的行。“每级完整文本”显示全部描述。", lvNoChange: "描述中没有随等级变化的行。", lvChanges: "变化内容", fullText: "每级完整文本", shortText: "只看变化", propose: '为此数值提出修正', pickHelp: '点击数值旁的 ✎ 提出修正，或在技术细节中搜索。', levelL: '等级', fieldL: '字段', searchVals: '搜索数值', allVals: '全部数值（{n}）', skTitle: '技能', skType: '类型', skTags: '标签', skOtherTags: '隐藏标签', skMain: '主属性', skWeapons: '武器', skNeeds: '辅助', skExcludes: '不能辅助', skMana: '魔力消耗倍率', skCast: '施法时间', skEff: '附加伤害效用', skDesc: '描述', skDescNote: '游戏文本（英文），来自 Torchlight of Building，为 20 级数值；下表填入每级数值。', skLevels: '按等级', skCharLv: '角色等级', skLines: '固定效果', skAlts: '变体', skMinion: '召唤物技能', skDamage: '伤害数值', skDamageNote: '数值来自 {t} #{id}：✎ 在那里提出修正。', showAllLv: '全部等级（{n}）', str: '力量', dex: '敏捷', int: '智慧', skSlots: '槽位', skSealed: '封印魔力', skFixed: '固定词缀', levelSame: '每级相同', skKind: '种类', noStatName: '属性 {id}（暂无名称）', showAll: '全部显示（{n}）', rawToggle: '技术细节 / 原始数据', sameAll: '每行相同', usually: '标注的行除外', effect: '效果', groupN: '组 {g}' },
+  ru: { rvTotal: "Ожидают проверки: {n}", loadMore: "Загрузить ещё (осталось {n})", selAll: "Выбрать все ({n})", selNone: "Снять выбор", selCount: "Выбрано: {n}", selCountSkip: "Выбрано: {n} · останутся в ожидании: {k}", selectOne: "Выбрать это предложение", bulkAccept: "Принять выбранное", bulkReject: "Отклонить выбранное", bulkCm: "Комментарий для всего выбранного (обязателен при отклонении)", grpTitle: "Группы", grpTables: "По таблице", grpAuthors: "По автору или ключу API", grpBatches: "По отправке (один запрос API)", grpCheck: "Выбрать группу ({n})", grpShow: "Показать только их", grpShowAll: "Показать все", grpInfo: "Предложений: {n} · значений: {c}", grpMine: "ваших: {n}", grpSamples: "Примеры (было → стало)", grpMore: "Ещё отправок не показано: {n}", showing: "Показано: {what}", single: "одно предложение", confirmAccept: "Принять предложения ({n}, значений: {c})?", confirmReject: "Отклонить предложения ({n}, значений: {c})?\nКомментарий: «{m}»", confirmSkip: "Останутся в ожидании: {k} (изменены с тех пор или ваши).", needComment: "Напишите комментарий для отклонения: авторы его увидят.", selEmpty: "Ничего не выбрано.", bulkDone: "Решено предложений: {n} (значений: {c}).", skippedHead: "Остались в ожидании: {n}", skip_conflict: "изменено с тех пор", skip_own: "ваше предложение", skip_empty: "больше нечего решать", sysPen: "Исправить текст этой системы", sysEn: "Текст на английском: одна строка руководства на строку, пустая строка между частями", sysHelp: "Отправляются только изменённые строки, валидатор проверяет каждую перед показом.", sysSame: "Ничего не изменилось.", apiSent: "Отправлено инструментом через API (его ключ)", patchL: "версия игры", nmPen: "Предложить название для этого id", nmTitle: "Название: {what} {id}", nm_tag: "тег", nm_stat: "стат", nm_weapon: "тип оружия", nmCur: "Текущее название", nmNone: "пока нет", nmEn: "Название на английском (обязательно)", nmHelp: "Название, как его показывает игра. После одобрения валидатором оно появится везде, где встречается этот id, и в API.", nmStatHelp: "Пишите {v} на месте значения, например +{v}% Fire Damage. После одобрения появится везде, где встречается этот стат, и в API.", nmOther: "Другие языки (необязательно)", descPen: "Предложить новое описание", descEn: "Описание на английском (обязательно): пустая строка разделяет части", descHelp: "Пишите числа для 20 уровня: таблица по уровням подставит значения каждого уровня.", descNone: "Описания пока нет.", descCommunity: "Текст предложен игроком и одобрен валидатором, на 20 уровне; таблица ниже подставляет значения каждого уровня.", lvShortNote: "Только строки, значения которых меняются с уровнем. «Полный текст по уровням» показывает всё описание.", lvNoChange: "Ни одна строка описания не меняется с уровнем.", lvChanges: "Что меняется", fullText: "Полный текст по уровням", shortText: "Только изменения", propose: 'Предложить исправление', pickHelp: 'Нажмите ✎ рядом со значением, чтобы предложить исправление, или найдите его в технических деталях.', levelL: 'Уровень', fieldL: 'Поле', searchVals: 'Поиск значения', allVals: 'Все значения ({n})', skTitle: 'Умение', skType: 'Тип', skTags: 'Теги', skOtherTags: 'Скрытые теги', skMain: 'Основной атрибут', skWeapons: 'Оружие', skNeeds: 'Поддерживает', skExcludes: 'Не поддерживает', skMana: 'Множитель затрат маны', skCast: 'Время применения', skEff: 'Эффективность добавленного урона', skDesc: 'Описание', skDescNote: 'Текст игры (английский) из Torchlight of Building, на 20 уровне; таблица ниже подставляет значения каждого уровня.', skLevels: 'По уровням', skCharLv: 'Уровень персонажа', skLines: 'Постоянные эффекты', skAlts: 'Варианты', skMinion: 'Умения миньонов', skDamage: 'Значения урона', skDamageNote: 'Значения из {t} #{id}: ✎ предлагает исправление там.', showAllLv: 'Все уровни ({n})', str: 'Сила', dex: 'Ловкость', int: 'Интеллект', skSlots: 'Слоты', skSealed: 'Запечатанная мана', skFixed: 'Фиксированные аффиксы', levelSame: 'Одинаково на всех уровнях', skKind: 'Вид', noStatName: 'стат {id} (пока без названия)', showAll: 'Показать все ({n})', rawToggle: 'Технические детали / сырые данные', sameAll: 'Одинаково во всех строках', usually: 'кроме указанных строк', effect: 'Эффект', groupN: 'Группа {g}' },
+  zh: { rvTotal: "{n} 条提议待审", loadMore: "加载更多（剩余 {n}）", selAll: "全选（{n}）", selNone: "取消选择", selCount: "已选 {n}", selCountSkip: "已选 {n} · {k} 条将保持待审", selectOne: "选择此提议", bulkAccept: "接受所选", bulkReject: "拒绝所选", bulkCm: "对所选全部的备注（拒绝时必填）", grpTitle: "分组", grpTables: "按数据表", grpAuthors: "按作者或 API 密钥", grpBatches: "按发送批次（同一 API 请求）", grpCheck: "选择此组（{n}）", grpShow: "只显示这些", grpShowAll: "显示全部", grpInfo: "{n} 条提议 · {c} 个数值", grpMine: "其中 {n} 条是你的", grpSamples: "示例（修改前 → 修改后）", grpMore: "另有 {n} 个批次未显示", showing: "显示：{what}", single: "单条提议", confirmAccept: "接受 {n} 条提议（{c} 个数值）？", confirmReject: "拒绝 {n} 条提议（{c} 个数值）？\n备注：“{m}”", confirmSkip: "{k} 条将保持待审（之后已改动，或是你自己的）。", needComment: "拒绝时请写备注：提议者会看到。", selEmpty: "未选择任何内容。", bulkDone: "已处理 {n} 条提议（{c} 个数值）。", skippedHead: "{n} 条保持待审：", skip_conflict: "之后已改动", skip_own: "你自己的提议", skip_empty: "已无待审内容", sysPen: "修正此系统的文本", sysEn: "英文文本：每行对应指南的一行，各部分之间空一行", sysHelp: "只发送修改过的行，每行在显示前都由验证者检查。", sysSame: "没有改动。", apiSent: "由工具通过 API 发送（其密钥）", patchL: "游戏版本", nmPen: "为此 id 提出名称", nmTitle: "{what} {id} 的名称", nm_tag: "标签", nm_stat: "属性", nm_weapon: "武器类型", nmCur: "当前名称", nmNone: "暂无", nmEn: "英文名称（必填）", nmHelp: "游戏中显示的名称。验证者接受后，会显示在此 id 出现的所有地方以及 API 中。", nmStatHelp: "在数值的位置写 {v}，例如 +{v}% Fire Damage。接受后，会显示在此属性出现的所有地方以及 API 中。", nmOther: "其他语言（可选）", descPen: "提出新的描述", descEn: "英文描述（必填）：用空行分隔各部分", descHelp: "按 20 级填写数字：等级表会填入每级的数值。", descNone: "暂无描述。", descCommunity: "由玩家提出并经验证者接受的文本，为 20 级数值；下表填入每级数值。", lvShortNote: "只显示数值随等级变化的行。“每级完整文本”显示全部描述。", lvNoChange: "描述中没有随等级变化的行。", lvChanges: "变化内容", fullText: "每级完整文本", shortText: "只看变化", propose: '为此数值提出修正', pickHelp: '点击数值旁的 ✎ 提出修正，或在技术细节中搜索。', levelL: '等级', fieldL: '字段', searchVals: '搜索数值', allVals: '全部数值（{n}）', skTitle: '技能', skType: '类型', skTags: '标签', skOtherTags: '隐藏标签', skMain: '主属性', skWeapons: '武器', skNeeds: '辅助', skExcludes: '不能辅助', skMana: '魔力消耗倍率', skCast: '施法时间', skEff: '附加伤害效用', skDesc: '描述', skDescNote: '游戏文本（英文），来自 Torchlight of Building，为 20 级数值；下表填入每级数值。', skLevels: '按等级', skCharLv: '角色等级', skLines: '固定效果', skAlts: '变体', skMinion: '召唤物技能', skDamage: '伤害数值', skDamageNote: '数值来自 {t} #{id}：✎ 在那里提出修正。', showAllLv: '全部等级（{n}）', str: '力量', dex: '敏捷', int: '智慧', skSlots: '槽位', skSealed: '封印魔力', skFixed: '固定词缀', levelSame: '每级相同', skKind: '种类', noStatName: '属性 {id}（暂无名称）', showAll: '全部显示（{n}）', rawToggle: '技术细节 / 原始数据', sameAll: '每行相同', usually: '标注的行除外', effect: '效果', groupN: '组 {g}' },
 };
 const DL = DH[LANG] || DH.en;
 const dt = (k, v) => String(DL[k] ?? DH.en[k] ?? k).replace(/\{(\w+)\}/g, (m, n) => (v && v[n] != null ? v[n] : m));
@@ -1541,38 +1543,177 @@ async function renderMine() {
 }
 
 // ---------------- /data/review ----------------
+// Liste paginée (vrai total, « Charger la suite »), groupes (table, auteur ou clé API, envoi) et sélection : toutes les
+// propositions en attente, des groupes entiers, ou cochées une à une, moins celles décochées. La sélection est envoyée
+// au serveur telle quelle (POST /api/datahub/decide-bulk) : elle couvre aussi les propositions pas encore chargées.
 let rvTab = 'pending';
+let rvFilter = {};
+let rvSel = { all: false, groups: [], ids: new Set(), exclude: new Set() };
+let rvLoaded = [];
+let rvGroups = null;
+const rvSelReset = () => { rvSel = { all: false, groups: [], ids: new Set(), exclude: new Set() }; };
+const gKey = (g) => JSON.stringify({ table: g.table || undefined, author: g.author || undefined, batch: g.batch || undefined });
+const gMatch = (g, p) => (!g.table || g.table === p.table) && (!g.author || g.author === p.author) && (!g.batch || g.batch === p.batch);
+const rvIsSel = (p) => !rvSel.exclude.has(p.id) && (rvSel.all || rvSel.ids.has(p.id) || rvSel.groups.some((g) => gMatch(g, p)));
+const rvSelBody = () => ({ all: rvSel.all, groups: rvSel.groups, ids: [...rvSel.ids], exclude: [...rvSel.exclude] });
+const rvSelEmpty = () => !rvSel.all && !rvSel.groups.length && !rvSel.ids.size;
+const tableTitle = (id) => ((IDX && IDX.tables.find((x) => x.id === id)) || {}).title || id;
 async function pageReview() {
   if (!ME.user) { root.innerHTML = `<section class="pagehead"><h1>${esc(dt('rvTitle'))}</h1></section><div class="card"><p>${esc(dt('rvOnly'))}</p><a class="btn primary" href="${loginHref()}">${esc(dt('login'))}</a></div>`; return; }
   if (!ME.validator) { root.innerHTML = `<section class="pagehead"><h1>${esc(dt('rvTitle'))}</h1></section><div class="card"><p>${esc(dt('rvOnly'))}</p></div>`; return; }
+  setTop(); // barre de la sélection collée sous l'en-tête du site
   root.innerHTML = `<section class="pagehead"><h1>${esc(dt('rvTitle'))}</h1><p>${esc(dt('rvSub'))}</p><p><a href="/data">← ${esc(dt('title'))}</a></p></section>
     <div class="filters"><div class="seg"><button data-tab="pending" class="${rvTab === 'pending' ? 'on' : ''}">${esc(dt('tabPending'))}</button><button data-tab="done" class="${rvTab === 'done' ? 'on' : ''}">${esc(dt('tabDone'))}</button></div></div>
-    <div id="rvList"></div>${ME.admin ? '<div id="rvAdmin"></div>' : ''}`;
-  root.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { rvTab = b.dataset.tab; pageReview(); }));
-  await renderReviewList();
+    <div id="rvBulk"></div><div id="rvGroups"></div><div id="rvList"></div>${ME.admin ? '<div id="rvAdmin"></div>' : ''}`;
+  root.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { rvTab = b.dataset.tab; rvFilter = {}; rvSelReset(); pageReview(); }));
+  await renderReview();
   if (ME.admin) renderAdmin();
 }
+async function renderReview() {
+  if (rvTab === 'pending') {
+    rvGroups = await call('GET', '/api/datahub/proposals/groups');
+    renderGroups();
+  }
+  await renderReviewList();
+}
+// Barre de la sélection : « Tout cocher (n) », nombre coché, commentaire, Accepter / Refuser la sélection.
+function renderBulk(total) {
+  const box = $('rvBulk');
+  if (!box) return;
+  if (rvTab !== 'pending' || !total) { box.innerHTML = ''; return; }
+  box.innerHTML = `<div class="card dh-bulk"><div class="dh-actions">
+      <label class="dh-chk"><input type="checkbox" id="selAll" ${rvSel.all && !rvSel.exclude.size ? 'checked' : ''}> <b>${esc(dt('selAll', { n: total }))}</b></label>
+      <span id="selCount" class="small muted"></span><button class="btn small" id="selNone">${esc(dt('selNone'))}</button></div>
+    <div class="dh-actions"><input type="text" id="bulkCm" placeholder="${esc(dt('bulkCm'))}" maxlength="500">
+      <button class="btn small primary" id="bulkA">${esc(dt('bulkAccept'))}</button><button class="btn small danger" id="bulkR">${esc(dt('bulkReject'))}</button></div><div id="bulkOut"></div></div>`;
+  $('selAll').onchange = (e) => { rvSelReset(); rvSel.all = e.target.checked; rvSync(); };
+  $('selNone').onclick = () => { rvSelReset(); rvSync(); };
+  $('bulkA').onclick = () => rvBulk('accept');
+  $('bulkR').onclick = () => rvBulk('reject');
+  rvCount();
+}
+let rvCountT = null;
+let rvCountN = 0;
+function rvCount() {
+  clearTimeout(rvCountT);
+  const el = $('selCount');
+  if (!el) return;
+  if (rvSelEmpty()) { el.textContent = dt('selCount', { n: 0 }); return; }
+  const n = ++rvCountN;
+  rvCountT = setTimeout(async () => {
+    try {
+      const r = await call('POST', '/api/datahub/decide-bulk', { selection: rvSelBody(), decision: 'accept', dryRun: true });
+      if (n === rvCountN && $('selCount')) $('selCount').textContent = r.skipped.length ? dt('selCountSkip', { n: r.selected, k: r.skipped.length }) : dt('selCount', { n: r.selected });
+    } catch (e) { if ($('selCount')) $('selCount').textContent = e.message; }
+  }, 250);
+}
+// Cases à jour après un changement de la sélection (sans recharger la liste).
+function rvSync() {
+  document.querySelectorAll('[data-ps]').forEach((c) => { const p = rvLoaded.find((x) => x.id === +c.dataset.ps); if (p) c.checked = rvIsSel(p); });
+  document.querySelectorAll('[data-g]').forEach((c) => (c.checked = rvSel.groups.some((g) => gKey(g) === c.dataset.g)));
+  if ($('selAll')) $('selAll').checked = rvSel.all && !rvSel.exclude.size;
+  rvCount();
+}
+function renderGroups() {
+  const box = $('rvGroups');
+  const G = rvGroups;
+  if (!box || !G || !G.total) { if (box) box.innerHTML = ''; return; }
+  const sample = (s) => `<tr><td class="dh-mono small"><a href="${rowHref(s.table, s.row)}" target="_blank">${esc(s.rowLabel || s.row)}</a></td><td class="small" title="${esc(s.pathText)}">${esc(s.path && s.path.length ? pathLabel(s.table, null, s.path) : s.pathText)}</td><td class="old v">${esc(short(s.old, 120))}</td><td class="new v">${esc(short(s.new, 120))}</td></tr>`;
+  const row = (g, label) => {
+    const f = { table: g.table, author: g.author, batch: g.batch };
+    const k = gKey(f);
+    return `<div class="dh-grp"><div class="dh-actions">
+        <label class="dh-chk"><input type="checkbox" data-g="${esc(k)}" ${rvSel.groups.some((x) => gKey(x) === k) ? 'checked' : ''}> ${esc(dt('grpCheck', { n: g.n }))}</label>
+        <b>${label}</b><span class="small muted">${esc(dt('grpInfo', { n: g.n, c: g.changes }))}${g.mine ? ` · ${esc(dt('grpMine', { n: g.mine }))}` : ''}</span>
+        <button class="btn small" data-show="${esc(k)}">${esc(dt('grpShow'))}</button></div>
+      ${g.samples.length ? `<details><summary class="small">${esc(dt('grpSamples'))}</summary><table class="dh-diff">${g.samples.map(sample).join('')}</table></details>` : ''}</div>`;
+  };
+  const api = (g) => (g.api ? ` <span class="tag dh-api" title="${esc(dt('apiSent'))}">API</span>` : '');
+  const batchLabel = (g) => `${esc(g.label)}${api(g)} · ${esc(when(g.at))} · ${esc(g.tables.map(tableTitle).join(', '))}${/^p\d+$/.test(g.batch) ? ` · <span class="muted">${esc(dt('single'))} #${esc(g.batch.slice(1))}</span>` : ''}`;
+  const sec = (title, list, label, open) => `<details class="dh-grps" ${open ? 'open' : ''}><summary><b>${esc(title)}</b> <span class="muted small">(${list.length})</span></summary>${list.map((g) => row(g, label(g))).join('')}</details>`;
+  box.innerHTML = `<div class="card"><h3>${esc(dt('grpTitle'))} · ${esc(dt('rvTotal', { n: G.total }))}</h3>
+    ${sec(dt('grpTables'), G.tables, (g) => esc(tableTitle(g.table)), true)}
+    ${sec(dt('grpAuthors'), G.authors, (g) => `${esc(g.label)}${api(g)}`, true)}
+    ${sec(dt('grpBatches'), G.batches, batchLabel, G.batches.length <= 10)}
+    ${G.batchCount > G.batches.length ? `<p class="small muted">${esc(dt('grpMore', { n: G.batchCount - G.batches.length }))}</p>` : ''}</div>`;
+  box.querySelectorAll('[data-g]').forEach((c) => (c.onchange = () => {
+    const f = JSON.parse(c.dataset.g);
+    rvSel.groups = rvSel.groups.filter((x) => gKey(x) !== c.dataset.g);
+    // Cocher un groupe recoche ses propositions décochées ; le décocher décoche celles cochées une à une.
+    for (const p of rvLoaded) if (gMatch(f, p)) { rvSel.exclude.delete(p.id); if (!c.checked) rvSel.ids.delete(p.id); }
+    if (c.checked) rvSel.groups.push(f);
+    rvSync();
+  }));
+  box.querySelectorAll('[data-show]').forEach((b) => (b.onclick = () => { rvFilter = JSON.parse(b.dataset.show); renderReviewList(); }));
+}
+const filterLabel = (f) => [f.table && tableTitle(f.table), f.author && ((rvGroups && rvGroups.authors.find((a) => a.author === f.author)) || {}).label, f.batch && (/^p\d+$/.test(f.batch) ? `#${f.batch.slice(1)}` : f.batch)].filter(Boolean).join(' · ');
+const listUrl = (offset) => `/api/datahub/proposals?status=${rvTab}&offset=${offset}${['table', 'author', 'batch'].map((k) => (rvFilter[k] ? `&${k}=${encodeURIComponent(rvFilter[k])}` : '')).join('')}`;
 async function renderReviewList() {
   const box = $('rvList');
-  const { proposals } = await call('GET', `/api/datahub/proposals?status=${rvTab}`);
-  if (!proposals.length) { box.innerHTML = `<div class="card"><p class="muted">${esc(dt('rvNone'))}</p></div>`; return; }
-  box.innerHTML = proposals.map((p) => `<div class="card" data-p="${p.id}">${propHead(p)}${diffTable(p, rvTab === 'pending' && !p.mine)}
-    ${rvTab === 'pending' && !p.mine ? `<div class="dh-actions"><input type="text" data-cm placeholder="${esc(dt('comment'))}" maxlength="500">
+  const r = await call('GET', listUrl(0));
+  rvLoaded = [];
+  renderBulk(rvTab === 'pending' ? (rvGroups || { total: r.total }).total : 0);
+  const head = Object.keys(rvFilter).length ? `<div class="dh-actions"><span>${esc(dt('showing', { what: filterLabel(rvFilter) }))} — ${esc(dt('rvTotal', { n: r.total }))}</span><button class="btn small" id="rvAllF">${esc(dt('grpShowAll'))}</button></div>`
+    : `<p class="muted small">${esc(dt('rvTotal', { n: r.total }))}</p>`;
+  if (!r.proposals.length) { box.innerHTML = `${Object.keys(rvFilter).length ? head : ''}<div class="card"><p class="muted">${esc(dt('rvNone'))}</p></div>`; if ($('rvAllF')) $('rvAllF').onclick = () => { rvFilter = {}; renderReviewList(); }; return; }
+  box.innerHTML = `${rvTab === 'pending' ? head : ''}<div id="rvItems"></div><div id="rvMore"></div>`;
+  if ($('rvAllF')) $('rvAllF').onclick = () => { rvFilter = {}; renderReviewList(); };
+  appendProposals(r);
+}
+function appendProposals(r) {
+  const items = $('rvItems');
+  const pend = rvTab === 'pending';
+  rvLoaded.push(...r.proposals);
+  const html = r.proposals.map((p) => `<div class="card" data-p="${p.id}">${pend ? `<label class="dh-chk dh-pick" title="${esc(dt('selectOne'))}"><input type="checkbox" data-ps="${p.id}" ${rvIsSel(p) ? 'checked' : ''}></label>` : ''}${propHead(p)}${diffTable(p, pend && !p.mine)}
+    ${pend && !p.mine ? `<div class="dh-actions"><input type="text" data-cm placeholder="${esc(dt('comment'))}" maxlength="500">
       <button class="btn small primary" data-sel="accept">${esc(dt('acceptSel'))}</button><button class="btn small danger" data-sel="reject">${esc(dt('rejectSel'))}</button>
       ${(p.counts.pending || 0) > 1 ? `<button class="btn small" data-allp="accept">${esc(dt('acceptAll', { n: p.counts.pending }))}</button><button class="btn small danger" data-allp="reject">${esc(dt('rejectAll', { n: p.counts.pending }))}</button>` : ''}</div><div data-out></div>` : ''}</div>`).join('');
-  box.querySelectorAll('[data-p]').forEach((card) => {
-    const out = card.querySelector('[data-out]');
-    const comment = () => (card.querySelector('[data-cm]') || {}).value || '';
-    const send = async (body) => {
-      try { await call('POST', '/api/datahub/decide', { ...body, comment: comment() }); await renderReviewList(); } catch (e) { msg(out, false, e.message); }
-    };
-    const decide = (ids, decision) => (ids.length ? send({ changeIds: ids, decision }) : null);
-    card.querySelectorAll('[data-allp]').forEach((b) => (b.onclick = () => send({ proposalId: +card.dataset.p, decision: b.dataset.allp })));
-    const all = card.querySelector('[data-all]');
-    if (all) all.onchange = () => card.querySelectorAll('[data-c]').forEach((c) => (c.checked = all.checked));
-    card.querySelectorAll('[data-one]').forEach((b) => (b.onclick = () => decide([+b.dataset.id], b.dataset.one)));
-    card.querySelectorAll('[data-sel]').forEach((b) => (b.onclick = () => decide([...card.querySelectorAll('[data-c]:checked')].map((c) => +c.dataset.c), b.dataset.sel)));
-  });
+  items.insertAdjacentHTML('beforeend', html);
+  for (const p of r.proposals) bindCard(items.querySelector(`[data-p="${p.id}"]`), p);
+  const more = $('rvMore');
+  more.innerHTML = r.nextOffset != null ? `<div class="dh-pager"><button class="btn" id="rvMoreB">${esc(dt('loadMore', { n: r.total - r.nextOffset }))}</button></div>` : '';
+  if (r.nextOffset != null) $('rvMoreB').onclick = async () => { $('rvMoreB').disabled = true; appendProposals(await call('GET', listUrl(r.nextOffset))); };
+}
+function bindCard(card, p) {
+  const out = card.querySelector('[data-out]');
+  const comment = () => (card.querySelector('[data-cm]') || {}).value || '';
+  const send = async (body) => {
+    try { await call('POST', '/api/datahub/decide', { ...body, comment: comment() }); await renderReview(); } catch (e) { msg(out, false, e.message); }
+  };
+  const decide = (ids, decision) => (ids.length ? send({ changeIds: ids, decision }) : null);
+  const pick = card.querySelector('[data-ps]');
+  if (pick) pick.onchange = () => {
+    if (pick.checked) { rvSel.exclude.delete(p.id); if (!rvIsSel(p)) rvSel.ids.add(p.id); } else { rvSel.ids.delete(p.id); if (rvIsSel(p)) rvSel.exclude.add(p.id); }
+    rvSync();
+  };
+  card.querySelectorAll('[data-allp]').forEach((b) => (b.onclick = () => send({ proposalId: +card.dataset.p, decision: b.dataset.allp })));
+  const all = card.querySelector('[data-all]');
+  if (all) all.onchange = () => card.querySelectorAll('[data-c]').forEach((c) => (c.checked = all.checked));
+  card.querySelectorAll('[data-one]').forEach((b) => (b.onclick = () => decide([+b.dataset.id], b.dataset.one)));
+  card.querySelectorAll('[data-sel]').forEach((b) => (b.onclick = () => decide([...card.querySelectorAll('[data-c]:checked')].map((c) => +c.dataset.c), b.dataset.sel)));
+}
+// Décision groupée : le serveur compte d'abord (confirmation avec le nombre), puis décide ; les propositions en conflit
+// (ou les siennes, pour accepter) restent en attente et sont listées.
+async function rvBulk(decision) {
+  const out = $('bulkOut');
+  const m = ($('bulkCm').value || '').trim();
+  if (rvSelEmpty()) return msg(out, false, dt('selEmpty'));
+  if (decision === 'reject' && m.length < 3) return msg(out, false, dt('needComment'));
+  try {
+    const body = { selection: rvSelBody(), decision, comment: m };
+    const plan = await call('POST', '/api/datahub/decide-bulk', { ...body, dryRun: true });
+    if (!plan.decided) return msg(out, false, plan.selected ? `${dt('skippedHead', { n: plan.skipped.length })} ${plan.skipped.slice(0, 10).map((s) => `#${s.id} (${dt('skip_' + s.reason)})`).join(', ')}` : dt('selEmpty'));
+    const q = dt(decision === 'accept' ? 'confirmAccept' : 'confirmReject', { n: plan.decided, c: plan.changes, m }) + (plan.skipped.length ? `\n${dt('confirmSkip', { k: plan.skipped.length })}` : '');
+    if (!confirm(q)) return;
+    $('bulkA').disabled = $('bulkR').disabled = true;
+    const r = await call('POST', '/api/datahub/decide-bulk', body);
+    rvSelReset();
+    await renderReview();
+    const o = $('bulkOut');
+    if (o) {
+      o.innerHTML = `<div class="dh-msg ok">${esc(dt('bulkDone', { n: r.decided, c: r.changes }))}</div>${r.skipped.length ? `<div class="dh-msg err">${esc(dt('skippedHead', { n: r.skipped.length }))}<ul>${r.skipped.slice(0, 50).map((s) => `<li>#${s.id} : ${esc(dt('skip_' + s.reason))}${s.detail ? ` — <span class="dh-mono small">${esc(s.detail)}</span>` : ''}</li>`).join('')}</ul></div>` : ''}`;
+    }
+  } catch (e) { msg($('bulkOut') || out, false, e.message); if ($('bulkA')) $('bulkA').disabled = $('bulkR').disabled = false; }
 }
 async function renderAdmin() {
   const box = $('rvAdmin');
