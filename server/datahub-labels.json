@@ -9,6 +9,13 @@
     { "id": "enemies", "en": "Monsters and minions", "fr": "Monstres et serviteurs", "icon": "👹" },
     { "id": "technical", "en": "Technical tables", "fr": "Tables techniques", "icon": "⚙️" }
   ],
+  "_categories": "Catégories de /api/data/v1/categories : chaque thème (groups) en est une, plus ces découpages plus fins pour un planificateur de builds (une table peut être dans un thème et une catégorie fine).",
+  "categories": [
+    { "id": "supports", "en": "Support skills", "fr": "Compétences de soutien", "desc": { "en": "Support skills only (the skills theme also has them).", "fr": "Les compétences de soutien seules (le thème compétences les contient aussi)." }, "tables": ["supports"] },
+    { "id": "items", "en": "Item bases", "fr": "Bases d'objets", "desc": { "en": "Item bases, their details, item kinds and prisms, without affixes.", "fr": "Bases d'objets, leurs détails, genres d'objets et prismes, sans les affixes." }, "tables": ["item-bases", "item-base-details", "item-kinds", "prisms"] },
+    { "id": "affixes", "en": "Affixes", "fr": "Affixes", "desc": { "en": "Gear affixes, affix pools and Auction House affix searches.", "fr": "Affixes d'équipement, réserves d'affixes et recherches d'affixes de l'hôtel des ventes." }, "tables": ["affixes", "affixes-2", "affix-pools", "xchg-affix-refers"] },
+    { "id": "legendaries", "en": "Legendary items", "fr": "Objets légendaires", "desc": { "en": "Legendary items only.", "fr": "Les objets légendaires seuls." }, "tables": ["legendaries"] }
+  ],
   "tables": {
     "skill-damage": { "group": "skills", "en": "Skill damage by level", "fr": "Dégâts des compétences par niveau", "one": { "en": "Damage", "fr": "Dégâts" },
       "desc": { "en": "The base damage of each skill, level by level (minimum and maximum), and the effectiveness of added damage.", "fr": "Les dégâts de base de chaque compétence, niveau par niveau (minimum et maximum), et l'efficacité des dégâts ajoutés." } },

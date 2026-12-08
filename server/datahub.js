@@ -362,6 +362,11 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
   }
   const packName = () => `pack.${String(patch()).toLowerCase().replace(/[^a-z0-9]+/g, '-')}-r${metaGet('pack_rev', '0')}.json`;
   let packTimer = null;
+  // Paquet complet puis catégories (/api/data/v1/categories/…) refaits pour la nouvelle révision.
+  function packJob() {
+    try { writePack(); } catch (e) { console.error('datahub pack', e); }
+    try { prebuildCategories(); } catch (e) { console.error('datahub categories', e); }
+  }
   function writePack() {
     clearTimeout(packTimer); packTimer = null;
     const name = packName();
@@ -377,7 +382,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
     metaSet('pack_rev', +metaGet('pack_rev', '0') + 1);
     for (const t of tbls) writeTable(t);
     clearTimeout(packTimer);
-    packTimer = setTimeout(() => { try { writePack(); } catch (e) { console.error('datahub pack', e); } }, 3000);
+    packTimer = setTimeout(packJob, 3000);
     packTimer.unref();
   }
   const credits = () => Object.entries(MANIFEST.sources).map(([id, s]) => ({ id, label: s.label, url: s.url, license: s.license, credit: s.credit }));
@@ -436,7 +441,8 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
     }
     for (const t of db.prepare('SELECT id FROM hub_tables').all()) writeTable(t.id);
     // Paquet complet : plus tard (gros fichier), ou à la première demande.
-    if (!fs.existsSync(path.join(OUT_DIR, packName()))) { clearTimeout(packTimer); packTimer = setTimeout(() => { try { writePack(); } catch (e) { console.error('datahub pack', e); } }, 5000); packTimer.unref(); }
+    // Catégories : en mémoire seulement, donc refaites à chaque démarrage.
+    clearTimeout(packTimer); packTimer = setTimeout(packJob, 5000); packTimer.unref();
     return { imported, proposed };
   }
 
@@ -797,6 +803,110 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       updatedAt: new Date(t.updated_at).toISOString(),
       download: { latest: `/api/data/v1/download/${t.id}.json`, versioned: `/api/data/v1/download/${latest}` } };
   }
+  // Thèmes de la page /data : une table sans libellé (ajoutée plus tard) va dans « Technique » plutôt que de disparaître.
+  function groupsOf(ids) {
+    const order = [...Object.keys(LABELS.tables), ...ids.filter((id) => !LABELS.tables[id])];
+    const groupOf = (id) => (LABELS.tables[id] && LABELS.groups.some((g) => g.id === LABELS.tables[id].group) ? LABELS.tables[id].group : 'technical');
+    const gs = LABELS.groups.some((g) => g.id === 'technical') ? LABELS.groups : [...LABELS.groups, { id: 'technical', en: 'Technical', fr: 'Technique' }];
+    return gs.map((g) => ({ ...g, tables: order.filter((id) => groupOf(id) === g.id && ids.includes(id)) })).filter((g) => g.tables.length);
+  }
+
+  // ---------- Catégories : tout le contenu d'un thème (ou d'une catégorie fine) en un appel ----------
+  // Une catégorie = un thème de la page /data (kind "group"), ou un découpage plus fin pour un planificateur de builds
+  // (kind "game", LABELS.categories : supports, items, affixes, legendaries). Réponse construite une fois par état des
+  // données (révision du paquet, versions et nombres de lignes des tables, noms, patch), gardée gzippée en mémoire ;
+  // ETag faible tiré de cet état : un If-None-Match juste répond 304 sans rien construire.
+  function categoryDefs() {
+    const ids = db.prepare('SELECT id FROM hub_tables ORDER BY id').all().map((t) => t.id);
+    const groups = groupsOf(ids).map((g) => ({ id: g.id, kind: 'group', en: g.en, fr: g.fr, icon: g.icon || null, desc: null, tables: g.tables }));
+    const fine = (LABELS.categories || []).filter((c) => !groups.some((g) => g.id === c.id))
+      .map((c) => ({ id: c.id, kind: 'game', en: c.en, fr: c.fr, icon: c.icon || null, desc: c.desc || null, tables: (c.tables || []).filter((t) => ids.includes(t)) }))
+      .filter((c) => c.tables.length);
+    return [...groups, ...fine];
+  }
+  const tablesState = () => db.prepare('SELECT id, version, row_count FROM hub_tables ORDER BY id').all().map((t) => `${t.id}:${t.version}:${t.row_count}`).join(',');
+  function categories(lang) {
+    const all = new Map(db.prepare('SELECT * FROM hub_tables').all().map((t) => [t.id, t]));
+    return {
+      lang, patch: patch(), revision: +metaGet('pack_rev', '0'),
+      about: 'GET /api/data/v1/categories/{id} returns every table of a category with all its rows (no pagination). Optional: ?lang=en|fr|ru|zh|ko, ?tables=a,b (a subset of the category). ETag / If-None-Match -> 304.',
+      categories: categoryDefs().map((c) => ({
+        id: c.id, kind: c.kind, title: tr(c, lang) || c.id, description: tr(c.desc, lang), icon: c.icon,
+        rows: c.tables.reduce((n, id) => n + all.get(id).row_count, 0),
+        tables: c.tables.map((id) => { const t = all.get(id); return { id, title: tr(LABELS.tables[id], lang) || t.title, rows: t.row_count, version: t.version }; }),
+        url: `/api/data/v1/categories/${c.id}`,
+      })),
+    };
+  }
+  const CAT_CACHE = new Map(); // clé -> { gz, etag }, état des données courant seulement
+  let catState = '';
+  const CAT_CACHE_BYTES = 64 * 1024 * 1024;
+  function categoryPlan(id, q) {
+    const c = categoryDefs().find((x) => x.id === id);
+    if (!c) throw new HttpError(404, `unknown category "${String(id).slice(0, 40)}": see /api/data/v1/categories`);
+    const lang = langOf(q);
+    let tables = c.tables;
+    const want = q.get('tables');
+    if (want != null && want !== '') {
+      const asked = [...new Set(want.split(',').map((s) => s.trim()).filter(Boolean))];
+      const bad = asked.filter((t) => !c.tables.includes(t));
+      if (bad.length) throw new HttpError(400, `not in category "${c.id}": ${bad.slice(0, 5).join(', ')} (its tables: ${c.tables.join(', ')})`);
+      tables = c.tables.filter((t) => asked.includes(t));
+    }
+    const state = `${patch()}|${metaGet('pack_rev', '0')}|${metaGet('names_hash', '')}|${tablesState()}`;
+    if (state !== catState) { CAT_CACHE.clear(); catState = state; }
+    const key = `${c.id}|${lang}|${tables.join(',')}`;
+    const hash = require('crypto').createHash('sha1').update(`${state}|${key}`).digest('hex').slice(0, 20);
+    return { c, lang, tables, key, etag: `W/"cat-${c.id}-${lang}-${hash}"`, hash };
+  }
+  function categoryBuild(plan) {
+    const hit = CAT_CACHE.get(plan.key);
+    if (hit && hit.etag === plan.etag) return hit;
+    const { c, lang } = plan;
+    const body = {
+      format: 'tlicompanion-gamedata-category', formatVersion: 1,
+      category: { id: c.id, kind: c.kind, title: tr(c, lang) || c.id, description: tr(c.desc, lang) },
+      lang, patch: patch(), revision: +metaGet('pack_rev', '0'), version: plan.hash,
+      license: MANIFEST.license || 'CC0-1.0', homepage: `${SITE}/data`, namesNotice: NAMES.notice, credits: credits(),
+      _values: 'Each row has the table kind and source unless its "values" map gives another kind/source for a path (dotted, [n] for array items).',
+      tables: plan.tables.map((id) => {
+        const t = tableRow(id);
+        const { rows: count, ...meta } = tableMeta(t, lang);
+        const rows = db.prepare('SELECT id, data, meta, version FROM hub_rows WHERE tbl = ? ORDER BY rowid').all(id).map((r) => rowOut(t, r, lang));
+        return { ...meta, rowCount: count, rows };
+      }),
+    };
+    const out = { gz: zlib.gzipSync(Buffer.from(JSON.stringify(body)), { level: 6 }), etag: plan.etag };
+    // Mémoire bornée : les plus anciennes réponses partent d'abord (Map garde l'ordre d'insertion).
+    CAT_CACHE.delete(plan.key);
+    CAT_CACHE.set(plan.key, out);
+    let bytes = 0;
+    for (const v of CAT_CACHE.values()) bytes += v.gz.length;
+    for (const k of CAT_CACHE.keys()) { if (bytes <= CAT_CACHE_BYTES || CAT_CACHE.size <= 1) break; bytes -= CAT_CACHE.get(k).gz.length; CAT_CACHE.delete(k); }
+    return out;
+  }
+  // Après un changement (avec le paquet) : les catégories en anglais, entières, prêtes avant la première demande.
+  function prebuildCategories() {
+    const none = new URLSearchParams();
+    for (const c of categoryDefs()) categoryBuild(categoryPlan(c.id, none));
+  }
+  function serveCategory(req, res, id, q) {
+    const plan = categoryPlan(id, q);
+    const head = { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff', Vary: 'Accept-Encoding',
+      'Cache-Control': 'public, max-age=300', ETag: plan.etag, 'Access-Control-Expose-Headers': 'ETag' };
+    const inm = String(req.headers['if-none-match'] || '');
+    if (inm && (inm.trim() === '*' || inm.split(',').some((x) => x.trim().replace(/^W\//, '') === plan.etag.replace(/^W\//, '')))) {
+      res.writeHead(304, head);
+      res.end();
+      return;
+    }
+    const built = categoryBuild(plan);
+    const gz = /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''));
+    const data = gz ? built.gz : zlib.gunzipSync(built.gz);
+    res.writeHead(200, { ...head, ...(gz ? { 'Content-Encoding': 'gzip' } : {}), 'Content-Length': data.length });
+    res.end(req.method === 'HEAD' ? undefined : data);
+  }
+
   function index(lang) {
     const pn = packName();
     const tables = db.prepare('SELECT * FROM hub_tables ORDER BY id').all().map((t) => tableMeta(t, lang));
@@ -807,15 +917,10 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       names: { notice: NAMES.notice, languages: NAME_LANGS },
       kinds: Object.fromEntries(Object.entries(LABELS.kinds).map(([k, v]) => [k, { label: tr(v, lang), help: tr(v.help, lang) }])),
       fields: Object.fromEntries(Object.entries(LABELS.fields).map(([k, v]) => [k, { label: tr(v, lang), ...(v.unit ? { unit: v.unit } : {}) }])),
-      // Une table sans libellé (ajoutée plus tard) va dans « Technique » plutôt que de disparaître de la page.
-      groups: (() => {
-        const order = [...Object.keys(LABELS.tables), ...tables.map((t) => t.id).filter((id) => !LABELS.tables[id])];
-        const groupOf = (id) => (LABELS.tables[id] && LABELS.groups.some((g) => g.id === LABELS.tables[id].group) ? LABELS.tables[id].group : 'technical');
-        const gs = LABELS.groups.some((g) => g.id === 'technical') ? LABELS.groups : [...LABELS.groups, { id: 'technical', en: 'Technical', fr: 'Technique' }];
-        return gs.map((g) => ({ id: g.id, title: tr(g, lang), icon: g.icon, tables: order.filter((id) => groupOf(id) === g.id && tables.some((t) => t.id === id)) })).filter((g) => g.tables.length);
-      })(),
+      groups: groupsOf(tables.map((t) => t.id)).map((g) => ({ id: g.id, title: tr(g, lang), icon: g.icon, tables: g.tables })),
       tables,
       pack: { latest: '/api/data/v1/download/pack.json', versioned: `/api/data/v1/download/${pn}`, revision: +metaGet('pack_rev', '0') },
+      categories: { list: '/api/data/v1/categories', one: '/api/data/v1/categories/{id}' },
       notPublished: { held: MANIFEST.held || [], excluded: MANIFEST.excluded || [] },
     };
   }
@@ -1169,9 +1274,17 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
         serveFile(req, res, name, immutable);
         return true;
       }
+      // Contenu entier d'une catégorie : gros comme un téléchargement, même limite.
+      if ((m = /^\/api\/data\/v1\/categories\/([a-z0-9-]{1,40})$/.exec(p))) {
+        rateLimit('data-dl:' + clientIp(req), 30, 60000);
+        serveCategory(req, res, m[1], url.searchParams);
+        return true;
+      }
+      if (/^\/api\/data\/v1\/categories\//.test(p)) throw new HttpError(404, 'unknown category: see /api/data/v1/categories');
       rateLimit('data:' + clientIp(req), 120, 60000);
       let body;
       if (p === '/api/data/v1') body = index(langOf(url.searchParams));
+      else if (p === '/api/data/v1/categories') body = categories(langOf(url.searchParams));
       else if (p === '/api/data/v1/search') body = search(url.searchParams);
       else if (p === '/api/data/v1/entities') body = Entities.kinds(langOf(url.searchParams));
       else if (p === '/api/data/v1/hero-trees') body = Entities.heroTrees(langOf(url.searchParams));
