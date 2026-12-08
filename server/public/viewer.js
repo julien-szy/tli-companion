@@ -309,24 +309,6 @@ const loadData = Promise.all([
   fetch('/heroes.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) for (const h of j.heroes || []) if (h.trait && h.portrait) PORTRAITS.set(h.trait.toLowerCase(), h.portrait); }).catch(() => {}),
 ]);
 const PORTRAITS = new Map();
-// Prix du site pour le coût de l'équipement (ligue choisie dans le menu) : { league, items } ; null tant qu'ils ne
-// sont pas là, false si la demande a échoué. Pas attendus pour afficher le build : la page est refaite à leur arrivée.
-let PRICES = null;
-const priceMap = new Map(); // nom en minuscules -> objet coté (catégorie gear)
-const pricesReady = (typeof leagueReady !== 'undefined' ? leagueReady : Promise.resolve())
-  .then(() => fetch(typeof withLeague === 'function' ? withLeague('/api/prices/table') : '/api/prices/table'))
-  .then((r) => (r.ok ? r.json() : null))
-  .then((j) => {
-    if (!j || !Array.isArray(j.items)) { PRICES = false; return; }
-    PRICES = { league: j.league || '', items: j.items };
-    for (const p of j.items) if (p && p.cat === 'gear' && p.name) { const k = p.name.toLowerCase(); if (!priceMap.has(k) || (priceMap.get(k).stale && !p.stale)) priceMap.set(k, p); }
-  })
-  .catch(() => { PRICES = false; })
-  .then(() => { if (st.build) render(); });
-const leagueName = (id) => { const l = (typeof LEAGUES !== 'undefined' && Array.isArray(LEAGUES) ? LEAGUES : []).find((x) => x.id === id); return l ? l.name : id || ''; };
-// Objet légendaire porté qui a une page de prix (/prices/<id>), sinon null.
-const priceOf = (it) => (it && it.name && rarityOf(it) === 'leg' ? priceMap.get(String(it.name).toLowerCase()) || null : null);
-const feNum = (v) => (v >= 100 ? v.toLocaleString(LOCALE, { maximumFractionDigits: 0 }) : v.toLocaleString(LOCALE, { maximumFractionDigits: 2 }));
 // Icônes tirées de tlidb (copie servie sous /tlidb/) : mémoires du héros, suivants (lettre de recommandation), prismes.
 const TLIDB_IMG = '/tlidb/';
 const MEM_ICON = { origin: 'BenYuanDeZhuiYi', discipline: 'ShouJiDeZhuiYi', progress: 'FenJinDeZhuiYi' };
@@ -614,11 +596,8 @@ function itemCard(it, slot) {
     : '';
   const shown = all.filter((x) => x.t);
   const tag = corr ? `<span class="tag corr">${esc(vs('corroded'))} · ${esc(corr)}</span>` : '';
-  // Page de prix de l'objet (légendaire coté sur le site) : prix médian et lien.
-  const pr = priceOf(it);
-  const prTag = pr ? `<a class="iprice" href="/prices/${encodeURIComponent(pr.id)}"${pr.stale ? ` title="${esc(vs('costOldTip'))}"` : ''}>≈ ${esc(feNum(pr.price))} ${esc(vs('fe'))}${pr.stale ? ` <small>(${esc(vs('costOld'))})</small>` : ''} · ${esc(vs('seePrice'))} →</a>` : '';
   return `<div class="bv-item r-${r}">
-    <div class="ihead">${iconImg(ic, 'gic')}<div><div class="slot">${esc(slot || it.slot || '')}</div><div class="iname"><span${dxAttr(it.name, 'legendary,item,goods')}>${esc(it.name || '?')}</span></div>${base && base !== it.name ? `<div class="muted small"><span${dxAttr(base, 'item')}>${esc(base)}</span></div>` : ''}${tag}${prTag}</div></div>
+    <div class="ihead">${iconImg(ic, 'gic')}<div><div class="slot">${esc(slot || it.slot || '')}</div><div class="iname"><span${dxAttr(it.name, 'legendary,item,goods')}>${esc(it.name || '?')}</span></div>${base && base !== it.name ? `<div class="muted small"><span${dxAttr(base, 'item')}>${esc(base)}</span></div>` : ''}${tag}</div></div>
     ${body || (shown.length ? `<ul class="lines">${shown.map(li).join('')}</ul>` : '')}</div>`;
 }
 // Emplacements de l'équipement façon jeu : grille de 8 colonnes × 6 rangées (ligne, colonne de début / fin).
