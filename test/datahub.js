@@ -622,6 +622,62 @@ for (const t of manifest.tables) {
     assert.ok(au.some((a) => a.action === 'reject' && a.detail.bulk && a.detail.proposals.length === 5), 'journal : refus groupé');
     // Une seconde action groupée ne redécide rien : déjà plus en attente.
     assert.strictEqual(ok(await call('POST', '/api/datahub/decide-bulk', val, { selection: { ids: [fB1.proposals[7].id] }, decision: 'accept', dryRun: true }), 'déjà décidée').selected, 0);
+    // ---------- Catégories : tout le contenu d'un thème en un appel (TorchOfBuilding) ----------
+    // Une table de 250 lignes (plus que la page maximale de 100) dans le thème « technique ».
+    {
+      const now = Date.now();
+      db.prepare('INSERT INTO hub_tables (id, title, kind, ref, version, seed_hash, row_count, created_at, updated_at) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?)')
+        .run('stats', 'Stats', 'game-file', JSON.stringify({ source: 'tlicompanion-game-log' }), 'x', 250, now, now);
+      const ins = db.prepare('INSERT INTO hub_rows (tbl, id, data, meta, version, updated_at) VALUES (?, ?, ?, NULL, 1, ?)');
+      for (let i = 1; i <= 250; i++) ins.run('stats', String(i), JSON.stringify({ id: i }), now);
+    }
+    let cats = ok(await call('GET', '/api/data/v1/categories'), 'liste des catégories');
+    const tech = cats.categories.find((c) => c.id === 'technical');
+    assert.ok(tech && tech.kind === 'group', 'un thème est une catégorie');
+    assert.ok(['skills', 'refers', 'system', 'stats'].every((id) => tech.tables.some((x) => x.id === id)), 'tables du thème');
+    assert.strictEqual(tech.tables.find((x) => x.id === 'stats').rows, 250, 'nombre de lignes');
+    assert.strictEqual(tech.rows, tech.tables.reduce((n, x) => n + x.rows, 0));
+    assert.strictEqual(tech.url, '/api/data/v1/categories/technical');
+    assert.ok(!cats.categories.some((c) => c.id === 'supports'), 'catégorie fine sans table : absente');
+    assert.strictEqual(ok(await call('GET', '/api/data/v1/categories?lang=fr'), 'fr').categories.find((c) => c.id === 'technical').title, 'Tables techniques');
+    r = await call('GET', '/api/data/v1/categories/technical');
+    const cat = ok(r, 'catégorie entière');
+    assert.strictEqual(r.headers.get('access-control-allow-origin'), '*', 'ouvert sans clé, CORS');
+    assert.strictEqual(r.headers.get('content-encoding'), 'gzip', 'gzip');
+    assert.match(r.headers.get('vary'), /Accept-Encoding/);
+    const etag = r.headers.get('etag');
+    assert.match(etag, /^W\/"cat-technical-en-[0-9a-f]+"$/);
+    assert.strictEqual(cat.format, 'tlicompanion-gamedata-category');
+    assert.strictEqual(cat.category.id, 'technical');
+    assert.strictEqual(cat.revision, ok(await call('GET', '/api/data/v1'), 'index').pack.revision, 'révision du paquet');
+    assert.strictEqual(cat.patch, 'SS14');
+    const st = cat.tables.find((x) => x.id === 'stats');
+    assert.strictEqual(st.rows.length, 250, 'toutes les lignes, sans plafond');
+    assert.strictEqual(st.rowCount, 250);
+    for (const x of cat.tables) assert.strictEqual(x.rows.length, tech.tables.find((y) => y.id === x.id).rows, `lignes de ${x.id}`);
+    assert.deepStrictEqual(cat.tables.map((x) => x.id), tech.tables.map((x) => x.id), 'toutes les tables du thème');
+    // Même état : 304 sans corps ; la liste d'ETag et * aussi.
+    r = await call('GET', '/api/data/v1/categories/technical', { ...anon, 'If-None-Match': etag });
+    assert.strictEqual(r.status, 304, 'If-None-Match -> 304');
+    assert.strictEqual(r.headers.get('etag'), etag);
+    assert.strictEqual((await call('GET', '/api/data/v1/categories/technical', { ...anon, 'If-None-Match': `"x", ${etag}` })).status, 304);
+    assert.strictEqual((await call('GET', '/api/data/v1/categories/technical', { ...anon, 'If-None-Match': '"other"' })).status, 200, 'autre ETag : contenu');
+    // Langue et sous-ensemble de tables : autre ETag.
+    r = await call('GET', '/api/data/v1/categories/technical?lang=zh&tables=skills,stats');
+    const sub = ok(r, 'sous-ensemble');
+    assert.deepStrictEqual(sub.tables.map((x) => x.id).sort(), ['skills', 'stats'], "ordre de la catégorie");
+    assert.strictEqual(sub.tables.find((x) => x.id === 'skills').rows.find((x) => x.id === '1').name, '火球', 'nom dans la langue');
+    assert.notStrictEqual(r.headers.get('etag'), etag);
+    err(await call('GET', '/api/data/v1/categories/technical?tables=skills,nope'), 400, /not in category "technical": nope/, 'table hors catégorie');
+    err(await call('GET', '/api/data/v1/categories/nope'), 404, /unknown category "nope"/, 'catégorie inconnue');
+    err(await call('GET', '/api/data/v1/categories/technical/x'), 404, /unknown category/, 'chemin inconnu');
+    // Données changées : nouvel ETag, l'ancien ne donne plus 304.
+    db.prepare("UPDATE hub_tables SET row_count = 251 WHERE id = 'stats'").run();
+    db.prepare('INSERT INTO hub_rows (tbl, id, data, meta, version, updated_at) VALUES (?, ?, ?, NULL, 1, ?)').run('stats', '251', '{"id":251}', Date.now());
+    r = await call('GET', '/api/data/v1/categories/technical', { ...anon, 'If-None-Match': etag });
+    assert.strictEqual(r.status, 200, 'changé : contenu');
+    assert.notStrictEqual(r.headers.get('etag'), etag);
+    assert.strictEqual(r.json.tables.find((x) => x.id === 'stats').rows.length, 251);
 
     console.log('datahub : OK');
   } finally {

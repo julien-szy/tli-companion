@@ -201,7 +201,24 @@ const { accepted, rejected } = await r.json();</code></pre>
     <tr><td><code>GET /api/data/v1/tables/&lt;table&gt;/rows/&lt;id&gt;</code><br><code>?lang=</code></td><td>One row with everything: its data, its names in every language, the table's source, its history of accepted changes, pending changes, the in-game texts of the ids it cites, and the same name in other tables (<code>related</code>).</td></tr>
     <tr><td><code>GET /api/data/v1/changes</code><br><code>?table=</code> <code>&amp;limit=</code> <code>&amp;before=</code></td><td>The latest accepted (or reverted) changes, newest first. <code>limit</code>: up to 100, 50 by default; <code>before</code>: a change id, to page back.</td></tr>
     <tr><td><code>GET /api/data/v1/download/&lt;table&gt;.json</code><br><code>GET /api/data/v1/download/pack.json</code></td><td>One whole table, or every table in one file. The index gives the versioned names too (<code>skill-damage.ss14-v1.json</code>, <code>pack.ss14-r0.json</code>): they never change, cache them forever.</td></tr>
+    <tr><td><code>GET <a href="/api/data/v1/categories">/api/data/v1/categories</a></code><br><code>?lang=</code></td><td>The categories: each group of the index, plus finer ones for build planners (<code>supports</code>, <code>items</code>, <code>affixes</code>, <code>legendaries</code>), with their tables and number of rows.</td></tr>
+    <tr><td><code>GET /api/data/v1/categories/&lt;id&gt;</code><br><code>?lang=</code> <code>&amp;tables=a,b</code></td><td>Every table of a category with <b>all</b> its rows in one answer (no paging). <code>tables</code>: only some tables of the category. See <a href="#data-categories">below</a>.</td></tr>
   </table></div>
+
+  <h3 id="data-categories">A whole category in one call</h3>
+  <p>For a tool that loads everything it needs at start (a build planner): one call per category instead of one per table. Categories are the groups of the index (<code>skills</code>, <code>gear</code>, <code>heroes</code>, <code>talents</code>, <code>pacts</code>, <code>enemies</code>, <code>technical</code>) and finer ones: <code>supports</code> (support skills), <code>items</code> (item bases, details, kinds, prisms), <code>affixes</code> (affixes, affix pools, Auction House searches) and <code>legendaries</code>. A table can be in a group and in a finer category.</p>
+  <p>The answer has the pack <code>revision</code> and a <code>version</code>, and an <code>ETag</code> header: send it back in <code>If-None-Match</code> and you get <code>304 Not Modified</code> (no body) until the data changes. Answers are built once per data change and sent gzipped to clients that accept it. A category call counts as a download for the limits.</p>
+  <pre><code>GET <a href="/api/data/v1/categories/talents">https://tlicompanion.com/api/data/v1/categories/talents</a>
+If-None-Match: W/"cat-talents-en-1f0c…"</code></pre>
+  <pre><code>{
+  "format": "tlicompanion-gamedata-category", "formatVersion": 1,
+  "category": { "id": "talents", "kind": "group", "title": "Talents and divinity" },
+  "lang": "en", "patch": "SS14", "revision": 42, "version": "1f0c…",
+  "license": "CC0-1.0", "namesNotice": "…", "credits": [ … ],
+  "tables": [
+    { "id": "talents", "title": "Talents", "kind": "game-file", "source": { … }, "version": 3, "rowCount": 1234,
+      "rows": [ { "id": "100011", "label": "Elimination", "name": "Elimination", "names": { "en": "Elimination", "zh": "…" }, "data": { … }, "version": 1 }, … ] },
+    { "id": "slates", … } ] }</code></pre>
 
   <h3 id="data-entities">Merged pages: one per game thing</h3>
   <p>The tables above are the raw data. The <em>entities</em> merge, for each thing in the game, every row that describes it: a skill gets its tags, description, damage, effectiveness, cast time and level requirement in one answer, level by level. These are the pages of <a href="/data">/data</a>.</p>
@@ -283,10 +300,10 @@ const table = await (await fetch('https://tlicompanion.com/api/data/v1/download/
 
   <h3>Paging and limits</h3>
   <ul>
-    <li>Tables: <code>offset</code> + <code>limit</code> (at most 100 rows per request); the answer gives <code>total</code>. For a whole table, the download is faster.</li>
+    <li>Tables: <code>offset</code> + <code>limit</code> (at most 100 rows per request); the answer gives <code>total</code>. For a whole table, the download is faster; for several, <a href="#data-categories">a category</a>.</li>
     <li>Without a key: 120 requests per minute per address, and 30 downloads per minute. With a key that includes game data: 600 requests and 150 downloads per minute per key. Above that, <code>429</code>.</li>
-    <li>Answers are cached 60 seconds, latest downloads 5 minutes, versioned downloads forever.</li>
-    <li>Errors come as <code>{ "error": "…" }</code>: <code>400</code> bad parameter, <code>404</code> unknown table, row or route, <code>405</code> anything but GET (except <code>POST /api/data/v1/resolve</code> and <a href="#data-send">sending corrections</a>), <code>401</code> wrong or revoked key, <code>403</code> a key not made for game data.</li>
+    <li>Answers are cached 60 seconds, latest downloads and categories 5 minutes (then <code>If-None-Match</code>), versioned downloads forever.</li>
+    <li>Errors come as <code>{ "error": "…" }</code>: <code>400</code> bad parameter, <code>404</code> unknown table, category, row or route, <code>405</code> anything but GET (except <code>POST /api/data/v1/resolve</code> and <a href="#data-send">sending corrections</a>), <code>401</code> wrong or revoked key, <code>403</code> a key not made for game data.</li>
   </ul>
 
   <h3>Licence</h3>
@@ -561,7 +578,22 @@ Content-Type: application/json
     <tr><td><code>GET /api/data/v1/tables/&lt;table&gt;/rows/&lt;id&gt;</code><br><code>?lang=</code></td><td>Une ligne avec tout : ses données, ses noms dans toutes les langues, la source de la table, l'historique des changements acceptés, les changements en attente, les textes en jeu des identifiants qu'elle cite, et le même nom dans les autres tables (<code>related</code>).</td></tr>
     <tr><td><code>GET /api/data/v1/changes</code><br><code>?table=</code> <code>&amp;limit=</code> <code>&amp;before=</code></td><td>Les derniers changements acceptés (ou annulés), du plus récent au plus ancien. <code>limit</code> : jusqu'à 100, 50 par défaut ; <code>before</code> : un id de changement, pour remonter.</td></tr>
     <tr><td><code>GET /api/data/v1/download/&lt;table&gt;.json</code><br><code>GET /api/data/v1/download/pack.json</code></td><td>Une table entière, ou toutes les tables dans un seul fichier. L'index donne aussi les noms versionnés (<code>skill-damage.ss14-v1.json</code>, <code>pack.ss14-r0.json</code>) : ils ne changent jamais, garde-les en cache pour toujours.</td></tr>
+    <tr><td><code>GET <a href="/api/data/v1/categories?lang=fr">/api/data/v1/categories</a></code><br><code>?lang=</code></td><td>Les catégories : chaque thème de l'index, plus des catégories plus fines pour les planificateurs de builds (<code>supports</code>, <code>items</code>, <code>affixes</code>, <code>legendaries</code>), avec leurs tables et leur nombre de lignes.</td></tr>
+    <tr><td><code>GET /api/data/v1/categories/&lt;id&gt;</code><br><code>?lang=</code> <code>&amp;tables=a,b</code></td><td>Toutes les tables d'une catégorie avec <b>toutes</b> leurs lignes en une réponse (sans pages). <code>tables</code> : seulement certaines tables de la catégorie. Voir <a href="#data-categories-fr">plus bas</a>.</td></tr>
   </table></div>
+
+  <h3 id="data-categories-fr">Une catégorie entière en un appel</h3>
+  <p>Pour un outil qui charge tout ce qu'il lui faut au démarrage (un planificateur de builds) : un appel par catégorie au lieu d'un par table. Les catégories sont les thèmes de l'index (<code>skills</code>, <code>gear</code>, <code>heroes</code>, <code>talents</code>, <code>pacts</code>, <code>enemies</code>, <code>technical</code>) et des catégories plus fines : <code>supports</code> (compétences de soutien), <code>items</code> (bases d'objets, détails, genres, prismes), <code>affixes</code> (affixes, réserves d'affixes, recherches de l'hôtel des ventes) et <code>legendaries</code>. Une table peut être dans un thème et dans une catégorie fine.</p>
+  <p>La réponse donne la <code>revision</code> du paquet et une <code>version</code>, avec un en-tête <code>ETag</code> : renvoie-le dans <code>If-None-Match</code> et tu reçois <code>304 Not Modified</code> (sans corps) tant que les données n'ont pas changé. Les réponses sont construites une fois par changement des données et envoyées en gzip aux clients qui l'acceptent. Un appel de catégorie compte comme un téléchargement pour les limites.</p>
+  <pre><code>GET <a href="/api/data/v1/categories/talents?lang=fr">https://tlicompanion.com/api/data/v1/categories/talents?lang=fr</a>
+If-None-Match: W/"cat-talents-fr-1f0c…"</code></pre>
+  <pre><code>{
+  "format": "tlicompanion-gamedata-category", "formatVersion": 1,
+  "category": { "id": "talents", "kind": "group", "title": "Talents et divinité" },
+  "lang": "fr", "patch": "SS14", "revision": 42, "version": "1f0c…",
+  "tables": [
+    { "id": "talents", "title": "Talents", "version": 3, "rowCount": 1234, "rows": [ { "id": "100011", "label": "Elimination", "data": { … } }, … ] },
+    { "id": "slates", … } ] }</code></pre>
 
   <h3 id="data-entities-fr">Les fiches : une par chose du jeu</h3>
   <p>Les tables ci-dessus sont les données brutes. Les <em>fiches</em> (entities) réunissent, pour chaque chose du jeu, toutes les lignes qui la décrivent : une compétence donne en une réponse ses tags, sa description, ses dégâts, son efficacité, son temps d'incantation et son niveau requis, niveau par niveau. Ce sont les pages de <a href="/data">/data</a>.</p>
@@ -621,10 +653,10 @@ const table = await (await fetch('https://tlicompanion.com/api/data/v1/download/
 
   <h3>Pages et limites</h3>
   <ul>
-    <li>Tables : <code>offset</code> + <code>limit</code> (au plus 100 lignes par requête) ; la réponse donne <code>total</code>. Pour une table entière, le téléchargement est plus rapide.</li>
+    <li>Tables : <code>offset</code> + <code>limit</code> (au plus 100 lignes par requête) ; la réponse donne <code>total</code>. Pour une table entière, le téléchargement est plus rapide ; pour plusieurs, <a href="#data-categories-fr">une catégorie</a>.</li>
     <li>Sans clé : 120 requêtes par minute et par adresse, et 30 téléchargements par minute. Avec une clé qui inclut les données du jeu : 600 requêtes et 150 téléchargements par minute et par clé. Au-delà, <code>429</code>.</li>
-    <li>Les réponses sont en cache 60 secondes, les derniers téléchargements 5 minutes, les téléchargements versionnés pour toujours.</li>
-    <li>Les erreurs arrivent sous la forme <code>{ "error": "…" }</code> : <code>400</code> paramètre invalide, <code>404</code> table, ligne ou adresse inconnue, <code>405</code> tout sauf GET (sauf <code>POST /api/data/v1/resolve</code> et <a href="#data-send-fr">l'envoi de corrections</a>), <code>401</code> clé fausse ou révoquée, <code>403</code> clé qui n'a pas été demandée pour les données du jeu.</li>
+    <li>Les réponses sont en cache 60 secondes, les derniers téléchargements et les catégories 5 minutes (puis <code>If-None-Match</code>), les téléchargements versionnés pour toujours.</li>
+    <li>Les erreurs arrivent sous la forme <code>{ "error": "…" }</code> : <code>400</code> paramètre invalide, <code>404</code> table, catégorie, ligne ou adresse inconnue, <code>405</code> tout sauf GET (sauf <code>POST /api/data/v1/resolve</code> et <a href="#data-send-fr">l'envoi de corrections</a>), <code>401</code> clé fausse ou révoquée, <code>403</code> clé qui n'a pas été demandée pour les données du jeu.</li>
   </ul>
 
   <h3>Licence</h3>
