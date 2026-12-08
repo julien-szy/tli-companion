@@ -527,6 +527,102 @@ for (const t of manifest.tables) {
     assert.match(sysApi.results[2].error, /at most 2000/);
     assert.strictEqual(ok(await call('GET', `${P}/${sysApi.results[0].id}`, kh(keyData)), 'en attente').status, 'pending');
 
+    // ---------- Revue en masse : vrai total, pages, groupes, sélection acceptée ou refusée d'un coup ----------
+    const pend0 = ok(await call('GET', '/api/datahub/proposals', val), 'total avant').total;
+    const nmItem = (id) => ({ type: 'name', id, names: { en: `Name ${id}` }, source: 'Wizard SS14 export', patch: 'SS14' });
+    const b1 = ok(await call('POST', P, kh(keyData), { items: Array.from({ length: 120 }, (_, i) => nmItem(`tag:${5000 + i}`)) }), 'envoi 1');
+    assert.strictEqual(b1.accepted, 120);
+    const live2 = ok(await call('GET', '/api/data/v1/tables/skills/rows/2'), 'ligne 2').data.levels[0].dmg;
+    const b2 = ok(await call('POST', P, kh(keyData), { items: [...Array.from({ length: 30 }, (_, i) => nmItem(`tag:${6000 + i}`)),
+      { type: 'value', table: 'skills', row: '2', path: 'levels.0.dmg', value: live2 + 901, source: 'Run A' },
+      { type: 'value', table: 'skills', row: '2', path: 'levels.0.dmg', value: live2 + 902, source: 'Run B' }] }), 'envoi 2');
+    assert.strictEqual(b2.accepted, 32);
+    const [cfA, cfB] = [b2.results[30].id, b2.results[31].id];
+    // Proposition du validateur lui-même : jamais acceptée par lui, même dans « tout ».
+    const own = ok(await call('POST', '/api/datahub/proposals', val, { table: 'skills', kind: 'measured', source: 'my run', reason: 'Tested', row: '1', path: 'name', value: 'Val Orb' }), 'la sienne').id;
+    const totalAll = pend0 + 153;
+    // Pages de 50 : le vrai total, toutes les propositions une fois.
+    let pg = ok(await call('GET', '/api/datahub/proposals?limit=50', val), 'page 1');
+    assert.strictEqual(pg.total, totalAll, 'vrai total');
+    assert.strictEqual(pg.proposals.length, 50);
+    assert.strictEqual(pg.nextOffset, 50);
+    const seenIds = new Set(pg.proposals.map((x) => x.id));
+    while (pg.nextOffset != null) { pg = ok(await call('GET', `/api/datahub/proposals?limit=50&offset=${pg.nextOffset}`, val), 'page suivante'); pg.proposals.forEach((x) => seenIds.add(x.id)); }
+    assert.strictEqual(seenIds.size, totalAll, 'toutes chargées, sans doublon');
+    // Groupes : table, auteur (clé API), envoi ; exemples avant / après.
+    err(await call('GET', '/api/datahub/proposals/groups', bob), 403, /validators only/, 'groupes : validateurs seulement');
+    const G = ok(await call('GET', '/api/datahub/proposals/groups', val), 'groupes');
+    assert.strictEqual(G.total, totalAll);
+    const gB1 = G.batches.find((g) => g.n === 120);
+    assert.ok(gB1 && /^b-[0-9a-f]{12}$/.test(gB1.batch) && gB1.api && gB1.label === 'TorchOfBuilding', 'envoi 1 : ' + JSON.stringify(G.batches.map((g) => [g.batch, g.n])));
+    assert.deepStrictEqual(gB1.tables, ['community-names']);
+    assert.strictEqual(gB1.samples.length, 3);
+    assert.deepStrictEqual([gB1.samples[0].row, gB1.samples[0].old, gB1.samples[0].new], ['tag:5000', null, { en: 'Name tag:5000' }], 'exemple avant / après');
+    const gB2 = G.batches.find((g) => g.n === 32);
+    assert.deepStrictEqual(gB2.tables.sort(), ['community-names', 'skills']);
+    const gKey = G.authors.find((g) => g.label === 'TorchOfBuilding');
+    assert.ok(gKey && /^key:\d+$/.test(gKey.author) && gKey.n >= 152, 'groupe de la clé');
+    assert.ok(G.authors.some((g) => g.author === `user:${users.val.id}` && g.mine === 1), 'groupe du validateur, avec « à toi »');
+    assert.ok(G.tables.find((g) => g.table === 'community-names').n >= 150, 'groupe de la table');
+    // Liste filtrée par groupe.
+    const fB1 = ok(await call('GET', `/api/datahub/proposals?batch=${gB1.batch}&limit=200`, val), 'filtre envoi');
+    assert.deepStrictEqual([fB1.total, fB1.proposals.length, fB1.proposals[0].batch, fB1.proposals[0].author], [120, 120, gB1.batch, gKey.author]);
+    assert.strictEqual(ok(await call('GET', `/api/datahub/proposals?table=skills&author=${gKey.author}`, val), 'filtre table + auteur').proposals.every((x) => x.table === 'skills' && x.api), true);
+    err(await call('GET', '/api/datahub/proposals?author=nobody', val), 400, /author/, 'filtre invalide');
+    // Non-validateur : ni compter, ni décider.
+    err(await call('POST', '/api/datahub/decide-bulk', bob, { selection: { all: true }, decision: 'accept', dryRun: true }), 403, /validators only/, 'compte : validateurs seulement');
+    err(await call('POST', '/api/datahub/decide-bulk', site(users.carl), { selection: { all: true }, decision: 'accept' }), 403, /validators only/, 'non-validateur refusé');
+    err(await call('POST', '/api/datahub/decide-bulk', val, { selection: { ids: [] }, decision: 'accept' }), 400, /nothing selected/, 'rien de coché');
+    // Refuser une sélection : 5 propositions de l'envoi 1 cochées une à une ; commentaire obligatoire.
+    const rej = fB1.proposals.slice(0, 5).map((x) => x.id);
+    err(await call('POST', '/api/datahub/decide-bulk', val, { selection: { ids: rej }, decision: 'reject' }), 400, /comment is required/, 'refus : commentaire');
+    let dr = ok(await call('POST', '/api/datahub/decide-bulk', val, { selection: { groups: [{ batch: gB1.batch }], exclude: rej }, decision: 'accept', dryRun: true }), 'compte');
+    assert.deepStrictEqual([dr.selected, dr.decided, dr.changes, dr.skipped.length], [115, 115, 115, 0], 'groupe moins les décochées');
+    assert.strictEqual(ok(await call('GET', '/api/datahub/proposals', val), 'rien changé').total, totalAll, 'le compte ne décide rien');
+    let rr = ok(await call('POST', '/api/datahub/decide-bulk', val, { selection: { ids: rej }, decision: 'reject', comment: 'Duplicates of the official names' }), 'refuser la sélection');
+    assert.deepStrictEqual([rr.decided, rr.changes, rr.skipped], [5, 5, []]);
+    assert.deepStrictEqual(ok(await call('GET', `${P}/${rej[0]}`, kh(keyData)), 'refusée').changes[0].note, 'Duplicates of the official names');
+    // Envoi enregistré avant la colonne « batch » (base déjà en service) : regroupé à la migration par clé et proximité.
+    srv.kill();
+    await new Promise((res) => setTimeout(res, 300));
+    db.exec('DROP INDEX hub_proposals_batch');
+    db.exec('ALTER TABLE hub_proposals DROP COLUMN batch');
+    srv = await start();
+    const GL = ok(await call('GET', '/api/datahub/proposals/groups', val), 'groupes après migration');
+    const leg = GL.batches.filter((g) => g.label === 'TorchOfBuilding');
+    assert.ok(leg.length && leg.every((g) => /^legacy-\d+$/.test(g.batch)), 'envois retrouvés : ' + JSON.stringify(leg.map((g) => [g.batch, g.n])));
+    assert.ok(leg.some((g) => g.n >= 147 && g.samples.length === 3), 'les envois rapprochés (moins de 10 s d’écart) : un seul groupe ' + JSON.stringify(leg.map((g) => [g.batch, g.n])));
+    assert.strictEqual(GL.total, totalAll - 5);
+    // Accepter « tout » : une version par table, conflit et proposition du validateur laissés en attente.
+    const verOf = async (id) => ok(await call('GET', '/api/data/v1'), 'index').tables.find((x) => x.id === id).version;
+    const [vC0, vS0] = [await verOf('community-names'), await verOf('skills')];
+    dr = ok(await call('POST', '/api/datahub/decide-bulk', val, { selection: { all: true }, decision: 'accept', dryRun: true }), 'compte tout');
+    assert.strictEqual(dr.selected, totalAll - 5);
+    const ra = ok(await call('POST', '/api/datahub/decide-bulk', val, { selection: { all: true }, decision: 'accept', comment: 'Checked against SS14' }), 'tout accepter');
+    assert.strictEqual(ra.selected, totalAll - 5);
+    assert.strictEqual(ra.decided + ra.skipped.length, ra.selected);
+    assert.deepStrictEqual([ra.decided, ra.skipped.length], [dr.decided, dr.skipped.length], 'le compte annoncé = ce qui est fait');
+    const sk = new Map(ra.skipped.map((s) => [s.id, s]));
+    assert.strictEqual(sk.get(own).reason, 'own', 'la sienne reste en attente');
+    assert.ok(!sk.has(cfA), 'la première des deux valeurs concurrentes passe');
+    assert.strictEqual(sk.get(cfB).reason, 'conflict', 'la seconde : conflit, laissée en attente');
+    assert.match(sk.get(cfB).detail, /levels\[0\]\.dmg: now/);
+    assert.strictEqual(await verOf('community-names'), vC0 + 1, 'une seule version pour toute la sélection');
+    assert.strictEqual(await verOf('skills'), vS0 + 1);
+    assert.strictEqual(ok(await call('GET', '/api/data/v1/tables/skills/rows/2'), 'appliqué').data.levels[0].dmg, live2 + 901);
+    const left = ok(await call('GET', '/api/datahub/proposals?limit=200', val), 'restantes');
+    assert.deepStrictEqual(left.proposals.map((x) => x.id).sort((a, b) => a - b), [...sk.keys()].sort((a, b) => a - b), 'restent : exactement celles signalées');
+    assert.strictEqual(left.total, ra.skipped.length);
+    assert.strictEqual(ok(await call('GET', `${P}/${cfB}`, kh(keyData)), 'conflit').status, 'pending');
+    assert.deepStrictEqual(ok(await call('GET', `${P}/${fB1.proposals[7].id}`, kh(keyData)), 'acceptée').changes[0].note, 'Checked against SS14');
+    assert.ok(ok(await call('GET', '/api/data/v1/download/community-names.json'), 'fichier refait').rows.some((x) => x.id === 'tag:6029'), 'fichier de la table refait');
+    const au = ok(await call('GET', '/api/datahub/audit', site(users.admin)), 'journal').audit;
+    assert.ok(au.some((a) => a.action === 'accept' && a.table === 'community-names' && a.detail.bulk && a.detail.changes.length >= 145), 'journal : une ligne par table');
+    assert.ok(au.some((a) => a.action === 'accept-skipped' && a.detail.skipped.some((s) => s.id === cfB)), 'journal : les laissées en attente');
+    assert.ok(au.some((a) => a.action === 'reject' && a.detail.bulk && a.detail.proposals.length === 5), 'journal : refus groupé');
+    // Une seconde action groupée ne redécide rien : déjà plus en attente.
+    assert.strictEqual(ok(await call('POST', '/api/datahub/decide-bulk', val, { selection: { ids: [fB1.proposals[7].id] }, decision: 'accept', dryRun: true }), 'déjà décidée').selected, 0);
+
     console.log('datahub : OK');
   } finally {
     srv.kill();

@@ -651,3 +651,15 @@ html:has(link[data-light]) .px-slot, html:has(link[data-light]) .px-ttab th.on {
 /* « ← Revenir au build » (vient d'un build /b, /v : voir buildReturn dans data.js) : au-dessus du contenu. */
 .dx-backbar { max-width: 1200px; margin: 0 auto; padding: 14px 16px 0; }
 .dx-backbar + main { padding-top: 10px; }
+
+/* Revue : sélection groupée (tout, par groupe, une à une) */
+#rvBulk { position: sticky; top: calc(var(--dx-top, 0px) + 8px); z-index: 5; }
+.dh-bulk { margin-bottom: 0; box-shadow: 0 6px 18px rgba(0, 0, 0, .25); }
+.dh-chk { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.dh-chk input { width: 16px; height: 16px; }
+.dh-pick { float: left; margin: 4px 10px 0 0; }
+.dh-grps { margin-top: 8px; }
+.dh-grps > summary { cursor: pointer; padding: 4px 0; }
+.dh-grp { padding: 6px 0 6px 12px; border-bottom: 1px solid var(--line); }
+.dh-grp details { margin-top: 4px; }
+.dh-grp .dh-actions { margin-top: 0; }

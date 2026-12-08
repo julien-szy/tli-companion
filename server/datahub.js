@@ -167,6 +167,22 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
     const cols = new Set(db.prepare('PRAGMA table_info(hub_proposals)').all().map((c) => c.name));
     for (const [c, t] of [['api_key_id', 'INTEGER'], ['tool', 'TEXT'], ['url', 'TEXT'], ['game_patch', 'TEXT']]) if (!cols.has(c)) db.exec(`ALTER TABLE hub_proposals ADD COLUMN ${c} ${t}`);
     db.exec('CREATE INDEX IF NOT EXISTS hub_proposals_key ON hub_proposals (api_key_id, id)');
+    // Envoi : toutes les propositions créées par une même requête de l'API ont le même identifiant (« cocher cet envoi »
+    // dans la revue). Propositions d'outil d'avant cette colonne : regroupées par clé, ids qui se suivent à moins de
+    // 10 s d'écart (un envoi crée ses propositions d'affilée).
+    if (!cols.has('batch')) {
+      db.exec('ALTER TABLE hub_proposals ADD COLUMN batch TEXT');
+      const set = db.prepare('UPDATE hub_proposals SET batch = ? WHERE id = ?');
+      let last = null;
+      tx(() => {
+        for (const p of db.prepare('SELECT id, api_key_id, created_at FROM hub_proposals WHERE api_key_id IS NOT NULL ORDER BY api_key_id, id').all()) {
+          if (!last || last.key !== p.api_key_id || p.created_at - last.at > 10000) last = { key: p.api_key_id, b: `legacy-${p.id}` };
+          last.at = p.created_at;
+          set.run(last.b, p.id);
+        }
+      });
+    }
+    db.exec('CREATE INDEX IF NOT EXISTS hub_proposals_batch ON hub_proposals (batch)');
   }
 
   const metaGet = (k, d = null) => { const r = db.prepare('SELECT v FROM hub_meta WHERE k = ?').get(k); return r ? r.v : d; };
@@ -441,10 +457,10 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
   }
 
   // ---------- Propositions ----------
-  function createProposal({ userId, tbl, kind, source, reason, base, apiKeyId = null, tool = null, url = null, gamePatch = null }, changes) {
+  function createProposal({ userId, tbl, kind, source, reason, base, apiKeyId = null, tool = null, url = null, gamePatch = null, batch = null }, changes) {
     const now = Date.now();
-    const pid = db.prepare('INSERT INTO hub_proposals (user_id, tbl, kind, source, reason, base_version, status, created_at, api_key_id, tool, url, game_patch) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(userId, tbl, kind, source, reason, base, 'pending', now, apiKeyId, tool, url, gamePatch).lastInsertRowid;
+    const pid = db.prepare('INSERT INTO hub_proposals (user_id, tbl, kind, source, reason, base_version, status, created_at, api_key_id, tool, url, game_patch, batch) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(userId, tbl, kind, source, reason, base, 'pending', now, apiKeyId, tool, url, gamePatch, batch).lastInsertRowid;
     const ins = db.prepare("INSERT INTO hub_changes (proposal_id, tbl, row_id, path, old, new, status) VALUES (?, ?, ?, ?, ?, ?, 'pending')");
     for (const c of changes) ins.run(pid, tbl, c.row, JSON.stringify(c.path), JSON.stringify(c.old), JSON.stringify(c.new));
     audit(userId, 'propose', tbl, { proposal: Number(pid), changes: changes.length });
@@ -544,17 +560,80 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       status: p.status, createdAt: p.created_at, counts, total: Object.values(counts).reduce((a, b) => a + b, 0), changes };
   }
 
+  // Filtre d'un groupe de la revue : { table, author: "key:<id>" | "user:<id>", batch } (tous facultatifs, combinés).
+  // Un envoi = une requête de l'API (colonne batch) ; une proposition du site est son propre envoi (« p<id> »).
+  const batchOf = "COALESCE(batch, 'p' || id)";
+  function groupFilter(f) {
+    if (f != null && !isObj(f)) throw new HttpError(400, 'group: { table?, author?, batch? }');
+    const out = {};
+    const where = [];
+    const args = [];
+    if (f && f.table != null && f.table !== '') {
+      out.table = String(f.table);
+      if (!TABLE_RE.test(out.table)) throw new HttpError(400, 'table: a table id');
+      where.push('tbl = ?'); args.push(out.table);
+    }
+    if (f && f.author != null && f.author !== '') {
+      out.author = String(f.author);
+      const m = /^(key|user):([\w:.-]{1,80})$/.exec(out.author);
+      if (!m) throw new HttpError(400, 'author: key:<id> or user:<id>');
+      if (m[1] === 'key') { where.push('api_key_id = ?'); args.push(+m[2]); } else { where.push('api_key_id IS NULL AND user_id = ?'); args.push(m[2]); }
+    }
+    if (f && f.batch != null && f.batch !== '') {
+      out.batch = String(f.batch);
+      if (!/^[\w-]{1,80}$/.test(out.batch)) throw new HttpError(400, 'batch: an id from the groups');
+      where.push(`${batchOf} = ?`); args.push(out.batch);
+    }
+    return { f: out, where, args };
+  }
+  const authorOf = (p) => (p.api_key_id ? `key:${p.api_key_id}` : `user:${p.user_id}`);
+  const authorLabel = (p) => (p.api_key_id ? p.tool || `API #${p.api_key_id}` : userName(p.user_id));
+
   route('GET', /^\/api\/datahub\/proposals$/, (req, url) => {
     const u = Accounts.auth(req);
     const q = url.searchParams;
-    let rows;
-    if (q.get('mine') === '1') rows = db.prepare('SELECT * FROM hub_proposals WHERE user_id = ? ORDER BY created_at DESC LIMIT 50').all(u.id);
-    else {
-      if (!isValidator(u.id)) throw new HttpError(403, 'validators only');
-      const status = ['pending', 'done', 'withdrawn'].includes(q.get('status')) ? q.get('status') : 'pending';
-      rows = db.prepare(`SELECT * FROM hub_proposals WHERE status = ? ORDER BY created_at ${status === 'pending' ? 'ASC' : 'DESC'} LIMIT 50`).all(status);
+    if (q.get('mine') === '1') {
+      const rows = db.prepare('SELECT * FROM hub_proposals WHERE user_id = ? ORDER BY created_at DESC LIMIT 50').all(u.id);
+      return { proposals: rows.map((p) => ({ ...proposalOut(p, 200), mine: p.user_id === u.id })) };
     }
-    return { proposals: rows.map((p) => ({ ...proposalOut(p, 200), mine: p.user_id === u.id })) };
+    if (!isValidator(u.id)) throw new HttpError(403, 'validators only');
+    const status = ['pending', 'done', 'withdrawn'].includes(q.get('status')) ? q.get('status') : 'pending';
+    // Vrai total et pages (offset) : plus de plafond à 50 ; filtres d'un groupe (table, auteur, envoi).
+    const g = groupFilter({ table: q.get('table'), author: q.get('author'), batch: q.get('batch') });
+    const where = ['status = ?', ...g.where].join(' AND ');
+    const args = [status, ...g.args];
+    const limit = Math.min(200, Math.max(1, +q.get('limit') || 50));
+    const offset = Math.max(0, Math.floor(+q.get('offset') || 0));
+    const total = db.prepare(`SELECT COUNT(*) n FROM hub_proposals WHERE ${where}`).get(...args).n;
+    const rows = db.prepare(`SELECT * FROM hub_proposals WHERE ${where} ORDER BY created_at ${status === 'pending' ? 'ASC' : 'DESC'}, id ${status === 'pending' ? 'ASC' : 'DESC'} LIMIT ? OFFSET ?`).all(...args, limit, offset);
+    return { total, offset, limit, ...(offset + rows.length < total ? { nextOffset: offset + rows.length } : {}), filter: g.f,
+      proposals: rows.map((p) => ({ ...proposalOut(p, 200), mine: p.user_id === u.id, author: authorOf(p), batch: p.batch || `p${p.id}` })) };
+  });
+  // Groupes des propositions en attente (par table, auteur ou clé, envoi) : nombre, et quelques exemples avant / après.
+  route('GET', /^\/api\/datahub\/proposals\/groups$/, (req) => {
+    const u = needValidator(req);
+    const all = db.prepare(`SELECT id, user_id, tbl, api_key_id, tool, created_at, ${batchOf} b FROM hub_proposals WHERE status = 'pending' ORDER BY created_at, id`).all();
+    const nChanges = new Map(db.prepare("SELECT proposal_id pid, COUNT(*) n FROM hub_changes WHERE status = 'pending' AND proposal_id IN (SELECT id FROM hub_proposals WHERE status = 'pending') GROUP BY proposal_id").all().map((r) => [r.pid, r.n]));
+    const firstChange = db.prepare("SELECT * FROM hub_changes WHERE proposal_id = ? AND status = 'pending' ORDER BY id LIMIT 1");
+    const sample = (p) => { const c = firstChange.get(p.id); if (!c) return null; const o = changeOut(c); return { proposal: p.id, table: p.tbl, row: o.row, rowLabel: o.rowLabel, path: o.path, pathText: o.pathText, old: o.old, new: o.new }; };
+    const groups = { tables: new Map(), authors: new Map(), batches: new Map() };
+    const add = (m, key, init, p) => {
+      if (!m.has(key)) m.set(key, { ...init, n: 0, changes: 0, mine: 0, first: [] });
+      const g = m.get(key);
+      g.n++; g.changes += nChanges.get(p.id) || 0;
+      if (p.user_id === u.id) g.mine++;
+      if (g.first.length < 3) g.first.push(p);
+    };
+    for (const p of all) {
+      add(groups.tables, p.tbl, { table: p.tbl }, p);
+      add(groups.authors, authorOf(p), { author: authorOf(p), label: authorLabel(p), api: !!p.api_key_id }, p);
+      add(groups.batches, p.b, { batch: p.b, label: authorLabel(p), api: !!p.api_key_id, at: p.created_at, tables: [] }, p);
+      const bt = groups.batches.get(p.b).tables;
+      if (!bt.includes(p.tbl)) bt.push(p.tbl);
+    }
+    const out = (m) => [...m.values()].sort((a, b) => b.n - a.n).map(({ first, ...g }) => ({ ...g, samples: first.map(sample).filter(Boolean) }));
+    // Envois : les plus gros d'abord ; au plus 100 (une proposition du site seule est son propre envoi).
+    return { total: all.length, tables: out(groups.tables), authors: out(groups.authors), batches: out(groups.batches).slice(0, 100), batchCount: groups.batches.size };
   });
   route('GET', /^\/api\/datahub\/proposals\/(\d+)$/, (req, url, m) => {
     const u = Accounts.auth(req);
@@ -675,6 +754,106 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
     const out = decide(u, ids, b.decision, b.comment, b.proposalId != null ? 500000 : MAX_CHANGES);
     if (Object.keys(out.versions).length) changed(Object.keys(out.versions));
     return out;
+  });
+
+  // ---------- Décision groupée (« Accepter / Refuser la sélection » de la revue) ----------
+  // Sélection : { all: true } (toutes les propositions en attente), et / ou { groups: [{ table?, author?, batch? }] }
+  // (réunion des groupes), { ids: [proposition] } (cases cochées une à une), moins { exclude: [proposition] }.
+  const MAX_BULK = 20000;
+  function selectionIds(sel) {
+    if (!isObj(sel)) throw new HttpError(400, 'selection: { all?, groups?, ids?, exclude? }');
+    const out = new Set();
+    const groups = sel.all === true ? [{}] : Array.isArray(sel.groups) ? sel.groups : [];
+    if (groups.length > 50) throw new HttpError(400, 'groups: at most 50');
+    for (const f of groups) {
+      const g = groupFilter(f);
+      for (const r of db.prepare(`SELECT id FROM hub_proposals WHERE ${['status = \'pending\'', ...g.where].join(' AND ')}`).all(...g.args)) out.add(r.id);
+    }
+    const ids = Array.isArray(sel.ids) ? sel.ids : [];
+    if (ids.length > MAX_BULK) throw new HttpError(413, `ids: at most ${MAX_BULK}`);
+    const isPending = db.prepare("SELECT 1 FROM hub_proposals WHERE id = ? AND status = 'pending'");
+    for (const id of ids) if (Number.isInteger(+id) && isPending.get(+id)) out.add(+id);
+    for (const id of Array.isArray(sel.exclude) ? sel.exclude : []) out.delete(+id);
+    if (out.size > MAX_BULK) throw new HttpError(413, `at most ${MAX_BULK} proposals at once`);
+    return [...out].sort((a, b) => a - b);
+  }
+  // Ce que ferait la décision : les valeurs décidées, et les propositions laissées en attente (la sienne pour accepter,
+  // valeur actuelle changée depuis la proposition, ligne ou table disparue, ou valeur déjà changée par une proposition
+  // acceptée plus tôt dans la même sélection). Une proposition est décidée entière ou pas du tout.
+  function bulkPlan(u, pids, decision) {
+    const getC = db.prepare("SELECT c.*, p.user_id proposer, p.kind pkind, p.source psource, p.reason preason FROM hub_changes c JOIN hub_proposals p ON p.id = c.proposal_id WHERE c.proposal_id = ? AND c.status = 'pending' ORDER BY c.id");
+    const getRow = db.prepare('SELECT data FROM hub_rows WHERE tbl = ? AND id = ?');
+    const cache = new Map();
+    const list = [];
+    const done = [];
+    const skipped = [];
+    for (const pid of pids) {
+      const cs = getC.all(pid);
+      if (!cs.length) { skipped.push({ id: pid, reason: 'empty' }); continue; }
+      if (decision === 'accept' && cs[0].proposer === u.id) { skipped.push({ id: pid, reason: 'own' }); continue; }
+      if (decision === 'accept') {
+        const bad = [];
+        for (const c of cs) {
+          if (!tableRow(c.tbl)) { bad.push(`${c.tbl}: unknown table`); continue; }
+          const k = c.tbl + '\u0000' + c.row_id;
+          if (!cache.has(k)) { const r = getRow.get(c.tbl, c.row_id); cache.set(k, r ? JSON.parse(r.data) : undefined); }
+          const p = JSON.parse(c.path);
+          const cur = p.length ? getAt(cache.get(k), p) : cache.get(k);
+          if (!same(cur === undefined ? null : cur, JSON.parse(c.old))) bad.push(`${c.row_id} ${pathText(p)}: now ${JSON.stringify(cur === undefined ? null : cur).slice(0, 80)}`);
+        }
+        if (bad.length) { skipped.push({ id: pid, reason: 'conflict', detail: bad.slice(0, 3).join('; ') }); continue; }
+        // Valeurs acceptées : la suite de la sélection est comparée à elles (deux propositions sur la même valeur).
+        for (const c of cs) {
+          const k = c.tbl + '\u0000' + c.row_id;
+          const p = JSON.parse(c.path);
+          cache.set(k, p.length ? setAt(cache.get(k) ?? {}, p, JSON.parse(c.new)) : JSON.parse(c.new));
+        }
+      }
+      list.push(...cs);
+      done.push(pid);
+    }
+    return { list, done, skipped };
+  }
+  function decideBulk(u, pids, decision, comment) {
+    if (!['accept', 'reject'].includes(decision)) throw new HttpError(400, 'decision: accept or reject');
+    comment = cleanText(comment, 500);
+    if (decision === 'reject' && comment.length < 3) throw new HttpError(400, 'a comment is required to reject (tell the proposers why)');
+    return tx(() => {
+      const { list, done, skipped } = bulkPlan(u, pids, decision);
+      let versions = {};
+      if (list.length && decision === 'accept') {
+        versions = apply(list, { userId: u.id, action: 'accept', note: `${done.length} proposal(s) accepted together (#${done[0]}…#${done[done.length - 1]})`,
+          metaFor: (c, version) => ({ value: { kind: c.pkind, source: c.psource, version, change: c.id } }) });
+      }
+      const now = Date.now();
+      const upd = db.prepare('UPDATE hub_changes SET status = ?, reviewer_id = ?, comment = ?, decided_at = ?, version = ?, old_meta = ? WHERE id = ?');
+      for (const c of list) upd.run(decision === 'accept' ? 'accepted' : 'rejected', u.id, comment || null, now, c._version || null, c._oldMeta && Object.keys(c._oldMeta).length ? JSON.stringify(c._oldMeta) : null, c.id);
+      for (const pid of done) closeIfDone(pid);
+      // Journal : une ligne par table (valeurs et propositions décidées ensemble).
+      const byTable = new Map();
+      for (const c of list) { if (!byTable.has(c.tbl)) byTable.set(c.tbl, { changes: [], proposals: new Set() }); byTable.get(c.tbl).changes.push(c.id); byTable.get(c.tbl).proposals.add(c.proposal_id); }
+      for (const [tbl, x] of byTable) audit(u.id, decision, tbl, { bulk: true, proposals: [...x.proposals], changes: x.changes, versions: versions[tbl] ? { [tbl]: versions[tbl] } : {}, comment: comment || null });
+      if (skipped.length) audit(u.id, `${decision}-skipped`, null, { bulk: true, skipped: skipped.slice(0, 500) });
+      return { decided: done.length, changes: list.length, versions, skipped };
+    });
+  }
+  // { selection, decision, comment, dryRun? } : dryRun compte sans rien changer (confirmation de la page).
+  route('POST', /^\/api\/datahub\/decide-bulk$/, async (req) => {
+    const u = needValidator(req);
+    const b = await readJson(req, 1024 * 1024);
+    const pids = selectionIds(b.selection);
+    if (b.dryRun) {
+      const decision = b.decision === 'reject' ? 'reject' : 'accept';
+      const { list, done, skipped } = bulkPlan(u, pids, decision);
+      return { selected: pids.length, decided: done.length, changes: list.length, skipped };
+    }
+    if (!pids.length) throw new HttpError(400, 'nothing selected (or nothing pending any more)');
+    // Une action groupée compte pour une décision dans la limite horaire.
+    rateLimit('datahub-decide:' + u.id, 300, 3600000);
+    const out = decideBulk(u, pids, b.decision, b.comment);
+    // Fichiers : chaque table changée une fois, le paquet complet une fois à la fin.
+    if (Object.keys(out.versions).length) changed(Object.keys(out.versions));
+    return { selected: pids.length, ...out };
   });
 
   // Annulation (admin) : remet l'ancienne valeur de changements acceptés, en une nouvelle version. Une valeur modifiée
@@ -1018,7 +1197,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
     if (typeof v === 'string' && v.length > 2000) throw new HttpError(400, 'value: at most 2000 characters');
     if (v && typeof v === 'object' && JSON.stringify(v).length > 20000) throw new HttpError(400, 'value: at most 20 KB of JSON');
   }
-  function apiItem(it, k) {
+  function apiItem(it, k, batch = null) {
     if (!isObj(it)) throw new HttpError(400, 'each item must be an object');
     const type = it.type == null ? (it.id != null && it.names ? 'name' : it.skill != null ? 'description' : 'value') : String(it.type);
     if (!ITEM_TYPES.includes(type)) throw new HttpError(400, `type: one of ${ITEM_TYPES.join(', ')}`);
@@ -1066,7 +1245,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
     const dup = db.prepare("SELECT proposal_id FROM hub_changes WHERE tbl = ? AND row_id = ? AND path = ? AND new = ? AND status = 'pending' ORDER BY id LIMIT 1")
       .get(t.id, c.row, JSON.stringify(c.path), JSON.stringify(c.new));
     if (dup) return { id: dup.proposal_id, status: 'pending', duplicate: true };
-    const id = createProposal({ userId: k.user_id, tbl: t.id, kind, source, reason, base: t.version, apiKeyId: k.id, tool: k.tool, url, gamePatch }, changes);
+    const id = createProposal({ userId: k.user_id, tbl: t.id, kind, source, reason, base: t.version, apiKeyId: k.id, tool: k.tool, url, gamePatch, batch }, changes);
     return { id, status: 'pending' };
   }
   // État lisible d'une proposition d'outil : pending, accepted, refused, withdrawn ou reverted, et la note du validateur.
@@ -1087,8 +1266,9 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       const items = Array.isArray(body) ? body : Array.isArray(body.items) ? body.items : [body];
       if (!items.length) throw new HttpError(400, 'items: at least one');
       if (items.length > API_MAX_ITEMS) throw new HttpError(413, `at most ${API_MAX_ITEMS} items per request`);
+      const batch = `b-${require('crypto').randomBytes(6).toString('hex')}`;
       const results = items.map((it, index) => {
-        try { return { index, ok: true, ...tx(() => apiItem(it, k)) }; } catch (e) { if (!e.status) throw e; return { index, ok: false, status: 'rejected', error: e.message }; }
+        try { return { index, ok: true, ...tx(() => apiItem(it, k, batch)) }; } catch (e) { if (!e.status) throw e; return { index, ok: false, status: 'rejected', error: e.message }; }
       });
       const created = results.filter((r) => r.ok && !r.duplicate).length;
       if (created) audit(k.user_id, 'api-propose', null, { key: k.id, created });
