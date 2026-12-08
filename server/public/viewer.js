@@ -491,6 +491,10 @@ function itemSections(it, corr) {
       const x = core.findIndex((k, n) => n > baseEnd && b && normTxt(lines[k]) === normTxt(b.text));
       if (x >= 0) baseEnd = x;
     }
+    // Stats de base d'une arme (dégâts, taux critique, vitesse d'attaque) : le code du build ne les met pas dans
+    // base_affixes. Elles viennent en tête, sans « + », « % » ni « Adds » : elles prolongent la base.
+    const WEAPON_BASE = /^\d+(?:\.\d+)? - \d+(?:\.\d+)? [A-Za-z]+ Damage$|^\d+(?:\.\d+)? (?:Critical Strike Rating|Attack Speed|Cast Speed)$/;
+    while (baseEnd + 1 < core.length && WEAPON_BASE.test(String(lines[core[baseEnd + 1]]).trim())) baseEnd++;
     const find = (vals, from) => { for (let x = from; x < core.length; x++) if (hasVals(lines[core[x]], vals)) return x; return -1; };
     const startOf = (list, from) => { // début de la liste : 1er mod à valeurs retrouvé, moins les mods sans valeur d'avant
       let p = from, start = null;
