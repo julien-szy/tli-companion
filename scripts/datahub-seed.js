@@ -61,12 +61,13 @@ function build() {
   fs.mkdirSync(OUT, { recursive: true });
   for (const f of fs.readdirSync(OUT)) if (/\.json(\.gz)?$/.test(f)) fs.unlinkSync(path.join(OUT, f));
   const index = { builtAt: new Date().toISOString(), patch: manifest.patch, tables: [] };
-  // Tables dérivées (spec.derive) : calculées ici à partir d'autres tables (scripts/datahub-item-bases.js).
+  // Tables dérivées (spec.derive) : calculées ici à partir d'autres tables (scripts/datahub-item-bases.js, datahub-slates.js).
   const derived = {};
   const derivedOf = (spec) => {
     if (!derived[spec.derive]) {
-      if (spec.derive !== 'item-bases') throw new Error(`${spec.id} : dérivation inconnue ${spec.derive}`);
-      derived[spec.derive] = require('./datahub-item-bases').load(path.join(SHEF1K, 'data', 'derived'), fs.existsSync(GAME_NAMES) ? GAME_NAMES : null);
+      const mod = { 'item-bases': './datahub-item-bases', slates: './datahub-slates' }[spec.derive];
+      if (!mod) throw new Error(`${spec.id} : dérivation inconnue ${spec.derive}`);
+      derived[spec.derive] = require(mod).load(path.join(SHEF1K, 'data', 'derived'), fs.existsSync(GAME_NAMES) ? GAME_NAMES : null);
     }
     const d = derived[spec.derive];
     if (d.missing) { console.warn(`${spec.id} : non écrite, entrées absentes : ${d.missing.join(', ')}`); return null; }

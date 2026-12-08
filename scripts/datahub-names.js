@@ -18,7 +18,7 @@
 //                                          sinon skills.json.skillId = numéro de la pierre (Chain Lightning 1370 -> 7047)
 //   item-bases -> base-items (puis gear-base) ; legendaries -> legendary ; talents -> talent-variants ;
 //   hero-traits -> trait-node (values[0] = numéro du trait) ; pactspirits -> pactspirit ; character-buffs -> buffs ;
-//   memories -> memory-kind ; slates -> legendary-slate ; skill-damage -> par la pierre, sinon par le nom anglais.
+//   memories -> memory-kind ; slates -> legendary-slate, god-slate, nether-slate ; skill-damage -> par la pierre, sinon par le nom anglais.
 //
 // Correspondances de repli (vérifiées sur des cas connus : Chain Lightning = dégâts 211, 73-1393 au niveau 20 ; Leap Attack =
 // pierre 1020 = dégâts 31 dans attack-coefficients) :
@@ -63,7 +63,7 @@ function gameNames(dir) {
     return new Map((Array.isArray(a) ? a : []).map((x) => [String(x.id), x]));
   };
   const G = {};
-  for (const f of ['skills', 'base-items', 'gear-base', 'gear-kind', 'legendary', 'talent-variants', 'pactspirit', 'buffs', 'memory-kind', 'legendary-slate']) G[f] = fam(f);
+  for (const f of ['skills', 'base-items', 'gear-base', 'gear-kind', 'legendary', 'talent-variants', 'pactspirit', 'buffs', 'memory-kind', 'legendary-slate', 'god-slate', 'nether-slate']) G[f] = fam(f);
   G.traitNode = new Map([...fam('trait-node').values()].filter((x) => Array.isArray(x.values)).map((x) => [String(x.values[0]), x]));
   G.bySkill = new Map();
   G.byEn = new Map();
@@ -251,6 +251,9 @@ function buildNames(tablesDir, namesDir) {
     put('legendaries', r.id, n, { g: G.legendary.get(String(r.id)), zh: i && i.name_cn, sub: b ? `${b.name} · ${typeName(b.type)}` : undefined, icon: i && i.img });
   }
   for (const [t, f] of [['memories', 'memory-kind'], ['slates', 'legendary-slate']]) for (const r of load(`${t}.json`) || []) { const i = itemName(r.id); put(t, r.id, i && i.name_en, { g: G[f].get(String(r.id)), zh: i && i.name_cn, icon: i && i.img }); }
+  // Tablettes ordinaires (6 par dieu, une par forme : la forme en sous-titre) et du Nether King, ajoutées à slates par
+  // datahub-slates.js : nom de god-slate / nether-slate, icône de l'objet du même id.
+  for (const f of ['god-slate', 'nether-slate']) for (const [id, g] of G[f]) { const i = itemName(id); put('slates', id, i && i.name_en, { g, zh: i && i.name_cn, icon: i && i.img, sub: g.god ? g.god.shape : undefined }); }
 
   // Pierres de compétence (et supports, mêmes numéros) : l'objet de la pierre.
   const stones = load('skill-stones.json') || [];
