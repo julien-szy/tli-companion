@@ -25,7 +25,7 @@
       "label": "TLI Companion — derived from the tables above",
       "url": "https://tlicompanion.com/data",
       "license": "CC0-1.0",
-      "credit": "Joins computed by TLI Companion from published tables only (item bases and affix pools by SheF1k, gear kinds and lines from tli-game-names; Divinity slates: the 11 legendary slates by SheF1k as they are, plus the god and Nether King slates, their shapes and board cells from tli-game-names), dedicated to the public domain (CC0 1.0). Nothing is added that those tables do not contain; the notes field says what is missing."
+      "credit": "Joins computed by TLI Companion from published tables only (item bases and affix pools by SheF1k, gear kinds and lines from tli-game-names; Divinity slates: the 11 legendary slates by SheF1k as they are, plus the god and Nether King slates, their shapes and board cells from tli-game-names, and their talent pools from SheF1k's slate-pools.json, read from the game's dropfilter_sys_selector_talent table), dedicated to the public domain (CC0 1.0). Nothing is added that those tables do not contain; the notes field says what is missing."
     },
   "community": {
       "label": "Community proposal",
