@@ -20,7 +20,11 @@ const { spawn } = require('child_process');
     tables: {
       'skill-stones': { 10: { en: 'Bolt', ru: 'Молния', icon: '/i/bolt.webp' } },
       // Un vrai nom de soutien : ses stats de base viennent de server/public/skillprog (champ « stats »).
-      supports: { 11: { en: 'Acuteness Focus: Dull Pain (Noble)' } },
+      // Médium d'activation : carte à paliers (tier) sans niveau en jeu, sa fiche skillprog ne doit pas donner de niveau.
+      supports: { 11: { en: 'Acuteness Focus: Dull Pain (Noble)' }, 12: { en: 'Activation Medium: Preparation' } },
+      // Nœud d'arbre inactif (colonne 8, drapeau de scripts/datahub-talents.js) et deux tablettes de dieu (nom + forme).
+      talents: { 61080400: { en: 'Micro Talent' } },
+      slates: { 260001: { en: "Goddess of Hunting's Divinity", sub: 'Z1' }, 260006: { en: "Goddess of Hunting's Divinity", sub: 'T1' } },
       'skill-damage': { 7: { en: 'Bolt' }, 8: { en: 'Bolt' } },
       legendaries: { 5: { en: 'Ring of Test', sub: 'Ring · Ring' } },
     },
@@ -29,11 +33,19 @@ const { spawn } = require('child_process');
     skills: {
       10: { kind: 'active', tags: [1, 2], alts: ['11'] },
       11: { kind: 'noble', tags: [1], alts: ['10'] },
+      12: { kind: 'activation', tags: [] },
     },
   };
   const tables = [
     { id: 'skill-stones', title: 'Skills', kind: 'game-file', ref: { source: 'tlicompanion-game-log', file: 'x' }, rows: [{ id: '10', data: { id: 10 } }] },
-    { id: 'supports', title: 'Supports', kind: 'game-file', ref: { source: 'tlicompanion-game-log', file: 'x' }, rows: [{ id: '11', data: { id: 11 } }] },
+    { id: 'supports', title: 'Supports', kind: 'game-file', ref: { source: 'tlicompanion-game-log', file: 'x' }, rows: [{ id: '11', data: { id: 11 } }, { id: '12', data: { id: 12 } }] },
+    { id: 'talents', title: 'Talents', kind: 'measured', ref: { source: 'shef1k-tli-dps-calc', file: 'x' }, rows: [
+      { id: '61080400', data: { id: 61080400, tree: 61, god: 6, maxPoints: 3, gate: 21, requires: [], affixes: [], inactive: true, inactiveReason: 'Tree column 8-9' } },
+    ] },
+    { id: 'slates', title: 'Divinity slates', kind: 'measured', ref: { source: 'tlicompanion-derived', file: 'x' }, rows: [
+      { id: '260001', data: { id: 260001, kind: 'god', god: 2, shape: 'Z1' } }, { id: '260006', data: { id: 260006, kind: 'god', god: 2, shape: 'T1' } },
+      { id: '394001', data: { id: 394001, kind: 'nether', type: 'judgment', retired: true, notes: ['retired'] } },
+    ] },
     { id: 'skill-damage', title: 'Skill damage', kind: 'measured', ref: { source: 'shef1k-tli-dps-calc', file: 'x' }, rows: [
       // Une « partie 1 » avec la fourchette de dégâts par niveau, et une « partie 2 » qui la répète : une seule courbe.
       { id: '7', data: { levels: lv(25, (l) => ({ level: l, effectiveness: 100 + l, parts: [[{ kind: 1, attributes: [5108], values: [l, l * 10] }]] })) } },
@@ -70,14 +82,14 @@ const { spawn } = require('child_process');
     // Les genres, avec leur nombre.
     const k = await get('/api/data/v1/entities?lang=fr');
     const kinds = Object.fromEntries((k.kinds || k).map((x) => [x.id, x]));
-    assert.strictEqual(kinds.skill.count, 2, 'deux compétences');
+    assert.strictEqual(kinds.skill.count, 3, 'trois compétences');
     assert.strictEqual(kinds.legendary.count, 1, 'un légendaire');
     assert.strictEqual(kinds.skill.title, 'Compétences');
 
     // La liste des compétences : cartes, types et tags avec leur nombre.
     const l = await get('/api/data/v1/entities/skill?lang=en');
-    assert.strictEqual(l.total, 2);
-    assert.deepStrictEqual(l.items.map((c) => c.id), ['10', '11'], 'actives avant les soutiens');
+    assert.strictEqual(l.total, 3);
+    assert.deepStrictEqual(l.items.map((c) => c.id), ['10', '11', '12'], 'actives avant les soutiens');
     assert.strictEqual(l.items[0].name, 'Bolt');
     assert.deepStrictEqual(l.items[0].tags, ['Spell', 'Lightning']);
     assert.ok(l.items[0].stat, 'valeur phare au niveau 20');
@@ -113,6 +125,23 @@ const { spawn } = require('child_process');
     // Stats de base (carte du jeu) : multiplicateur de mana du soutien, au niveau de sa carte ; tags avec leur clé anglaise.
     assert.ok(sup.stats && sup.stats.items.some((x) => x.key === 'manaMultiplier' && x.value === '110%' && x.num === 110), 'multiplicateur de mana');
     assert.strictEqual(sup.stats.level, 5);
+    // Médium d'activation (carte à paliers) : stats de base sans niveau, ni « au niveau 20 ».
+    const med = await get('/api/data/v1/entities/skill/12?lang=en');
+    assert.ok(med.stats && med.stats.items.some((x) => x.key === 'manaMultiplier'), 'stats du médium');
+    assert.strictEqual(med.stats.level, null, 'pas de niveau pour une carte à paliers');
+    assert.strictEqual(med.stats.levelNote, null);
+    assert.ok(!JSON.stringify(med).includes('at level 20'));
+    // Talent inactif : drapeau dans la fiche (libellé, raison en fait), pas de renvoi vers l'arbre.
+    const ti = await get('/api/data/v1/entities/talent/61080400?lang=en');
+    assert.strictEqual(ti.inactive.label, 'Inactive · not in game');
+    assert.ok(ti.facts.some((f) => f.key === 'inactive'));
+    assert.ok(!ti.pageRedirect);
+    assert.strictEqual((await get('/api/data/v1/tables/talents/rows/61080400')).data.inactive, true);
+    // Recherche par nom + forme (« hunting t1 ») : tous les mots, nom ou sous-titre.
+    const sl = await get('/api/data/v1/search?q=' + encodeURIComponent('hunting t1'));
+    assert.deepStrictEqual(sl.results.filter((r) => r.table === 'slates').map((r) => r.id), ['260006']);
+    assert.deepStrictEqual((await get('/api/data/v1/search?q=t1')).results.filter((r) => r.table === 'slates').map((r) => r.id), ['260006']);
+    assert.strictEqual((await get('/api/data/v1/tables/slates/rows/394001')).data.retired, true);
     assert.ok(!sup.facts.some((f) => f.key === 'mana'), 'pas de multiplicateur en double dans les faits');
     assert.ok(!e.stats, 'pas de stats sans fiche skillprog');
     assert.deepStrictEqual(e.tags.map((t) => t.key), ['spell', 'lightning']);

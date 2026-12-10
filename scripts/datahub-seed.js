@@ -81,6 +81,12 @@ function build() {
     if (gn && !fs.existsSync(path.join(GAME_NAMES, spec.file))) { console.warn(`${spec.id} : non écrite, ${spec.file} absent de ${GAME_NAMES}`); continue; }
     let json;
     if (spec.derive) { json = derivedOf(spec); if (!json) continue; } else json = JSON.parse(fs.readFileSync(path.join(shef ? SHEF1K : gn ? GAME_NAMES : ROOT, spec.file), 'utf8'));
+    // Annotations calculées sur une table de source (talents : drapeau inactive, scripts/datahub-talents.js).
+    if (spec.annotate === 'talents-inactive') {
+      const r = require('./datahub-talents').annotate(json, JSON.parse(fs.readFileSync(path.join(SHEF1K, 'data', 'derived', 'slate-pools.json'), 'utf8')));
+      json = r.rows;
+      console.log(`talents : ${r.inactive} nœuds inactifs (colonnes 8-9, hors pools de tablettes)`);
+    }
     if (spec.omit && Array.isArray(json)) json = json.map((d) => Object.fromEntries(Object.entries(d).filter(([k]) => !spec.omit.includes(k))));
     const rows = rowsOf(json, spec);
     // Source de chaque valeur : celle de tli-dps-calc (fichier + sourceId + classe) ou la nôtre.

@@ -231,6 +231,9 @@ if (process.argv[2] === '--skill-stats') {
     const pg = pageOf(p.slug || f.replace(/\.json$/, ''));
     if (!fs.existsSync(pg)) { none++; continue; }
     const st = parseStats(zlib.gunzipSync(fs.readFileSync(pg)).toString('utf8'));
+    // Carte à paliers (tier) sans niveau en jeu (médiums d'activation ; pas les soutiens nobles / magnifiques, qui gardent
+    // le niveau de leur carte) : celui de la page n'est pas gardé.
+    if (st && p.tier && !/_(Noble|Magnificent)$/.test(String(p.slug || f.replace(/\.json$/, '')))) delete st.level;
     const { stats: old, ...rest } = p;
     const next = st ? { ...rest, stats: st } : rest;
     if (JSON.stringify(next) !== JSON.stringify(p)) fs.writeFileSync(file, JSON.stringify(next));

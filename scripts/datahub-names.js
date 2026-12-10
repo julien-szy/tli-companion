@@ -253,7 +253,22 @@ function buildNames(tablesDir, namesDir) {
   for (const [t, f] of [['memories', 'memory-kind'], ['slates', 'legendary-slate']]) for (const r of load(`${t}.json`) || []) { const i = itemName(r.id); put(t, r.id, i && i.name_en, { g: G[f].get(String(r.id)), zh: i && i.name_cn, icon: i && i.img }); }
   // Tablettes ordinaires (6 par dieu, une par forme : la forme en sous-titre) et du Nether King, ajoutées à slates par
   // datahub-slates.js : nom de god-slate / nether-slate, icône de l'objet du même id.
-  for (const f of ['god-slate', 'nether-slate']) for (const [id, g] of G[f]) { const i = itemName(id); put('slates', id, i && i.name_en, { g, zh: i && i.name_cn, icon: i && i.img, sub: g.god ? g.god.shape : undefined }); }
+  // Tablette de dieu : l'icône de SA forme (la fiche objet n'en a souvent qu'une, celle de Z1, reprise par le nom pour les
+  // 5 autres formes) : même image du jeu que les formes de la fiche /data, d'après le suffixe du dieu (« Agi », « Int »…).
+  const godSuffix = new Map();
+  for (const [id, g] of G['god-slate']) {
+    const i = itemName(id);
+    const suf = (/_Icon_([A-Za-z]+)_\d+\.webp$/.exec((i && i.img) || '') || [])[1];
+    if (suf && g.god && !godSuffix.has(g.god.god)) godSuffix.set(g.god.god, suf);
+  }
+  const shapeIcon = (g) => (g.god && godSuffix.has(g.god.god) && /^[A-Z]\d$/.test(g.god.shape || '')
+    ? `https://tlicompanion.com/tlidb/UIV2/Common/Icon/UI/Textures/TalentSlate/NoAtlas_112_160/UI_TalantNG_${g.god.shape}_0_Icon_${godSuffix.get(g.god.god)}_112.webp` : undefined);
+  for (const f of ['god-slate', 'nether-slate']) for (const [id, g] of G[f]) { const i = itemName(id); put('slates', id, i && i.name_en, { g, zh: i && i.name_cn, icon: shapeIcon(g) || (i && i.img), sub: g.god ? g.god.shape : undefined }); }
+  // Formes retirées du Nether King (« Broken », lignes historiques de slates) : nom de base-items.
+  for (const x of require('./datahub-slates').retiredNether([...G['base-items'].values()], [...G['nether-slate'].values()])) {
+    const i = itemName(x.id);
+    put('slates', x.id, i && i.name_en, { g: G['base-items'].get(String(x.id)), zh: i && i.name_cn, icon: i && i.img });
+  }
 
   // Pierres de compétence (et supports, mêmes numéros) : l'objet de la pierre.
   const stones = load('skill-stones.json') || [];

@@ -57,7 +57,7 @@
     { "id": "stats", "title": "Stats", "source": "shef1k-tli-dps-calc", "file": "data/derived/stats.json" },
     { "id": "supports", "title": "Support skills", "source": "shef1k-tli-dps-calc", "file": "data/derived/supports.json" },
     { "id": "tags", "title": "Tags", "source": "shef1k-tli-dps-calc", "file": "data/derived/tags.json" },
-    { "id": "talents", "title": "Talents", "source": "shef1k-tli-dps-calc", "file": "data/derived/talents.json" },
+    { "id": "talents", "title": "Talents", "source": "shef1k-tli-dps-calc", "file": "data/derived/talents.json", "annotate": "talents-inactive" },
     { "id": "probes", "title": "Probes (Netherrealm probe effects)", "source": "tli-game-names", "file": "probe-effects.json", "omit": ["name", "names"], "kind": "game-file" },
     { "id": "compasses", "title": "Compasses (Netherrealm compass effects)", "source": "tli-game-names", "file": "compass-effects.json", "omit": ["name", "names"], "kind": "game-file" },
     { "id": "xchg-affix-refers", "title": "Auction House search refers → item affix", "source": "tlicompanion-game-log", "file": "data/xchg-affixes.json", "select": "refers", "kind": "game-file" }

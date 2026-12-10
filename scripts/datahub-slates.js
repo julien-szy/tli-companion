@@ -18,6 +18,11 @@
 // ou quelle catégorie ; la catégorie 804 (Ultimate) n'est dans aucun filtre. Rien n'est deviné.
 // (Les 36 talents du dieu 7 « New God » sont les pools des légendaires — filtres 1, 3, 6, 10.)
 //
+// Formes retirées du Nether King (« Nether King's Broken Divinity: … », 394001…394003) : objets de base-items du même type
+// d'objet que les tablettes du Nether King, mais absents de nether-slate (plus dans le jeu). Gardées comme lignes
+// historiques : kind « nether », type (par le « kind » de l'objet, comme les tablettes vivantes), retired: true, sans
+// cases ni pools (pas dans nos sources), note « retired ».
+//
 // Les noms (texte du jeu, pas sous CC0) restent dans names.json (datahub-names.js) : ici seulement des numéros.
 const fs = require('fs');
 const path = require('path');
@@ -35,7 +40,28 @@ const NK_CATEGORIES = ['801', '802', '803', '804', '805'];
 //                            (fixe, cœur, marqué) et quelle qualité de tablette tirent dans lequel n'est pas dans nos sources
 //   category-804-not-in-pools  la catégorie 804 (Ultimate du Nether King) n'est dans aucun filtre de butin
 //   talent-missing           un id de pool n'a pas de ligne dans talents (gardé, listé dans missingTalentIds)
-function derive({ legendary, godSlates, netherSlates, talentTrees, boardLocations, pools, talents }) {
+//   retired                  forme retirée du jeu, gardée comme ligne historique (retired: true)
+// Formes retirées du Nether King : [{ id, type }] (voir plus haut). Le type vient du « kind » de l'objet, relié au type
+// des tablettes vivantes par leurs propres lignes de base-items.
+function retiredNether(baseItems, netherSlates) {
+  if (!Array.isArray(baseItems) || !baseItems.length) return [];
+  const items = new Map(baseItems.map((b) => [String(b.id), b]));
+  const live = new Set(netherSlates.map((x) => String(x.id)));
+  const typeOf = new Map();
+  const itemTypes = new Set();
+  for (const x of netherSlates) {
+    const b = items.get(String(x.id));
+    if (!b) continue;
+    itemTypes.add(b.type);
+    typeOf.set(b.kind, x.type);
+  }
+  return baseItems
+    .filter((b) => itemTypes.has(b.type) && !live.has(String(b.id)) && typeOf.has(b.kind))
+    .map((b) => ({ id: Number(b.id), type: typeOf.get(b.kind) }))
+    .sort((a, b) => a.id - b.id);
+}
+
+function derive({ legendary, godSlates, netherSlates, talentTrees, boardLocations, pools, talents, baseItems }) {
   const known = new Set((talents || []).map((t) => Number(t.id)));
   const missingIn = (ids) => (talents ? [...new Set(ids)].filter((i) => !known.has(i)).sort((a, b) => a - b) : []);
   const ids = (a, what) => {
@@ -109,6 +135,7 @@ function derive({ legendary, godSlates, netherSlates, talentTrees, boardLocation
         : ['no-slot-pools'],
     });
   }
+  for (const x of retiredNether(baseItems, netherSlates)) add({ id: x.id, kind: 'nether', type: x.type, retired: true, notes: ['retired'] });
   return { slates: out };
 }
 
@@ -122,7 +149,8 @@ function load(shefDerived, gameNamesDir) {
   return derive({
     legendary: rd(need[0]), pools: rd(need[1]), talents: rd(need[2]),
     godSlates: rd(gn[0]), netherSlates: rd(gn[1]), talentTrees: rd(gn[2]), boardLocations: rd(gn[3]),
+    baseItems: fs.existsSync(path.join(gameNamesDir, 'base-items.json')) ? rd(path.join(gameNamesDir, 'base-items.json')) : null,
   });
 }
 
-module.exports = { derive, load };
+module.exports = { derive, load, retiredNether };

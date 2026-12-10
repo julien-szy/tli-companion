@@ -1196,7 +1196,7 @@ async function pageEntity(kind, id) {
       <div class="dx-eicon">${pic(HT ? HT.icon : e.icon, 'dx-bigpic', kindInfo(kind).icon)}</div>
       <div class="dx-etitle"><p class="dx-kicker">${esc(e.kindTitle)}${e.type && kind !== 'skill' ? ` · ${esc(e.type)}` : ''}</p><h1>${esc(e.name)}</h1>
         ${others.length ? `<p class="dx-other" title="${esc(xt('otherNames'))}">${others.map(([l, v]) => `<span lang="${esc(l)}">${esc(v)}</span>`).join('')}</p>` : ''}
-        <div class="dx-badges">${kind === 'skill' ? typeBadge(e.type, e.typeKey) : ''}${(e.tags || []).map((t) => tagChip(t.name, t.key)).join('')}${e.hiddenTags ? `<span class="dx-sub">${esc(xt('hiddenTags', { n: e.hiddenTags }))}</span>` : ''}</div></div>
+        <div class="dx-badges">${e.inactive ? `<span class="dx-inactive" title="${esc(e.inactive.reason)}">⊘ ${esc(e.inactive.label)}</span>` : ''}${kind === 'skill' ? typeBadge(e.type, e.typeKey) : ''}${(e.tags || []).map((t) => tagChip(t.name, t.key)).join('')}${e.hiddenTags ? `<span class="dx-sub">${esc(xt('hiddenTags', { n: e.hiddenTags }))}</span>` : ''}</div></div>
       <div class="dx-eactions"><button class="btn" type="button" data-suggest>✎ ${esc(xt('suggest'))}</button><a class="btn small dx-devlink" href="#dev">&lt;/&gt; ${esc(xt('devTitle'))}</a>
         ${e.pendingChanges ? `<p class="small dx-wait">⏳ ${esc(xt('waiting', { n: e.pendingChanges }))}</p>` : ''}</div>
     </section>

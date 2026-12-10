@@ -4,7 +4,8 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const { derive, load } = require('../scripts/datahub-slates');
+const { derive, load, retiredNether } = require('../scripts/datahub-slates');
+const { annotate, columnOf } = require('../scripts/datahub-talents');
 const { rowsOf } = require('../scripts/datahub-seed');
 
 const legendary = [
@@ -49,8 +50,41 @@ assert.throws(() => derive({ legendary, godSlates: [], netherSlates, talentTrees
 assert.throws(() => derive({ legendary, godSlates: [{ ...godSlates[0], name: "God of War's Divinity" }], netherSlates: [], talentTrees, boardLocations }), /ne correspond pas/);
 assert.throws(() => derive({ legendary, godSlates: [{ ...godSlates[0], id: '1001' }], netherSlates: [], talentTrees, boardLocations }), /en double/);
 assert.throws(() => derive({ legendary, godSlates: [], netherSlates: [{ ...netherSlates[0], anchors: { anchors: [9999] } }], talentTrees, boardLocations }), /inconnue/);
+// Formes retirées du Nether King : objets du même type que les tablettes vivantes, absents de nether-slate ; type relié
+// par le « kind » de l'objet ; gardées en lignes historiques (retired), sans cases ni pools.
+const baseItems = [
+  { id: '394003', name: "Nether King's Broken Divinity: Banishment", type: 45, kind: 3 },
+  { id: '394006', name: "Nether King's Divinity: Banishment", type: 45, kind: 3 },
+  { id: '394401', name: "Nether King's Divinity Fragment: Void", type: 47, kind: 1 },
+  { id: '394002', name: 'Broken, but kind without a live slate', type: 45, kind: 2 },
+];
+assert.deepStrictEqual(retiredNether(baseItems, netherSlates), [{ id: 394003, type: 'banishment' }]);
+assert.deepStrictEqual(retiredNether(null, netherSlates), []);
+const withRetired = derive({ legendary, godSlates, netherSlates, talentTrees, boardLocations, baseItems }).slates;
+assert.deepStrictEqual(withRetired.find((r) => r.id === 394003), { id: 394003, kind: 'nether', type: 'banishment', retired: true, notes: ['retired'] });
+assert.ok(!withRetired.find((r) => r.id === 394006).retired);
 // Format de la base : une ligne par id.
 assert.strictEqual(rowsOf(out, { id: 'slates' }).length, 4);
+
+// Talents inactifs (scripts/datahub-talents.js) : colonne 8-9 + porte >= 21 + dans aucun pool de dieu / Nether King.
+assert.strictEqual(columnOf(61080400), 8);
+assert.strictEqual(columnOf(13090300), 9);
+assert.strictEqual(columnOf(120305), null);
+const tal = [
+  { id: 61080400, gate: 21 }, // colonne 8, hors pools : inactif
+  { id: 13090300, gate: 24 }, // colonne 9 : inactif
+  { id: 61070400, gate: 18 }, // colonne 7 : actif
+  { id: 30080100, gate: 21 }, // colonne 8 mais dans un pool de dieu : actif
+  { id: 90080100, gate: 21 }, // colonne 8 mais dans un pool du Nether King : actif
+  { id: 100811, gate: 21 }, // id à 6 chiffres (copie tablette) : pas un nœud d'arbre
+  { id: 22080200, gate: 12 }, // porte trop basse : actif
+];
+const ann = annotate(tal, { gods: { 3: { micro: { 30: [30080100] } } }, netherKing: { 801: [90080100] } });
+assert.strictEqual(ann.inactive, 2);
+assert.deepStrictEqual(ann.rows.filter((r) => r.inactive).map((r) => r.id), [61080400, 13090300]);
+assert.ok(ann.rows.every((r) => !r.inactive || /column 8-9/.test(r.inactiveReason)));
+assert.deepStrictEqual(ann.rows[2], tal[2], 'ligne active inchangée');
+assert.throws(() => annotate(tal, {}), /pools/);
 console.log('datahub-slates (synthétique) OK');
 
 // Vraies données, si les dossiers voisins sont là.
@@ -71,10 +105,14 @@ assert.strictEqual(src.length, 11);
 assert.deepStrictEqual(rows.slice(0, 11), src);
 // 36 tablettes de dieu (6 dieux x 6 formes) et 3 du Nether King.
 const gods = rows.filter((r) => r.kind === 'god');
-const nether = rows.filter((r) => r.kind === 'nether');
+const nether = rows.filter((r) => r.kind === 'nether' && !r.retired);
+const retired = rows.filter((r) => r.retired);
 assert.strictEqual(gods.length, 36);
 assert.strictEqual(nether.length, 3);
-assert.strictEqual(rows.length, 50);
+// Formes « Broken » retirées : 394001-394003, une par type, sans cases ni pools.
+assert.deepStrictEqual(retired.map((r) => [r.id, r.kind, r.type]), [[394001, 'nether', 'judgment'], [394002, 'nether', 'contamination'], [394003, 'nether', 'banishment']]);
+for (const r of retired) assert.ok(!r.cells && !r.pools && r.notes.includes('retired'));
+assert.strictEqual(rows.length, 53);
 for (let g = 1; g <= 6; g++) assert.deepStrictEqual(gods.filter((r) => r.god === g).map((r) => r.shape).sort(), ['L1', 'L2', 'O1', 'T1', 'Z1', 'Z2']);
 assert.deepStrictEqual(nether.map((r) => r.type).sort(), ['banishment', 'contamination', 'judgment']);
 for (const r of [...gods, ...nether]) {
@@ -123,5 +161,12 @@ for (const r of [...gods, ...nether]) {
   assert.deepStrictEqual(orphans, r.missingTalentIds || [], `${r.id} : talents absents non signalés`);
 }
 // Ids uniques (format de la base).
-assert.strictEqual(rowsOf(rows, { id: 'slates' }).length, 50);
+assert.strictEqual(rowsOf(rows, { id: 'slates' }).length, 53);
+// Talents inactifs sur les vraies données : 172 nœuds (colonnes 8-9), dont Machinist 61080400 et Warlord 13090300 ;
+// aucun nœud des colonnes 0-7.
+const annReal = annotate(talents, poolSrc);
+assert.strictEqual(annReal.inactive, 172);
+const off = new Set(annReal.rows.filter((r) => r.inactive).map((r) => r.id));
+assert.ok(off.has(61080400) && off.has(13090300));
+assert.ok([...off].every((id) => [8, 9].includes(columnOf(id))));
 console.log('datahub-slates (vraies données) OK');

@@ -155,6 +155,8 @@ const T = {
   effects: { en: 'Effects', fr: 'Effets', ru: 'Эффекты', zh: '效果' },
   god: { en: 'God / class', fr: 'Dieu / classe', ru: 'Бог / класс', zh: '神 / 职业' },
   maxPoints: { en: 'Max points', fr: 'Points max', ru: 'Макс. очков', zh: '最大点数' },
+  inactive: { en: 'Inactive · not in game', fr: 'Inactif · absent du jeu', ru: 'Неактивен · нет в игре', zh: '未启用 · 游戏中不存在' },
+  inactiveWhy: { en: 'Tree column 8–9 (21/24-point gate): live talent trees stop at 18 points, and no god or Nether King slate pool contains this node.', fr: 'Colonne 8–9 de l’arbre (palier 21/24 points) : les arbres en jeu s’arrêtent à 18 points, et aucun pool de tablette de dieu ou du Nether King ne contient ce nœud.' },
   gate: { en: 'Points needed in the tree', fr: 'Points requis dans l’arbre', ru: 'Нужно очков в древе', zh: '所需天赋点' },
   requires: { en: 'Requires', fr: 'Nécessite', ru: 'Требует', zh: '前置' },
   unlock: { en: 'Unlocks at level', fr: 'Débloqué au niveau', ru: 'Открывается на уровне', zh: '解锁等级' },
@@ -882,7 +884,14 @@ module.exports = function entities(ctx) {
     if (g.length) o.gaps = gapOut(g, lang);
     return o;
   }
+  // Une carte correspond à la recherche : la phrase entière, ou chaque mot (« hunting t1 » : nom + sous-titre).
+  function matches(c, low) {
+    if (c.low.includes(low)) return true;
+    const words = low.split(/\s+/).filter(Boolean);
+    return words.length > 1 && words.every((w) => c.low.includes(w));
+  }
   function score(c, low) {
+    if (!c.low.includes(low)) return 3;
     return NAME_LANGS.some((l) => c.n[l] && c.n[l].toLowerCase() === low) ? 0 : NAME_LANGS.some((l) => c.n[l] && c.n[l].toLowerCase().startsWith(low)) ? 1 : 2;
   }
 
@@ -998,7 +1007,7 @@ module.exports = function entities(ctx) {
     const tag = q.get('tag');
     const limit = Math.min(200, Math.max(1, +q.get('limit') || 48));
     const offset = Math.max(0, +q.get('offset') || 0);
-    let hits = s ? all.filter((c) => c.low.includes(s)) : all;
+    let hits = s ? all.filter((c) => matches(c, s)) : all;
     // Catégories (goods) : leur nombre selon la recherche, puis le filtre ; les types listés sont ceux de la catégorie.
     let cats = null;
     let cat = kind === 'goods' ? String(q.get('cat') || '') : '';
@@ -1080,7 +1089,7 @@ module.exports = function entities(ctx) {
     const limit = Math.min(100, Math.max(1, +q.get('limit') || 30));
     const C = catalog();
     const hits = [];
-    KINDS.forEach((k, ki) => { for (const c of C.cards[k.id] || []) if (c.low.includes(s)) hits.push({ k: k.id, ki, c, sc: score(c, s) }); });
+    KINDS.forEach((k, ki) => { for (const c of C.cards[k.id] || []) if (matches(c, s)) hits.push({ k: k.id, ki, c, sc: score(c, s) }); });
     hits.sort((a, b) => a.sc - b.sc || a.ki - b.ki || a.c.n.en.length - b.c.n.en.length);
     return { q: s, lang, total: hits.length, results: hits.slice(0, limit).map((h) => (withEn ? { ...cardOut(h.k, h.c, lang), en: h.c.n.en } : cardOut(h.k, h.c, lang))) };
   }
@@ -1128,17 +1137,27 @@ module.exports = function entities(ctx) {
     return { kind, kindTitle: tx(kind + 'One', lang), id: String(id), table, name: nm(n, lang) || `${tx(kind + 'One', lang)} ${id}`, ...(n ? { names: namesOut(n) } : {}), ...(iconFor(kind, n) ? { icon: iconFor(kind, n) } : {}), ...(n && n.sub ? { sub: n.sub } : {}) };
   }
   // Stats de base d'une compétence : champ « stats » de public/skillprog/<slug>.json (scripts/buildsdata.js --skill-stats),
-  // au niveau de la carte du jeu (20 ; 5 pour les soutiens nobles / magnifiques). Le TOB complète le multiplicateur de
+  // au niveau de la carte du jeu (20 ; 5 pour les soutiens nobles / magnifiques ; aucun pour une carte à paliers sans
+  // niveau, médium d'activation). Le TOB complète le multiplicateur de
   // coût et le mana scellé s'ils manquent. Chaque ligne : { key, label, value (texte), num (nombre ou null), unit }.
   const PROGSTATS = new Map();
   const BASE_STATS = [['manaCost', ''], ['castSpeed', ''], ['attackSpeed', ''], ['cooldown', 's'], ['duration', 's'], ['charges', ''],
     ['effectiveness', '%'], ['manaMultiplier', '%'], ['sealedMana', '%']];
+  const tierOnly = (p, slug) => !!(p && p.tier) && !/_(Noble|Magnificent)$/.test(String(p.slug || slug || ''));
   function baseStatsOf(nameEn, tob, lang) {
     const k = String(nameEn || '').toLowerCase();
     if (!PROGSTATS.has(k)) {
       let st = null;
       const slug = gapSrc().prog[k];
-      if (slug) { try { st = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'public', 'skillprog', `${slug}.json`), 'utf8')).stats || null; } catch { st = null; } }
+      if (slug) {
+        try {
+          const p = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'public', 'skillprog', `${slug}.json`), 'utf8'));
+          st = p.stats || null;
+          // Carte à paliers (« tier ») sans niveau en jeu (médiums d'activation) : le niveau lu sur la carte (20) est celui
+          // de la page, pas du jeu. Les soutiens nobles / magnifiques, à paliers eux aussi, gardent le niveau de leur carte.
+          if (st && tierOnly(p, slug)) { st = { ...st }; delete st.level; }
+        } catch { st = null; }
+      }
       PROGSTATS.set(k, st);
     }
     const st = { ...(PROGSTATS.get(k) || {}) };
@@ -1325,8 +1344,11 @@ module.exports = function entities(ctx) {
     if (tree) facts.unshift({ key: 'tree', label: tx('talentTree', lang), value: tree.name, link: tree.href ? { href: tree.href } : { kind: 'system', id: tree.system } });
     // « Micro / Medium / Legendary Medium Talent » : un nœud sans nom à lui, qui n'a de sens que dans son arbre. La page
     // l'y renvoie (l'API garde la fiche).
-    const generic = GENERIC_TALENT.test(o.name || '') && tree ? (tree.href || `/data?k=system&id=${encodeURIComponent(tree.system)}`) : null;
-    return { ...o, type: card ? card.facet : null, facts, sections: fx.items.length ? [{ id: 'effects', title: tx('effects', lang), ...fx }] : [], links: req.length ? [{ id: 'requires', title: tx('requires', lang), items: req }] : [],
+    // Nœud inactif (colonnes 8-9, drapeau de scripts/datahub-talents.js) : absent de l'arbre affiché, donc pas de renvoi.
+    const inactive = d.inactive ? { label: tx('inactive', lang), reason: tx('inactiveWhy', lang) } : null;
+    if (inactive) facts.push({ key: 'inactive', label: inactive.label, value: inactive.reason });
+    const generic = !inactive && GENERIC_TALENT.test(o.name || '') && tree ? (tree.href || `/data?k=system&id=${encodeURIComponent(tree.system)}`) : null;
+    return { ...o, type: card ? card.facet : null, ...(inactive ? { inactive } : {}), facts, sections: fx.items.length ? [{ id: 'effects', title: tx('effects', lang), ...fx }] : [], links: req.length ? [{ id: 'requires', title: tx('requires', lang), items: req }] : [],
       ...(generic ? { pageRedirect: generic } : {}), rows: rowsBlock([{ table: 'talents', id: String(id) }], lang) };
   }
   function heroTraitEntity(id, lang) {

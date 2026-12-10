@@ -1212,12 +1212,15 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
   // Lignes dont le nom contient le texte cherché (toutes langues), les plus proches d'abord.
   function nameMatches(s, tbl) {
     const low = s.toLowerCase();
+    // Plusieurs mots : chacun doit être dans le nom ou le sous-titre (« hunting t1 » : nom + forme d'une tablette), après
+    // les correspondances de la phrase entière.
+    const words = low.split(/\s+/).filter(Boolean);
     const out = [];
     for (const x of NAME_INDEX) {
       if (tbl && x.tbl !== tbl) continue;
-      if (!x.low.includes(low)) continue;
-      const en = x.n.en.toLowerCase();
-      out.push({ ...x, score: NAME_LANGS.some((l) => x.n[l] && x.n[l].toLowerCase() === low) ? 0 : NAME_LANGS.some((l) => x.n[l] && x.n[l].toLowerCase().startsWith(low)) ? 1 : 2 });
+      const whole = x.low.includes(low);
+      if (!whole && !(words.length > 1 && words.every((w) => x.low.includes(w)))) continue;
+      out.push({ ...x, score: !whole ? 3 : NAME_LANGS.some((l) => x.n[l] && x.n[l].toLowerCase() === low) ? 0 : NAME_LANGS.some((l) => x.n[l] && x.n[l].toLowerCase().startsWith(low)) ? 1 : 2 });
     }
     return out.sort((a, b) => a.score - b.score || a.n.en.length - b.n.en.length);
   }

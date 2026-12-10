@@ -323,6 +323,7 @@ mark.dx-var { background: rgba(var(--acc-rgb, 255, 138, 61), .12); color: var(--
 .dx-facts-dl { display: grid; grid-template-columns: max-content 1fr; gap: 7px 14px; margin: 0; font-size: 13.5px; }
 .dx-facts-dl dt { color: var(--muted); }
 .dx-facts-dl dd { margin: 0; min-width: 0; }
+.dx-inactive { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; margin: 0 4px 4px 0; border-radius: 6px; color: #f2c66d; background: rgba(242, 198, 109, .14); cursor: help; }
 .dx-chipg { display: inline-block; font-size: 12px; padding: 1px 8px; margin: 0 4px 4px 0; border-radius: 6px; background: rgba(139, 143, 152, .14); }
 .dx-sources ul { list-style: none; margin: 0 0 8px; padding: 0; }
 .dx-sources li { display: grid; grid-template-columns: 112px 1fr; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
@@ -373,6 +374,7 @@ html:has(link[data-light]) .dx-tag.el-fire { color: #c94a12; } html:has(link[dat
 html:has(link[data-light]) .dx-tag.el-lightning { color: #9a7a00; } html:has(link[data-light]) .dx-tag.el-erosion { color: #7a3fc4; } html:has(link[data-light]) .dx-tag.el-physical { color: #6b6455; }
 html:has(link[data-light]) .dx-tile.var .dx-tile-v:not(.tpl), html:has(link[data-light]) mark.dx-var { color: #c2530f; }
 html:has(link[data-light]) .dh-kind.measured { color: #1f8a4c; } html:has(link[data-light]) .dh-kind.estimate { color: #9a6a00; } html:has(link[data-light]) .dh-kind.game-file { color: #2b66c4; }
+html:has(link[data-light]) .dx-inactive { color: #9a6a00; background: rgba(154, 106, 0, .12); }
 html:has(link[data-light]) .dx-ok { color: #1f8a4c; } html:has(link[data-light]) .dx-wait { color: #9a6a00; }
 html:has(link[data-light]) .dx-overlay { background: rgba(30, 30, 50, .25); }
 html:has(link[data-light]) .dh-json, html:has(link[data-light]) .dh-code { background: #f1f2f6; }
