@@ -11,7 +11,9 @@
 // nos sources : la règle ne peut pas les lire.
 const INACTIVE_COLUMNS = [8, 9];
 const MIN_GATE = 21;
-const REASON = 'Tree column 8-9 (21/24-point gate): live talent trees stop at 18 points, and no god or Nether King slate pool contains it.';
+// Recoupé le 2026-12-11 avec talents-late-columns.json du paquet de forge de tli-toolkit (client SS14 build 26452573) :
+// mêmes 172 ids, mêmes colonnes et portes de points (90 en colonne 8, 82 en colonne 9).
+const REASON = 'Tree column 8-9 (21/24-point gate): live talent trees stop at 18 points, and no god or Nether King slate pool contains it. The same 172 ids are listed as catalogue rows the live board omits by tli-toolkit (SS14 client build 26452573).';
 
 const columnOf = (id) => (/^\d{8}$/.test(String(id)) ? Math.floor(Number(id) / 10000) % 100 : null);
 

@@ -27,6 +27,12 @@
       "license": "CC0-1.0",
       "credit": "Joins computed by TLI Companion from published tables only (item bases and affix pools by SheF1k, gear kinds and lines from tli-game-names; Divinity slates: the 11 legendary slates by SheF1k as they are, plus the god and Nether King slates, their shapes and board cells from tli-game-names, and their talent pools from SheF1k's slate-pools.json, read from the game's dropfilter_sys_selector_talent table), dedicated to the public domain (CC0 1.0). Nothing is added that those tables do not contain; the notes field says what is missing."
     },
+  "tli-toolkit": {
+      "label": "tli-toolkit — SS14 forge data pack",
+      "url": "https://tlicompanion.com/data",
+      "license": "CC0-1.0",
+      "credit": "CC0 1.0, credited to tli-toolkit. Forge (craft) data decoded by the tli-toolkit developer from the SS14 Steam client, build 26452573 (patch 6435787, 2026-11-22 export), keyed by the affix ids of SheF1k's affix pools and our item type paths: forge weights per item type, the Basic first-roll tier rule and the four recipe tables (precise craft, forge cost, organ, upgrade). These are client-derived first-roll estimates: Blemish, unchanged and failed-addition outcomes, retries and occupied-slot replacement are not modelled, and live server rates were not measured. Dedicated to the public domain (CC0 1.0) by its author; vendored as-is in data/forge/ss14-26452573 (with its README and input hashes)."
+    },
   "community": {
       "label": "Community proposal",
       "url": "https://tlicompanion.com/data",
@@ -60,6 +66,9 @@
     { "id": "talents", "title": "Talents", "source": "shef1k-tli-dps-calc", "file": "data/derived/talents.json", "annotate": "talents-inactive" },
     { "id": "probes", "title": "Probes (Netherrealm probe effects)", "source": "tli-game-names", "file": "probe-effects.json", "omit": ["name", "names"], "kind": "game-file" },
     { "id": "compasses", "title": "Compasses (Netherrealm compass effects)", "source": "tli-game-names", "file": "compass-effects.json", "omit": ["name", "names"], "kind": "game-file" },
+    { "id": "forge-weights", "title": "Forge weights by item type and side", "source": "tli-toolkit", "file": "data/forge/ss14-26452573/forge-weights.ss14.json", "derive": "forge", "kind": "game-file" },
+    { "id": "forge-tier-gates", "title": "Forge Basic first-roll tier rule", "source": "tli-toolkit", "file": "data/forge/ss14-26452573/tier-gates.json", "derive": "forge", "kind": "estimate" },
+    { "id": "forge-tables", "title": "Forge recipe tables (precise, cost, organ, upgrade)", "source": "tli-toolkit", "file": "data/forge/ss14-26452573/forge-tables.json", "derive": "forge", "kind": "game-file" },
     { "id": "xchg-affix-refers", "title": "Auction House search refers → item affix", "source": "tlicompanion-game-log", "file": "data/xchg-affixes.json", "select": "refers", "kind": "game-file" }
   ],
   "held": [

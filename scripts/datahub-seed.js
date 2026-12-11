@@ -61,11 +61,12 @@ function build() {
   fs.mkdirSync(OUT, { recursive: true });
   for (const f of fs.readdirSync(OUT)) if (/\.json(\.gz)?$/.test(f)) fs.unlinkSync(path.join(OUT, f));
   const index = { builtAt: new Date().toISOString(), patch: manifest.patch, tables: [] };
-  // Tables dérivées (spec.derive) : calculées ici à partir d'autres tables (scripts/datahub-item-bases.js, datahub-slates.js).
+  // Tables dérivées (spec.derive) : calculées ici à partir d'autres tables (scripts/datahub-item-bases.js, datahub-slates.js)
+  // ou remises en lignes depuis un paquet vendu dans le dépôt (datahub-forge.js : data/forge/, tli-toolkit).
   const derived = {};
   const derivedOf = (spec) => {
     if (!derived[spec.derive]) {
-      const mod = { 'item-bases': './datahub-item-bases', slates: './datahub-slates' }[spec.derive];
+      const mod = { 'item-bases': './datahub-item-bases', slates: './datahub-slates', forge: './datahub-forge' }[spec.derive];
       if (!mod) throw new Error(`${spec.id} : dérivation inconnue ${spec.derive}`);
       derived[spec.derive] = require(mod).load(path.join(SHEF1K, 'data', 'derived'), fs.existsSync(GAME_NAMES) ? GAME_NAMES : null);
     }
@@ -102,6 +103,8 @@ function build() {
       commit,
       url: shef ? `${src.url}/blob/${commit || 'main'}/${spec.file}` : src.url,
     };
+    // Paquet de forge de tli-toolkit : build du client et limites du modèle, sur chaque table (servis par l'API dans source).
+    if (spec.derive === 'forge') { const f = require('./datahub-forge'); ref.build = f.BUILD; ref.notes = f.NOTES; }
     const body = JSON.stringify({ table: spec.id, title: spec.title, kind, ref, rows });
     const hash = sha(JSON.stringify(rows));
     fs.writeFileSync(path.join(OUT, `${spec.id}.json.gz`), zlib.gzipSync(body, { level: 9 }));

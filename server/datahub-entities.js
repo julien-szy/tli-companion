@@ -57,6 +57,11 @@ const T = {
   craftSeq: { en: 'TOWER Sequence affixes', fr: 'Affixes de la séquence TOWER', ru: 'Аффиксы TOWER', zh: 'TOWER 序列词缀' },
   corroded: { en: 'Corroded version (Corrosion)', fr: 'Version corrompue (Corrosion)', ru: 'Коррозированная версия', zh: '腐化版本' },
   corrodedNote: { en: 'Corroded', fr: 'Corrompu', ru: 'Коррозия', zh: '腐化' },
+  forgeBasic: { en: 'Basic forge weight by item type', fr: 'Poids de forge Basic par type d’objet' },
+  forgeLine: { en: 'weight {w} / {t} in its tier · forge level {l}', fr: 'poids {w} / {t} dans son palier · niveau de forge {l}' },
+  forgeNote: { en: 'Basic library (1), valid rows with a weight. Client-derived first-roll data from tli-toolkit (SS14 build 26452573): Blemish, unchanged and failed outcomes are not modelled. Table forge-weights.', fr: 'Bibliothèque Basic (1), lignes valides avec un poids. Données du premier tirage tirées du client par tli-toolkit (SS14 build 26452573) : les résultats Blemish, inchangé et raté ne sont pas modélisés. Table forge-weights.' },
+  prefix: { en: 'Prefix', fr: 'Préfixe' },
+  suffix: { en: 'Suffix', fr: 'Suffixe' },
   rollsWhere: { en: 'Where it rolls', fr: 'Où il apparaît', ru: 'Где выпадает', zh: '出现位置' },
   affixFamily: { en: 'Same affix, other values', fr: 'Même affixe, autres valeurs', ru: 'Тот же аффикс, другие значения', zh: '同词缀其他数值' },
   affixValues: { en: 'Values', fr: 'Valeurs', ru: 'Значения', zh: '数值' },
@@ -753,6 +758,28 @@ module.exports = function entities(ctx) {
   }
   // ---------- Catalogue (cartes de la liste, refait quand une table ou les noms changent) ----------
   let CAT = { key: null };
+  // ---------- Poids de forge Basic (table forge-weights, paquet de tli-toolkit) : affixe -> types d'objet ----------
+  // Lignes valides de la bibliothèque Basic (1) avec un poids ; total du palier = poids Basic valides du même type, côté
+  // et palier. Index refait quand les données changent (versionKey).
+  let FORGE = { key: null, byAffix: new Map() };
+  function forgeIndex() {
+    const key = versionKey();
+    if (FORGE.key === key) return FORGE.byAffix;
+    const byAffix = new Map();
+    for (const r of db.prepare("SELECT data FROM hub_rows WHERE tbl = 'forge-weights'").all()) {
+      const d = JSON.parse(r.data);
+      const basic = (d.affixes || []).filter((a) => a.library === 1 && a.valid && a.weight > 0);
+      const total = new Map();
+      for (const a of basic) total.set(a.tier, (total.get(a.tier) || 0) + a.weight);
+      for (const a of basic) {
+        const k = String(a.affixId);
+        if (!byAffix.has(k)) byAffix.set(k, []);
+        byAffix.get(k).push({ path: d.itemTypePath, kind: d.kind, side: d.sideName, tier: a.tier, weight: a.weight, tierTotal: total.get(a.tier), forgeLevel: a.forgeLevel });
+      }
+    }
+    FORGE = { key, byAffix };
+    return byAffix;
+  }
   function catalog() {
     const key = versionKey();
     if (CAT.key === key) return CAT;
@@ -1398,6 +1425,16 @@ module.exports = function entities(ctx) {
     if (where.length) {
       sections.unshift({ id: 'where', title: tx('rollsWhere', lang), items: where.map((e) => ({ note: [e.type, tierNote(e)].filter(Boolean).join(' · '), text: `${e.sysTitle} · ${e.src || '—'}` })) });
       for (const sy of [...new Set(where.map((e) => e.sys))]) facts.push({ key: `system-${sy}`, label: tx('goodsSystem', lang), value: where.find((e) => e.sys === sy).sysTitle, link: { kind: 'system', id: sy } });
+    }
+    // Poids de forge Basic sur chaque type d'objet (forge-weights) : nom du genre (item-kinds), chemin, palier, côté.
+    const forge = forgeIndex().get(String(id)) || [];
+    if (forge.length) {
+      const pathCmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 4; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
+      sections.push({ id: 'forge', title: tx('forgeBasic', lang), hiddenText: tx('forgeNote', lang),
+        items: [...forge].sort((a, b) => pathCmp(a.path, b.path)).map((e) => {
+          const kn = nm(nameOf('item-kinds', e.kind), lang);
+          return { note: [`T${e.tier}`, e.side ? tx(e.side, lang) : null].filter(Boolean).join(' · '), text: `${kn ? `${kn} (${e.path})` : e.path} · ${tx('forgeLine', lang, { w: e.weight, t: e.tierTotal, l: e.forgeLevel })}` };
+        }) });
     }
     // Les autres paliers / valeurs du même affixe (même texte, valeurs à part) : une page les relie toutes.
     const seenV = new Set([o.name]);

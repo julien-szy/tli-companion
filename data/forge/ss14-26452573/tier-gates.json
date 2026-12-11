@@ -1,0 +1,66 @@
+{
+  "basicLevelBand": [
+    86,
+    99
+  ],
+  "library": 1,
+  "sides": [
+    3,
+    4
+  ],
+  "scale": 10000,
+  "gates": [
+    {
+      "tier": 1,
+      "mode": 1,
+      "basisPoints": 333
+    },
+    {
+      "tier": 2,
+      "mode": 1,
+      "basisPoints": 1167
+    },
+    {
+      "tier": 3,
+      "mode": 2,
+      "basisPoints": 10000
+    },
+    {
+      "tier": 4,
+      "mode": 2,
+      "basisPoints": 10000
+    },
+    {
+      "tier": 5,
+      "mode": 2,
+      "basisPoints": 10000
+    },
+    {
+      "tier": 6,
+      "mode": 2,
+      "basisPoints": 10000
+    },
+    {
+      "tier": 7,
+      "mode": 2,
+      "basisPoints": 10000
+    }
+  ],
+  "example": {
+    "itemTypePath": "1.2.15.70",
+    "side": 3,
+    "itemLevel": 86,
+    "id": 104700002,
+    "tier": 2,
+    "t1Count": 6,
+    "t2Count": 6,
+    "t1Mass": 0.1998,
+    "t2Mass": 0.56030004,
+    "t3Mass": 0.23989996000000002,
+    "weight": 200,
+    "totalWeight": 1200,
+    "conditional": 0.16666666666666666,
+    "probability": 0.09338334,
+    "percent": 9.338334
+  }
+}

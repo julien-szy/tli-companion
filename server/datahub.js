@@ -204,7 +204,8 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
   const sourceInfo = (t) => {
     const ref = JSON.parse(t.ref);
     const s = MANIFEST.sources[ref.source] || {};
-    return { id: ref.source, sourceId: ref.sourceId || null, label: s.label || ref.source, url: ref.url || s.url || null, license: s.license || null, file: ref.file || null, commit: ref.commit || null };
+    return { id: ref.source, sourceId: ref.sourceId || null, label: s.label || ref.source, url: ref.url || s.url || null, license: s.license || null, file: ref.file || null, commit: ref.commit || null,
+      ...(ref.build ? { build: ref.build } : {}), ...(ref.notes ? { notes: ref.notes } : {}) };
   };
 
   // ---------- Noms et textes proposés par les joueurs (table community-names, CC0) ----------

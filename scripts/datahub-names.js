@@ -244,6 +244,8 @@ function buildNames(tablesDir, namesDir) {
   }
   // Genres d'objets : nom du genre, et en sous-titre le chemin de type (deux genres « Wand » : 1.1.5.2 et 1.1.5.32).
   for (const [k, g] of G['gear-kind']) put('item-kinds', k, null, { g, sub: kindsSeen.get(Number(k)) });
+  // Poids de forge (paquet de tli-toolkit, datahub-forge.js) : nom du genre d'objet, en sous-titre le chemin et le côté.
+  for (const r of require('./datahub-forge').weightRows()) put('forge-weights', r.id, null, { g: G['gear-kind'].get(String(r.kind)), sub: `${r.itemTypePath} · ${r.sideName}` });
   for (const r of load('legendaries.json') || []) {
     const n = (gameIds.items || {})[r.id] || (itemName(r.id) || {}).name_en;
     const i = itemName(r.id);
