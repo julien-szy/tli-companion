@@ -2,6 +2,7 @@
 // Lance le serveur sur une petite graine : une compétence, ses dégâts (deux lignes du même nom), un soutien noble
 // et un légendaire.
 const assert = require('assert');
+const { tmpDir, cleanup } = require('./_tmp');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -10,7 +11,7 @@ const crypto = require('crypto');
 const { spawn } = require('child_process');
 
 (async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tli-entities-'));
+  const dir = tmpDir('tli-entities-');
   const seedDir = path.join(dir, 'seed');
   const port = 26000 + Math.floor(Math.random() * 2000);
   const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
@@ -177,6 +178,6 @@ const { spawn } = require('child_process');
     assert.ok(!/\son[a-z]+=/.test(html), 'pas de gestionnaire en ligne');
     console.log('datahub-entities : OK');
   } finally {
-    srv.kill();
+    await cleanup(srv, dir);
   }
 })().catch((e) => { console.error(e); process.exit(1); });

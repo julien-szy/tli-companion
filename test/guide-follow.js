@@ -2,6 +2,7 @@
 // build de l'app, une étape par version, et le conseiller d'achat avance d'étape en étape. Puis le serveur
 // (/api/me/builds avec guide) sur une base vide. Lancé par npm test. Sort en erreur au premier écart.
 const assert = require('assert');
+const { tmpDir, openDb, cleanup } = require('./_tmp');
 const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
@@ -69,7 +70,7 @@ assert.strictEqual(a.currentIndex, 1, 'le joueur dit être à Early : conseils p
 
 // ---------- Serveur : guide suivi sur le build du compte ----------
 (async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tli-guidefollow-'));
+  const dir = tmpDir('tli-guidefollow-');
   const port = 22000 + Math.floor(Math.random() * 2000);
   const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'server.js')], {
     env: { ...process.env, PORT: String(port), DATA_DIR: dir, HOST: '127.0.0.1' }, stdio: ['ignore', 'pipe', 'pipe'],
@@ -80,8 +81,7 @@ assert.strictEqual(a.currentIndex, 1, 'le joueur dit être à Early : conseils p
   try {
     for (let i = 0; i < 100 && !/TLI Companion server sur/.test(log); i++) await new Promise((r) => setTimeout(r, 100));
     assert.ok(/TLI Companion server sur/.test(log), 'serveur démarré\n' + log);
-    const { DatabaseSync } = require('node:sqlite');
-    const db = new DatabaseSync(path.join(dir, 'tli.db'));
+    const db = openDb(path.join(dir, 'tli.db'));
     const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
     const tok = () => crypto.randomBytes(32).toString('base64url');
     const users = {};
@@ -143,8 +143,6 @@ assert.strictEqual(a.currentIndex, 1, 'le joueur dit être à Early : conseils p
     db.close();
     console.log('guide-follow : OK');
   } finally {
-    srv.kill();
-    await new Promise((res) => setTimeout(res, 200));
-    try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* base encore ouverte sous Windows */ }
+    await cleanup(srv, dir);
   }
 })().catch((err) => { console.error(err); process.exit(1); });

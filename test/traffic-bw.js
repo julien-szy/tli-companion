@@ -2,6 +2,7 @@
 // (texte, flux de fichier, HEAD, 304, client parti en route) et range chaque réponse dans le bon type.
 // Le module est privé (server/local, absent des clones publics) : sans lui, le test ne fait rien. Dossier temporaire.
 const assert = require('assert');
+const { tmpDir } = require('./_tmp');
 const crypto = require('crypto');
 const fs = require('fs');
 const http = require('http');
@@ -13,7 +14,7 @@ const MOD = path.join(__dirname, '..', 'server', 'local', 'traffic.js');
 if (!fs.existsSync(MOD)) { console.log('traffic-bw : module privé absent, test ignoré'); process.exit(0); }
 
 (async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tli-traffic-'));
+  const dir = tmpDir('tli-traffic-');
   const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
   const T = require(MOD)({ DATA_DIR: dir, clientIp: () => '127.0.0.1', sha256 });
   const big = 'x'.repeat(5000);

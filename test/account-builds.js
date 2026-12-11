@@ -4,6 +4,7 @@
 //   fixtures/app-build-bing.json : build fait dans l'app, publié sur le site ;
 //   fixtures/bing.via-tob.open.json : ce build Bing ouvert dans le TOB puis réécrit par le TOB (openImport.ts).
 const assert = require('assert');
+const { tmpDir, openDb, cleanup } = require('./_tmp');
 const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
@@ -68,7 +69,7 @@ assert.strictEqual(cleanBuild({ ...bing, account: { id: 'x' } }).account, null);
 
 // ---------- Serveur : /api/me/builds ----------
 (async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tli-acctbuilds-'));
+  const dir = tmpDir('tli-acctbuilds-');
   const port = 18000 + Math.floor(Math.random() * 2000);
   const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'server.js')], {
     env: { ...process.env, PORT: String(port), DATA_DIR: dir, HOST: '127.0.0.1' }, stdio: ['ignore', 'pipe', 'pipe'],
@@ -81,8 +82,7 @@ assert.strictEqual(cleanBuild({ ...bing, account: { id: 'x' } }).account, null);
     assert.ok(/TLI Companion server sur/.test(log), 'serveur démarré\n' + log);
 
     // Deux comptes avec une session du site (cookie) et une de l'app (jeton), écrits directement dans la base.
-    const { DatabaseSync } = require('node:sqlite');
-    const db = new DatabaseSync(path.join(dir, 'tli.db'));
+    const db = openDb(path.join(dir, 'tli.db'));
     const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
     const tok = () => crypto.randomBytes(32).toString('base64url');
     const users = {};
@@ -169,8 +169,6 @@ assert.strictEqual(cleanBuild({ ...bing, account: { id: 'x' } }).account, null);
     db.close();
     console.log('account-builds : OK');
   } finally {
-    srv.kill();
-    await new Promise((r) => setTimeout(r, 200));
-    try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* base encore ouverte sous Windows */ }
+    await cleanup(srv, dir);
   }
 })().catch((err) => { console.error(err); process.exit(1); });

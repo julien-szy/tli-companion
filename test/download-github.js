@@ -2,6 +2,7 @@
 // GitHub (adresses github.com du dépôt seulement) ; latest.yml et les fichiers sans entrée restent servis ici.
 'use strict';
 const assert = require('assert');
+const { tmpDir, cleanup } = require('./_tmp');
 const fs = require('fs');
 const http = require('http');
 const os = require('os');
@@ -13,7 +14,7 @@ const get = (port, p) => new Promise((resolve, reject) => {
 });
 
 (async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tli-dlgh-'));
+  const dir = tmpDir('tli-dlgh-');
   const dl = path.join(dir, 'downloads');
   fs.mkdirSync(dl);
   const exe = 'TLI-Companion-Setup-9.9.9.exe';
@@ -40,5 +41,5 @@ const get = (port, p) => new Promise((resolve, reject) => {
     fs.unlinkSync(path.join(dl, 'github.json'));
     assert.deepStrictEqual(await get(port, `/download/${exe}`), { status: 200, location: null }, 'sans github.json : servi ici');
     console.log('download-github : OK');
-  } finally { srv.kill(); }
+  } finally { await cleanup(srv, dir); }
 })().catch((e) => { console.error(e); process.exit(1); });

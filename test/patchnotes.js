@@ -2,6 +2,7 @@
 // rapprochement avec /data. Page synthétique qui reprend la structure de torchlight.xd.com/ssNNpn, noms inventés
 // sauf « Whirlwind » et « Ice Lances: Rebound (Magnificent) ».
 const assert = require('assert');
+const { tmpDir } = require('./_tmp');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -223,7 +224,7 @@ assert.strictEqual(res.supplements[0].items[0].name.en, 'Skill Adjustments · Ic
 assert.strictEqual(res.supplements[0].items[0].group, 'Archetype Adjustments');
 
 // Rapprochement et fichiers écrits (graine minimale, sans server/public/skillprog).
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tli-patchnotes-'));
+const dir = tmpDir('tli-patchnotes-');
 try {
   const seed = path.join(dir, 'seed');
   fs.mkdirSync(seed);

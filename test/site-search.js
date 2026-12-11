@@ -4,6 +4,7 @@
 // de /data et une base vide. Plus les morceaux de layout.js (champ de l'en-tête, raccourcis, 4 langues) et le lien
 // de la page Méta vers /b?tree=. Lancé par npm test.
 const assert = require('assert');
+const { tmpDir, openDb, cleanup } = require('./_tmp');
 const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
@@ -49,7 +50,7 @@ const build = (o = {}) => ({
 });
 
 (async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tli-site-search-'));
+  const dir = tmpDir('tli-site-search-');
   const seedDir = path.join(dir, 'seed');
   const port = 30000 + Math.floor(Math.random() * 5000);
   const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
@@ -90,8 +91,7 @@ const build = (o = {}) => ({
   let srv = start();
   try {
     await ready(srv);
-    const { DatabaseSync } = require('node:sqlite');
-    const db = new DatabaseSync(path.join(dir, 'tli.db'));
+    const db = openDb(path.join(dir, 'tli.db'));
     const league = require('../server/leagues').configure().DEFAULT;
     for (const [id, price] of [[5011, 12], [1001, 3]]) for (let k = 0; k < 5; k++) {
       db.prepare('INSERT INTO price_obs_anon (league, contributor, item_id, price, ts) VALUES (?, ?, ?, ?, ?)').run(league, 'c' + k, id, price, Date.now() - 1000);
@@ -181,6 +181,6 @@ const build = (o = {}) => ({
     console.error(srv.log.slice(-3000));
     throw e;
   } finally {
-    srv.kill();
+    await cleanup(srv, dir);
   }
 })().catch((e) => { console.error(e); process.exit(1); });

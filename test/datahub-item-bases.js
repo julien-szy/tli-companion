@@ -2,6 +2,7 @@
 // synthétiques, puis (si ../tli-dps-calc et ../tli-game-names sont là, ou SHEF1K_DIR / TLI_GAME_NAMES) les vraies données.
 // Lancé par npm test.
 const assert = require('assert');
+const { tmpDir } = require('./_tmp');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -89,7 +90,7 @@ assert.ok(load(path.join(os.tmpdir(), 'nope-derived'), null).missing.length);
 
 // Noms : sous-titre « genre » quand game-ids ne donne rien ; genres nommés avec leur chemin de type.
 {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dh-ib-'));
+  const tmp = tmpDir('dh-ib-');
   const tables = path.join(tmp, 'derived');
   const gn = path.join(tmp, 'tli-game-names');
   fs.mkdirSync(tables);

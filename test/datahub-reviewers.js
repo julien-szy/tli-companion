@@ -2,6 +2,7 @@
 // refus avec commentaire, non-admin refusé, acceptation qui donne les droits de validation, liste publique, journal.
 // Base vide, serveur lancé à part. Lancé par npm test.
 const assert = require('assert');
+const { tmpDir, openDb, cleanup } = require('./_tmp');
 const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
@@ -10,7 +11,7 @@ const zlib = require('zlib');
 const { spawn } = require('child_process');
 
 (async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tli-hubrev-'));
+  const dir = tmpDir('tli-hubrev-');
   const seedDir = path.join(dir, 'seed');
   const port = 26000 + Math.floor(Math.random() * 2000);
   const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
@@ -30,8 +31,7 @@ const { spawn } = require('child_process');
   for (let i = 0; i < 100 && !/TLI Companion server sur/.test(log); i++) await new Promise((r) => setTimeout(r, 100));
   try {
     assert.ok(/TLI Companion server sur/.test(log), 'serveur démarré\n' + log);
-    const { DatabaseSync } = require('node:sqlite');
-    const db = new DatabaseSync(path.join(dir, 'tli.db'));
+    const db = openDb(path.join(dir, 'tli.db'));
     const U = {};
     for (const name of ['admin', 'shef', 'bob', 'carl']) {
       const id = crypto.randomUUID();
@@ -130,6 +130,6 @@ const { spawn } = require('child_process');
 
     console.log('datahub reviewers : OK');
   } finally {
-    srv.kill();
+    await cleanup(srv, dir);
   }
 })().catch((e) => { console.error(e); process.exit(1); });

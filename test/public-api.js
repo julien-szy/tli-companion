@@ -10,6 +10,7 @@
 // (GET /api/public/v1/leagues : ligues visibles seulement, CORS *) et leur doc.
 // Serveur lancé sur une base vide. Lancé par npm test.
 const assert = require('assert');
+const { tmpDir, openDb, cleanup } = require('./_tmp');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -86,7 +87,7 @@ for (let n = 0; n < 40; n++) assert.ok(toolCap(n + 1, 10) >= toolCap(n, 10), 'le
     }
   }
 
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tli-public-api-'));
+  const dir = tmpDir('tli-public-api-');
   const port = 20000 + Math.floor(Math.random() * 20000);
   const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'server.js')], {
     env: { ...process.env, PORT: String(port), DATA_DIR: dir, HOST: '127.0.0.1' }, stdio: ['ignore', 'pipe', 'pipe'],
@@ -99,7 +100,7 @@ for (let n = 0; n < 40; n++) assert.ok(toolCap(n + 1, 10) >= toolCap(n, 10), 'le
   try {
     // Prix : objet A vu par 3 joueurs (dont 3 le même jour), objet B par 2 seulement.
     const { DatabaseSync } = require('node:sqlite');
-    const db = new DatabaseSync(path.join(dir, 'tli.db'));
+    const db = openDb(path.join(dir, 'tli.db'));
     assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = 'price_obs_tool_item'").get(), 'index du repêchage créé au démarrage');
     const A = 990001, B = 990002, now = Date.now(), DAY = 86400000;
     db.prepare('INSERT INTO item_names (id, name, img) VALUES (?, ?, ?)').run(A, 'Test Sand', '/img/a.webp');
@@ -465,7 +466,7 @@ for (let n = 0; n < 40; n++) assert.ok(toolCap(n + 1, 10) >= toolCap(n, 10), 'le
     assert.strictEqual(r.json.history.length, 0, 'historique : pas d outils');
     {
       const { DatabaseSync } = require('node:sqlite');
-      const rdb = new DatabaseSync(path.join(dir, 'tli.db'), { readOnly: true });
+      const rdb = openDb(path.join(dir, 'tli.db'), { readOnly: true });
       const dump = JSON.stringify([rdb.prepare('SELECT * FROM price_obs_tool').all(), rdb.prepare('SELECT * FROM price_obs_anon').all()]);
       rdb.close();
       assert.ok(!dump.includes('toolkit-player'), 'player jamais gardé en clair');
@@ -596,7 +597,7 @@ for (let n = 0; n < 40; n++) assert.ok(toolCap(n + 1, 10) >= toolCap(n, 10), 'le
     {
       // Journal : chaque action admin réussie, avec l'admin, la clé et le détail (les refus ne sont pas écrits).
       const { DatabaseSync } = require('node:sqlite');
-      const rdb = new DatabaseSync(path.join(dir, 'tli.db'), { readOnly: true });
+      const rdb = openDb(path.join(dir, 'tli.db'), { readOnly: true });
       const lg = rdb.prepare("SELECT admin_id, action, detail FROM api_keys_log WHERE key_id = ? AND action = 'right' ORDER BY id").all(ids[1]);
       rdb.close();
       assert.deepStrictEqual(lg.map((x) => JSON.parse(x.detail).rights), [['prices', 'data'], ['data'], [], ['prices']]);
@@ -645,7 +646,6 @@ for (let n = 0; n < 40; n++) assert.ok(toolCap(n + 1, 10) >= toolCap(n, 10), 'le
 
     console.log('public-api : OK');
   } finally {
-    srv.kill();
-    try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* base encore ouverte sous Windows */ }
+    await cleanup(srv, dir);
   }
 })().catch((e) => { console.error(e); process.exit(1); });

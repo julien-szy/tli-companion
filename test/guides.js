@@ -1,5 +1,6 @@
 // Guides de build (/api/guides) sur un serveur lancé avec une base vide. Lancé par npm test.
 const assert = require('assert');
+const { tmpDir, openDb, cleanup } = require('./_tmp');
 const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
@@ -9,7 +10,7 @@ const { spawn } = require('child_process');
 const erika = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'tob-build-erika.json'), 'utf8'));
 
 (async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tli-guides-'));
+  const dir = tmpDir('tli-guides-');
   const port = 20000 + Math.floor(Math.random() * 2000);
   const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'server.js')], {
     env: { ...process.env, PORT: String(port), DATA_DIR: dir, HOST: '127.0.0.1' }, stdio: ['ignore', 'pipe', 'pipe'],
@@ -20,8 +21,7 @@ const erika = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'tob-b
   try {
     for (let i = 0; i < 100 && !/TLI Companion server sur/.test(log); i++) await new Promise((r) => setTimeout(r, 100));
     assert.ok(/TLI Companion server sur/.test(log), 'serveur démarré\n' + log);
-    const { DatabaseSync } = require('node:sqlite');
-    const db = new DatabaseSync(path.join(dir, 'tli.db'));
+    const db = openDb(path.join(dir, 'tli.db'));
     const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
     const tok = () => crypto.randomBytes(32).toString('base64url');
     const users = {};
@@ -107,8 +107,6 @@ const erika = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'tob-b
     db.close();
     console.log('guides : OK');
   } finally {
-    srv.kill();
-    await new Promise((r) => setTimeout(r, 200));
-    try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* base encore ouverte sous Windows */ }
+    await cleanup(srv, dir);
   }
 })().catch((err) => { console.error(err); process.exit(1); });

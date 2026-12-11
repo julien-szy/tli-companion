@@ -3,6 +3,7 @@
 // validateurs seulement (pas ses propres propositions), versions, annulation par un admin, journal, mise à jour de la
 // source devenue proposition. Base vide. Lancé par npm test.
 const assert = require('assert');
+const { tmpDir, openDb, cleanup } = require('./_tmp');
 const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
@@ -29,7 +30,7 @@ assert.deepStrictEqual(tagNames(
 
 // ---------- Noms en jeu : la table tli-game-names passe devant nos correspondances ----------
 {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dh-names-'));
+  const tmp = tmpDir('dh-names-');
   const tables = path.join(tmp, 'derived');
   const gn = path.join(tmp, 'tli-game-names');
   fs.mkdirSync(tables);
@@ -102,7 +103,7 @@ for (const [id, file] of [['probes', 'probe-effects.json'], ['compasses', 'compa
 }
 
 (async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tli-datahub-'));
+  const dir = tmpDir('tli-datahub-');
   const seedDir = path.join(dir, 'seed');
   const port = 24000 + Math.floor(Math.random() * 2000);
   const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
@@ -153,8 +154,7 @@ for (const [id, file] of [['probes', 'probe-effects.json'], ['compasses', 'compa
   };
   let srv = await start();
   try {
-    const { DatabaseSync } = require('node:sqlite');
-    const db = new DatabaseSync(path.join(dir, 'tli.db'));
+    const db = openDb(path.join(dir, 'tli.db'));
     const users = {};
     for (const name of ['admin', 'val', 'bob', 'carl']) {
       const id = crypto.randomUUID();
@@ -832,6 +832,6 @@ for (const [id, file] of [['probes', 'probe-effects.json'], ['compasses', 'compa
 
     console.log('datahub : OK');
   } finally {
-    srv.kill();
+    await cleanup(srv, dir);
   }
 })().catch((e) => { console.error(e); process.exit(1); });

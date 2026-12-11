@@ -4,6 +4,7 @@
 // double, is_valid:false, state rejoué, nonce rejoué ou trop vieux, navigateur sans le cookie de départ.
 // Serveur lancé sur une base vide. Lancé par npm test.
 const assert = require('assert');
+const { tmpDir, openDb, cleanup } = require('./_tmp');
 const crypto = require('crypto');
 const fs = require('fs');
 const http = require('http');
@@ -52,7 +53,7 @@ const idUrl = (n) => `https://steamcommunity.com/openid/id/${sid(n)}`;
   await new Promise((r) => fake.listen(0, '127.0.0.1', r));
   const OP = `http://127.0.0.1:${fake.address().port}/openid/login`;
 
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tli-steam-'));
+  const dir = tmpDir('tli-steam-');
   // Port libre donné par le système (un port au hasard peut tomber dans une plage réservée par Windows : EACCES).
   const port = await new Promise((r) => { const t = require('http').createServer(); t.listen(0, '127.0.0.1', () => { const p = t.address().port; t.close(() => r(p)); }); });
   const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'server.js')], {
@@ -65,8 +66,7 @@ const idUrl = (n) => `https://steamcommunity.com/openid/id/${sid(n)}`;
     for (let i = 0; i < 100 && !/TLI Companion server sur/.test(log); i++) await new Promise((r) => setTimeout(r, 100));
     assert.ok(/TLI Companion server sur/.test(log), 'serveur démarré\n' + log);
 
-    const { DatabaseSync } = require('node:sqlite');
-    const db = new DatabaseSync(path.join(dir, 'tli.db'));
+    const db = openDb(path.join(dir, 'tli.db'));
     const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
     const webSession = (userId) => {
       const t = crypto.randomBytes(32).toString('base64url');
@@ -288,7 +288,7 @@ const idUrl = (n) => `https://steamcommunity.com/openid/id/${sid(n)}`;
 
     console.log('steam-login: OK');
   } finally {
-    srv.kill();
+    await cleanup(srv, dir);
     fake.close();
   }
 })().catch((e) => { console.error(e); process.exit(1); });

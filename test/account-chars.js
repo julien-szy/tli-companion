@@ -1,6 +1,7 @@
 // Personnages du jeu envoyés par l'app (/api/me/chars, voir server/accountChars.js et src/charcapture.js) :
 // extrait du log gardé par l'app sur un faux log, puis routes du serveur sur une base vide. Lancé par npm test.
 const assert = require('assert');
+const { tmpDir, openDb, cleanup } = require('./_tmp');
 const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
@@ -86,7 +87,7 @@ assert.ok(xe.includes('+geniusInfos+info+1+geniusCareerId [3]'), 'talents repris
 
 // ---------- Serveur ----------
 (async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tli-acctchars-'));
+  const dir = tmpDir('tli-acctchars-');
   const port = 20000 + Math.floor(Math.random() * 2000);
   const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'server.js')], {
     env: { ...process.env, PORT: String(port), DATA_DIR: dir, HOST: '127.0.0.1' }, stdio: ['ignore', 'pipe', 'pipe'],
@@ -97,8 +98,7 @@ assert.ok(xe.includes('+geniusInfos+info+1+geniusCareerId [3]'), 'talents repris
   try {
     for (let i = 0; i < 100 && !/TLI Companion server sur/.test(log); i++) await new Promise((r) => setTimeout(r, 100));
     assert.ok(/TLI Companion server sur/.test(log), 'serveur démarré\n' + log);
-    const { DatabaseSync } = require('node:sqlite');
-    const db = new DatabaseSync(path.join(dir, 'tli.db'));
+    const db = openDb(path.join(dir, 'tli.db'));
     const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
     const tok = () => crypto.randomBytes(32).toString('base64url');
     const users = {};
@@ -145,6 +145,6 @@ assert.ok(xe.includes('+geniusInfos+info+1+geniusCareerId [3]'), 'talents repris
     assert.strictEqual(r.status, 200);
     console.log('account-chars : OK');
   } finally {
-    srv.kill();
+    await cleanup(srv, dir);
   }
 })().catch((e) => { console.error(e); process.exit(1); });

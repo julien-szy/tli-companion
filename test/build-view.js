@@ -6,6 +6,7 @@
 // créé par un outil n'a pas de créateur (clé ou admin).
 // Serveur lancé sur une base vide. Lancé par npm test.
 const assert = require('assert');
+const { tmpDir, openDb, cleanup } = require('./_tmp');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -148,7 +149,7 @@ const BUILD = {
 }
 
 (async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tli-build-view-'));
+  const dir = tmpDir('tli-build-view-');
   const port = 20000 + Math.floor(Math.random() * 20000);
   // TOB réservé à un compte (tob-access.json) : un visiteur d'un autre hôte que localhost n'y a pas accès.
   fs.writeFileSync(path.join(dir, 'tob-access.json'), JSON.stringify({ userIds: ['someone'], adminIds: ['bvadmin'] }));
@@ -373,8 +374,7 @@ const BUILD = {
     assert.strictEqual(st429, 429, 'sans clé : 21e création refusée');
     // Avec une clé d'outil (toute portée) : limite par clé plus haute, nom de l'outil gardé
     {
-      const { DatabaseSync } = require('node:sqlite');
-      const kdb = new DatabaseSync(path.join(dir, 'tli.db'));
+      const kdb = openDb(path.join(dir, 'tli.db'));
       const sha = (x) => require('crypto').createHash('sha256').update(x).digest('hex');
       kdb.prepare('INSERT INTO users (id, name, token_hash, created_at) VALUES (?, ?, ?, ?)').run('dev1', 'dev', sha('t'), Date.now());
       const ins = kdb.prepare("INSERT INTO api_keys (user_id, tool, url, contact, sends, status, key_hash, created_at, scope) VALUES ('dev1', ?, 'https://x', 'x', 'x', ?, ?, ?, ?)");
@@ -390,8 +390,7 @@ const BUILD = {
     r = await api('/api/public/v1/builds', { method: 'POST', body: { code: code2 }, headers: { Authorization: 'Bearer nope' } });
     assert.strictEqual(r.status, 401, 'clé fausse : 401');
     {
-      const { DatabaseSync } = require('node:sqlite');
-      const kdb = new DatabaseSync(path.join(dir, 'tli.db'));
+      const kdb = openDb(path.join(dir, 'tli.db'));
       assert.strictEqual(kdb.prepare("SELECT source FROM build_views WHERE title = 'key0'").get().source, 'TorchOfBuilding', 'nom de l outil gardé');
       assert.strictEqual(kdb.prepare('SELECT source FROM build_views WHERE id = ?').get(made.id).source, '', 'sans clé : pas de source');
       kdb.close();
@@ -410,8 +409,7 @@ const BUILD = {
     assert.strictEqual((await fetch(`${base}/api/public/v1/builds/${withCode.id}`, { headers: { 'User-Agent': 'Mozilla/5.0' } })).status, 200, 'JSON du TOB inchangé');
 
     // Identifiants : jamais les mêmes pour les deux sortes de partage.
-    const { DatabaseSync } = require('node:sqlite');
-    const db = new DatabaseSync(path.join(dir, 'tli.db'));
+    const db = openDb(path.join(dir, 'tli.db'));
     const ids = db.prepare('SELECT id FROM build_views UNION ALL SELECT id FROM tob_shares').all().map((x) => x.id);
     assert.strictEqual(new Set(ids).size, ids.length, 'identifiants uniques');
     const cols = db.prepare('PRAGMA table_info(build_views)').all().map((c) => c.name);
@@ -508,6 +506,6 @@ const BUILD = {
     db.close();
     console.log('build-view : OK');
   } finally {
-    srv.kill();
+    await cleanup(srv, dir);
   }
 })().catch((e) => { console.error(e); process.exit(1); });

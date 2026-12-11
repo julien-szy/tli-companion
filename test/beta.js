@@ -2,6 +2,7 @@
 // captures (nettoyées, privées, sans doublons), retours, admin, export, notification groupée, reprise des anciennes
 // candidatures, connexion Discord, désinscription et suppression. Base vide. Lancé par npm test.
 const assert = require('assert');
+const { tmpDir, openDb, cleanup } = require('./_tmp');
 const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
@@ -21,7 +22,7 @@ assert.strictEqual(cleanData('run', { recountDps: -5 }).recountDps, null);
 assert.strictEqual(cleanData('nope', {}), null);
 
 (async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tli-beta-'));
+  const dir = tmpDir('tli-beta-');
   const port = 22000 + Math.floor(Math.random() * 2000);
   const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
   const tok = () => crypto.randomBytes(32).toString('base64url');
@@ -60,8 +61,7 @@ assert.strictEqual(cleanData('nope', {}), null);
   };
   let srv = await start();
   try {
-    const { DatabaseSync } = require('node:sqlite');
-    const db = new DatabaseSync(path.join(dir, 'tli.db'));
+    const db = openDb(path.join(dir, 'tli.db'));
     const users = {};
     for (const name of ['admin', 'alice', 'bob', 'carl', 'dana', 'eve', 'fred', 'gina', 'ivy']) {
       const id = crypto.randomUUID();
@@ -354,6 +354,6 @@ assert.strictEqual(cleanData('nope', {}), null);
     mock.close();
     console.log('beta : OK');
   } finally {
-    srv.kill();
+    await cleanup(srv, dir);
   }
 })().catch((e) => { console.error(e); process.exit(1); });

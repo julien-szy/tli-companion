@@ -3,6 +3,7 @@
 // liste filtrée et triée (GET /api/v/builds, GET /api/public/v1/builds) avec ses facettes (auteur = nom du compte),
 // POST de l'API sans public: true, page /b. Serveur lancé sur une base vide. Lancé par npm test.
 const assert = require('assert');
+const { tmpDir, openDb, cleanup } = require('./_tmp');
 const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
@@ -46,7 +47,7 @@ const build = (o = {}) => ({
 }
 
 (async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tli-public-builds-'));
+  const dir = tmpDir('tli-public-builds-');
   const port = 20000 + Math.floor(Math.random() * 20000);
   const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'server.js')], {
     env: { ...process.env, PORT: String(port), DATA_DIR: dir, HOST: '127.0.0.1' }, stdio: ['ignore', 'pipe', 'pipe'],
@@ -59,8 +60,7 @@ const build = (o = {}) => ({
     assert.ok(/TLI Companion server sur/.test(log), 'serveur démarré\n' + log);
 
     // Comptes : alice, bob (sessions du site) et un admin (tob-access.json).
-    const { DatabaseSync } = require('node:sqlite');
-    const db = new DatabaseSync(path.join(dir, 'tli.db'));
+    const db = openDb(path.join(dir, 'tli.db'));
     const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
     const users = {};
     for (const name of ['alice', 'bob', 'boss']) {
@@ -216,6 +216,6 @@ const build = (o = {}) => ({
     db.close();
     console.log('public-builds : OK');
   } finally {
-    srv.kill();
+    await cleanup(srv, dir);
   }
 })().catch((e) => { console.error(e); process.exit(1); });
