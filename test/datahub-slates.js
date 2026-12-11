@@ -65,6 +65,28 @@ assert.deepStrictEqual(withRetired.find((r) => r.id === 394003), { id: 394003, k
 assert.ok(!withRetired.find((r) => r.id === 394006).retired);
 // Format de la base : une ligne par id.
 assert.strictEqual(rowsOf(out, { id: 'slates' }).length, 4);
+// Données d'un développeur (data/slate-observations.json) : previewCandidates à part des pools, observedLines en exemples.
+const observations = {
+  sources: { dev: { kind: 'developer-note' } },
+  previewCandidates: { 394006: { label: 'preview', brand: 'ultimate', phase: 1, recipe: 30444, rarity: 4, quality: 'red', sockets: [1, 2, 3], filters: [19, 20], talentIds: [92100001, 92200104], source: 'dev' } },
+  observedLines: [{ item: 394006, role: 'branded', index: 1, talentId: 92100006, quality: null, source: 'dev' }, { item: 260201, role: 'fixed', index: 0, talentId: 30010300, source: 'dev' }],
+};
+const withObs = Object.fromEntries(derive({ legendary, godSlates, netherSlates, talentTrees, boardLocations, pools, talents: [...synthTalents, { id: 92100001 }], observations }).slates.map((r) => [r.id, r]));
+assert.deepStrictEqual(withObs[394006].previewCandidates, { label: 'preview', brand: 'ultimate', phase: 1, recipe: 30444, rarity: 4, quality: 'red', sockets: [1, 2, 3], filters: [19, 20], talentIds: [92100001, 92200104], missingTalentIds: [92200104], source: 'dev' });
+assert.deepStrictEqual(withObs[394006].pools, withPools[394006].pools, 'pools inchangés');
+assert.deepStrictEqual(withObs[394006].missingTalentIds, [90000216], 'ids manquants des pools seulement');
+assert.deepStrictEqual(withObs[394006].observedLines, [{ item: 394006, role: 'branded', index: 1, talentId: 92100006, quality: null, source: 'dev' }]);
+assert.deepStrictEqual(withObs[394006].notes.slice(-2), ['preview-candidates', 'observed-lines']);
+assert.deepStrictEqual(withObs[260201].observedLines, [{ item: 260201, role: 'fixed', index: 0, talentId: 30010300, quality: null, source: 'dev' }]);
+assert.ok(!('previewCandidates' in withObs[260201]));
+const bad = (o, re) => assert.throws(() => derive({ legendary, godSlates, netherSlates, talentTrees, boardLocations, observations: { ...observations, ...o } }), re);
+bad({ previewCandidates: { 260201: observations.previewCandidates[394006] } }, /pas une tablette du Nether King/);
+bad({ previewCandidates: { 394006: { ...observations.previewCandidates[394006], label: 'pool' } } }, /label/);
+bad({ previewCandidates: { 394006: { ...observations.previewCandidates[394006], talentIds: [1, 1] } } }, /double/);
+bad({ observedLines: [{ item: 394006, role: 'core?', index: 0, talentId: 1, source: 'dev' }] }, /rôle/);
+bad({ observedLines: [{ item: 394006, role: 'fixed', index: -1, talentId: 1, source: 'dev' }] }, /index/);
+bad({ observedLines: [{ item: 1002, role: 'fixed', index: 0, talentId: 1, source: 'dev' }] }, /pas une tablette/);
+bad({ observedLines: [{ item: 394006, role: 'fixed', index: 0, talentId: 1, source: 'x' }] }, /source/);
 
 // Talents inactifs (scripts/datahub-talents.js) : colonne 8-9 + porte >= 21 + dans aucun pool de dieu / Nether King.
 assert.strictEqual(columnOf(61080400), 8);
@@ -146,6 +168,23 @@ for (const r of nether) {
   assert.deepStrictEqual(r.missingTalentIds, [90000216]);
   assert.ok(r.notes.includes('category-804-not-in-pools') && r.notes.includes('talent-missing'));
 }
+// Candidats d'aperçu de l'Ultimate Brand (note d'un développeur) : 26 / 28 / 27 ids, filtres 17-19 + 20, tous dans talents,
+// à part des pools.
+const preview = Object.fromEntries(nether.map((r) => [r.id, r.previewCandidates]));
+assert.deepStrictEqual([394004, 394005, 394006].map((id) => preview[id].talentIds.length), [26, 28, 27]);
+assert.deepStrictEqual([394004, 394005, 394006].map((id) => preview[id].filters), [[17, 20], [18, 20], [19, 20]]);
+for (const p of Object.values(preview)) {
+  assert.ok(p.label === 'preview' && p.phase === 1 && p.recipe === 30444 && p.rarity === 4 && p.quality === 'red');
+  assert.deepStrictEqual(p.sockets, [1, 2, 3]);
+  assert.ok(!('missingTalentIds' in p), 'candidats d\'aperçu : tous dans talents');
+}
+for (const r of nether) assert.ok(r.notes.includes('preview-candidates'));
+// Lignes observées : 260206 fixed[0] 30070400, 260506 fixed[0] 10010300, Banishment branded 0-2 dans l'ordre ; qualité inconnue.
+const obsOf = (id) => (rows.find((r) => r.id === id).observedLines || []).map((l) => [l.role, l.index, l.talentId]);
+assert.deepStrictEqual(obsOf(260206), [['fixed', 0, 30070400]]);
+assert.deepStrictEqual(obsOf(260506), [['fixed', 0, 10010300]]);
+assert.deepStrictEqual(obsOf(394006), [['fixed', 0, 90000205], ['branded', 0, 92100016], ['branded', 1, 92100006], ['branded', 2, 92200104]]);
+assert.strictEqual(rows.flatMap((r) => r.observedLines || []).length, 11);
 // Goddess of Knowledge Z1 : BaseId 2602 01, dieu 3.
 assert.strictEqual(rows.find((r) => r.id === 260201).god, 3);
 // Aucun id de talent orphelin : chaque talent d'un pool est dans la table talents (sauf ceux listés dans missingTalentIds),
@@ -160,6 +199,7 @@ for (const r of [...gods, ...nether]) {
   const orphans = [...new Set(all.filter((id) => !tid.has(id)))].sort((a, b) => a - b);
   assert.deepStrictEqual(orphans, r.missingTalentIds || [], `${r.id} : talents absents non signalés`);
 }
+for (const r of rows) for (const l of r.observedLines || []) { assert.ok(tid.has(l.talentId), `${r.id} : ligne observée ${l.talentId} absente de talents`); assert.strictEqual(l.quality, null); }
 // Ids uniques (format de la base).
 assert.strictEqual(rowsOf(rows, { id: 'slates' }).length, 53);
 // Talents inactifs sur les vraies données : 172 nœuds (colonnes 8-9), dont Machinist 61080400 et Warlord 13090300 ;
