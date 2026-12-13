@@ -5,6 +5,16 @@
   },
   "releases": [
     {
+      "version": "2.4.8",
+      "date": "2026-12-13",
+      "en": [
+        "Tracker: the Plunder compasses no longer show each other's icon (Transgression is red, Sinful is blue), and the astrolabes and Focus Fluorescent Compass show their own icon."
+      ],
+      "fr": [
+        "Tracker : les boussoles Plunder n'affichent plus l'icône l'une de l'autre (Transgression est rouge, Sinful est bleue), et les astrolabes et la Focus Fluorescent Compass ont leur propre icône."
+      ]
+    },
+    {
       "version": "2.4.7",
       "date": "2026-12-06",
       "en": [
