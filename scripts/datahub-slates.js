@@ -23,6 +23,17 @@
 // historiques : kind « nether », type (par le « kind » de l'objet, comme les tablettes vivantes), retired: true, sans
 // cases ni pools (pas dans nos sources), note « retired ».
 //
+// Données d'un développeur (data/slate-observations.json, notes du 11/12/2026), gardées à part des pools :
+//   - previewCandidates (Nether King complet 394004…394006) : candidats d'aperçu de l'Ultimate Brand (phase 1, recette
+//     30444, rareté 4, qualité rouge, emplacements 1-3, filtres par forme), lus par lui dans le client du jeu. Un aperçu, pas
+//     un pool réglé : ni cotes ni lien emplacement -> id. Les ids sans ligne dans talents sont listés dans
+//     previewCandidates.missingTalentIds.
+//   - observedLines : lignes vues dans des exports de builds (objet, rôle fixed / core / branded, index d'emplacement
+//     compté depuis 0, talentId, quality null tant qu'aucun témoin ne la donne). Des exemples, pas des pools.
+//   - 90000216 (catégorie 805) : défini dans aucune version que nous avons (talents de tli-dps-calc, leurs deux commits,
+//     talents et talent-variants de tli-game-names, nos anciens seeds) ; 805 = 90000200…90000215 par ailleurs. Gardé dans
+//     missingTalentIds (note talent-missing).
+//
 // Les noms (texte du jeu, pas sous CC0) restent dans names.json (datahub-names.js) : ici seulement des numéros.
 const fs = require('fs');
 const path = require('path');
@@ -41,6 +52,8 @@ const NK_CATEGORIES = ['801', '802', '803', '804', '805'];
 //   category-804-not-in-pools  la catégorie 804 (Ultimate du Nether King) n'est dans aucun filtre de butin
 //   talent-missing           un id de pool n'a pas de ligne dans talents (gardé, listé dans missingTalentIds)
 //   retired                  forme retirée du jeu, gardée comme ligne historique (retired: true)
+//   preview-candidates       previewCandidates : liste d'aperçu (note d'un développeur, client du jeu), pas un pool réglé
+//   observed-lines           observedLines : lignes vues dans des exports de builds, des exemples, pas des pools
 // Formes retirées du Nether King : [{ id, type }] (voir plus haut). Le type vient du « kind » de l'objet, relié au type
 // des tablettes vivantes par leurs propres lignes de base-items.
 function retiredNether(baseItems, netherSlates) {
@@ -61,13 +74,45 @@ function retiredNether(baseItems, netherSlates) {
     .sort((a, b) => a.id - b.id);
 }
 
-function derive({ legendary, godSlates, netherSlates, talentTrees, boardLocations, pools, talents, baseItems }) {
+const ROLES = ['fixed', 'core', 'branded'];
+
+// Données du développeur (data/slate-observations.json) -> { preview: Map(id -> objet), lines: Map(id -> [lignes]) }.
+function observationsOf(obs, ids, missingIn) {
+  const preview = new Map();
+  const lines = new Map();
+  if (!obs) return { preview, lines };
+  const sources = obs.sources || {};
+  const src = (x, what) => { if (!sources[x]) throw new Error(`slates : ${what} source inconnue ${x}`); return x; };
+  for (const [id, p] of Object.entries(obs.previewCandidates || {})) {
+    if (p.label !== 'preview') throw new Error(`slates : previewCandidates ${id} sans label « preview »`);
+    const talentIds = ids(p.talentIds, `previewCandidates.${id}`);
+    if (new Set(talentIds).size !== talentIds.length) throw new Error(`slates : previewCandidates ${id} : id en double`);
+    const miss = missingIn(talentIds);
+    preview.set(Number(id), {
+      label: 'preview', brand: p.brand, phase: p.phase, recipe: p.recipe, rarity: p.rarity, quality: p.quality,
+      sockets: ids(p.sockets, `previewCandidates.${id}.sockets`), filters: ids(p.filters, `previewCandidates.${id}.filters`),
+      talentIds, ...(miss.length ? { missingTalentIds: miss } : {}), source: src(p.source, `previewCandidates ${id}`),
+    });
+  }
+  for (const l of obs.observedLines || []) {
+    if (!ROLES.includes(l.role)) throw new Error(`slates : observedLines rôle inconnu ${l.role}`);
+    if (!Number.isInteger(l.index) || l.index < 0) throw new Error(`slates : observedLines index ${l.index}`);
+    if (!Number.isInteger(l.talentId)) throw new Error(`slates : observedLines talentId ${l.talentId}`);
+    const k = Number(l.item);
+    if (!lines.has(k)) lines.set(k, []);
+    lines.get(k).push({ item: k, role: l.role, index: l.index, talentId: l.talentId, quality: l.quality ?? null, source: src(l.source, 'observedLines') });
+  }
+  return { preview, lines };
+}
+
+function derive({ legendary, godSlates, netherSlates, talentTrees, boardLocations, pools, talents, baseItems, observations }) {
   const known = new Set((talents || []).map((t) => Number(t.id)));
   const missingIn = (ids) => (talents ? [...new Set(ids)].filter((i) => !known.has(i)).sort((a, b) => a - b) : []);
   const ids = (a, what) => {
     if (!Array.isArray(a) || !a.every((i) => Number.isInteger(i))) throw new Error(`slates : pool ${what} pas une liste d'ids`);
     return a.slice();
   };
+  const obs = observationsOf(observations, ids, missingIn);
   // Pools d'un dieu : niveaux connus, arbres du dieu seulement (le premier chiffre de l'arbre est le dieu).
   const godPools = (god) => {
     const g = pools && pools.gods && pools.gods[String(god)];
@@ -136,10 +181,26 @@ function derive({ legendary, godSlates, netherSlates, talentTrees, boardLocation
     });
   }
   for (const x of retiredNether(baseItems, netherSlates)) add({ id: x.id, kind: 'nether', type: x.type, retired: true, notes: ['retired'] });
+  // Données du développeur, ajoutées en fin de ligne (après notes, pour ne pas déplacer les champs existants).
+  const rowOf = new Map(out.map((r) => [r.id, r]));
+  for (const [id, p] of obs.preview) {
+    const r = rowOf.get(id);
+    if (!r || r.kind !== 'nether' || r.retired) throw new Error(`slates : previewCandidates pour ${id}, pas une tablette du Nether King`);
+    r.previewCandidates = p;
+    r.notes.push('preview-candidates');
+  }
+  for (const [id, list] of obs.lines) {
+    const r = rowOf.get(id);
+    if (!r || !r.kind) throw new Error(`slates : observedLines pour ${id}, pas une tablette de dieu ou du Nether King`);
+    r.observedLines = list;
+    r.notes.push('observed-lines');
+  }
   return { slates: out };
 }
 
-function load(shefDerived, gameNamesDir) {
+const OBSERVATIONS = path.join(__dirname, '..', 'data', 'slate-observations.json');
+
+function load(shefDerived, gameNamesDir, observationsFile = OBSERVATIONS) {
   const rd = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
   const need = ['slates', 'slate-pools', 'talents'].map((f) => path.join(shefDerived, `${f}.json`));
   const gn = gameNamesDir ? ['god-slate', 'nether-slate', 'talent-tree', 'board-locations'].map((f) => path.join(gameNamesDir, `${f}.json`)) : [];
@@ -150,6 +211,7 @@ function load(shefDerived, gameNamesDir) {
     legendary: rd(need[0]), pools: rd(need[1]), talents: rd(need[2]),
     godSlates: rd(gn[0]), netherSlates: rd(gn[1]), talentTrees: rd(gn[2]), boardLocations: rd(gn[3]),
     baseItems: fs.existsSync(path.join(gameNamesDir, 'base-items.json')) ? rd(path.join(gameNamesDir, 'base-items.json')) : null,
+    observations: observationsFile && fs.existsSync(observationsFile) ? rd(observationsFile) : null,
   });
 }
 

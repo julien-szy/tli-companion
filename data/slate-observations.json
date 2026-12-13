@@ -1,0 +1,141 @@
+{
+  "_comment": "Données signalées par un développeur (notes du 11/12/2026 : slate-pools.md, slate-followups.md). Lues par scripts/datahub-slates.js. previewCandidates : liste d'aperçu (client du jeu), pas un pool réglé. observedLines : exemples vus dans des exports de builds, pas des pools.",
+  "sources": {
+    "developer-note-2026-12-11": {
+      "kind": "developer-note",
+      "date": "2026-12-11",
+      "origin": {
+        "previewCandidates": "game client tables devil_block_enhance_s15 (recipe, rarity, sockets) joined to talent_filter (filters by form) and the category-804 talent ids, as read by the developer",
+        "observedLines": "exact lines read back from public build exports, resolved to talent ids by the developer"
+      }
+    }
+  },
+  "previewCandidates": {
+    "394004": {
+      "label": "preview",
+      "brand": "ultimate",
+      "phase": 1,
+      "recipe": 30444,
+      "rarity": 4,
+      "quality": "red",
+      "sockets": [1, 2, 3],
+      "filters": [17, 20],
+      "talentIds": [92100001, 92100002, 92100003, 92100004, 92100005, 92100006, 92100007, 92100008, 92100009, 92100010, 92100011, 92100012, 92100013, 92100014, 92100015, 92100016, 92100017, 92100018, 92100019, 92100020, 92100021, 92300001, 92300002, 92300003, 92300004, 92300005],
+      "source": "developer-note-2026-12-11"
+    },
+    "394005": {
+      "label": "preview",
+      "brand": "ultimate",
+      "phase": 1,
+      "recipe": 30444,
+      "rarity": 4,
+      "quality": "red",
+      "sockets": [1, 2, 3],
+      "filters": [18, 20],
+      "talentIds": [92000001, 92000002, 92000003, 92000004, 92000005, 92000006, 92000007, 92100001, 92100002, 92100003, 92100004, 92100005, 92100006, 92100007, 92100008, 92100009, 92100010, 92100011, 92100012, 92100013, 92100014, 92100015, 92100016, 92100017, 92100018, 92100019, 92100020, 92100021],
+      "source": "developer-note-2026-12-11"
+    },
+    "394006": {
+      "label": "preview",
+      "brand": "ultimate",
+      "phase": 1,
+      "recipe": 30444,
+      "rarity": 4,
+      "quality": "red",
+      "sockets": [1, 2, 3],
+      "filters": [19, 20],
+      "talentIds": [92100001, 92100002, 92100003, 92100004, 92100005, 92100006, 92100007, 92100008, 92100009, 92100010, 92100011, 92100012, 92100013, 92100014, 92100015, 92100016, 92100017, 92100018, 92100019, 92100020, 92100021, 92200001, 92200002, 92200101, 92200102, 92200103, 92200104],
+      "source": "developer-note-2026-12-11"
+    }
+  },
+  "observedLines": [
+    {
+      "item": 260206,
+      "role": "fixed",
+      "index": 0,
+      "talentId": 30070400,
+      "quality": null,
+      "source": "developer-note-2026-12-11"
+    },
+    {
+      "item": 260506,
+      "role": "fixed",
+      "index": 0,
+      "talentId": 10010300,
+      "quality": null,
+      "source": "developer-note-2026-12-11"
+    },
+    {
+      "item": 394004,
+      "role": "fixed",
+      "index": 0,
+      "talentId": 90000202,
+      "quality": null,
+      "source": "developer-note-2026-12-11"
+    },
+    {
+      "item": 394004,
+      "role": "fixed",
+      "index": 0,
+      "talentId": 90000215,
+      "quality": null,
+      "source": "developer-note-2026-12-11"
+    },
+    {
+      "item": 394004,
+      "role": "branded",
+      "index": 0,
+      "talentId": 92300005,
+      "quality": null,
+      "source": "developer-note-2026-12-11"
+    },
+    {
+      "item": 394004,
+      "role": "branded",
+      "index": 0,
+      "talentId": 30070400,
+      "quality": null,
+      "source": "developer-note-2026-12-11"
+    },
+    {
+      "item": 394005,
+      "role": "branded",
+      "index": 0,
+      "talentId": 92000001,
+      "quality": null,
+      "source": "developer-note-2026-12-11"
+    },
+    {
+      "item": 394006,
+      "role": "fixed",
+      "index": 0,
+      "talentId": 90000205,
+      "quality": null,
+      "source": "developer-note-2026-12-11"
+    },
+    {
+      "item": 394006,
+      "role": "branded",
+      "index": 0,
+      "talentId": 92100016,
+      "quality": null,
+      "source": "developer-note-2026-12-11"
+    },
+    {
+      "item": 394006,
+      "role": "branded",
+      "index": 1,
+      "talentId": 92100006,
+      "quality": null,
+      "source": "developer-note-2026-12-11"
+    },
+    {
+      "item": 394006,
+      "role": "branded",
+      "index": 2,
+      "talentId": 92200104,
+      "quality": null,
+      "source": "developer-note-2026-12-11"
+    }
+  ]
+}
