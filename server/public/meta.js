@@ -19,7 +19,7 @@ function pubBuildsLink(h, big) {
   const p = PUB_TREES[treeKey(h.key)] || PUB_TREES[treeKey(h.trait)];
   const tree = p ? p.tree : String(h.trait).replace(/['’]/g, '').replace(/\s+/g, '_');
   const label = p && p.n ? t('srchBuildsN', { n: p.n }) : t('srchSeeBuilds');
-  return `<a class="meta-pb${big ? ' big' : ''}${p && p.n ? '' : ' none'}" href="/b?tree=${encodeURIComponent(tree)}">📋 ${esc(label)}${big ? ' →' : ''}</a>`;
+  return `<a class="${big ? 'btn sm' : 'meta-pb'}${p && p.n ? '' : ' none'}" href="/b?tree=${encodeURIComponent(tree)}">${esc(label)}${big ? ' →' : ''}</a>`;
 }
 
 // Noms des talents / arbres / pactes (ids du jeu) et icônes hébergées.
@@ -59,7 +59,7 @@ const keyOf = {
   ssf: (x) => ((s) => (s % 100 === 21 ? 'ssf' : s % 100 === 31 ? 'hc' : 'sc'))(x.season), // 01 = SC, 21 = SSF, 31 = Hardcore
 };
 const labelOf = {
-  server: (v) => (v === 'global' ? '🌐 ' + t('globalShort') : v),
+  server: (v) => (v === 'global' ? t('globalShort') : v),
   season: (v) => t('seasonN', { n: v }),
   // Le n° de classement ne parle à personne : on affiche la date de capture.
   board: (v, pool) => fmtDate(Math.max(...pool.filter((s) => String(s.mode) === v).map((s) => s.capturedAt))),
@@ -98,36 +98,43 @@ async function load() {
     const score = Math.round(100 * (0.6 * (c.inTop100 / maxTop) + 0.4 * dpsPct(c.medianDps)));
     return { ...c, score, tier: score >= 70 ? 'S' : score >= 50 ? 'A' : score >= 30 ? 'B' : score >= 15 ? 'C' : 'D' };
   }).sort((a, b) => b.score - a.score);
-  $('content').innerHTML = `<p class="muted" style="margin-bottom:8px">${esc(t('tierHelp'))}</p><table><thead><tr><th>${esc(t('tier'))}</th><th>${esc(t('colClass'))}</th><th class="r">${esc(t('players'))}</th><th>${esc(t('share'))}</th>
-      <th class="r hide-sm">${esc(t('inTop100'))}</th><th class="r">${esc(t('medianDps'))}</th></tr></thead><tbody>
+  $('content').innerHTML = `<p class="muted small meta-help">${esc(t('tierHelp'))}</p><table class="meta-table"><thead><tr><th>${esc(t('tier'))}</th><th>${esc(t('colClass'))}</th><th class="n">${esc(t('players'))}</th><th class="meta-share">${esc(t('share'))}</th>
+      <th class="n hide-sm">${esc(t('inTop100'))}</th><th class="n">${esc(t('medianDps'))}</th></tr></thead><tbody>
     ${classes.map((c) => `<tr class="click" data-hero="${c.heroId}">
       <td><span class="tier t${c.tier}" title="${c.score}/100">${c.tier}</span></td>
-      <td>${portrait(heroFor(c.heroId))}<b>${esc(className(c.heroId))}</b> ${pubBuildsLink(heroFor(c.heroId))}</td><td class="r">${nf0.format(c.players)}</td>
-      <td class="bar-cell" style="width:24%"><div class="bar" style="width:${Math.min(100, (c.players / snap.total) * 250)}%"></div><span>${pct(c.players / snap.total)}</span></td>
-      <td class="r hide-sm">${c.inTop100}</td><td class="r">${bigNum(c.medianDps)}</td></tr>
-      <tr class="detail" data-detail="${c.heroId}" hidden><td colspan="6"></td></tr>`).join('')}
+      <td><span class="meta-cls">${portrait(heroFor(c.heroId))}<b>${esc(className(c.heroId))}</b> ${pubBuildsLink(heroFor(c.heroId))}</span></td><td class="n">${nf0.format(c.players)}</td>
+      <td class="meta-share"><span class="meta-bar"><i style="width:${Math.min(100, (c.players / snap.total) * 250)}%"></i></span><span class="num">${pct(c.players / snap.total)}</span></td>
+      <td class="n hide-sm">${c.inTop100}</td><td class="n">${bigNum(c.medianDps)}</td></tr>
+      <tr class="meta-detail" data-detail="${c.heroId}" hidden><td colspan="6"></td></tr>`).join('')}
     </tbody></table>`;
-  document.querySelectorAll('tr[data-hero]').forEach((tr) => (tr.onclick = (e) => { if (!e.target.closest('a')) toggle(+tr.dataset.hero); }));
+  document.querySelectorAll('tr[data-hero]').forEach((tr) => {
+    tr.tabIndex = 0;
+    tr.setAttribute('aria-expanded', 'false');
+    tr.onclick = (e) => { if (!e.target.closest('a')) toggle(+tr.dataset.hero); };
+    tr.onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === tr) { e.preventDefault(); toggle(+tr.dataset.hero); } };
+  });
 }
 
 function toggle(heroId) {
   const row = document.querySelector(`tr[data-detail="${heroId}"]`);
-  if (!row.hidden) { row.hidden = true; return; }
+  const head = document.querySelector(`tr[data-hero="${heroId}"]`);
+  if (!row.hidden) { row.hidden = true; head.classList.remove('open'); head.setAttribute('aria-expanded', 'false'); return; }
+  head.classList.add('open'); head.setAttribute('aria-expanded', 'true');
   const c = snap.classes.find((x) => x.heroId === heroId);
   const item = ([id, n], denom) => {
     const [name, img] = (snap.names && snap.names[id]) || [`#${id}`, null];
-    return `<tr><td>${icon(img)}${esc(name)}</td><td class="bar-cell" style="width:45%"><div class="bar" style="width:${(n / (denom || 1)) * 100}%"></div><span>${pct(n / (denom || 1))}</span></td></tr>`;
+    return `<tr><td>${icon(img)}${esc(name)}</td><td class="meta-share"><span class="meta-bar"><i style="width:${(n / (denom || 1)) * 100}%"></i></span><span class="num">${pct(n / (denom || 1))}</span></td></tr>`;
   };
   row.querySelector('td').innerHTML = `
-    <p class="muted" style="margin:6px 0 10px">${esc(t('sample', { n: c.sample, skills: c.sampleWithSkills }))}</p>
-    <div class="cards">
-      <div class="card"><h2>${esc(t('legendaries'))}</h2><table><tbody>${c.uniques.slice(0, 15).map((p) => item(p, c.sample)).join('') || `<tr><td class="muted">${esc(t('none'))}</td></tr>`}</tbody></table></div>
-      <div class="card"><h2>${esc(t('skillsTitle'))}</h2><table><tbody>${c.skills.slice(0, 8).map((p) => item(p, c.sampleWithSkills)).join('') || `<tr><td class="muted">${esc(t('none'))}</td></tr>`}</tbody></table>
-        <h2 style="margin-top:14px">${esc(t('supportsTitle'))}</h2><table><tbody>${c.supports.slice(0, 12).map((p) => item(p, c.sampleWithSkills)).join('')}</tbody></table></div>
+    <p class="muted small">${esc(t('sample', { n: c.sample, skills: c.sampleWithSkills }))}</p>
+    <div class="meta-cols">
+      <div class="panel"><h2>${esc(t('legendaries'))}</h2><table class="meta-sub"><tbody>${c.uniques.slice(0, 15).map((p) => item(p, c.sample)).join('') || `<tr><td class="muted">${esc(t('none'))}</td></tr>`}</tbody></table></div>
+      <div class="panel"><h2>${esc(t('skillsTitle'))}</h2><table class="meta-sub"><tbody>${c.skills.slice(0, 8).map((p) => item(p, c.sampleWithSkills)).join('') || `<tr><td class="muted">${esc(t('none'))}</td></tr>`}</tbody></table>
+        <h2 class="meta-h2b">${esc(t('supportsTitle'))}</h2><table class="meta-sub"><tbody>${c.supports.slice(0, 12).map((p) => item(p, c.sampleWithSkills)).join('')}</tbody></table></div>
     </div>
-    <p style="margin:0 0 12px">${pubBuildsLink(heroFor(heroId), true)}</p>
-    <h2 style="margin:6px 0 8px">${esc(t('bestPlayers'))}</h2><div data-players="${heroId}" class="muted">${esc(t('loading'))}</div>
-    <p class="muted">${esc(t('getAppMeta'))}</p>`;
+    <p class="meta-pbrow">${pubBuildsLink(heroFor(heroId), true)}</p>
+    <h2 class="meta-h2">${esc(t('bestPlayers'))}</h2><div data-players="${heroId}" class="muted">${esc(t('loading'))}</div>
+    <p class="muted small">${esc(t('getAppMeta'))}</p>`;
   row.hidden = false;
   loadPlayers(heroId);
 }
@@ -141,17 +148,18 @@ async function loadPlayers(heroId) {
     const nm = (id) => (r.names[id] || [`#${id}`, null]);
     const ic = (id) => { const [name, img] = nm(id); return `<span title="${esc(name)}">${icon(img)}</span>`; };
     box.classList.remove('muted');
-    box.innerHTML = `<table><thead><tr><th class="r">#</th><th>${esc(t('player'))}</th>${server === 'global' ? `<th>${esc(t('serverCol'))}</th>` : ''}<th class="r">${esc(t('level'))}</th><th class="r">DPS</th><th>${esc(t('skillsTitle'))}</th><th>${esc(t('legendaries'))}</th></tr></thead><tbody>
-      ${r.players.map((p, i) => `<tr class="click" data-p="${i}"><td class="r muted">${p.pos}</td><td>${p.name ? `<b>${esc(p.name)}</b>` : `<span class="muted">${esc(t('hidden'))}</span>`}</td>
-        ${server === 'global' ? `<td class="muted">${esc(p.server)}</td>` : ''}<td class="r">${p.level}</td><td class="r">${bigNum(p.dps)}</td>
+    box.innerHTML = `<table class="meta-players"><thead><tr><th class="n">#</th><th>${esc(t('player'))}</th>${server === 'global' ? `<th>${esc(t('serverCol'))}</th>` : ''}<th class="n">${esc(t('level'))}</th><th class="n">DPS</th><th>${esc(t('skillsTitle'))}</th><th>${esc(t('legendaries'))}</th></tr></thead><tbody>
+      ${r.players.map((p, i) => `<tr class="click" data-p="${i}" tabindex="0" aria-expanded="false"><td class="n muted">${p.pos}</td><td>${p.name ? `<b>${esc(p.name)}</b>` : `<span class="muted">${esc(t('hidden'))}</span>`}</td>
+        ${server === 'global' ? `<td class="muted">${esc(p.server)}</td>` : ''}<td class="n">${p.level}</td><td class="n">${bigNum(p.dps)}</td>
         <td>${p.active.map(([m]) => ic(m)).join('')}</td><td>${p.uniques.map(ic).join('')}</td></tr>
-        <tr data-pd="${i}" hidden><td colspan="7"></td></tr>`).join('') || `<tr><td class="muted">${esc(t('none'))}</td></tr>`}
+        <tr class="meta-pd" data-pd="${i}" hidden><td colspan="7"></td></tr>`).join('') || `<tr><td class="muted">${esc(t('none'))}</td></tr>`}
       </tbody></table>`;
+    box.querySelectorAll('tr[data-p]').forEach((tr) => (tr.onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === tr) { e.preventDefault(); tr.click(); } }));
     box.querySelectorAll('tr[data-p]').forEach((tr) => (tr.onclick = (e) => {
       e.stopPropagation();
       const i = +tr.dataset.p, p = r.players[i], row = box.querySelector(`tr[data-pd="${i}"]`);
-      if (!row.hidden) { row.hidden = true; return; }
-      const line = ([m, sup]) => `<div style="padding:3px 0">${icon(nm(m)[1])}<b>${esc(nm(m)[0])}</b> <span class="muted">→</span> ${sup.map((x) => `${icon(nm(x)[1])}${esc(nm(x)[0])}`).join(' <span class="muted">·</span> ')}</div>`;
+      if (!row.hidden) { row.hidden = true; tr.classList.remove('open'); tr.setAttribute('aria-expanded', 'false'); return; }
+      tr.classList.add('open'); tr.setAttribute('aria-expanded', 'true');
       // Fiche joueur façon tliherorank : compétences + soutiens, talents, arbres, légendaires, pactes.
       const chip = ([name, img]) => `<span class="pchip">${img ? `<img src="${esc(img)}" alt="">` : ''}${esc(name)}</span>`;
       const gname = (cat, id) => { const n = (GN[cat] || {})[id]; return n ? [n, ICONS[n] || null] : null; };

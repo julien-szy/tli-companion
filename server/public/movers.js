@@ -85,10 +85,13 @@ const M = {
   },
 };
 const mt = (k, v) => String((M[LANG] || M.en)[k] ?? M.en[k] ?? k).replace(/\{(\w+)\}/g, (m, n) => (v && v[n] != null ? v[n] : m));
+// Flèches de l'interface (SVG en trait, couleur du texte).
+const ARROW_UP = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l6-6 4 4 6-7"/><path d="M15 8h5v5"/></svg>';
+const ARROW_DOWN = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l6 6 4-4 6 7"/><path d="M15 16h5v-5"/></svg>';
 (function movers() {
   const qs = new URLSearchParams(location.search);
   const isMovers = qs.get('view') === 'movers';
-  $('prViews').innerHTML = `<a class="btn${isMovers ? '' : ' on'}" href="/prices">${esc(mt('tabAll'))}</a><a class="btn${isMovers ? ' on' : ''}" href="/prices?view=movers">${esc(mt('tabMovers'))}</a>`;
+  $('prViews').innerHTML = `<a class="${isMovers ? '' : 'on'}" href="/prices"${isMovers ? '' : ' aria-current="page"'}>${esc(mt('tabAll'))}</a><a class="${isMovers ? 'on' : ''}" href="/prices?view=movers"${isMovers ? ' aria-current="page"' : ''}>${esc(mt('tabMovers'))}</a>`;
   if (!isMovers) return;
   document.querySelector('.pr-layout').hidden = true;
   const box = $('moversBox');
@@ -102,11 +105,11 @@ const mt = (k, v) => String((M[LANG] || M.en)[k] ?? M.en[k] ?? k).replace(/\{(\w
       <label class="flt">${esc(mt('region'))}<select id="mvRegion"><option value="">${esc(mt('any'))}</option></select></label>
       <label class="flt">${esc(mt('tier'))}<select id="mvTier"><option value="">${esc(mt('any'))}</option></select></label>
       <label class="flt">${esc(mt('tag'))}<select id="mvTag"><option value="">${esc(mt('any'))}</option>${TAGS.map((k) => `<option value="${k}">${esc(t('tag_' + k))}</option>`).join('')}</select></label>
-      <div class="mv-sort"><button class="btn" data-sort="impact">${esc(mt('sortImpact'))}</button><button class="btn" data-sort="pct">${esc(mt('sortPct'))}</button></div>
+      <div class="seg mv-sort"><button data-sort="impact">${esc(mt('sortImpact'))}</button><button data-sort="pct">${esc(mt('sortPct'))}</button></div>
     </div>
-    <div class="card mv-sum" id="mvSum"><span class="muted">${esc(mt('loading'))}</span></div>
-    <div class="mv-cols"><div class="card"><h2 class="pos">▲ ${esc(mt('up'))}</h2><div id="mvUp"></div></div>
-      <div class="card"><h2 class="neg">▼ ${esc(mt('down'))}</h2><div id="mvDown"></div></div></div>
+    <div class="panel mv-sum" id="mvSum"><span class="muted">${esc(mt('loading'))}</span></div>
+    <div class="mv-cols"><div class="panel"><h2 class="mv-h up">${ARROW_UP}${esc(mt('up'))}</h2><div id="mvUp"></div></div>
+      <div class="panel"><h2 class="mv-h down">${ARROW_DOWN}${esc(mt('down'))}</h2><div id="mvDown"></div></div></div>
     <p class="muted small">${esc(mt('how'))}</p><p class="muted small">${esc(mt('mine'))}</p>`;
   api('/api/stats').catch(() => ({})).then((s) => {
     $('mvRegion').insertAdjacentHTML('beforeend', (s.regions || []).map((r) => `<option value="${esc(r.region)}">${esc(r.region)}</option>`).join(''));
@@ -123,12 +126,12 @@ const mt = (k, v) => String((M[LANG] || M.en)[k] ?? M.en[k] ?? k).replace(/\{(\w
 
   const pc = (v) => `<span class="${v > 0.005 ? 'pos' : v < -0.005 ? 'neg' : 'muted'}">${v > 0 ? '+' : ''}${(v * 100).toLocaleString(LOCALE, { maximumFractionDigits: 1 })} %</span>`;
   const feS = (v) => `<span class="${v > 0 ? 'pos' : v < 0 ? 'neg' : 'muted'}">${v > 0 ? '+' : ''}${Math.abs(v) >= 100 ? nf0.format(v) : v.toLocaleString(LOCALE, { maximumFractionDigits: 2 })}</span>`;
-  const table = (rows) => (rows.length ? `<table class="mv-table"><thead><tr><th>${esc(mt('item'))}</th><th class="r">${esc(mt('price'))}</th><th class="r hide-sm">${esc(mt('avg3'))}</th>
-      <th class="r">${esc(mt('ch3'))}</th><th class="r hide-sm">${esc(mt('perMap'))}</th><th class="r">${esc(mt('impact'))}</th></tr></thead><tbody>
+  const table = (rows) => (rows.length ? `<table class="mv-table"><thead><tr><th>${esc(mt('item'))}</th><th class="n">${esc(mt('price'))}</th><th class="n hide-sm">${esc(mt('avg3'))}</th>
+      <th class="n">${esc(mt('ch3'))}</th><th class="n hide-sm">${esc(mt('perMap'))}</th><th class="n">${esc(mt('impact'))}</th></tr></thead><tbody>
       ${rows.map((i) => `<tr data-id="${i.id}"><td><span class="pr-name">${i.img ? `<img src="${esc(i.img)}" alt="" loading="lazy">` : '<span class="pr-noimg"></span>'}<span>${esc(i.name)}</span></span></td>
-        <td class="r"><b>${esc(nfP(i.price))}</b></td><td class="r hide-sm muted">${i.avg3 != null ? esc(nfP(i.avg3)) : '–'}</td>
-        <td class="r">${pc(i.ch3)}</td><td class="r hide-sm muted">${i.perMap ? i.perMap.toLocaleString(LOCALE, { maximumFractionDigits: 3 }) : '–'}</td>
-        <td class="r">${i.perMap ? feS(i.impact) : '<span class="muted">–</span>'}</td></tr>`).join('')}</tbody></table>`
+        <td class="n"><b>${esc(nfP(i.price))}</b></td><td class="n hide-sm muted">${i.avg3 != null ? esc(nfP(i.avg3)) : '–'}</td>
+        <td class="n">${pc(i.ch3)}</td><td class="n hide-sm muted">${i.perMap ? i.perMap.toLocaleString(LOCALE, { maximumFractionDigits: 3 }) : '–'}</td>
+        <td class="n">${i.perMap ? feS(i.impact) : '<span class="muted">–</span>'}</td></tr>`).join('')}</tbody></table>`
     : `<p class="muted">${esc(mt('none'))}</p>`);
   function draw() {
     box.querySelectorAll('[data-sort]').forEach((b) => b.classList.toggle('on', b.dataset.sort === sort));

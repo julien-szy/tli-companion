@@ -113,7 +113,7 @@ function herbsHtml(t) {
     for (const g of list) groups.push({ ...g, from: n });
   }
   if (!groups.length) return '';
-  return `<section class="card hx-tree hx-herbs"><h2>⚗️ ${esc(hx('scent'))} <span class="muted small">· ${esc(hx('tierPick'))} ${esc(String(HX_TIER))}</span></h2>
+  return `<section class="card hx-tree hx-herbs"><h2>${esc(hx('scent'))} <span class="muted small">${esc(hx('tierPick'))} ${esc(String(HX_TIER))}</span></h2>
     <div class="hx-herbgrid">${groups.map((g) => `<div class="hx-herbgroup"><h3>${esc(g.group)}</h3><p class="hx-herbfrom">${pic(TRAIT_ICON.get(g.from.id) || g.from.icon, 'hx-mini', '◆')} ${esc(g.from.name)} · ${esc(hx('lv', { n: g.from.level ?? '?' }))}</p>
       ${g.items.map((it) => `<div class="hx-herb"><b>${esc(it.name)}</b><span>${esc(it.effect)}</span></div>`).join('')}</div>`).join('')}</div></section>`;
 }

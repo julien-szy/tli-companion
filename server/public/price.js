@@ -43,16 +43,16 @@ async function load() {
   const s = d.stats;
   const span = (k, x) => `<div><span>${esc(t(k))}</span><b>${x.low != null ? `${nfP(x.low)} <i>→</i> ${nfP(x.high)}` : '–'}</b></div>`;
   $('content').innerHTML = `
-    <div class="card pi-card">
+    <div class="panel pi-card">
       <div class="pi-top">
         <div class="pi-id">${d.img ? `<img src="${esc(d.img)}" alt="">` : '<span class="pr-noimg"></span>'}
           <div><h1>${esc(d.name)}</h1><span class="muted">${esc(t('cat.' + d.cat))}</span></div></div>
-        <div class="pi-price"><b>${nfP(d.price)}<small> FE</small></b>${d.stale ? `<div class="pr-stale-note">${esc(t('prStale', { n: Math.max(7, Math.floor((Date.now() - d.updatedAt) / 86400000)) }))}</div>` : `<div>${esc(t('prD1'))} ${pct(d.d1)} <span class="sep">·</span> ${esc(t('prD7'))} ${pct(d.d7)}</div>`}</div>
+        <div class="pi-price"><b>${nfP(d.price)}<small> FE</small></b>${d.stale ? `<div class="pr-stale-note">${esc(t('prStale', { n: Math.max(7, Math.floor((Date.now() - d.updatedAt) / 86400000)) }))}</div>` : `<div class="pi-ch"><span>${esc(t('prD1'))} <b class="num">${pct(d.d1)}</b></span><span>${esc(t('prD7'))} <b class="num">${pct(d.d7)}</b></span></div>`}</div>
       </div>
-      <div class="pi-range">${RANGES.map(([k, l]) => `<button class="${range === k ? 'on' : ''}" data-r="${k}">${esc(t(l))}</button>`).join('')}</div>
+      <div class="seg pi-range">${RANGES.map(([k, l]) => `<button class="${range === k ? 'on' : ''}" data-r="${k}">${esc(t(l))}</button>`).join('')}</div>
       ${chart(d)}
     </div>
-    <div class="card pi-strip">
+    <div class="panel pi-strip">
       ${span('prSpan24', s.h24)}${span('prSpan7', s.d7)}${span('prSpanAll', s.all)}
       <div><span>${esc(t('prAvgPlayers'))}</span><b>${s.avgPlayers || '–'}</b></div>
       <div><span>${esc(t('prLastUpdate'))}</span><b>${d.updatedAt ? esc(new Date(d.updatedAt).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) : '–'}</b></div>
