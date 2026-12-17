@@ -670,13 +670,3 @@ table[data-pacts="hide"] .lp-tiles.sm { display: none; }
 .aw-badge.aw-r2 { --aw: #c8ced6; } .aw-badge.aw-r3 { --aw: #cd8c5a; }
 .aw-badge.aw-live { text-decoration: none; }
 .aw-badge.aw-live:hover { border-color: var(--aw); }
-
-/* ============ Compatibilité data.css (lot 2) : reprises qui vivaient dans atelier.css, à retirer au lot 2 ============ */
-body .dx-hero { background: var(--surface); border-color: var(--rule); border-radius: var(--r-2); }
-body .dx-hero h1 { font-weight: 700; }
-body .dx-cat { border-color: var(--rule); border-radius: var(--r-2); }
-body .dx-cat:hover { transform: none; box-shadow: none; border-color: var(--rule-strong); background: var(--raised); }
-body .dx-cat-ic { background: var(--raised); border-color: var(--rule); border-radius: var(--r-2); }
-body .dx-search input:focus { box-shadow: none; }
-body .dx-card:hover { transform: none; }
-body .dx-ehead { background: var(--surface); border-radius: var(--r-2); }

@@ -39,14 +39,14 @@ const rvTool = (r) => (r.tool || r.toolUrl ? (/^https?:\/\//.test(r.toolUrl || '
 
 // ---------- /data : bouton, formulaire, statut, liste publique ----------
 async function dhReviewersHome() {
-  const head = document.querySelector('.pagehead');
-  if (head && !$('rvJump')) head.insertAdjacentHTML('beforeend', `<p id="rvJump"><a class="btn small" href="#reviewers">🛡️ ${esc(ME.validator ? rt('title') : rt('become'))}</a>${ME.validator ? ` <a class="btn small" href="/api#data">🔧 ${esc(rt('api'))}</a>` : ''}</p>`);
+  const head = document.querySelector('.dx-home, .pagehead');
+  if (head && !$('rvJump')) head.insertAdjacentHTML('beforeend', `<p id="rvJump"><a class="btn small" href="#reviewers">${esc(ME.validator ? rt('title') : rt('become'))}</a>${ME.validator ? ` <a class="btn small" href="/api#data">${esc(rt('api'))}</a>` : ''}</p>`);
   const card = document.createElement('section');
   card.className = 'card dh-rv';
   card.id = 'reviewers';
   const contrib = $('contrib');
   if (contrib) contrib.before(card); else root.appendChild(card);
-  card.innerHTML = `<h2>🛡️ ${esc(rt('title'))}</h2><p class="muted">${esc(rt('sub'))}</p><div id="rvPublic"></div><div id="rvMine"></div>`;
+  card.innerHTML = `<h2>${esc(rt('title'))}</h2><p class="muted">${esc(rt('sub'))}</p><div id="rvPublic"></div><div id="rvMine"></div>`;
   try {
     const { reviewers } = await call('GET', '/api/datahub/reviewers');
     $('rvPublic').innerHTML = reviewers.length ? `<ul class="dh-rvlist">${reviewers.map((r) => `<li><b>${esc(r.name)}</b>${r.tool || r.toolUrl ? ` — ${rvTool(r)}` : ''}</li>`).join('')}</ul>` : `<p class="muted small">${esc(rt('none'))}</p>`;
@@ -61,11 +61,11 @@ async function rvRenderMine(openForm) {
   try { me = await call('GET', '/api/datahub/reviewer-requests/mine'); } catch (e) { msg(box, false, e.message); return; }
   const r = me.request;
   const adm = me.pendingCount ? `<p><a class="btn small" href="/data/review#rvReq">${esc(rt('reqN', { n: me.pendingCount }))}</a></p>` : '';
-  if (me.reviewer) { box.innerHTML = `<p>✅ ${esc(rt('youAre'))} <a href="/data/review">${esc(rt('goReview'))}</a> · <a href="/api#data">${esc(rt('api'))}</a></p>${adm}`; return; }
+  if (me.reviewer) { box.innerHTML = `<p>${esc(rt('youAre'))} <a href="/data/review">${esc(rt('goReview'))}</a> · <a href="/api#data">${esc(rt('api'))}</a></p>${adm}`; return; }
   const status = r ? `<div class="dh-rvme"><div><b>${esc(rt('mine'))}</b> <span class="dh-st ${r.status === 'refused' ? 'rejected' : esc(r.status)}">${esc(rvSt(r.status))}</span>
       <span class="muted small">${esc(rt('sentOn', { d: when(r.createdAt) }))}</span></div>
       <div class="small">${r.themes.map((t) => esc(rvTh(t))).join(', ')}${r.tool || r.toolUrl ? ` · ${rvTool(r)}` : ''}</div>
-      ${r.comment ? `<div class="small">💬 ${esc(r.comment)}</div>` : ''}
+      ${r.comment ? `<div class="small">${esc(r.comment)}</div>` : ''}
       ${r.status === 'pending' && !openForm ? `<div class="dh-actions"><button class="btn small" id="rvEdit">${esc(rt('edit'))}</button><button class="btn small danger" id="rvCancel">${esc(rt('cancel'))}</button></div>` : ''}</div>` : '';
   const pending = r && r.status === 'pending';
   box.innerHTML = `${adm}${status}${openForm ? rvForm(pending ? r : null) : pending ? '' : `<button class="btn primary" id="rvOpen">${esc(r ? rt('again') : rt('become'))}</button>`}<div id="rvOut"></div>`;
@@ -114,22 +114,22 @@ async function dhReviewersAdmin(adminBox) {
   let data;
   try { data = await call('GET', `/api/datahub/reviewer-requests${rvAdmTab === 'done' ? '?status=done' : ''}`); } catch (e) { msg(card, false, e.message); return; }
   // Compteur visible en haut de /data/review.
-  const head = document.querySelector('.pagehead');
+  const head = document.querySelector('.dx-home, .pagehead');
   if (head) {
     let b = $('rvReqBadge');
     if (!b) { b = document.createElement('p'); b.id = 'rvReqBadge'; head.appendChild(b); }
-    b.innerHTML = data.pendingCount ? `<a class="btn small primary" href="#rvReq">🛡️ ${esc(rt('reqN', { n: data.pendingCount }))}</a>` : '';
+    b.innerHTML = data.pendingCount ? `<a class="btn small primary" href="#rvReq">${esc(rt('reqN', { n: data.pendingCount }))}</a>` : '';
   }
   const item = (r) => `<div class="dh-rvreq" data-rq="${r.id}"><div><b>${esc(r.name || '?')}</b> <span class="muted small dh-mono">${esc(r.userId)}</span>
       ${r.status === 'pending' ? '' : `<span class="dh-st ${r.status === 'refused' ? 'rejected' : esc(r.status)}">${esc(rvSt(r.status))}</span>`}${r.reviewer && r.status === 'pending' ? ` <span class="dh-st accepted">${esc(rt('already'))}</span>` : ''}</div>
     <dl class="dh-dl small"><dt>${esc(rt('discord'))}</dt><dd>${esc(r.discord)}</dd>
       ${r.tool || r.toolUrl ? `<dt>${esc(rt('tool'))}</dt><dd>${rvTool(r)}${r.toolUrl ? ` <span class="muted">${esc(r.toolUrl)}</span>` : ''}</dd>` : ''}
-      <dt>${esc(rt('themes'))}</dt><dd>${r.themes.map((t) => esc(rvTh(t))).join(', ')}${r.dev ? ` · 🛠️ ${esc(rt('devYes'))}` : ''}</dd>
+      <dt>${esc(rt('themes'))}</dt><dd>${r.themes.map((t) => esc(rvTh(t))).join(', ')}${r.dev ? `, ${esc(rt('devYes'))}` : ''}</dd>
       <dt>${esc(rt('why'))}</dt><dd class="dh-rvwhy">${esc(r.why)}</dd></dl>
-    <div class="muted small">${esc(rt('sentOn', { d: when(r.createdAt) }))}${r.decidedAt ? ` · ${esc(rt('decidedBy', { st: rvSt(r.status), by: r.decidedBy || '?', d: when(r.decidedAt) }))}` : ''}${r.comment ? ` · 💬 ${esc(r.comment)}` : ''}</div>
+    <div class="muted small">${esc(rt('sentOn', { d: when(r.createdAt) }))}${r.decidedAt ? ` · ${esc(rt('decidedBy', { st: rvSt(r.status), by: r.decidedBy || '?', d: when(r.decidedAt) }))}` : ''}${r.comment ? ` · ${esc(r.comment)}` : ''}</div>
     ${r.status === 'pending' ? `<div class="dh-actions"><input type="text" data-rcm maxlength="500" placeholder="${esc(rt('comment'))}">
       <button class="btn small primary" data-rd="accept">${esc(rt('accept'))}</button><button class="btn small danger" data-rd="refuse">${esc(rt('refuse'))}</button></div><div data-rout></div>` : ''}</div>`;
-  card.innerHTML = `<h3>🛡️ ${esc(rt('admTitle'))}${data.pendingCount ? ` <span class="dh-st pending">${esc(data.pendingCount)}</span>` : ''}</h3>
+  card.innerHTML = `<h3>${esc(rt('admTitle'))}${data.pendingCount ? ` <span class="dh-st pending">${esc(data.pendingCount)}</span>` : ''}</h3>
     <div class="seg"><button data-rtab="pending" class="${rvAdmTab === 'pending' ? 'on' : ''}">${esc(rt('admPending'))}</button><button data-rtab="done" class="${rvAdmTab === 'done' ? 'on' : ''}">${esc(rt('admDone'))}</button></div>
     ${rvAdmTab === 'pending' ? `<p class="small muted">${esc(rt('grants'))}</p>` : ''}
     ${data.requests.length ? data.requests.map(item).join('') : `<p class="muted">${esc(rt('admNone'))}</p>`}`;

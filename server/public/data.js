@@ -26,7 +26,7 @@ const DH = {
     aboutTitle: 'Sources, licence and credits', licence: 'Values: public domain (CC0 1.0) for our part. Names and icons belong to XD Inc. Corrections are proposed by players and checked by validators; files are rebuilt after each accepted correction.',
     notPub: 'Not published here (and why)', pack: 'Everything in one file',
     rvTitle: 'Check corrections', rvSub: 'Accept or refuse each value. Accepting creates a new version of the table and rebuilds its files. You cannot accept your own corrections.',
-    rvOnly: 'Only validators chosen by an admin can check corrections.', rvNone: 'Nothing waiting. 🎉',
+    rvOnly: 'Only validators chosen by an admin can check corrections.', rvNone: 'Nothing waiting.',
     rvTotal: "{n} proposal(s) waiting", loadMore: "Load more ({n} left)", selAll: "Select all ({n})", selNone: "Clear the selection", selCount: "{n} selected", selCountSkip: "{n} selected · {k} would stay waiting", selectOne: "Select this proposal", bulkAccept: "Accept the selection", bulkReject: "Refuse the selection", bulkCm: "Comment for the whole selection (required to refuse)", grpTitle: "Groups", grpTables: "By table", grpAuthors: "By author or API key", grpBatches: "By sending (same API request)", grpCheck: "Select this group ({n})", grpShow: "Show only these", grpShowAll: "Show all", grpInfo: "{n} proposal(s) · {c} value(s)", grpMine: "{n} of yours", grpSamples: "Examples (before → after)", grpMore: "+{n} more sendings not shown", showing: "Showing: {what}", single: "single proposal", confirmAccept: "Accept {n} proposal(s) ({c} values)?", confirmReject: "Refuse {n} proposal(s) ({c} values)?\nComment: “{m}”", confirmSkip: "{k} will stay waiting (changed since, or your own).", needComment: "Write a comment to refuse: the proposers will see it.", selEmpty: "Nothing selected.", bulkDone: "{n} proposal(s) decided ({c} values).", skippedHead: "{n} left waiting:", skip_conflict: "changed since", skip_own: "your own proposal", skip_empty: "nothing waiting",
     by: 'by {by}', base: 'on v{v}', row: 'Entry', path: 'Value', old: 'Current value', newV: 'Proposed', comment: 'Comment (required to refuse)',
     accept: 'Accept', reject: 'Refuse', acceptSel: 'Accept selected', rejectSel: 'Refuse selected', acceptAll: 'Accept all {n}', rejectAll: 'Refuse all {n}', conflict: 'Changed since: now {v}',
@@ -59,7 +59,7 @@ const DH = {
     aboutTitle: 'Sources, licence et crédits', licence: 'Valeurs : domaine public (CC0 1.0) pour notre part. Les noms et icônes appartiennent à XD Inc. Les corrections sont proposées par des joueurs et vérifiées par des validateurs ; les fichiers sont refaits après chaque correction acceptée.',
     notPub: 'Non publié ici (et pourquoi)', pack: 'Tout en un fichier',
     rvTitle: 'Vérifier les corrections', rvSub: 'Accepte ou refuse chaque valeur. Accepter crée une nouvelle version de la table et refait ses fichiers. Tu ne peux pas accepter tes propres corrections.',
-    rvOnly: 'Seuls les validateurs choisis par un admin peuvent vérifier les corrections.', rvNone: 'Rien en attente. 🎉',
+    rvOnly: 'Seuls les validateurs choisis par un admin peuvent vérifier les corrections.', rvNone: 'Rien en attente.',
     rvTotal: "{n} proposition(s) en attente", loadMore: "Charger la suite ({n} restantes)", selAll: "Tout cocher ({n})", selNone: "Tout décocher", selCount: "{n} sélectionnée(s)", selCountSkip: "{n} sélectionnée(s) · {k} resteraient en attente", selectOne: "Cocher cette proposition", bulkAccept: "Accepter la sélection", bulkReject: "Refuser la sélection", bulkCm: "Commentaire pour toute la sélection (obligatoire pour refuser)", grpTitle: "Groupes", grpTables: "Par table", grpAuthors: "Par auteur ou clé API", grpBatches: "Par envoi (même requête API)", grpCheck: "Cocher ce groupe ({n})", grpShow: "Afficher seulement", grpShowAll: "Tout afficher", grpInfo: "{n} proposition(s) · {c} valeur(s)", grpMine: "{n} à toi", grpSamples: "Exemples (avant → après)", grpMore: "+{n} autres envois non affichés", showing: "Affiché : {what}", single: "proposition seule", confirmAccept: "Accepter {n} proposition(s) ({c} valeurs) ?", confirmReject: "Refuser {n} proposition(s) ({c} valeurs) ?\nCommentaire : « {m} »", confirmSkip: "{k} resteront en attente (modifiées depuis, ou à toi).", needComment: "Écris un commentaire pour refuser : les auteurs le verront.", selEmpty: "Rien de coché.", bulkDone: "{n} proposition(s) décidée(s) ({c} valeurs).", skippedHead: "{n} restée(s) en attente :", skip_conflict: "modifiée depuis", skip_own: "ta propre proposition", skip_empty: "plus rien en attente",
     by: 'par {by}', base: 'sur la v{v}', row: 'Entrée', path: 'Valeur', old: 'Valeur actuelle', newV: 'Proposée', comment: 'Commentaire (obligatoire pour refuser)',
     accept: 'Accepter', reject: 'Refuser', acceptSel: 'Accepter la sélection', rejectSel: 'Refuser la sélection', acceptAll: 'Tout accepter ({n})', rejectAll: 'Tout refuser ({n})', conflict: 'Modifiée depuis : maintenant {v}',
@@ -306,6 +306,7 @@ let ME = { user: null, validator: false, admin: false };
 // Textes de la nouvelle présentation (accueil, listes, fiches, tiroir de correction, zone développeurs).
 const DX = {
   en: {
+    colName: 'Name', colKind: 'Category', colType: 'Type', colEntries: 'Entries', colAbout: 'What it holds', colRows: 'Rows', colTable: 'Table', colSource: 'Source', colValue: 'Value', homeFacts: '{n} entries in {k} categories, patch {p}. Free to reuse (CC0).', sortLoaded: 'Sorted among the {n} rows loaded.', sortPage: 'Sorting applies to this page.',
     statEntries: 'Entries', statKinds: 'Categories', statPatch: 'Game patch', statLicence: 'Licence', browse: 'Browse the data', heroTitle: 'Torchlight: Infinite game data', heroSub: 'Every skill, legendary, item base, talent and pactspirit with its real numbers, level by level. Checked by players, free to reuse, open to developers.',
     searchPh: 'Search a skill, a legendary, a talent… e.g. Chain Lightning', tryL: 'Try', entries: '{n} entries', patch: 'Patch {p}', cc0: 'Values free to reuse (CC0)',
     results: '{n} results', noResults: 'Nothing found for “{q}”.', loadMore: 'Show more', all: 'All', tags: 'Tags', moreTags: 'More tags', lessTags: 'Fewer tags',
@@ -315,7 +316,7 @@ const DX = {
     history: 'Accepted corrections', suggest: 'Suggest a correction', suggestSub: 'Something wrong or missing on this page? Tell us: a validator checks it before anything changes.',
     devTitle: 'For developers', devSub: 'Stable ids, the API endpoints and the raw JSON of this page. Free, read-only, CORS open.', ids: 'Stable ids', api: 'API', rawJson: 'Raw JSON of this page', techView: 'Technical view',
     missingBtn: 'Missing data', missingAll: 'All', missingHelp: 'These entries are missing something. Know it? Open one and suggest the info: a validator checks it before it goes live.', gapBanner: 'Missing data on this page: {list}. Do you have it?', gapGive: 'Send the info', tierSrc: 'Tiers: in-game text (English)', tierN: 'Tier {n}', tierBest: 'best', tiersT: 'Tiers', progSrc: 'Text at each level 1 – {n}: in-game text (English)', copy: 'Copy', copied: 'Copied', otherNames: 'Other languages', gameTextEn: 'Game text (English)', seePrice: 'Market price', seePriceGo: 'See the price', gameText: 'Game text (via Torchlight of Building)', community: 'Text proposed by a player and checked by a validator',
-    levelNote: 'Numbers in orange change with the level: move the slider to see them at any level.',
+    levelNote: 'Highlighted numbers change with the level: move the slider to see them at any level.',
     kindHelp: 'Measured in game: checked on a character or the training dummy. Game file: read in the game data. Estimate: worked out, approximate.',
     gameNames: 'Names and required levels (tli-game-names)', hiddenTags: '+{n} hidden tags', openPage: 'Open', rawTables: 'Raw tables', rawTablesSub: 'The source tables as they are, for tools and calculators.',
     devBand: 'Build on this data', devBandSub: 'A free, read-only API (CORS), JSON downloads of every table and of everything at once. Every value has a stable id and a history.',
@@ -328,6 +329,7 @@ const DX = {
     soon: 'Coming soon', soonSub: 'Reserved for the map planner: the ids and the API are ready, the data comes later.', soonTable: 'This table is reserved: no data yet. Its id and its place in the API (category {c}) are already fixed, so tools can plan for it.', soonApi: 'Category in the API', soonPart: 'For the map planner: some tables are ready, the others are reserved and come later.',
   },
   fr: {
+    colName: 'Nom', colKind: 'Catégorie', colType: 'Type', colEntries: 'Entrées', colAbout: 'Ce qu\'on y trouve', colRows: 'Lignes', colTable: 'Table', colSource: 'Source', colValue: 'Valeur', homeFacts: '{n} entrées dans {k} catégories, patch {p}. Libres de réutilisation (CC0).', sortLoaded: 'Tri sur les {n} lignes chargées.', sortPage: 'Le tri porte sur cette page.',
     statEntries: 'Entrées', statKinds: 'Catégories', statPatch: 'Patch du jeu', statLicence: 'Licence', browse: 'Parcourir les données', heroTitle: 'Données du jeu Torchlight: Infinite', heroSub: 'Chaque compétence, légendaire, base d’objet, talent et pacte avec ses vrais chiffres, niveau par niveau. Vérifié par des joueurs, libre de réutilisation, ouvert aux développeurs.',
     searchPh: 'Cherche une compétence, un légendaire, un talent… ex. Chain Lightning', tryL: 'Essaie', entries: '{n} entrées', patch: 'Patch {p}', cc0: 'Valeurs libres de réutilisation (CC0)',
     results: '{n} résultats', noResults: 'Rien trouvé pour « {q} ».', loadMore: 'Afficher plus', all: 'Tout', tags: 'Tags', moreTags: 'Plus de tags', lessTags: 'Moins de tags',
@@ -337,7 +339,7 @@ const DX = {
     history: 'Corrections acceptées', suggest: 'Proposer une correction', suggestSub: 'Quelque chose de faux ou qui manque sur cette page ? Dis-le-nous : un validateur vérifie avant que rien ne change.',
     devTitle: 'Pour les développeurs', devSub: 'Ids stables, adresses de l’API et JSON brut de cette page. Gratuit, en lecture seule, CORS ouvert.', ids: 'Ids stables', api: 'API', rawJson: 'JSON brut de cette page', techView: 'Vue technique',
     missingBtn: 'Données manquantes', missingAll: 'Toutes', missingHelp: 'Il manque quelque chose à ces fiches. Tu sais ? Ouvre-en une et propose l’info : un validateur la vérifie avant la mise en ligne.', gapBanner: 'Il manque des données sur cette fiche : {list}. Tu les as ?', gapGive: 'Envoyer l’info', tierSrc: 'Paliers : texte du jeu (en anglais)', tierN: 'Palier {n}', tierBest: 'le meilleur', tiersT: 'Paliers', progSrc: 'Texte à chaque niveau 1 – {n} : texte du jeu (en anglais)', copy: 'Copier', copied: 'Copié', otherNames: 'Autres langues', gameTextEn: 'Texte du jeu (en anglais)', seePrice: 'Prix du marché', seePriceGo: 'Voir le prix', gameText: 'Texte du jeu (via Torchlight of Building)', community: 'Texte proposé par un joueur et vérifié par un validateur',
-    levelNote: 'Les nombres en orange changent avec le niveau : bouge le curseur pour les voir à n’importe quel niveau.',
+    levelNote: 'Les nombres surlignés changent avec le niveau : bouge le curseur pour les voir à n’importe quel niveau.',
     kindHelp: 'Mesuré en jeu : vérifié sur un personnage ou le mannequin. Fichier du jeu : lu dans les données du jeu. Estimation : calculé, approximatif.',
     gameNames: 'Noms et niveaux requis (tli-game-names)', hiddenTags: '+{n} tags cachés', openPage: 'Ouvrir', rawTables: 'Tables brutes', rawTablesSub: 'Les tables sources telles quelles, pour les outils et les calculateurs.',
     devBand: 'Construis sur ces données', devBandSub: 'Une API gratuite en lecture seule (CORS), chaque table et le tout en JSON. Chaque valeur a un id stable et un historique.',
@@ -349,6 +351,7 @@ const DX = {
     soon: 'Bientôt', soonSub: 'Réservé au planificateur de cartes : les ids et l’API sont prêts, les données arrivent plus tard.', soonTable: 'Cette table est réservée : pas encore de données. Son id et sa place dans l’API (catégorie {c}) sont déjà fixés, les outils peuvent s’y préparer.', soonApi: 'Catégorie dans l’API', soonPart: 'Pour le planificateur de cartes : certaines tables sont prêtes, les autres sont réservées et arrivent plus tard.',
   },
   ru: {
+    colName: 'Название', colKind: 'Категория', colType: 'Тип', colEntries: 'Записей', colAbout: 'Что внутри', colRows: 'Строк', colTable: 'Таблица', colSource: 'Источник', colValue: 'Значение', homeFacts: '{n} записей в {k} категориях, патч {p}. Можно свободно использовать (CC0).', sortLoaded: 'Сортировка по {n} загруженным строкам.', sortPage: 'Сортировка в пределах страницы.',
     statEntries: 'Записей', statKinds: 'Категорий', statPatch: 'Патч игры', statLicence: 'Лицензия', browse: 'Разделы', heroTitle: 'Игровые данные Torchlight: Infinite', heroSub: 'Каждое умение, легендарный предмет, базовый предмет, талант и дух договора с реальными цифрами по уровням. Проверено игроками, свободно для использования, открыто для разработчиков.',
     searchPh: 'Найти умение, легендарку, талант… например Chain Lightning', tryL: 'Попробуйте', entries: '{n} записей', patch: 'Патч {p}', cc0: 'Значения свободны (CC0)',
     results: '{n} результатов', noResults: 'Ничего не найдено по «{q}».', loadMore: 'Показать ещё', all: 'Все', tags: 'Теги', moreTags: 'Больше тегов', lessTags: 'Меньше тегов',
@@ -358,7 +361,7 @@ const DX = {
     history: 'Принятые исправления', suggest: 'Предложить исправление', suggestSub: 'Что-то неверно или отсутствует? Сообщите нам: валидатор проверит, прежде чем что-то изменится.',
     devTitle: 'Для разработчиков', devSub: 'Стабильные id, адреса API и сырой JSON этой страницы. Бесплатно, только чтение, CORS открыт.', ids: 'Стабильные id', api: 'API', rawJson: 'Сырой JSON страницы', techView: 'Техническое представление',
     missingBtn: 'Нет данных', missingAll: 'Все', missingHelp: 'В этих записях чего-то не хватает. Знаете? Откройте и предложите — валидатор проверит.', gapBanner: 'На этой странице не хватает: {list}. Есть данные?', gapGive: 'Отправить', tierSrc: 'Ступени: текст игры', tierN: 'Ступень {n}', tierBest: 'лучшая', tiersT: 'Ступени', progSrc: 'Текст на каждом уровне 1 – {n}: текст игры (на английском)', copy: 'Копировать', copied: 'Скопировано', otherNames: 'Другие языки', gameTextEn: 'Текст игры (на английском)', seePrice: 'Цена', seePriceGo: 'Смотреть цену', gameText: 'Текст игры (через Torchlight of Building)', community: 'Текст предложен игроком и проверен валидатором',
-    levelNote: 'Оранжевые числа меняются с уровнем: двигайте ползунок.', kindHelp: 'Измерено в игре: проверено на персонаже или манекене. Файл игры: прочитано в данных игры. Оценка: расчёт, приблизительно.',
+    levelNote: 'Выделенные числа меняются с уровнем: двигайте ползунок.', kindHelp: 'Измерено в игре: проверено на персонаже или манекене. Файл игры: прочитано в данных игры. Оценка: расчёт, приблизительно.',
     gameNames: 'Названия и требуемые уровни (tli-game-names)', hiddenTags: '+{n} скрытых тегов', openPage: 'Открыть', rawTables: 'Сырые таблицы', rawTablesSub: 'Исходные таблицы как есть, для инструментов и калькуляторов.',
     devBand: 'Стройте на этих данных', devBandSub: 'Бесплатный API только для чтения (CORS), JSON каждой таблицы и всего сразу. У каждого значения стабильный id и история.',
     apiDoc: 'Документация API', dlAll: 'Скачать всё (JSON)', about: 'Источники, лицензия и благодарности', notPub: 'Не опубликовано здесь (и почему)',
@@ -369,6 +372,7 @@ const DX = {
     soon: 'Скоро', soonSub: 'Зарезервировано для планировщика карт: id и API готовы, данные появятся позже.', soonTable: 'Эта таблица зарезервирована: данных пока нет. Её id и место в API (категория {c}) уже закреплены, инструменты могут на них рассчитывать.', soonApi: 'Категория в API', soonPart: 'Для планировщика карт: часть таблиц готова, остальные зарезервированы и появятся позже.',
   },
   zh: {
+    colName: '名称', colKind: '类别', colType: '类型', colEntries: '条目', colAbout: '内容', colRows: '行数', colTable: '表', colSource: '来源', colValue: '数值', homeFacts: '{k} 个类别共 {n} 条，补丁 {p}。可自由使用（CC0）。', sortLoaded: '仅对已加载的 {n} 行排序。', sortPage: '排序仅限本页。',
     statEntries: '条目', statKinds: '分类', statPatch: '游戏版本', statLicence: '许可', browse: '浏览数据', heroTitle: '火炬之光：无限 游戏数据', heroSub: '每个技能、传奇、装备基底、天赋和契灵的真实数值，逐级展示。由玩家核对，可自由使用，向开发者开放。',
     searchPh: '搜索技能、传奇、天赋…… 例如 Chain Lightning', tryL: '试试', entries: '{n} 条', patch: '版本 {p}', cc0: '数值可自由使用（CC0）',
     results: '{n} 个结果', noResults: '没有找到“{q}”。', loadMore: '显示更多', all: '全部', tags: '标签', moreTags: '更多标签', lessTags: '收起标签',
@@ -378,7 +382,7 @@ const DX = {
     history: '已接受的修正', suggest: '提出修正', suggestSub: '页面上有错误或缺失？告诉我们：验证者审核后才会修改。',
     devTitle: '开发者', devSub: '稳定 id、API 地址和本页原始 JSON。免费、只读、开放 CORS。', ids: '稳定 id', api: 'API', rawJson: '本页原始 JSON', techView: '技术视图',
     missingBtn: '缺少数据', missingAll: '全部', missingHelp: '这些条目缺少数据。你知道吗？打开一条并提交信息，验证者审核后上线。', gapBanner: '本页缺少数据：{list}。你有吗？', gapGive: '提交信息', tierSrc: '阶级：游戏英文文本', tierN: '{n} 阶', tierBest: '最佳', tiersT: '阶级', progSrc: '每个等级 1 – {n} 的文本：游戏英文文本', copy: '复制', copied: '已复制', otherNames: '其他语言', gameTextEn: '游戏文本（英文）', seePrice: '市场价格', seePriceGo: '查看价格', gameText: '游戏文本（来自 Torchlight of Building）', community: '由玩家提出并经验证者审核的文本',
-    levelNote: '橙色数字随等级变化：拖动滑块查看任意等级。', kindHelp: '游戏内实测：在角色或木桩上验证。游戏文件：读取自游戏数据。估算：推算，近似值。',
+    levelNote: '高亮的数字随等级变化：拖动滑块查看任意等级。', kindHelp: '游戏内实测：在角色或木桩上验证。游戏文件：读取自游戏数据。估算：推算，近似值。',
     gameNames: '名称与需求等级（tli-game-names）', hiddenTags: '+{n} 个隐藏标签', openPage: '打开', rawTables: '原始表', rawTablesSub: '原样的来源表，供工具和计算器使用。',
     devBand: '基于这些数据开发', devBandSub: '免费只读 API（CORS），每张表及全部数据的 JSON 下载。每个数值都有稳定 id 和历史记录。',
     apiDoc: 'API 文档', dlAll: '下载全部（JSON）', about: '来源、许可与致谢', notPub: '此处未发布的内容（及原因）',
@@ -456,9 +460,14 @@ const soonBadge = () => `<span class="dx-soon">${esc(xt('soon'))}</span>`;
 const plannedHtml = (I) => (I.plannedGroups || []).map((g) => {
   const ready = ((I.groups || []).find((x) => x.id === g.id) || { tables: [] }).tables.map((id) => (I.tables || []).find((t) => t.id === id)).filter(Boolean);
   const soon = g.tables.map((id) => (I.planned || []).find((t) => t.id === id)).filter(Boolean);
-  return `<section class="dx-planned"><h2 class="dx-h2">${esc(g.icon || '')} ${esc(g.title)}${ready.length ? '' : ` ${soonBadge()}`}</h2>
-  <p class="muted">${esc(xt(ready.length ? 'soonPart' : 'soonSub'))} <a class="small" href="/api/data/v1/categories/${esc(g.id)}">/api/data/v1/categories/${esc(g.id)}</a></p>
-  <div class="dx-soongrid">${ready.map((t) => `<a class="dx-sooncard dx-ready" href="/data?t=${esc(t.id)}"><span class="dx-soontop"><b>${esc(t.title)}</b><span class="muted small">${esc(nf0.format(t.rows))}</span></span><span class="muted small">${esc(t.description || '')}</span><code class="small">${esc(t.id)}</code></a>`).join('')}${soon.map((t) => `<a class="dx-sooncard" href="/data?t=${esc(t.id)}"><span class="dx-soontop"><b>${esc(t.title)}</b>${soonBadge()}</span><span class="muted small">${esc(t.description || '')}</span><code class="small">${esc(t.id)}</code></a>`).join('')}</div></section>`;
+  const rows = [...ready.map((t) => ({ t, ready: true })), ...soon.map((t) => ({ t }))];
+  return `<section class="dx-planned"><h2 class="dx-h2">${esc(g.title)}</h2>
+  <p>${esc(xt(ready.length ? 'soonPart' : 'soonSub'))} <a class="small" href="/api/data/v1/categories/${esc(g.id)}">/api/data/v1/categories/${esc(g.id)}</a></p>
+  ${dataTable([
+    { key: 't', label: xt('colTable'), cell: (x) => `<span class="dx-name wrap"><span><a href="/data?t=${esc(x.t.id)}">${esc(x.t.title)}</a> <code class="dx-sub">${esc(x.t.id)}</code></span></span>` },
+    { key: 'n', label: xt('colRows'), cls: 'n', cell: (x) => (x.ready ? esc(nf0.format(x.t.rows)) : soonBadge()) },
+    { key: 'd', label: xt('colAbout'), cls: 'hide-sm dx-desc-c', cell: (x) => esc(x.t.description || '') },
+  ], rows, null, 'dx-index')}</section>`;
 }).join('');
 const kindBadge = (kind, label) => `<span class="dh-kind ${esc(kind)}">${esc(label || kind)}</span>`;
 const fmtNum = (v) => (typeof v === 'number' ? nf3.format(v) : v == null ? '–' : String(v));
@@ -473,15 +482,65 @@ document.addEventListener('click', async (e) => {
 // Stats de base d'une compétence ou d'un soutien (coût de mana, vitesse de lancement, recharge, efficacité, multiplicateur
 // de mana…), au niveau de la carte du jeu.
 // Soutiens à paliers (nobles / magnifiques) : pas de « au niveau 5 » (le niveau de leur carte), ils n'ont que des paliers.
-const baseStatsHtml = (st, tiers) => `<section class="card dx-basestats"><h2>${esc(st.title)}${st.levelNote && !tiers ? ` <span class="muted small">· ${esc(st.levelNote)}</span>` : ''}</h2>
+const baseStatsHtml = (st, tiers) => `<section class="card dx-basestats"><h2>${esc(st.title)}${st.levelNote && !tiers ? ` <span class="muted small">${esc(st.levelNote)}</span>` : ''}</h2>
   <dl>${st.items.map((x) => `<div class="dx-bs-${esc(x.key)}"><dt>${esc(x.label)}</dt><dd>${esc(x.value)}</dd></div>`).join('')}</dl></section>`;
-function card(c) {
-  const stat = c.stat ? `<span class="dx-cardstat"><span>${esc(c.stat.label)}</span> <b>${esc(c.stat.value)}</b></span>` : '';
-  const tags = (c.tags || []).slice(0, 4).map((t, i) => tagChip(t, (c.tagKeys || [])[i])).join('');
-  return `<a class="dx-card" href="${entHref(c.kind, c.id)}">${pic(c.icon, 'dx-pic', kindInfo(c.kind).icon)}<span class="dx-cardbody"><b class="dx-cardname">${esc(c.name)}${c.gaps ? ` <span class="dx-gapflag" title="${esc(c.gaps.map((g) => g.label).join(' · '))}">⚑</span>` : ''}</b>
-    <span class="dx-cardmeta">${c.kind === 'skill' ? typeBadge(c.type, c.typeKey) : c.type ? `<span class="dx-sub">${esc(c.type)}</span>` : ''}${tags}</span>${stat}</span></a>`;
+const crumbs = (parts) => `<nav class="dx-crumbs" aria-label="${esc(xt('home'))}"><a href="/data">${esc(xt('home'))}</a>${parts.map((p) => ` <span aria-hidden="true">/</span> ${p.href ? `<a href="${esc(p.href)}">${esc(p.label)}</a>` : `<span class="dx-here">${esc(p.label)}</span>`}`).join('')}</nav>`;
+
+// Icônes de l'interface : SVG en trait de 1,8 px (docs/design/tokens.md, règle 7), pas d'emoji.
+const svgI = (d) => `<svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICO = {
+  search: svgI('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
+  pen: svgI('<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/>'),
+  dl: svgI('<path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/>'),
+  flag: svgI('<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>'),
+  code: svgI('<path d="m8 8-4 4 4 4"/><path d="m16 8 4 4-4 4"/>'),
+};
+const searchBox = (attrs, small) => `<label class="dx-search${small ? ' small' : ''}"><span class="dx-search-ic">${ICO.search}</span><input type="search" autocomplete="off" ${attrs}>${small ? '' : '<kbd class="dx-kbd">/</kbd>'}</label>`;
+// Image du jeu qui ne charge pas : cachée (pas de cadre vide), voir .dx-broken dans data.css.
+document.addEventListener('error', (e) => { const t = e.target; if (t && t.tagName === 'IMG' && t.closest('#content, .hx-tip')) t.classList.add('dx-broken'); }, true);
+
+// ---------------- Tables triables ----------------
+// cols : [{ key, label, cls, num, sortv(item), cell(item) }]. st : { key, dir } (1 croissant, -1 décroissant).
+// Le tri porte sur les lignes chargées ; la page qui appelle dit si toutes le sont.
+const sortTh = (c, st) => `<th class="${esc(c.cls || '')}"${st && st.key === c.key ? ` aria-sort="${st.dir > 0 ? 'ascending' : 'descending'}"` : ''}>${st && c.sortv ? `<button type="button" class="dx-sortbtn" data-sort="${esc(c.key)}">${esc(c.label)}</button>` : esc(c.label)}</th>`;
+function sortItems(list, cols, st) {
+  const c = st.key && cols.find((x) => x.key === st.key);
+  if (!c || !c.sortv) return list;
+  const coll = new Intl.Collator(LANG, { numeric: true, sensitivity: 'base' });
+  return list.slice().sort((a, b) => {
+    const x = c.sortv(a); const y = c.sortv(b);
+    if (x == null || x === '') return y == null || y === '' ? 0 : 1; // vides toujours à la fin
+    if (y == null || y === '') return -1;
+    return (typeof x === 'number' && typeof y === 'number' ? x - y : coll.compare(String(x), String(y))) * st.dir;
+  });
 }
-const crumbs = (parts) => `<nav class="dx-crumbs"><a href="/data">${esc(xt('home'))}</a>${parts.map((p) => ` <span>›</span> ${p.href ? `<a href="${esc(p.href)}">${esc(p.label)}</a>` : `<span class="dx-here">${esc(p.label)}</span>`}`).join('')}</nav>`;
+const dataTable = (cols, items, st, cls = '') => `<div class="dx-dtwrap"><table class="dx-dt ${cls}"><thead><tr>${cols.map((c) => sortTh(c, st)).join('')}</tr></thead>
+  <tbody>${(st ? sortItems(items, cols, st) : items).map((it) => `<tr>${cols.map((c) => `<td class="${esc(c.cls || '')}">${c.cell(it)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+// Clic sur un en-tête : même colonne = sens inverse ; autre colonne = croissant (texte) ou décroissant (chiffres).
+function bindSort(box, cols, st, redraw) {
+  box.querySelectorAll('[data-sort]').forEach((b) => (b.onclick = () => {
+    const c = cols.find((x) => x.key === b.dataset.sort);
+    if (st.key === c.key) st.dir = -st.dir; else { st.key = c.key; st.dir = c.num ? -1 : 1; }
+    redraw();
+  }));
+}
+const nameCell = (href, icon, name, sub, extra = '') => `<span class="dx-name">${icon ? `<img src="${esc(icon)}" alt="" loading="lazy">` : '<span class="dx-nopic"></span>'}<span><a href="${esc(href)}">${esc(name)}</a>${extra}${sub ? ` <span class="dx-sub">${esc(sub)}</span>` : ''}</span></span>`;
+const gapFlag = (gaps) => (gaps ? ` <span class="dx-gapflag" title="${esc(gaps.map((g) => g.label).join(', '))}">${ICO.flag}<span class="sr-only">${esc(gaps.map((g) => g.label).join(', '))}</span></span>` : '');
+// Dernier nombre d'un texte (« 73–1,393 Lightning » -> 1393), pour trier une colonne de valeurs.
+const lastNum = (v) => { const m = String(v ?? '').match(/\d[\d,]*(?:\.\d+)?/g); return m ? parseFloat(m[m.length - 1].replace(/,/g, '')) : null; };
+const statLabel = (items) => { const l = [...new Set(items.filter((c) => c.stat).map((c) => c.stat.label))]; return l.length === 1 ? l[0] : xt('colValue'); };
+// Colonnes d'une liste de fiches (liste d'un genre, résultats de recherche, liens d'une fiche).
+function entCols(items, { kind = true } = {}) {
+  const has = (f) => items.some(f);
+  return [
+    { key: 'name', label: xt('colName'), sortv: (c) => c.name, cell: (c) => nameCell(entHref(c.kind, c.id), c.icon, c.name, c.sub && c.sub !== c.type ? c.sub : '', gapFlag(c.gaps)) },
+    ...(kind ? [{ key: 'kind', label: xt('colKind'), cls: 'hide-sm', sortv: (c) => kindInfo(c.kind).one, cell: (c) => esc(kindInfo(c.kind).one) }] : []),
+    ...(has((c) => c.type) ? [{ key: 'type', label: xt('colType'), cls: 'hide-sm', sortv: (c) => c.type || '', cell: (c) => (c.kind === 'skill' ? typeBadge(c.type, c.typeKey) : esc(c.type || '')) }] : []),
+    ...(has((c) => (c.tags || []).length) ? [{ key: 'tags', label: xt('tags'), cls: 'hide-sm', cell: (c) => `<span class="dx-tagcell">${(c.tags || []).slice(0, 5).map((t, i) => tagChip(t, (c.tagKeys || [])[i])).join('')}</span>` }] : []),
+    ...(has((c) => c.stat) ? [{ key: 'stat', label: statLabel(items), cls: 'n', num: true, sortv: (c) => lastNum(c.stat && c.stat.value), cell: (c) => (c.stat ? `<span title="${esc(c.stat.label)}">${esc(c.stat.value)}</span>` : '') }] : []),
+    { key: 'id', label: 'ID', cls: 'n hide-sm', num: true, sortv: (c) => (/^\d+$/.test(c.id) ? +c.id : c.id), cell: (c) => `<span class="id">${esc(c.id)}</span>` },
+  ];
+}
 
 // ---------------- /data : accueil ----------------
 async function pageHome() {
@@ -489,31 +548,33 @@ async function pageHome() {
   const total = KINDS.reduce((a, k) => a + k.count, 0);
   const tries = ['Chain Lightning', 'Hammer of Ash', 'Frost Nova', 'Ring'];
   const byId = new Map(I.tables.map((t) => [t.id, t]));
+  const num = (v) => `<span class="num">${esc(v)}</span>`;
+  const facts = esc(xt('homeFacts')).replace('{n}', num(nf0.format(total))).replace('{k}', num(nf0.format(KINDS.length))).replace('{p}', num(I.patch));
+  // Index : une ligne par catégorie (icône d'exemple, nom, nombre, ce qu'on y trouve), dans l'ordre de l'API.
+  const kindCols = [
+    { key: 'name', label: xt('colKind'), cell: (k) => nameCell(`/data?k=${encodeURIComponent(k.id)}`, (k.sample || [])[0], k.title, '') },
+    { key: 'n', label: xt('colEntries'), cls: 'n', cell: (k) => esc(nf0.format(k.shown ?? k.count)) },
+    { key: 'd', label: xt('colAbout'), cls: 'hide-sm dx-desc-c', cell: (k) => esc(k.description || '') },
+  ];
+  const rawRow = (t, soon) => `<tr><td><a href="/data?t=${esc(t.id)}">${esc(t.title)}</a></td><td class="n">${soon ? soonBadge() : esc(nf0.format(t.rows))}</td>
+    <td class="hide-sm">${soon ? '' : kindBadge(t.kind, t.kindLabel)}</td><td class="hide-sm"><code class="dx-sub">${esc(t.id)}</code></td></tr>`;
+  const grpRow = (g) => `<tr class="grp"><td colspan="4">${esc(g.title)}</td></tr>`;
   root.innerHTML = `
-    <section class="dx-hero pagehead"><div class="dx-hero-in">
-      <div class="dx-hero-main">
-        <span class="dx-eyebrow">${esc(xt('home'))} · ${esc(xt('patch', { p: I.patch }))}</span>
-        <h1>${esc(xt('heroTitle'))}</h1><p class="dx-lead">${esc(xt('heroSub'))}</p>
-        <label class="dx-search"><span class="dx-search-ic" aria-hidden="true">⌕</span><input id="dxQ" type="search" placeholder="${esc(xt('searchPh'))}" autocomplete="off" aria-label="${esc(xt('searchPh'))}"><kbd class="dx-kbd">/</kbd></label>
-        <p class="dx-try">${esc(xt('tryL'))} ${tries.map((x) => `<a href="/data?q=${encodeURIComponent(x)}" data-try="${esc(x)}">${esc(x)}</a>`).join('')}</p>
-        ${ME.validator ? `<p><a class="btn small" href="/data/review">${esc(dt('reviewLink', { n: ME.pending || 0 }))}</a></p>` : ''}
-      </div>
-      <dl class="dx-stats">
-        <div><dt>${esc(xt('statEntries'))}</dt><dd>${esc(nf0.format(total))}</dd></div>
-        <div><dt>${esc(xt('statKinds'))}</dt><dd>${esc(nf0.format(KINDS.length))}</dd></div>
-        <div><dt>${esc(xt('statPatch'))}</dt><dd>${esc(I.patch)}</dd></div>
-        <div><dt>${esc(xt('statLicence'))}</dt><dd>CC0</dd></div>
-      </dl></div></section>
+    <section class="dx-home">
+      <h1>${esc(xt('heroTitle'))}</h1><p class="dx-lead">${esc(xt('heroSub'))}</p>
+      <p class="dx-facts">${facts}</p>
+      ${searchBox(`id="dxQ" placeholder="${esc(xt('searchPh'))}" aria-label="${esc(xt('searchPh'))}"`)}
+      <p class="dx-try">${esc(xt('tryL'))} ${tries.map((x) => `<a href="/data?q=${encodeURIComponent(x)}" data-try="${esc(x)}">${esc(x)}</a>`).join('')}</p>
+      ${ME.validator ? `<p class="dx-revlink"><a class="btn small" href="/data/review">${esc(dt('reviewLink', { n: ME.pending || 0 }))}</a></p>` : ''}
+    </section>
     <div id="dxResults"></div>
-    <div id="dxCats"><h2 class="dx-h2">${esc(xt('browse'))}</h2>
-    <div class="dx-cats">${KINDS.map((k) => `<a class="dx-cat k-${esc(k.id)}" href="/data?k=${esc(k.id)}">
-      <span class="dx-cat-art">${(k.sample || []).length ? k.sample.map((src) => `<img src="${esc(src)}" alt="" loading="lazy">`).join('') : `<span class="dx-cat-glyph">${esc(k.icon)}</span>`}</span>
-      <span class="dx-cat-body"><span class="dx-cat-top"><b>${esc(k.title)}</b><span class="dx-cat-n">${esc(nf0.format(k.shown ?? k.count))}</span></span>
-      <span class="dx-cat-d">${esc(k.description || '')}</span><span class="dx-cat-go">${esc(xt('openPage'))} →</span></span></a>`).join('')}</div>${plannedHtml(I)}</div>
-    <section class="dx-devband"><div><h2>🔧 ${esc(xt('devBand'))}</h2><p class="muted">${esc(xt('devBandSub'))}</p></div>
-      <div class="dx-devbtns"><a class="btn" href="/api#data">${esc(xt('apiDoc'))}</a><a class="btn" href="${esc(I.pack.latest)}" download>⬇ ${esc(xt('dlAll'))}</a></div>
-      <details class="dx-raw"><summary>${esc(xt('rawTables'))} <span class="muted small">— ${esc(xt('rawTablesSub'))}</span></summary>
-        <div class="dx-rawgrid">${I.groups.map((g) => `<div><h3>${esc(g.icon || '')} ${esc(g.title)}</h3>${g.tables.map((id) => byId.get(id)).map((t) => `<a class="dx-rawt" href="/data?t=${esc(t.id)}"><b>${esc(t.title)}</b> <span class="muted small">${esc(nf0.format(t.rows))}</span> ${kindBadge(t.kind, t.kindLabel)}</a>`).join('')}</div>`).join('')}${(I.plannedGroups || []).map((g) => `<div><h3>${esc(g.icon || '')} ${esc(g.title)}</h3>${g.tables.map((id) => (I.planned || []).find((t) => t.id === id)).filter(Boolean).map((t) => `<a class="dx-rawt" href="/data?t=${esc(t.id)}"><b>${esc(t.title)}</b> ${soonBadge()}</a>`).join('')}</div>`).join('')}</div></details></section>
+    <div id="dxCats"><h2 class="dx-h2">${esc(xt('browse'))}</h2>${dataTable(kindCols, KINDS, null, 'dx-index')}${plannedHtml(I)}</div>
+    <section class="dx-devband"><h2 class="dx-h2">${esc(xt('devBand'))}</h2><p>${esc(xt('devBandSub'))}</p>
+      <div class="dx-devbtns"><a class="btn" href="/api#data">${ICO.code} ${esc(xt('apiDoc'))}</a><a class="btn" href="${esc(I.pack.latest)}" download>${ICO.dl} ${esc(xt('dlAll'))}</a></div>
+      <details class="dx-raw" id="raw"${location.hash === '#raw' ? ' open' : ''}><summary><b>${esc(xt('rawTables'))}</b> <span class="muted small">${esc(xt('rawTablesSub'))}</span></summary>
+        <div class="dx-dtwrap"><table class="dx-dt"><thead><tr><th>${esc(xt('colTable'))}</th><th class="n">${esc(xt('colRows'))}</th><th class="hide-sm">${esc(xt('colSource'))}</th><th class="hide-sm">ID</th></tr></thead>
+        <tbody>${I.groups.map((g) => grpRow(g) + g.tables.map((id) => byId.get(id)).filter(Boolean).map((t) => rawRow(t)).join('')).join('')}
+          ${(I.plannedGroups || []).map((g) => { const soon = g.tables.map((id) => (I.planned || []).find((t) => t.id === id)).filter(Boolean); return soon.length ? grpRow(g) + soon.map((t) => rawRow(t, true)).join('') : ''; }).join('')}</tbody></table></div></details></section>
     <details class="card dh-howto"><summary><b>${esc(xt('about'))}</b></summary>
       <p>${esc(dt('licence'))}</p><p class="small muted">${esc(dt('namesNote'))}</p>
       <ul>${I.credits.map((c) => `<li><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.label)}</a> — ${esc(c.license)}. <span class="muted">${esc(c.credit || '')}</span></li>`).join('')}</ul>
@@ -533,7 +594,7 @@ async function pageHome() {
       if (!r.results.length) { box.innerHTML = `<p class="dx-empty">${esc(xt('noResults', { q }))}</p>`; return; }
       const groups = new Map();
       for (const c of r.results) { if (!groups.has(c.kind)) groups.set(c.kind, []); groups.get(c.kind).push(c); }
-      box.innerHTML = `<p class="muted small">${esc(xt('results', { n: nf0.format(r.total) }))}</p>${[...groups].map(([k, list]) => `<section class="dx-rgroup"><h2>${esc(kindInfo(k).icon)} ${esc(kindInfo(k).title)} <a class="small" href="/data?k=${esc(k)}&q=${encodeURIComponent(q)}">${esc(xt('openPage'))} →</a></h2><div class="dx-grid">${list.map(card).join('')}</div></section>`).join('')}`;
+      box.innerHTML = `<p class="muted small">${esc(xt('results', { n: nf0.format(r.total) }))}</p>${[...groups].map(([k, list]) => `<section class="dx-rgroup"><h2>${esc(kindInfo(k).title)} <a href="/data?k=${esc(k)}&q=${encodeURIComponent(q)}">${esc(xt('openPage'))} →</a></h2>${dataTable(entCols(list, { kind: false }), list, null)}</section>`).join('')}`;
     } catch (e) { msg(box, false, e.message); }
   };
   $('dxQ').oninput = () => { clearTimeout(timer); timer = setTimeout(run, 220); };
@@ -546,27 +607,53 @@ async function pageHome() {
 document.addEventListener('keydown', (e) => { if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && $('dxQ')) { e.preventDefault(); $('dxQ').focus(); } });
 
 // ---------------- /data?k=<genre> : liste en cartes, recherche et filtres ----------------
-const bst = { q: '', cat: '', type: '', pos: '', tag: '', missing: '', offset: 0, moreTags: false };
-async function pageBrowse(kind, append = false) {
-  const p = new URLSearchParams({ offset: bst.offset, limit: 48 });
+const bst = { q: '', cat: '', type: '', pos: '', tag: '', missing: '', offset: 0, moreTags: false, sort: { key: '', dir: 1 } };
+const BR = { items: [], total: 0 }; // lignes chargées de la liste (« Afficher plus » ajoute la page suivante)
+const BR_SORT_ALL = 1000; // trier charge d'abord toute la liste jusqu'à ce nombre de lignes
+const browseUrl = (kind, offset, limit) => {
+  const p = new URLSearchParams({ offset, limit });
   for (const k of ['q', 'cat', 'type', 'pos', 'tag', 'missing']) if (bst[k]) p.set(k, bst[k]);
-  const r = await call('GET', withLang(`/api/data/v1/entities/${encodeURIComponent(kind)}?${p}`));
+  return withLang(`/api/data/v1/entities/${encodeURIComponent(kind)}?${p}`);
+};
+function drawBrowse(kind) {
+  const cols = entCols(BR.items, { kind: false });
+  $('dxList').innerHTML = BR.items.length ? dataTable(cols, BR.items, bst.sort) : `<p class="dx-empty">${esc(xt('noResults', { q: bst.q || bst.tag || bst.type }))}</p>`;
+  const shown = BR.items.length;
+  const partial = bst.sort.key && shown < BR.total;
+  $('dxCount').innerHTML = `<span class="num">${esc(xt('shown', { a: nf0.format(shown), n: nf0.format(BR.total) }))}</span>${partial ? ` <span class="dx-note">${esc(xt('sortLoaded', { n: nf0.format(shown) }))}</span>` : ''}`;
+  $('dxMore').innerHTML = shown < BR.total ? `<button class="btn" type="button" id="dxMoreB">${esc(xt('loadMore'))}</button>` : '';
+  if ($('dxMoreB')) $('dxMoreB').onclick = () => { bst.offset = shown; pageBrowse(kind, true); };
+  bindSort($('dxList'), cols, bst.sort, async () => { await browseRest(kind); drawBrowse(kind); });
+}
+// Trier une liste partielle : on charge d'abord le reste (jusqu'à BR_SORT_ALL lignes), sinon on trie ce qui est là.
+async function browseRest(kind) {
+  if (!bst.sort.key || BR.items.length >= BR.total || BR.total > BR_SORT_ALL) return;
+  try {
+    while (BR.items.length < BR.total) {
+      const r = await call('GET', browseUrl(kind, BR.items.length, 100));
+      if (!r.items.length) break;
+      BR.items.push(...r.items);
+    }
+  } catch (e) { msg($('dxCount'), false, e.message); }
+}
+async function pageBrowse(kind, append = false) {
+  const r = await call('GET', browseUrl(kind, bst.offset, 48));
   if (r.cats) bst.cat = r.cat || '';
   if (r.positions) bst.pos = r.pos || ''; // un ancien lien ?type= ouvre la catégorie de ce type
   const url = new URLSearchParams({ k: kind });
   for (const k of ['q', 'cat', 'type', 'pos', 'tag', 'missing']) if (bst[k]) url.set(k, bst[k]);
   history.replaceState(null, '', `/data?${url}`);
-  if (!$('dxGrid')) {
+  if (!$('dxList')) {
     root.innerHTML = `<div id="dxCrumbs"></div>
-      <section class="pagehead dx-listhead"><h1>${esc(kindInfo(kind).icon)} ${esc(r.title)}</h1><p>${esc(r.description || '')}</p></section>
-      <div class="dx-toolbar"><label class="dx-search small"><span class="dx-search-ic" aria-hidden="true">⌕</span><input id="dxQ" type="search" value="${esc(bst.q)}" placeholder="${esc(xt('filterIn', { t: r.title.toLowerCase() }))}" autocomplete="off"></label><div id="dxPos" class="dx-pills"></div><div id="dxMiss" class="dx-pills"></div></div>
+      <section class="pagehead dx-listhead"><h1>${esc(r.title)}</h1><p>${esc(r.description || '')}</p></section>
+      <div class="dx-toolbar">${searchBox(`id="dxQ" value="${esc(bst.q)}" placeholder="${esc(xt('filterIn', { t: r.title.toLowerCase() }))}" aria-label="${esc(xt('filterIn', { t: r.title.toLowerCase() }))}"`, true)}<div id="dxPos" class="dx-pills"></div><div id="dxMiss" class="dx-pills"></div></div>
       <div id="dxCats"></div><div id="dxTypes" class="dx-pills dx-subtypes"></div>
-      <div id="dxMissBar" class="dx-missbar"></div><div id="dxTags" class="dx-tagbar"></div><p class="muted small" id="dxCount"></p><div class="dx-grid" id="dxGrid"></div><div class="dx-more" id="dxMore"></div>`;
+      <div id="dxMissBar" class="dx-missbar"></div><div id="dxTags" class="dx-tagbar"></div><p class="dx-foot" id="dxCount"></p><div id="dxList"></div><div class="dx-more" id="dxMore"></div>`;
     let timer;
     $('dxQ').oninput = (e) => { clearTimeout(timer); timer = setTimeout(() => { bst.q = e.target.value.trim(); bst.offset = 0; pageBrowse(kind); }, 250); };
   }
-  const pill = (attr, id, label, n, on) => `<button type="button" class="dx-pill${on ? ' on' : ''}" ${attr}="${esc(id)}">${esc(label)}${n != null ? ` <span>${esc(nf0.format(n))}</span>` : ''}</button>`;
-  // Objets et monnaies : d'abord les catégories (accueil en tuiles, puis une rangée), les types de la catégorie en sous-filtres.
+  const pill = (attr, id, label, n, on) => `<button type="button" class="dx-pill${on ? ' on' : ''}" ${attr}="${esc(id)}" aria-pressed="${on ? 'true' : 'false'}">${esc(label)}${n != null ? ` <span>${esc(nf0.format(n))}</span>` : ''}</button>`;
+  // Objets et monnaies : d'abord les catégories (accueil en table, puis une rangée), les types de la catégorie en sous-filtres.
   const C = r.cats;
   const cur = C && C.find((g) => g.id === bst.cat);
   $('dxCrumbs').innerHTML = crumbs(cur ? [{ label: r.title, href: `/data?k=${kind}` }, { label: cur.label }] : [{ label: r.title }]);
@@ -576,33 +663,33 @@ async function pageBrowse(kind, append = false) {
   $('dxPos').innerHTML = P ? pill('data-pos', '', xt('posAll'), null, !bst.pos) + P.map((x) => pill('data-pos', x.id, x.label, x.count, bst.pos === x.id)).join('') : '';
   $('dxPos').querySelectorAll('[data-pos]').forEach((b) => (b.onclick = () => { bst.pos = b.dataset.pos; bst.offset = 0; pageBrowse(kind); }));
   const isAffix = kind === 'affix';
-  for (const id of ['dxGrid', 'dxCount', 'dxMore', 'dxTags']) $(id).hidden = !!landing;
+  for (const id of ['dxList', 'dxCount', 'dxMore', 'dxTags']) $(id).hidden = !!landing;
   if (C) {
-    const catPic = (g) => (g.icon ? `<img class="dx-catimg" src="${esc(g.icon)}" loading="lazy" alt="">` : `<span class="dx-catimg dx-nopic">${esc(g.emoji)}</span>`);
     $('dxCats').innerHTML = landing
-      ? `<p class="muted small">${esc(xt(isAffix ? 'catPickAffix' : 'catPick'))}</p><div class="dx-catgrid">${C.map((g) => `<a class="dx-cattile" href="/data?k=${kind}&cat=${esc(g.id)}" data-cat="${esc(g.id)}">${catPic(g)}<b>${esc(g.label)}</b><span class="muted small">${esc(xt(isAffix ? 'catNAffix' : 'catN', { n: nf0.format(g.count) }))}</span></a>`).join('')}</div>`
-      : `<div class="dx-pills dx-catpills">${pill('data-cat', '', xt('catAll'), null, !bst.cat)}${C.filter((g) => g.count || g.id === bst.cat).map((g) => pill('data-cat', g.id, `${g.emoji} ${g.label}`, g.count, g.id === bst.cat)).join('')}</div>`;
+      ? `<p class="dx-foot">${esc(xt(isAffix ? 'catPickAffix' : 'catPick'))}</p>${dataTable([
+        { key: 'c', label: xt('colKind'), cell: (g) => `<span class="dx-name">${g.icon ? `<img src="${esc(g.icon)}" alt="" loading="lazy">` : '<span class="dx-nopic"></span>'}<a href="/data?k=${kind}&cat=${esc(g.id)}" data-cat="${esc(g.id)}">${esc(g.label)}</a></span>` },
+        { key: 'n', label: xt('colEntries'), cls: 'n', cell: (g) => esc(nf0.format(g.count)) },
+      ], C, null, 'dx-index dx-catindex')}`
+      : `<div class="dx-pills dx-catpills">${pill('data-cat', '', xt('catAll'), null, !bst.cat)}${C.filter((g) => g.count || g.id === bst.cat).map((g) => pill('data-cat', g.id, g.label, g.count, g.id === bst.cat)).join('')}</div>`;
     $('dxCats').querySelectorAll('[data-cat]').forEach((b) => (b.onclick = (e) => { e.preventDefault(); bst.cat = b.dataset.cat; bst.type = ''; bst.offset = 0; pageBrowse(kind); }));
   }
   if (C && (!bst.cat || landing)) $('dxTypes').innerHTML = '';
   else $('dxTypes').innerHTML = r.types.length > 1 || bst.type ? pill('data-type', '', xt('all'), null, !bst.type) + r.types.map((t) => pill('data-type', t.id, t.label, t.count, bst.type === t.id)).join('') : '';
   const tags = r.tags || [];
   const shownTags = bst.moreTags ? tags : tags.slice(0, 14);
-  $('dxTags').innerHTML = tags.length ? `<span class="muted small">${esc(xt('tags'))}</span> ${shownTags.map((t) => `<button type="button" class="dx-tag${elemCls(t.name)}${tagCls(t.name, t.key)}${bst.tag === t.id ? ' on' : ''}" data-tag="${esc(t.id)}">${esc(t.name)} <span>${esc(nf0.format(t.count))}</span></button>`).join('')}${tags.length > 14 ? ` <button type="button" class="dx-linkbtn" data-moretags>${esc(xt(bst.moreTags ? 'lessTags' : 'moreTags'))}</button>` : ''}` : '';
+  $('dxTags').innerHTML = tags.length ? `<span class="muted small">${esc(xt('tags'))}</span> ${shownTags.map((t) => `<button type="button" class="dx-tag${elemCls(t.name)}${tagCls(t.name, t.key)}${bst.tag === t.id ? ' on' : ''}" data-tag="${esc(t.id)}" aria-pressed="${bst.tag === t.id ? 'true' : 'false'}">${esc(t.name)} <span>${esc(nf0.format(t.count))}</span></button>`).join('')}${tags.length > 14 ? ` <button type="button" class="dx-linkbtn" data-moretags>${esc(xt(bst.moreTags ? 'lessTags' : 'moreTags'))}</button>` : ''}` : '';
   $('dxTypes').querySelectorAll('[data-type]').forEach((b) => (b.onclick = () => { bst.type = b.dataset.type; bst.offset = 0; pageBrowse(kind); }));
   $('dxTags').querySelectorAll('[data-tag]').forEach((b) => (b.onclick = () => { bst.tag = bst.tag === b.dataset.tag ? '' : b.dataset.tag; bst.offset = 0; pageBrowse(kind); }));
   const M = r.missing || { total: 0, kinds: [] };
-  $('dxMiss').innerHTML = M.total || bst.missing ? `<button type="button" class="dx-pill dx-misspill${bst.missing ? ' on' : ''}" data-miss="${bst.missing ? '' : '1'}">⚑ ${esc(xt('missingBtn'))} <span>${esc(nf0.format(M.total))}</span></button>` : '';
+  $('dxMiss').innerHTML = M.total || bst.missing ? `<button type="button" class="dx-pill dx-misspill${bst.missing ? ' on' : ''}" data-miss="${bst.missing ? '' : '1'}" aria-pressed="${bst.missing ? 'true' : 'false'}">${ICO.flag} ${esc(xt('missingBtn'))} <span>${esc(nf0.format(M.total))}</span></button>` : '';
   $('dxMissBar').innerHTML = bst.missing ? `<p class="small">${esc(xt('missingHelp'))}</p>${M.kinds.length > 1 ? `<div class="dx-pills">${pill('data-miss', '1', xt('missingAll'), M.total, bst.missing === '1')}${M.kinds.map((g) => pill('data-miss', g.id, g.label, g.count, bst.missing === g.id)).join('')}</div>` : ''}` : '';
   root.querySelectorAll('[data-miss]').forEach((b) => (b.onclick = () => { bst.missing = b.dataset.miss; bst.offset = 0; pageBrowse(kind); }));
   const mt = $('dxTags').querySelector('[data-moretags]');
   if (mt) mt.onclick = () => { bst.moreTags = !bst.moreTags; pageBrowse(kind); };
-  const html = r.items.map(card).join('');
-  if (append) $('dxGrid').insertAdjacentHTML('beforeend', html); else $('dxGrid').innerHTML = html || `<p class="dx-empty">${esc(xt('noResults', { q: bst.q || bst.tag || bst.type }))}</p>`;
-  const shown = Math.min(r.total, bst.offset + r.items.length);
-  $('dxCount').textContent = xt('shown', { a: nf0.format(shown), n: nf0.format(r.total) });
-  $('dxMore').innerHTML = shown < r.total ? `<button class="btn" type="button" id="dxMoreB">${esc(xt('loadMore'))}</button>` : '';
-  if ($('dxMoreB')) $('dxMoreB').onclick = () => { bst.offset = shown; pageBrowse(kind, true); };
+  if (append) BR.items.push(...r.items); else BR.items = r.items.slice();
+  BR.total = r.total;
+  await browseRest(kind); // un tri est actif : nouveau filtre, toute la liste triée
+  drawBrowse(kind);
 }
 
 // ---------------- /data?k=hero-trait : les héros, puis leurs arbres de traits (&hero=<clé>) ----------------
@@ -612,8 +699,8 @@ async function pageHeroes(q0 = '') {
   const title = kindInfo('hero-trait').title;
   const variants = heroes.flatMap((h) => h.trees.map((t) => ({ h, t, desc: TREE_DESC.get(treeRoot(t).id) || '' })));
   root.innerHTML = `${crumbs([{ label: title }])}
-    <section class="pagehead dx-listhead"><h1>${esc(kindInfo('hero-trait').icon)} ${esc(title)}</h1><p>${esc(hx('sub'))}</p></section>
-    <div class="dx-toolbar"><label class="dx-search small"><span class="dx-search-ic" aria-hidden="true">⌕</span><input id="dxQ" type="search" value="${esc(q0)}" placeholder="${esc(hx('search'))}" autocomplete="off"></label><a class="dx-pill dx-misspill" href="/data?k=hero-trait&missing=1">⚑ ${esc(xt('missingBtn'))}</a></div>
+    <section class="pagehead dx-listhead"><h1>${esc(title)}</h1><p>${esc(hx('sub'))}</p></section>
+    <div class="dx-toolbar"><label class="dx-search small"><span class="dx-search-ic">${ICO.search}</span><input id="dxQ" type="search" value="${esc(q0)}" placeholder="${esc(hx('search'))}" autocomplete="off"></label><a class="dx-pill dx-misspill" href="/data?k=hero-trait&missing=1">${ICO.flag} ${esc(xt('missingBtn'))}</a></div>
     <div class="hx-vgrid" id="hxGrid"></div>`;
   const norm = (x) => String(x || '').toLowerCase();
   const draw = () => {
@@ -621,7 +708,7 @@ async function pageHeroes(q0 = '') {
     const q = norm(raw);
     history.replaceState(null, '', q ? `/data?k=hero-trait&q=${encodeURIComponent(raw)}` : '/data?k=hero-trait');
     const list = variants.filter((v) => !q || norm(v.h.name).includes(q) || norm(v.desc).includes(q) || v.t.nodes.some((n) => norm(n.name).includes(q)));
-    $('hxGrid').innerHTML = list.map((v) => `<a class="hx-vcard" href="${treeHref(v.t.id)}">${pic(v.t.portrait, 'hx-vportrait', '🦸')}
+    $('hxGrid').innerHTML = list.map((v) => `<a class="hx-vcard" href="${treeHref(v.t.id)}">${pic(v.t.portrait, 'hx-vportrait', '')}
       <span class="hx-vbody"><span class="hx-vtitle"><span class="hx-vhero">${esc(v.h.name)}</span><b>${esc(v.t.trait)}</b></span>
       ${v.desc ? `<span class="hx-vdesc">${esc(v.desc)}</span>` : ''}</span></a>`).join('')
       || `<p class="dx-empty">${esc(xt('noResults', { q: raw }))}</p>`;
@@ -638,9 +725,9 @@ async function pageTree(id) {
   const desc = TREE_DESC.get(treeRoot(t).id) || '';
   const title = kindInfo('hero-trait').title;
   root.innerHTML = `${crumbs([{ label: title, href: '/data?k=hero-trait' }, { label: `${h.name} | ${t.trait}` }])}
-    <section class="pagehead hx-head">${pic(t.portrait, 'hx-bigportrait', '🦸')}<div class="hx-headtxt"><span class="hx-vhero">${esc(h.name)}</span><h1>${esc(t.trait)}</h1>
+    <section class="pagehead hx-head">${pic(t.portrait, 'hx-bigportrait', '')}<div class="hx-headtxt"><span class="hx-vhero">${esc(h.name)}</span><h1>${esc(t.trait)}</h1>
       ${desc ? `<p class="hx-headdesc">${esc(desc)}</p>` : ''}
-      ${h.trees.length > 1 ? `<nav class="hx-jump">${h.trees.map((x) => `<a class="hx-chip${x === t ? ' on' : ''}" href="${treeHref(x.id)}">${pic(x.portrait, 'hx-mini', '◆')}${esc(x.trait)}</a>`).join('')}</nav>` : ''}
+      ${h.trees.length > 1 ? `<nav class="hx-jump">${h.trees.map((x) => `<a class="hx-chip${x === t ? ' on' : ''}" href="${treeHref(x.id)}">${pic(x.portrait, 'hx-mini', '')}${esc(x.trait)}</a>`).join('')}</nav>` : ''}
       <div class="hx-tiers"><span class="muted small">${esc(hx('tierPick'))}</span>${[1, 2, 3, 4, 5].map((i) => `<button type="button" class="dx-pill${i === HX_TIER ? ' on' : ''}" data-tier="${i}">${i}</button>`).join('')}</div></div></section>
     ${treeHtml(t)}${herbsHtml(t)}
     <p class="muted small">${esc(hx('fxSrc'))}</p>`;
@@ -667,7 +754,7 @@ function heroTraitInfo(e) {
     const max = hb.herbTiers ? hb.herbTiers.length : 1;
     const lv = Math.min(HX_TIER, max);
     const list = hb.herbTiers ? hb.herbTiers[lv - 1] : hb.herbs;
-    herbs = `<section class="card hx-herbs"><div class="dx-sechead"><h2>⚗️ ${esc(hx('herbsAt', { n: lv }))}</h2>${max > 1 ? `<div class="hx-tiers">${Array.from({ length: max }, (_, i) => `<button type="button" class="dx-pill${i + 1 === lv ? ' on' : ''}" data-tier="${i + 1}">${i + 1}</button>`).join('')}</div>` : ''}</div>
+    herbs = `<section class="card hx-herbs"><div class="dx-sechead"><h2>${esc(hx('herbsAt', { n: lv }))}</h2>${max > 1 ? `<div class="hx-tiers">${Array.from({ length: max }, (_, i) => `<button type="button" class="dx-pill${i + 1 === lv ? ' on' : ''}" data-tier="${i + 1}">${i + 1}</button>`).join('')}</div>` : ''}</div>
       <div class="hx-herbgrid">${list.map((g) => `<div class="hx-herbgroup"><h3>${esc(g.group)}</h3>${g.items.map((it) => `<div class="hx-herb"><b>${esc(it.name)}</b><span>${esc(it.effect)}</span></div>`).join('')}</div>`).join('')}</div></section>`;
   }
   const links = [];
@@ -700,7 +787,7 @@ async function pageHero(key) {
 
 // ---------------- /data?k=talent : les dieux et leurs classes, puis l'arbre de chacun (&tree=<slug>) ----------------
 function talentCard(t, big) {
-  return `<a class="tx-card${big ? ' tx-god' : ''}" href="${talentHref(t.slug)}"><span class="tx-ic">${pic(tdb(t.icon), 'tx-icimg', '🌟')}</span>
+  return `<a class="tx-card${big ? ' tx-god' : ''}" href="${talentHref(t.slug)}"><span class="tx-ic">${pic(tdb(t.icon), 'tx-icimg', '')}</span>
     <span class="tx-body"><b>${esc(t.name)}</b>${(t.about || []).map((l, i) => `<span class="${i === (t.about.length - 1) ? 'tx-tag-line' : 'tx-about'}">${esc(l)}</span>`).join('')}
     ${(t.tags || []).length ? `<span class="tx-tags">${t.tags.map((x) => `<span class="dx-tag">${esc(x)}</span>`).join('')}</span>` : ''}</span></a>`;
 }
@@ -708,9 +795,9 @@ async function pageTalents(q0 = '') {
   const trees = await talentTrees();
   const title = kindInfo('talent').title;
   root.innerHTML = `${crumbs([{ label: title }])}
-    <section class="pagehead dx-listhead"><h1>${esc(kindInfo('talent').icon)} ${esc(title)}</h1><p>${esc(tx2('sub'))}</p></section>
-    <div class="dx-toolbar"><label class="dx-search small"><span class="dx-search-ic" aria-hidden="true">⌕</span><input id="dxQ" type="search" value="${esc(q0)}" placeholder="${esc(tx2('search'))}" autocomplete="off"></label>
-      <a class="btn small" href="/data?k=talent&all=1">${esc(tx2('allNodes'))}</a><a class="dx-pill dx-misspill" href="/data?k=talent&missing=1">⚑ ${esc(xt('missingBtn'))}</a></div>
+    <section class="pagehead dx-listhead"><h1>${esc(title)}</h1><p>${esc(tx2('sub'))}</p></section>
+    <div class="dx-toolbar"><label class="dx-search small"><span class="dx-search-ic">${ICO.search}</span><input id="dxQ" type="search" value="${esc(q0)}" placeholder="${esc(tx2('search'))}" autocomplete="off"></label>
+      <a class="btn small" href="/data?k=talent&all=1">${esc(tx2('allNodes'))}</a><a class="dx-pill dx-misspill" href="/data?k=talent&missing=1">${ICO.flag} ${esc(xt('missingBtn'))}</a></div>
     <div id="txList"></div>`;
   const norm = (x) => String(x || '').toLowerCase();
   const draw = () => {
@@ -740,19 +827,19 @@ async function pageTalentTree(slug) {
   const sibs = trees.filter((x) => (t.god ? x.parent === t.name : x.parent === t.parent));
   const coreGroups = [...new Set(t.core.map((c) => c.pts))].sort((a, b) => a - b).map((p) => ({ p, list: t.core.filter((c) => c.pts === p) }));
   root.innerHTML = `${crumbs([{ label: title, href: '/data?k=talent' }, ...(god ? [{ label: god.name, href: talentHref(god.slug) }] : []), { label: t.name }])}
-    <section class="pagehead tx-head"><span class="tx-ic tx-ic-big">${pic(tdb(t.icon), 'tx-icimg', '🌟')}</span><div>
+    <section class="pagehead tx-head"><span class="tx-ic tx-ic-big">${pic(tdb(t.icon), 'tx-icimg', '')}</span><div>
       <h1>${esc(t.name)}</h1>${(t.about || []).map((l) => `<p class="tx-about">${esc(l)}</p>`).join('')}
       ${(t.tags || []).length ? `<p class="tx-tags">${t.tags.map((x) => `<span class="dx-tag">${esc(x)}</span>`).join('')}</p>` : ''}
-      ${sibs.length ? `<nav class="hx-jump">${(god ? [god] : []).concat(sibs).map((x) => `<a class="hx-chip${x === t ? ' on' : ''}" href="${talentHref(x.slug)}">${pic(tdb(x.icon), 'hx-mini', '◆')}${esc(x.name)}</a>`).join('')}</nav>` : ''}</div></section>
+      ${sibs.length ? `<nav class="hx-jump">${(god ? [god] : []).concat(sibs).map((x) => `<a class="hx-chip${x === t ? ' on' : ''}" href="${talentHref(x.slug)}">${pic(tdb(x.icon), 'hx-mini', '')}${esc(x.name)}</a>`).join('')}</nav>` : ''}</div></section>
     ${t.core.length ? `<section class="card tx-core"><h2>${esc(tx2('core'))}</h2><div class="tx-corewrap"><div class="tx-coregroups">${coreGroups.map((g) => `<div class="tx-coregroup"><span class="tx-coreat">${esc(tx2('coreAt', { n: g.p }))}</span>
-      <div class="tx-corelist">${g.list.map((c) => `<button type="button" class="tx-corenode" data-core="${esc(c.id)}" aria-label="${esc(c.name)}">${pic(tdb(c.icon), 'tx-coreimg', '✦')}<span class="tx-corename">${esc(c.name)}</span></button>`).join('')}</div></div>`).join('')}</div>
+      <div class="tx-corelist">${g.list.map((c) => `<button type="button" class="tx-corenode" data-core="${esc(c.id)}" aria-label="${esc(c.name)}">${pic(tdb(c.icon), 'tx-coreimg', '')}<span class="tx-corename">${esc(c.name)}</span></button>`).join('')}</div></div>`).join('')}</div>
       <div class="tx-coredetail" id="txCoreDetail"></div></div></section>` : ''}
     <section class="card tx-treecard">${talentBoardHtml(t)}</section>
     <p class="muted small">${esc(tx2('src'))}</p>`;
   hxTipEvents(root);
   // Talents principaux : l'encadré de droite suit l'icône survolée (ou touchée).
   // Tous les détails sont empilés dans la même case : l'encadré prend la hauteur du plus long, rien ne bouge en dessous.
-  if ($('txCoreDetail')) $('txCoreDetail').innerHTML = t.core.map((c) => `<div class="tx-cdpane" data-pane="${esc(c.id)}"><div class="tx-cdhead">${pic(tdb(c.icon), 'tx-cdimg', '✦')}<div><b>${esc(c.name)}</b><span class="tx-coreat">${esc(tx2('coreAt', { n: c.pts }))}</span></div></div>
+  if ($('txCoreDetail')) $('txCoreDetail').innerHTML = t.core.map((c) => `<div class="tx-cdpane" data-pane="${esc(c.id)}"><div class="tx-cdhead">${pic(tdb(c.icon), 'tx-cdimg', '')}<div><b>${esc(c.name)}</b><span class="tx-coreat">${esc(tx2('coreAt', { n: c.pts }))}</span></div></div>
       <ul class="hx-fx">${(c.effects || []).map((l) => `<li>${hiNum(l)}</li>`).join('')}</ul></div>`).join('');
   const showCore = (id) => {
     if (!$('txCoreDetail')) return;
@@ -779,7 +866,7 @@ function seriesVal(s, i) {
   if (s.type === 'range') return Array.isArray(v) ? (v[0] === v[1] ? fmtNum(v[0]) : `${fmtNum(v[0])}–${fmtNum(v[1])}`) : '–';
   return unitTxt(s, v);
 }
-const seriesLabel = (s) => (s.template ? s.label.replace('{value}', '#') : `${s.label}${s.element ? ` · ${s.element}` : ''}`);
+const seriesLabel = (s) => (s.template ? s.label.replace('{value}', '#') : `${s.label}${s.element ? `, ${s.element}` : ''}`);
 // Description (au niveau 20) remplie au niveau choisi : un nombre égal à la valeur de niveau 20 d'une série qui varie
 // prend la valeur de ce niveau et ressort en orange.
 function fillDesc(text, i) {
@@ -997,7 +1084,7 @@ function systemHtml(data, e, tabId, q, shown) {
     const more = hits.length > lim ? `<button class="btn small" type="button" data-sysmore="${pi}">${esc(xt('sysMore', { n: Math.min(SYS_PAGE * 5, hits.length - lim) }))}</button>` : '';
     const count = `<p class="small muted">${esc(xt('shown', { a: Math.min(lim, hits.length).toLocaleString(), n: hits.length.toLocaleString() }))}</p>`;
     if (!hits.length) return `${head}<p class="small muted">${esc(xt('sysNone'))}</p>`;
-    if (pt.type === 'goods') return `${head}${count}<div class="dx-grid">${hits.slice(0, lim).map(card).join('')}</div>${more}`;
+    if (pt.type === 'goods') return `${head}${count}${dataTable(entCols(hits.slice(0, lim), { kind: false }), hits.slice(0, lim), null)}${more}`;
     if (pt.type === 'table') {
       const cols = Math.max(pt.head.length, ...hits.slice(0, lim).map((r) => r.c.length));
       return `${head}${count}<div class="dh-tablewrap"><table class="dh-vt dx-systable">${pt.head.length ? `<thead><tr>${pt.head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead>` : ''}<tbody>
@@ -1027,7 +1114,7 @@ async function systemMount(e) {
   let q = '';
   let shown = {};
   const body = () => { box.querySelector('#dxSysOut').innerHTML = systemHtml(data, e, tab, q, shown); };
-  box.innerHTML = `<label class="dx-search small dx-sysq"><span class="dx-search-ic" aria-hidden="true">⌕</span><input type="search" placeholder="${esc(xt('filterIn', { t: e.name }))}" autocomplete="off"></label><div id="dxSysOut"></div>`;
+  box.innerHTML = `<label class="dx-search small dx-sysq"><span class="dx-search-ic">${ICO.search}</span><input type="search" placeholder="${esc(xt('filterIn', { t: e.name }))}" autocomplete="off"></label><div id="dxSysOut"></div>`;
   body();
   box.querySelector('.dx-sysq input').oninput = (ev) => { q = ev.target.value; shown = {}; body(); };
   box.addEventListener('click', (ev) => {
@@ -1039,10 +1126,10 @@ async function systemMount(e) {
 }
 // ---------------- Pactspirits : nœuds, paliers (relus par scripts/pactspirits-tlidb.js -> /pactprog/) ----------------
 const PX = {
-  en: { nodes: 'Pact nodes', tiers: 'Upgrade Reward', tier: 'Tier', tierN: 'Tier {n}', overview: 'Pactspirit overview', inner: 'Inner ring effect', mid: 'Mid ring effect', outer: 'Outer ring effect', destiny: 'Destiny', isNew: 'new', src: 'Nodes and tiers: in-game text (English)', destinyNote: '# : the value depends on the destiny installed in the slot.', changes: 'Orange: what changes from the tier before. # in the text: the value of the column.', pointN: 'Point {n}', sameAll: 'Same at every tier', byTier: 'What changes with the tier', effect: 'Effect' },
-  fr: { nodes: 'Nœuds du pacte', tiers: 'Effet par palier (Upgrade Reward)', tier: 'Palier', tierN: 'Palier {n}', overview: 'Aperçu du pactspirit', inner: 'Anneau intérieur', mid: 'Anneau du milieu', outer: 'Anneau extérieur', destiny: 'Destin', isNew: 'nouveau', src: 'Nœuds et paliers : texte du jeu (en anglais)', destinyNote: '# : la valeur dépend du destin installé dans l’emplacement.', changes: 'En orange : ce qui change par rapport au palier d’avant. # dans le texte : la valeur de la colonne.', pointN: 'Point {n}', sameAll: 'Pareil à chaque palier', byTier: 'Ce qui change avec le palier', effect: 'Effet' },
-  ru: { nodes: 'Узлы договора', tiers: 'Награда за улучшение', tier: 'Ступень', tierN: 'Ступень {n}', overview: 'Обзор', inner: 'Внутреннее кольцо', mid: 'Среднее кольцо', outer: 'Внешнее кольцо', destiny: 'Судьба', isNew: 'новое', src: 'Узлы и ступени: текст игры (на английском)', destinyNote: '# : значение зависит от установленной судьбы.', changes: 'Оранжевым: изменения от прошлой ступени. # в тексте: значение из столбца.', pointN: 'Очко {n}', sameAll: 'Одинаково на всех ступенях', byTier: 'Что меняется со ступенью', effect: 'Эффект' },
-  zh: { nodes: '契约节点', tiers: '升阶奖励', tier: '阶级', tierN: '{n} 阶', overview: '契灵概览', inner: '内环效果', mid: '中环效果', outer: '外环效果', destiny: '命运', isNew: '新', src: '节点与阶级：游戏英文文本', destinyNote: '#：数值取决于槽位中安装的命运。', changes: '橙色：相比上一阶的变化。文本中的 #：该列的数值。', pointN: '第 {n} 点', sameAll: '各阶相同', byTier: '随阶级变化', effect: '效果' },
+  en: { nodes: 'Pact nodes', tiers: 'Upgrade Reward', tier: 'Tier', tierN: 'Tier {n}', overview: 'Pactspirit overview', inner: 'Inner ring effect', mid: 'Mid ring effect', outer: 'Outer ring effect', destiny: 'Destiny', isNew: 'new', src: 'Nodes and tiers: in-game text (English)', destinyNote: '# : the value depends on the destiny installed in the slot.', changes: 'Highlighted: what changes from the tier before. # in the text: the value of the column.', pointN: 'Point {n}', sameAll: 'Same at every tier', byTier: 'What changes with the tier', effect: 'Effect' },
+  fr: { nodes: 'Nœuds du pacte', tiers: 'Effet par palier (Upgrade Reward)', tier: 'Palier', tierN: 'Palier {n}', overview: 'Aperçu du pactspirit', inner: 'Anneau intérieur', mid: 'Anneau du milieu', outer: 'Anneau extérieur', destiny: 'Destin', isNew: 'nouveau', src: 'Nœuds et paliers : texte du jeu (en anglais)', destinyNote: '# : la valeur dépend du destin installé dans l’emplacement.', changes: 'En surligné : ce qui change par rapport au palier d’avant. # dans le texte : la valeur de la colonne.', pointN: 'Point {n}', sameAll: 'Pareil à chaque palier', byTier: 'Ce qui change avec le palier', effect: 'Effet' },
+  ru: { nodes: 'Узлы договора', tiers: 'Награда за улучшение', tier: 'Ступень', tierN: 'Ступень {n}', overview: 'Обзор', inner: 'Внутреннее кольцо', mid: 'Среднее кольцо', outer: 'Внешнее кольцо', destiny: 'Судьба', isNew: 'новое', src: 'Узлы и ступени: текст игры (на английском)', destinyNote: '# : значение зависит от установленной судьбы.', changes: 'Выделено: изменения от прошлой ступени. # в тексте: значение из столбца.', pointN: 'Очко {n}', sameAll: 'Одинаково на всех ступенях', byTier: 'Что меняется со ступенью', effect: 'Эффект' },
+  zh: { nodes: '契约节点', tiers: '升阶奖励', tier: '阶级', tierN: '{n} 阶', overview: '契灵概览', inner: '内环效果', mid: '中环效果', outer: '外环效果', destiny: '命运', isNew: '新', src: '节点与阶级：游戏英文文本', destinyNote: '#：数值取决于槽位中安装的命运。', changes: '高亮：相比上一阶的变化。文本中的 #：该列的数值。', pointN: '第 {n} 点', sameAll: '各阶相同', byTier: '随阶级变化', effect: '效果' },
 };
 const px = (k, v) => String((PX[LANG] || PX.en)[k] ?? PX.en[k] ?? k).replace(/\{(\w+)\}/g, (m, n) => (v && v[n] != null ? v[n] : m));
 let PACT = null;
@@ -1147,7 +1234,7 @@ function pactHtml() {
   const tiers = p.tiers.map((t) => t.tier);
   const node = (n) => {
     const body = n.ring === 'outer' && tiers.length ? pactTierLines(PTIER) : n.lines.map((l) => `<p>${pactLine(l)}</p>`).join('');
-    return `<div class="px-node px-${esc(n.ring || 'x')}" title="${esc(px('pointN', { n: n.point }))}">${pic(n.icon, 'px-nic', '◆')}<div><b>${esc(n.name)}</b>${body}<span class="px-ring">${esc(n.ring && PX.en[n.ring] ? px(n.ring) : n.ring || '')}</span></div></div>`;
+    return `<div class="px-node px-${esc(n.ring || 'x')}" title="${esc(px('pointN', { n: n.point }))}">${pic(n.icon, 'px-nic', '')}<div><b>${esc(n.name)}</b>${body}<span class="px-ring">${esc(n.ring && PX.en[n.ring] ? px(n.ring) : n.ring || '')}</span></div></div>`;
   };
   const hasDestiny = p.nodes.some((n) => n.ring === 'destiny');
   return `${tiers.length ? `<div class="dx-lvbar dx-tierbar px-tierbar"><label>${esc(px('tier'))} <b>${PTIER}</b></label><div class="dx-pills">${tiers.map((t) => `<button type="button" class="dx-pill${t === PTIER ? ' on' : ''}" data-ptier="${t}">${t}</button>`).join('')}</div></div>` : ''}
@@ -1193,46 +1280,46 @@ async function pageEntity(kind, id) {
   const lvHasHub = lvSeries().some((s) => s.sources.some((x) => x.table));
   root.innerHTML = `${crumbs([{ label: kindInfo(kind).title, href: `/data?k=${kind}` }, { label: e.name }])}
     <section class="dx-ehead">
-      <div class="dx-eicon">${pic(HT ? HT.icon : e.icon, 'dx-bigpic', kindInfo(kind).icon)}</div>
-      <div class="dx-etitle"><p class="dx-kicker">${esc(e.kindTitle)}${e.type && kind !== 'skill' ? ` · ${esc(e.type)}` : ''}</p><h1>${esc(e.name)}</h1>
+      <div class="dx-eicon">${pic(HT ? HT.icon : e.icon, 'dx-bigpic', '')}</div>
+      <div class="dx-etitle"><p class="dx-kicker">${esc(e.kindTitle)}${e.type && kind !== 'skill' ? `, ${esc(e.type)}` : ''}</p><h1>${esc(e.name)}</h1>
         ${others.length ? `<p class="dx-other" title="${esc(xt('otherNames'))}">${others.map(([l, v]) => `<span lang="${esc(l)}">${esc(v)}</span>`).join('')}</p>` : ''}
-        <div class="dx-badges">${e.inactive ? `<span class="dx-inactive" title="${esc(e.inactive.reason)}">⊘ ${esc(e.inactive.label)}</span>` : ''}${kind === 'skill' ? typeBadge(e.type, e.typeKey) : ''}${(e.tags || []).map((t) => tagChip(t.name, t.key)).join('')}${e.hiddenTags ? `<span class="dx-sub">${esc(xt('hiddenTags', { n: e.hiddenTags }))}</span>` : ''}</div></div>
-      <div class="dx-eactions"><button class="btn" type="button" data-suggest>✎ ${esc(xt('suggest'))}</button><a class="btn small dx-devlink" href="#dev">&lt;/&gt; ${esc(xt('devTitle'))}</a>
-        ${e.pendingChanges ? `<p class="small dx-wait">⏳ ${esc(xt('waiting', { n: e.pendingChanges }))}</p>` : ''}</div>
+        <div class="dx-badges">${e.inactive ? `<span class="dx-inactive" title="${esc(e.inactive.reason)}">${esc(e.inactive.label)}</span>` : ''}${kind === 'skill' ? typeBadge(e.type, e.typeKey) : ''}${(e.tags || []).map((t) => tagChip(t.name, t.key)).join('')}${e.hiddenTags ? `<span class="dx-sub">${esc(xt('hiddenTags', { n: e.hiddenTags }))}</span>` : ''}</div></div>
+      <div class="dx-eactions"><button class="btn" type="button" data-suggest>${ICO.pen} ${esc(xt('suggest'))}</button><a class="btn small dx-devlink" href="#dev">${ICO.code} ${esc(xt('devTitle'))}</a>
+        ${e.pendingChanges ? `<p class="small dx-wait">${esc(xt('waiting', { n: e.pendingChanges }))}</p>` : ''}</div>
     </section>
     ${tierMode ? `<div class="dx-lvbar dx-tierbar"><label>${esc(xt('tiersT'))} <b id="dxTierN">${TIER}</b></label><div class="dx-pills">${PROG.lvs.map((lv) => `<button type="button" class="dx-pill${lv === TIER ? ' on' : ''}" data-tierpick="${lv}">${esc(xt('tierN', { n: lv }))}${lv === Math.min(...PROG.lvs) ? ` · ${esc(xt('tierBest'))}` : ''}</button>`).join('')}</div></div>` : ''}
     ${n > 1 ? `<div class="dx-lvbar"><label for="dxLv">${esc(xt('level'))} <b id="dxLvN">${LV + 1}</b></label><input type="range" id="dxLv" min="1" max="${n}" value="${LV + 1}" step="1"><span class="muted small">1 – ${n}</span></div>` : ''}
-    ${e.gaps && !(PROG && e.gaps.every((g) => g.id === 'levels' || g.id === 'desc')) ? `<div class="dx-gapbanner"><span>⚑ ${esc(xt('gapBanner', { list: e.gaps.map((g) => g.label.toLowerCase()).join(', ') }))}</span><button class="btn small" type="button" data-suggest>✎ ${esc(xt('gapGive'))}</button></div>` : ''}
+    ${e.gaps && !(PROG && e.gaps.every((g) => g.id === 'levels' || g.id === 'desc')) ? `<div class="dx-gapbanner"><span>${ICO.flag} ${esc(xt('gapBanner', { list: e.gaps.map((g) => g.label.toLowerCase()).join(', ') }))}</span><button class="btn small" type="button" data-suggest>${ICO.pen} ${esc(xt('gapGive'))}</button></div>` : ''}
     ${ps.length ? `<div class="dx-tiles" id="dxTiles"></div>` : ''}
     <div class="dx-cols">
       <div class="dx-main">
         ${HT ? HT.top : ''}
         ${e.stats && e.stats.items.length ? baseStatsHtml(e.stats, tierMode) : ''}
-        ${PROG || (e.description && e.description.blocks.length) ? `<section class="card dx-descard"><div class="dx-sechead"><h2>${esc(xt('description'))}</h2><button class="dx-linkbtn" type="button" data-suggest="desc">✎</button></div><div id="dxDesc"></div>
-          <p class="small muted">${esc(PROG ? (PROG.tier ? xt('tierSrc') : xt('progSrc', { n: PROG.n })) : e.description.source === 'community' ? xt('community') : e.description.source === 'game' ? xt('gameTextEn') : xt('gameText'))}${n > 1 ? ` · ${esc(xt('levelNote'))}` : ''}</p></section>` : ''}
-        ${n > 1 && ps.some(varies) ? `<section class="card"><div class="dx-sechead"><h2>${esc(xt('byLevel'))}</h2>${lvHasHub ? `<button class="dx-linkbtn" type="button" data-suggest="level">✎ ${esc(xt('suggest'))}</button>` : ''}</div>
+        ${PROG || (e.description && e.description.blocks.length) ? `<section class="card dx-descard"><div class="dx-sechead"><h2>${esc(xt('description'))}</h2><button class="dx-linkbtn" type="button" data-suggest="desc" aria-label="${esc(xt('suggest'))}" title="${esc(xt('suggest'))}">${ICO.pen}</button></div><div id="dxDesc"></div>
+          <p class="small muted">${esc(PROG ? (PROG.tier ? xt('tierSrc') : xt('progSrc', { n: PROG.n })) : e.description.source === 'community' ? xt('community') : e.description.source === 'game' ? xt('gameTextEn') : xt('gameText'))}${n > 1 ? `. ${esc(xt('levelNote'))}` : ''}</p></section>` : ''}
+        ${n > 1 && ps.some(varies) ? `<section class="card"><div class="dx-sechead"><h2>${esc(xt('byLevel'))}</h2>${lvHasHub ? `<button class="dx-linkbtn" type="button" data-suggest="level">${ICO.pen} ${esc(xt('suggest'))}</button>` : ''}</div>
           <div class="dx-charts" id="dxCharts"></div><details class="dx-tbl"><summary class="btn small">${esc(xt('showTable'))}</summary>${levelTableHtml()}</details></section>` : ''}
-        ${e.shapes ? `<section class="card dx-shapes"><h2>${esc(e.shapes.title)}</h2><div class="dx-shapelist">${e.shapes.list.map((x) => `<figure>${pic(x.icon, 'dx-shapeimg', '◆')}<figcaption>${esc(x.name)}</figcaption></figure>`).join('')}</div></section>` : ''}
+        ${e.shapes ? `<section class="card dx-shapes"><h2>${esc(e.shapes.title)}</h2><div class="dx-shapelist">${e.shapes.list.map((x) => `<figure>${pic(x.icon, 'dx-shapeimg', '')}<figcaption>${esc(x.name)}</figcaption></figure>`).join('')}</div></section>` : ''}
         ${PACT ? '<div id="dxPact"></div>' : ''}
         ${(e.sections || []).filter((sec) => !(tierMode && sec.id === 'fixed') && !(PACT && /^tier\d/.test(sec.id))).map(sectionHtml).join('')}
-        ${(HT && HT.links.length ? HT.links : e.links || []).map((l) => `<section class="dx-linkgroup"><h2>${esc(l.title)}</h2><div class="dx-grid">${l.items.map(card).join('')}</div></section>`).join('')}
+        ${(HT && HT.links.length ? HT.links : e.links || []).map((l) => `<section class="dx-linkgroup"><h2>${esc(l.title)}</h2>${dataTable(entCols(l.items, { kind: l.items.some((x) => x.kind !== l.items[0].kind) }), l.items, null)}</section>`).join('')}
       </div>
       <aside class="dx-side">
         ${HT ? HT.facts.length ? `<section class="card"><h2>${esc(xt('details'))}</h2><dl class="dx-facts-dl">${HT.facts.concat((e.facts || []).filter((f) => f.key !== 'trait')).map((f) => `<dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd>`).join('')}</dl></section>` : '' : ''}
         ${!(HT && HT.facts.length) && e.facts && e.facts.length ? `<section class="card"><h2>${esc(xt('details'))}</h2><dl class="dx-facts-dl">${e.facts.map((f) => `<dt>${esc(f.label)}</dt><dd>${f.link ? `<a href="${f.link.href ? esc(f.link.href) : entHref(f.link.kind, f.link.id)}">${esc(f.value)}</a>` : f.chips ? f.chips.map((c) => `<span class="dx-chipg">${esc(c)}</span>`).join('') : esc(f.value)}</dd>`).join('')}</dl></section>` : ''}
         ${e.price ? `<section class="card"><h2>${esc(xt('seePrice'))}</h2><a class="btn small" href="${esc(e.price.url)}">${esc(xt('seePriceGo'))} →</a></section>` : ''}
         <section class="card dx-sources"><h2>${esc(xt('sources'))}</h2>
-          <ul>${[...new Set(e.rows.map((r) => r.table))].map((tb) => { const rs = e.rows.filter((r) => r.table === tb); const pend = rs.reduce((a, r) => a + r.pending, 0); return `<li><span>${kindBadge(rs[0].kind, rs[0].kindLabel)}</span><span><b>${esc(tblTitle(tb))}</b>${rs.length > 1 ? ` <span class="muted small">×${rs.length}</span>` : ''}${rs.some((r) => r.corrected) ? ` <span class="dx-ok">✓ ${esc(xt('corrected'))}</span>` : ''}${pend ? `<br><span class="small dx-wait">⏳ ${esc(xt('waiting', { n: pend }))}</span>` : ''}</span></li>`; }).join('')}
+          <ul>${[...new Set(e.rows.map((r) => r.table))].map((tb) => { const rs = e.rows.filter((r) => r.table === tb); const pend = rs.reduce((a, r) => a + r.pending, 0); return `<li><span>${kindBadge(rs[0].kind, rs[0].kindLabel)}</span><span><b>${esc(tblTitle(tb))}</b>${rs.length > 1 ? ` <span class="muted small">×${rs.length}</span>` : ''}${rs.some((r) => r.corrected) ? ` <span class="dx-ok">✓ ${esc(xt('corrected'))}</span>` : ''}${pend ? `<br><span class="small dx-wait">${esc(xt('waiting', { n: pend }))}</span>` : ''}</span></li>`; }).join('')}
             ${[...extSrc.values()].map((x) => `<li><span>${kindBadge(x.kind, x.kindLabel)}</span><span><b>${esc(x.ref === 'tob' ? xt('gameText') : xt('gameNames'))}</b></span></li>`).join('')}</ul>
           <p class="small muted">${esc(xt('kindHelp'))}</p>
           ${e.rows.some((r) => r.history.length) ? `<details><summary class="small">${esc(xt('history'))} (${e.rows.reduce((a, r) => a + r.history.length, 0)})</summary><ul class="dh-hist">${e.rows.flatMap((r) => r.history.map((h) => `<li>${h.status === 'reverted' || h.revertOf ? `<b>${esc(dt('reverted'))}</b> · ` : ''}<b>${esc(pathLabel(r.table, null, h.path))}</b> : ${esc(short(fmt(h.old) ?? h.old, 60))} → <b>${esc(short(fmt(h.new) ?? h.new, 60))}</b><div class="small muted">${esc(dt('correctedBy', { v: h.version, by: h.by || '?', rev: h.reviewer || '?' }))} · ${esc(when(h.decidedAt))}</div></li>`)).join('')}</ul></details>` : ''}
         </section>
-        <section class="card dx-suggestcard"><h2>${esc(xt('suggest'))}</h2><p class="small muted">${esc(xt('suggestSub'))}</p><button class="btn small" type="button" data-suggest>✎ ${esc(xt('suggest'))}</button></section>
+        <section class="card dx-suggestcard"><h2>${esc(xt('suggest'))}</h2><p class="small muted">${esc(xt('suggestSub'))}</p><button class="btn small" type="button" data-suggest>${ICO.pen} ${esc(xt('suggest'))}</button></section>
       </aside>
     </div>
     ${e.system ? `<section class="card dx-sys" id="dxSys"></section>` : ''}
     ${HT ? HT.tree : ''}
-    <details class="card dx-dev" id="dev"><summary><b>&lt;/&gt; ${esc(xt('devTitle'))}</b> <span class="muted small">— ${esc(xt('devSub'))}</span></summary>
+    <details class="card dx-dev" id="dev"><summary><b>${esc(xt('devTitle'))}</b> <span class="muted small">— ${esc(xt('devSub'))}</span></summary>
       <h3>${esc(xt('ids'))}</h3>
       <table class="dh-vt dx-idt"><tbody><tr><td>${esc(e.kindTitle)}</td><td><code>${esc(kind)}/${esc(e.id)}</code></td><td></td></tr>
         ${e.rows.map((r) => `<tr><td>${esc(tblTitle(r.table))}</td><td><code>${esc(r.table)}</code> · <code>${esc(r.row)}</code> · v${esc(r.version)}</td><td><a class="small" href="/data?t=${encodeURIComponent(r.table)}&r=${encodeURIComponent(r.row)}&raw=1">${esc(xt('techView'))} →</a></td></tr>`).join('')}</tbody></table>
@@ -1285,7 +1372,7 @@ function openDrawer(step) {
   closeDrawer();
   const wrap = document.createElement('div');
   wrap.className = 'dx-overlay';
-  wrap.innerHTML = `<aside class="dx-drawer" role="dialog" aria-modal="true" aria-labelledby="dwT"><header><h2 id="dwT">✎ ${esc(xt('dwTitle'))}</h2><button class="dx-x" type="button" data-close aria-label="${esc(xt('close'))}">✕</button></header><div class="dx-dwbody" id="dwBody"></div></aside>`;
+  wrap.innerHTML = `<aside class="dx-drawer" role="dialog" aria-modal="true" aria-labelledby="dwT"><header><h2 id="dwT">${esc(xt('dwTitle'))}</h2><button class="dx-x" type="button" data-close aria-label="${esc(xt('close'))}">✕</button></header><div class="dx-dwbody" id="dwBody"></div></aside>`;
   document.body.appendChild(wrap);
   document.body.classList.add('dx-noscroll');
   wrap.addEventListener('click', (e) => { if (e.target === wrap || e.target.closest('[data-close]')) closeDrawer(); });
@@ -1443,52 +1530,76 @@ function textForm(box, row, text, prev) {
 }
 
 // ---------------- /data?t= : une table ----------------
-const tst = { q: '', changed: false, offset: 0 };
+const tst = { q: '', changed: false, offset: 0, sort: { key: '', dir: 1 } };
+const TBL_PAGE = 100; // lignes par page d'une table brute
 function pagePlanned(tbl) {
   const t = IDX.planned.find((x) => x.id === tbl);
   const g = (IDX.plannedGroups || []).find((x) => x.id === t.group);
   const url = `/api/data/v1/categories/${t.group}`;
-  root.innerHTML = `${crumbs([{ label: xt('rawTables') }, { label: t.title }])}
+  root.innerHTML = `${crumbs([{ label: xt('rawTables'), href: '/data#raw' }, { label: t.title }])}
     <section class="pagehead"><h1>${esc(t.title)} ${soonBadge()}</h1><p>${esc(t.description || '')}</p></section>
     <section class="card"><p>${esc(xt('soonTable', { c: t.group }))}</p>
       <dl class="dx-facts-dl"><dt>${esc(xt('ids'))}</dt><dd><code>${esc(t.id)}</code></dd><dt>${esc(xt('soonApi'))}</dt><dd><a href="${esc(url)}"><code>${esc(url)}</code></a></dd></dl></section>
     ${g ? plannedHtml({ ...IDX, plannedGroups: [g] }) : ''}`;
 }
+// Colonnes d'une table brute : nom, puis les valeurs qui comptent pour cette table (triables), puis l'id.
+const lvAt = (arr, lv) => (Array.isArray(arr) && arr.length ? arr[Math.min(lv, arr.length) - 1] : null);
+function rawCols(tbl, rows) {
+  const name = { key: 'name', label: xt('colName'), sortv: (x) => x.label, cell: (x) => nameCell(rowHref(tbl, x.id), x.icon, x.label, x.sub || '', x.values ? ` <span class="dx-ok" title="${esc(xt('corrected'))}">✓<span class="sr-only">${esc(xt('corrected'))}</span></span>` : '') };
+  const id = { key: 'id', label: 'ID', cls: 'n hide-sm', num: true, sortv: (x) => (/^\d+$/.test(x.id) ? +x.id : x.id), cell: (x) => `<span class="id">${esc(x.id)}</span>` };
+  const lvCol = (key, n, get, fmtv, hide) => ({ key, label: dt('lvShort', { n }), cls: `n${hide ? ' hide-sm' : ''}`, num: true, sortv: (x) => { try { const v = get(x.data); return Array.isArray(v) ? v[1] : v; } catch { return null; } }, cell: (x) => { try { const v = get(x.data); return v == null ? '' : esc(fmtv(v)); } catch { return ''; } } });
+  const range = (v) => `${nf0.format(v[0])}–${nf0.format(v[1])}`;
+  const pct = (v) => `${nf0.format(v)} %`;
+  let mid = [];
+  if (tbl === 'skill-damage') {
+    const dmg = (lv) => (d) => { const v = ((lvAt(d.levels, lv).parts[0] || [])[0] || {}).values || []; return v[1] ? [v[0], v[1]] : null; };
+    mid = [lvCol('l1', 1, dmg(1), range, true), lvCol('l20', 20, dmg(MAX_LV), range),
+      { key: 'eff', label: fieldLabel('effectiveness'), cls: 'n hide-sm', num: true, sortv: (x) => (lvAt(x.data.levels, MAX_LV) || {}).effectiveness, cell: (x) => { const e = (lvAt(x.data.levels, MAX_LV) || {}).effectiveness; return e == null ? '' : esc(pct(e)); } }];
+  } else if (tbl === 'attack-coefficients') {
+    mid = [lvCol('l1', 1, (d) => lvAt(d.weaponDamagePct, 1), pct, true), lvCol('l20', MAX_LV, (d) => lvAt(d.weaponDamagePct, MAX_LV), pct)];
+  } else if (tbl === 'direct-dot-curves') {
+    mid = [lvCol('l1', 1, (d) => lvAt(d.ranges, 1), range, true), lvCol('l20', MAX_LV, (d) => lvAt(d.ranges, MAX_LV), range)];
+  } else {
+    // Champs simples (chiffres) présents dans les lignes : niveau requis, précision… au plus trois colonnes.
+    const keys = ['requiredLevel', 'unlockLevel', 'accuracy', 'dodge', 'physicalDamage', 'level', 'tier', 'rarity'].filter((k) => rows.some((x) => x.data && typeof x.data[k] === 'number')).slice(0, 3);
+    mid = keys.map((k) => ({ key: k, label: fieldLabel(k), cls: 'n', num: true, sortv: (x) => x.data[k], cell: (x) => (typeof x.data[k] === 'number' ? esc(nf0.format(x.data[k])) : '') }));
+  }
+  return [name, ...mid, id];
+}
 async function pageTable(tbl) {
-  const p = new URLSearchParams({ offset: tst.offset, limit: 50 });
+  const p = new URLSearchParams({ offset: tst.offset, limit: TBL_PAGE });
   if (tst.q) p.set('q', tst.q);
   if (tst.changed) p.set('changed', '1');
   const r = await call('GET', withLang(`/api/data/v1/tables/${encodeURIComponent(tbl)}?${p}`));
   const t = r.table;
-  const first = !$('dhRows');
-  if (first) {
-    root.innerHTML = `${crumbs([{ label: xt('rawTables') }, { label: t.title }])}
+  if (!$('dhRows')) {
+    document.title = `${t.title} · ${xt('home')} · TLI Companion`;
+    root.innerHTML = `${crumbs([{ label: xt('rawTables'), href: '/data#raw' }, { label: t.title }])}
       <section class="pagehead"><h1>${esc(t.title)}</h1><p>${esc(t.description || '')}</p>
-        <p class="small">${kindTag(t.kind, t.kindLabel)} ${esc(t.kindHelp || '')} ${esc(dt('srcIs', { src: t.source.text }))} <a class="btn small" href="${esc(t.download.latest)}" download>⬇ ${esc(dt('dlJson'))}</a></p></section>
-      <div class="card"><div class="filters"><input type="search" id="dhQ" placeholder="${esc(dt('inTable'))}" value="${esc(tst.q)}" style="flex:1">
-        <label class="small"><input type="checkbox" id="dhCh" ${tst.changed ? 'checked' : ''}> ${esc(dt('changedOnly'))}</label></div><div id="dhRows"></div></div>`;
+        <p class="dx-srcline">${kindTag(t.kind, t.kindLabel)} <span class="muted small">${esc(t.kindHelp || '')} ${esc(dt('srcIs', { src: t.source.text }))}</span></p>
+        <p class="dx-devbtns"><a class="btn small" href="${esc(t.download.latest)}" download>${ICO.dl} ${esc(dt('dlJson'))}</a></p></section>
+      <div class="dx-bar"><input type="search" id="dhQ" placeholder="${esc(dt('inTable'))}" aria-label="${esc(dt('inTable'))}" value="${esc(tst.q)}">
+        <label class="small"><input type="checkbox" id="dhCh" ${tst.changed ? 'checked' : ''}> ${esc(dt('changedOnly'))}</label><span class="dx-count" id="dhCount"></span></div>
+      <div id="dhRows"></div><div class="dx-foot" id="dhPager"></div>`;
     let timer;
     $('dhQ').oninput = (e) => { clearTimeout(timer); timer = setTimeout(() => { tst.q = e.target.value.trim(); tst.offset = 0; pageTable(tbl); }, 300); };
     $('dhCh').onchange = (e) => { tst.changed = e.target.checked; tst.offset = 0; pageTable(tbl); };
   }
-  $('dhRows').innerHTML = `${r.rows.length ? `<ul class="dh-rows">${r.rows.map((x) => `<li><a href="${rowHref(tbl, x.id)}">${iconImg(x.icon, 28)}<span class="rname">${esc(x.label)}${x.sub ? ` <span class="muted small">${esc(x.sub)}</span>` : ''}</span><span class="rsum">${esc(summary(tbl, x.data))}</span>${x.values ? `<span class="dx-ok" title="${esc(xt('corrected'))}">✓</span>` : ''}<span class="rid muted" title="id">${esc(x.id)}</span></a></li>`).join('')}</ul>` : `<p class="muted">${esc(dt('none'))}</p>`}
-    <div class="dh-pager"><button class="btn small" id="dhPrev" ${tst.offset ? '' : 'disabled'}>${esc(dt('prev'))}</button>
-      <span class="muted small">${r.total ? esc(dt('of', { a: tst.offset + 1, b: Math.min(tst.offset + r.limit, r.total), n: nf0.format(r.total) })) : ''}</span>
-      <button class="btn small" id="dhNext" ${tst.offset + r.limit < r.total ? '' : 'disabled'}>${esc(dt('next'))}</button></div>`;
-  $('dhPrev').onclick = () => { tst.offset = Math.max(0, tst.offset - 50); pageTable(tbl); };
-  $('dhNext').onclick = () => { tst.offset += 50; pageTable(tbl); };
-}
-// Résumé d'une ligne dans la liste : la valeur la plus parlante.
-function summary(tbl, d) {
-  try {
-    if (tbl === 'skill-damage') { const l = d.levels[Math.min(19, d.levels.length - 1)]; const v = ((l.parts[0] || [])[0] || {}).values || []; return v[1] ? `${dt('lvShort', { n: l.level })} : ${nf0.format(v[0])}–${nf0.format(v[1])}` : ''; }
-    if (tbl === 'attack-coefficients') return `${dt('lvShort', { n: d.weaponDamagePct.length })} : ${nf0.format(d.weaponDamagePct[d.weaponDamagePct.length - 1])} %`;
-    if (tbl === 'direct-dot-curves') { const x = d.ranges[d.ranges.length - 1]; return `${dt('lvShort', { n: d.ranges.length })} : ${nf0.format(x[0])}–${nf0.format(x[1])}`; }
-    if (tbl === 'npc-reference') return `${fieldLabel('accuracy')} ${nf0.format(d.accuracy)} · ${fieldLabel('physicalDamage')} ${nf0.format(d.physicalDamage)}`;
-    if (d.requiredLevel != null) return `${fieldLabel('requiredLevel')} ${d.requiredLevel}`;
-    if (d.unlockLevel != null) return `${fieldLabel('unlockLevel')} ${d.unlockLevel}`;
-  } catch { /* forme inattendue */ }
-  return '';
+  const cols = rawCols(tbl, r.rows);
+  const draw = () => {
+    $('dhRows').innerHTML = r.rows.length ? dataTable(cols, r.rows, tst.sort) : `<p class="dx-empty">${esc(dt('none'))}</p>`;
+    bindSort($('dhRows'), cols, tst.sort, draw);
+  };
+  draw();
+  $('dhCount').textContent = r.total ? dt('of', { a: nf0.format(tst.offset + 1), b: nf0.format(Math.min(tst.offset + r.limit, r.total)), n: nf0.format(r.total) }) : '';
+  const many = r.total > r.limit;
+  $('dhPager').innerHTML = many ? `<button class="btn small" id="dhPrev" ${tst.offset ? '' : 'disabled'}>${esc(dt('prev'))}</button>
+      <span class="num">${esc(dt('of', { a: nf0.format(tst.offset + 1), b: nf0.format(Math.min(tst.offset + r.limit, r.total)), n: nf0.format(r.total) }))}</span>
+      <button class="btn small" id="dhNext" ${tst.offset + r.limit < r.total ? '' : 'disabled'}>${esc(dt('next'))}</button><span class="dx-note">${esc(xt('sortPage'))}</span>` : '';
+  if (many) {
+    $('dhPrev').onclick = () => { tst.offset = Math.max(0, tst.offset - TBL_PAGE); pageTable(tbl).then(() => $('dhRows').scrollIntoView({ block: 'start' })); };
+    $('dhNext').onclick = () => { tst.offset += TBL_PAGE; pageTable(tbl).then(() => $('dhRows').scrollIntoView({ block: 'start' })); };
+  }
 }
 
 // Tableaux par niveau des vues techniques : niveau 20 au plus (les chemins restent les mêmes).
@@ -1508,15 +1619,15 @@ async function pageRow(tbl, id) {
   const view = levelView(tbl, r.skill ? capLv(r.data) : r.data, { t: tbl, r: r.id });
   const shown = view ? Object.fromEntries(Object.entries(r.data).filter(([k]) => !['levels', 'weaponDamagePct', 'ranges', 'id', 'stoneId', 'damageId'].includes(k))) : Object.fromEntries(Object.entries(r.data).filter(([k]) => k !== 'id'));
   document.title = `${r.label} — ${t.title} · TLI Companion`;
-  root.innerHTML = `${crumbs([{ label: xt('rawTables') }, { label: t.title, href: `/data?t=${encodeURIComponent(t.id)}` }, { label: r.label }])}
+  root.innerHTML = `${crumbs([{ label: xt('rawTables'), href: '/data#raw' }, { label: t.title, href: `/data?t=${encodeURIComponent(t.id)}` }, { label: r.label }])}
     <section class="dx-ehead">
-      <div class="dx-eicon">${pic(r.icon, 'dx-bigpic', '⚙️')}</div>
+      <div class="dx-eicon">${pic(r.icon, 'dx-bigpic', '')}</div>
       <div class="dx-etitle"><p class="dx-kicker">${esc(t.title)}${r.sub ? ` · ${esc(r.sub)}` : ''}</p><h1>${esc(r.label)}</h1>
         <div class="dx-badges">${kindBadge(r.kind, r.kindLabel)} <span class="dx-sub">${esc(dt('srcIs', { src: r.source.text }))}</span></div></div>
-      <div class="dx-eactions"><button class="btn" type="button" data-suggest="other">✎ ${esc(xt('suggest'))}</button>
-        ${r.pendingChanges ? `<p class="small dx-wait">⏳ ${esc(xt('waiting', { n: r.pendingChanges }))}</p>` : ''}</div>
+      <div class="dx-eactions"><button class="btn" type="button" data-suggest="other">${ICO.pen} ${esc(xt('suggest'))}</button>
+        ${r.pendingChanges ? `<p class="small dx-wait">${esc(xt('waiting', { n: r.pendingChanges }))}</p>` : ''}</div>
     </section>
-    ${r.entity ? `<p class="dx-banner">↪ <a href="${entHref(r.entity.kind, r.entity.id)}"><b>${esc(r.label)}</b> — ${esc(kindInfo(r.entity.kind).one)}</a></p>` : ''}
+    ${r.entity ? `<p class="dx-banner"><a href="${entHref(r.entity.kind, r.entity.id)}"><b>${esc(r.label)}</b> — ${esc(kindInfo(r.entity.kind).one)}</a></p>` : ''}
     ${Object.keys(ov).length ? `<div class="card small">${esc(dt('ownSource'))} : ${Object.entries(ov).map(([k, o]) => `${esc(pathLabel(tbl, r.data, parsePath(k)))} — ${esc((IDX.kinds[o.kind] || {}).label || o.kind)}, ${srcLink(o.source)}`).join(' ; ')}</div>` : ''}
     ${view ? `<div class="card"><h2>${esc(dt('byLevel'))}</h2>${view}</div>` : ''}
     ${Object.keys(shown).length ? `<div class="card"><h2>${esc(dt('values'))}</h2>${renderValue(shown, undefined, 0, [])}</div>` : ''}
@@ -1524,7 +1635,7 @@ async function pageRow(tbl, id) {
       ${r.history.length ? `<ul class="dh-hist">${r.history.map((h) => `<li>${h.status === 'reverted' || h.revertOf ? `<b>${esc(dt('reverted'))}</b> · ` : ''}<b>${esc(pathLabel(tbl, r.data, h.path))}</b> : ${esc(short(fmt(h.old) ?? h.old, 80))} → <b>${esc(short(fmt(h.new) ?? h.new, 80))}</b>
         <div class="small muted">${esc(dt('correctedBy', { v: h.version, by: h.by || '?', rev: h.reviewer || '?' }))} · ${esc(when(h.decidedAt))}</div>
         ${h.source ? `<div class="small">${esc(dt('source'))} : ${srcLink(h.source)}</div>` : ''}${h.reason ? `<div class="small muted">${esc(h.reason)}</div>` : ''}</li>`).join('')}</ul>` : `<p class="muted small">${esc(dt('noHistory'))}</p>`}</div>
-    <details class="card dx-dev" id="dev" open><summary><b>&lt;/&gt; ${esc(xt('devTitle'))}</b></summary>
+    <details class="card dx-dev" id="dev" open><summary><b>${esc(xt('devTitle'))}</b></summary>
       <p class="small">${esc(dt('tableId'))} : <code>${esc(t.id)}</code> · ${esc(dt('rowId'))} : <code>${esc(r.id)}</code> · v${esc(r.version)} · ${esc(t.source.sourceId || t.source.id)}</p>
       ${[`/api/data/v1/tables/${t.id}/rows/${encodeURIComponent(r.id)}`, ...(r.entity ? [r.entity.url] : [])].map((u) => `<div class="dh-code"><code><a href="${esc(u)}" target="_blank" rel="noopener">${esc(location.origin + u)}</a></code>${copyBtn(location.origin + u)}</div>`).join('')}
       <div class="dh-json">${esc(JSON.stringify(r.data, null, 1))}</div>
@@ -1553,7 +1664,7 @@ function diffTable(p, review) {
     ${p.changes.map((c) => `<tr class="${c.conflict ? 'conflict' : ''}">${review ? `<td>${c.status === 'pending' ? `<input type="checkbox" data-c="${c.id}">` : ''}</td>` : ''}
       <td class="dh-mono"><a href="${rowHref(p.table, c.row)}" target="_blank">${esc(c.rowLabel || c.row)}</a> <span class="muted small">${esc(c.row)}</span></td><td title="${esc(c.pathText)}">${esc(Array.isArray(c.path) && c.path.length ? pathLabel(p.table, null, c.path) : c.pathText)}</td>
       <td class="old v">${esc(short(c.old, 300))}</td><td class="new v">${esc(short(c.new, 300))}${c.conflict ? `<div class="small" style="color:var(--neg)">${esc(dt('conflict', { v: short(c.current, 80) }))}</div>` : ''}</td>
-      <td>${stTag(c.status)}${c.comment ? `<div class="small">💬 ${esc(c.comment)}</div>` : ''}${c.reviewer ? `<div class="small muted">${esc(c.reviewer)}</div>` : ''}
+      <td>${stTag(c.status)}${c.comment ? `<div class="small">${esc(c.comment)}</div>` : ''}${c.reviewer ? `<div class="small muted">${esc(c.reviewer)}</div>` : ''}
         ${review && c.status === 'pending' ? `<div class="dh-actions"><button class="btn small" data-one="accept" data-id="${c.id}">✔</button><button class="btn small danger" data-one="reject" data-id="${c.id}">✖</button></div>` : ''}</td></tr>`).join('')}
     </tbody></table>${p.total > p.changes.length ? `<p class="muted small">+${p.total - p.changes.length}</p>` : ''}`;
 }
@@ -1869,15 +1980,16 @@ async function pageHistory() {
 function skeleton() {
   const q = new URLSearchParams(location.search);
   const bar = (w, h = 14) => `<span class="skel" style="width:${w};height:${h}px"></span>`;
-  const cardsk = (n) => `<div class="dx-grid">${Array.from({ length: n }, () => `<div class="dx-card skel-card"><span class="skel skel-pic"></span><span class="dx-cardbody">${bar('70%', 15)}${bar('45%', 11)}</span></div>`).join('')}</div>`;
+  const cardsk = (n) => `<div class="dx-dtwrap skel-card">${bar('100%', 32)}${Array.from({ length: n }, () => bar('100%', 24)).join('')}</div>`; // lignes de table
   if (q.get('k') && (q.get('id') || q.get('tree'))) {
     return `<div class="skel-wrap">${bar('220px', 12)}<section class="dx-ehead"><span class="skel skel-big"></span><div class="dx-etitle">${bar('120px', 12)}${bar('340px', 34)}${bar('220px', 12)}</div></section>
       <div class="dx-cols"><div class="dx-main"><section class="card">${bar('140px', 18)}${bar('100%')}${bar('92%')}${bar('80%')}${bar('86%')}</section><section class="card">${bar('160px', 18)}${bar('100%', 120)}</section></div>
       <aside class="dx-side"><section class="card">${bar('90px', 16)}${bar('100%')}${bar('70%')}${bar('85%')}</section></aside></div></div>`;
   }
   if (q.get('k')) return `<div class="skel-wrap">${bar('160px', 12)}<section class="pagehead">${bar('260px', 34)}${bar('60%')}</section>${bar('100%', 40)}${cardsk(12)}</div>`;
-  return `<div class="skel-wrap"><section class="pagehead">${bar('140px', 12)}${bar('420px', 40)}${bar('70%')}${bar('100%', 46)}</section>${cardsk(6)}</div>`;
+  return `<div class="skel-wrap"><section class="dx-home">${bar('420px', 34)}${bar('70%')}${bar('40%', 12)}${bar('720px', 44)}</section>${cardsk(9)}</div>`;
 }
+setTop();
 {
   const ssr = root.querySelector('.dx-ssr');
   if (!ssr || ssr.dataset.lang !== API_LANG) root.innerHTML = skeleton();
