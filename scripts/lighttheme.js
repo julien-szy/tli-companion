@@ -1,4 +1,5 @@
-// Thème clair : génère une version claire de chaque feuille de style à partir de la version sombre.
+// Thème clair : génère une version claire des feuilles de l'app (et du planificateur copié sur le site) à partir de la version sombre.
+// Le site n'en a plus besoin pour style.css : son thème clair est la classe html.light (jetons de style.css, docs/design/tokens.md).
 // Les fonds sombres deviennent clairs (en gardant la hiérarchie fond / panneau / bordure), les textes clairs
 // deviennent foncés, les couleurs vives (orange, vert, rouge) restent, les textes pastel sont foncés pour rester
 // lisibles. Les ombres (box-shadow, text-shadow) ne changent pas. Lancé par scripts/sync-site.js.
@@ -9,7 +10,6 @@ const root = path.join(__dirname, '..');
 
 const FILES = [
   ['src/ui/app.css', 'src/ui/app.light.css'],
-  ['server/public/style.css', 'server/public/style.light.css'],
   ['server/public/p/planner.css', 'server/public/p/planner.light.css'],
 ];
 

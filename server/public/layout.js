@@ -2,40 +2,41 @@
 // Chargé AVANT common.js : il complète le dictionnaire STR défini dans common.js via SITE_STR.
 window.SITE_STR = {
   en: {
-    themeDark: 'Dark theme', themeLight: 'Light theme',
+    themeDark: 'Switch to dark theme', themeLight: 'Switch to light theme', navMenu: 'Menu',
     // Recherche globale (en-tête)
-    srchBtn: 'Search', srchPh: 'Search items, skills, heroes, builds…', srchLabel: 'Search the site', srchHint: 'Type at least 2 characters', srchEmpty: 'Nothing found for “{q}”', srchErr: 'Search unavailable, try again', srchKeys: '↑ ↓ to move · Enter to open · Esc to close',
+    srchBtn: 'Search', srchPh: 'Search items, skills, heroes, builds', srchLabel: 'Search the site', srchHint: 'Type at least 2 characters', srchEmpty: 'Nothing found for “{q}”', srchErr: 'Search is unavailable. Try again in a moment.', srchKeys: '↑ ↓ to move, Enter to open, Esc to close',
     srchG_hero: 'Heroes', srchG_build: 'Public builds', srchG_skill: 'Skills', srchG_legendary: 'Legendaries', srchG_item: 'Items', srchG_data: 'Game data', srchG_page: 'Pages', srchPrice: 'Price', srchBuildsN: '{n} public builds', srchSeeBuilds: 'See public builds',
     leagueTip: 'League (season + mode): every price, strategy and ranking shown comes from this league only',
     navHome: 'Home', navPublicBuilds: 'Builds', navRank: 'Rankings', navRankLeague: 'League ranking', navPacts: 'Pactspirits', navGuide: 'Guide', navDownload: 'Download', navApi: 'API', navDev: 'Dev', navDevData: 'Game data', navDevReview: 'Review corrections', navAdmin: 'Admin', navAdminKeys: 'API keys', navAdminData: 'Game data: validators & history', navAdminStats: 'Stats', navAccount: 'Account',
-    supButton: 'Support', supTitle: 'Support TLI Companion', supCta: 'Buy me a coffee', supFooter: 'Like the tool? Support it on Buy Me a Coffee',
+    supButton: 'Support', supTitle: 'Support TLI Companion', supCta: 'Buy me a coffee', supFooter: 'Support the project',
     supText: "TLI Companion is free, has no ads, and is made by one player in their spare time. If it saves you time, a coffee helps pay for the server.",
-    freePledge: "TLI Companion is free and will stay free forever: I commit to never making it paid.",
-    footerLine: 'TLI Companion is a fan-made tool, not affiliated with XD Inc. Torchlight: Infinite and its assets belong to XD Inc.',
-    footerCredits: 'Class IDs cross-checked with tliherorank.com',
-    footerPartners: 'In collaboration with',
+    freePledge: "TLI Companion is free and will never become paid.",
+    footerLine: 'Fan-made tool, not affiliated with XD Inc. Torchlight: Infinite and its assets belong to XD Inc.',
+    footerCredits: 'Class IDs checked against tliherorank.com.',
+    footerPartners: 'Partners:', footerAnd: 'and',
+    ftPrivacy: 'Privacy', ftTerms: 'Terms of use', ftData: 'Game data', ftDownloadV: 'Download v{v}',
     // Accueil
-    homeTitle: "TLI Companion · profit tracker for Torchlight: Infinite",
-    heroTitle: "How much did that map <em>really</em> make?",
-    heroLead: "A small widget on top of the game counts every drop at market price, minus what you spent on beacons and compasses. It only reads the game log. Free, for Windows.",
-    downloadWin: 'Download for Windows', seeMeta: 'See the meta', versionInfo: 'Version {v} · {size} · Windows 10/11 · free',
-    versionSoon: 'Windows 10/11 · free',
-    nSessions: 'farm sessions shared', nBuilds: 'builds shared', nMaps: 'maps analysed (anonymous farm stats)', nPrices: 'item prices checked by players', nPlayers: 'ranked players analysed', nClasses: 'classes in the meta',
-    featuresTitle: "What it does", featuresSub: "I made it because I was tired of tracking my farm in a spreadsheet.",
-    f1t: "Profit widget", f1p: "Stays on top of the game: FE per hour, what the current map made, every drop with its price. Fold it into a thin bar when it's in the way.",
-    f2t: "Farm sessions", f2p: "Start a session, play, stop it. You get the full sheet: maps, Void Chart zones, Netherrealm talents, what you spent, best drops, FE/h.",
-    f3t: "Bag with prices", f3p: "Your whole bag priced at once, so you know what's worth listing and what's junk.",
-    f4t: "Class meta", f4p: "Which classes are on top and what their best players run, per server or worldwide. Built from the Hero Ranking that app users open in game.",
-    f5t: "Prices from players", f5p: "When an app user price-checks an item at the auction house, the price is shared anonymously with everyone. No guesses, real listings.",
-    f6t: "Won't get you banned", f6p: "No injection, no memory reading. The app only reads files the game already writes on your PC.",
-    howTitle: "Set up in 2 minutes", howSub: "No account.", strTitle: 'Streamer mode', strSub: "Put your live numbers on stream: profit, FE/h, current map and last drops, on a transparent background over the game.", str1t: 'Turn on the live page', str1p: "In the app: Settings › Sharing › Live page. Copy the OBS address. It runs on your PC, nothing is sent anywhere.", str2t: 'Add it to OBS', str2p: "In OBS, add a Browser source, paste the address and size it around 400 × 500. Only the numbers show.", str3t: "Pick a style", str3p: "7 styles (Graphite, HUD, Minimal…), with outline and high contrast options so it stays readable on any scene. Switch it live, OBS follows.",
-    s1t: 'Install', s1p: "Run the installer. If Windows SmartScreen complains: More info → Run anyway.",
-    s2t: 'Enable the game log', s2p: "In game: Settings → Other → Enable Log, then pick your character. The game turns it off when it closes, so turn it on each time.",
+    homeTitle: "TLI Companion: profit tracker for Torchlight: Infinite",
+    heroTitle: "Know what every map paid you",
+    heroLead: "A small widget over the game prices every drop at market rate and takes off what you spent on beacons and compasses. It only reads the game log.",
+    downloadWin: 'Download for Windows', seeMeta: 'See the class meta', versionInfo: 'Version {v}, {size}, Windows 10 and 11. Free, no account needed.',
+    versionSoon: 'Windows 10 and 11. Free, no account needed.',
+    nSessions: 'farm sessions shared', nBuilds: 'builds shared', nMaps: 'maps logged by app users (anonymous)', nPrices: 'item prices checked by players', nPlayers: 'ranked players behind the class meta', nClasses: 'classes in the meta',
+    featuresTitle: "In the app", featuresSub: "I made it because I was tired of tracking my farm in a spreadsheet.",
+    f1t: "Profit widget", f1p: "Stays over the game: FE per hour, what the current map made and every drop with its price. Folds into a thin bar when it's in the way.",
+    f2t: "Farm sessions", f2p: "Start a session, play, stop. You get each map, Void Chart zones, Netherrealm talents, what you spent, your best drops and FE per hour.",
+    f3t: "Bag value", f3p: "Your whole bag priced at once, so you know what's worth listing and what's junk.",
+    f4t: "Class meta", f4p: "Which classes are on top and what their best players run, per server or worldwide. It comes from the in-game Hero Ranking that app users open.",
+    f5t: "Player prices", f5p: "When an app user price-checks an item at the auction house, the price is shared with everyone, anonymously. Real listings, not estimates.",
+    f6t: "Safe to use", f6p: "No injection, no memory reading. The app only reads files the game already writes on your PC.",
+    howTitle: "Set up in 2 minutes", howSub: "No account needed.", strTitle: 'Streamer mode', strSub: "Show your live numbers on stream: profit, FE per hour, current map and last drops, on a transparent background over the game.", str1t: 'Turn on the live page', str1p: "In the app: Settings › Sharing › Live page. Copy the OBS address. It runs on your PC and sends nothing.", str2t: 'Add it to OBS', str2p: "In OBS, add a Browser source, paste the address and size it to about 400 × 500. Only the numbers show.", str3t: "Pick a style", str3p: "7 styles, with an outline and a high contrast option so the numbers stay readable on any scene. Change it live and OBS follows.",
+    s1t: 'Install', s1p: "Run the installer. If Windows SmartScreen warns you, click More info, then Run anyway.",
+    s2t: 'Turn on the game log', s2p: "In game: Settings → Other → Enable Log, then pick your character. The game turns it off when it closes, so turn it on each time.",
     faqTitle: 'FAQ', faq1q: 'Do I have to enable the log every time?', faq1a: 'Yes. Torchlight: Infinite does not remember the "Enable Log" option: every time you launch the game, go to Settings → Other → Enable Log before picking your character. Every log-based tracker has the same limitation.',
     faq2q: 'The app says "Bag unknown"', faq2a: 'The game only writes your full bag to the log when your character loads, or when you sort the bag. Enable the log, then open your bag in game and click Sort once (or relog your character): it switches to "Bag synced" within a second. If the bag is still wrong or empty, go back to character selection and enter the game again.',
     faq3q: 'The right order when you start playing', faq3a: '1. Launch the game. 2. Settings → Other → Enable Log. 3. Pick your character and enter the game. 4. TLI Companion connects by itself (keep it open).',
     faq4q: 'Is it safe? Can I get banned?', faq4a: 'TLI Companion only reads the log file the game writes itself. No injection, no memory reading, nothing touches the game.',
-    s3t: 'Play', s3p: "Hit ▶ to start a session and play. Open the Hero Ranking in game now and then: that's what feeds the meta.",
+    s3t: 'Play', s3p: "Press ▶ to start a session, then play. Open the Hero Ranking in game from time to time: it feeds the class meta.",
     showcase1t: "Know what each map is worth", showcase1p: "Every item you pick up is valued at market price, minus the beacons and compasses you used.",
     showcase1l: ["FE per hour, per map and per session", "Maps, bosses, oases and Tartarus", "You choose what the widget shows", "Auto-pause when you go AFK"],
     showcase3t: "Your bag, priced", showcase3p: "See at a glance what's worth selling.",
@@ -46,14 +47,14 @@ window.SITE_STR = {
     faqTitle: 'Questions',
     q1: "Can I get banned?", a1: "The app never touches the game: no injection, no memory reading, no automation. It reads the log file the game writes when \"Enable Log\" is on, plus a few cache files. Same as the other community trackers.",
     q2: "What gets shared?", a2: "Only what you choose: sessions you click \"Share\" on, builds you make public, auction house prices you see (anonymous), and the Hero Ranking pages you open (public in game; hidden profiles are never shown). Your game account and passwords are never read.",
-    q3: "Is it free?", a3: "Yes, and it stays free. No subscription, no premium, no ads. Coffees are optional and unlock nothing.",
-    q4: 'Which platforms?', a4: 'Windows 10 and 11, Steam or standalone version of the game.',
-    ctaTitle: "Try it on your next map", ctaText: "Free, two minutes to set up.",
+    q3: "Is it free?", a3: "Yes, and it stays free. No subscription, no premium, no ads. Support is optional and unlocks nothing.",
+    q4: 'Which platforms?', a4: 'Windows 10 and 11, with the Steam or standalone version of the game.',
+    ctaTitle: "Try it on your next map", ctaText: "Free. Two minutes to set up.",
     // Téléchargement
-    dlTitle: 'Download TLI Companion', dlSub: 'The latest version for Windows.',
-    dlButton: 'Download the installer', dlPortable: "No version published yet. Check back soon.",
-    reqTitle: 'Requirements', req1t: 'Windows 10 / 11', req1p: '64-bit', req2t: 'Torchlight: Infinite', req2p: 'Steam or standalone, "Enable Log" turned on',
-    req3t: 'About 300 MB', req3p: 'disk space once installed',
+    dlTitle: 'Download TLI Companion', dlSub: 'Latest version for Windows 10 and 11.',
+    dlButton: 'Download the installer', dlPortable: "No version is published yet. Check back soon.",
+    reqTitle: 'Requirements', req1t: 'Windows 10 or 11', req1p: '64-bit', req2t: 'Torchlight: Infinite', req2p: 'Steam or standalone, with "Enable Log" on',
+    req3t: 'About 300 MB', req3p: 'of disk space once installed',
     pnTitle: 'Patch notes',
     fbLink: 'Give feedback', fbTitle: 'Give feedback', fbIntro: 'A bug, an idea, a question? Tell me here: every message is read.',
     fbType: 'Type', fbBug: 'Bug', fbIdea: 'Idea / improvement', fbQuestion: 'Question', fbOther: 'Other',
@@ -61,7 +62,7 @@ window.SITE_STR = {
     fbContact: 'Your Discord name or email (required)', fbContactPh: 'So I can answer you or ask for details, e.g. yourname or you@mail.com', fbNeedContact: "Add your Discord name or email: without it I can't answer you or ask for details.",
     fbPrivacy: 'Only this text is sent, nothing else. No attachments.', fbSend: 'Send', fbCancel: 'Cancel',
     fbThanks: 'Thanks! Your message has been sent.', fbTooShort: 'Please write at least 10 characters.', fbError: 'Could not send: {msg}',
-    openSource: 'Source code on GitHub',
+    openSource: 'Source code',
     logHelpTitle: 'The app says "Game log not found"?',
     logHelp1: 'Launch Torchlight: Infinite and open Settings → Other → click "Enable Log".',
     logHelp2: 'Relog your character (or switch character): the game only creates the log file after that.',
@@ -70,7 +71,7 @@ window.SITE_STR = {
     logHelpPath: 'With Steam, UE_game.log is in this folder (change the drive or folder if your game is installed elsewhere). Copy it, paste it in the address bar of the file window, then pick UE_game.log:',
     copyBtn: 'Copy',
     logHelpOther: 'Official launcher or Epic: open your game folder, then UE_game → TorchLight → Saved → Logs → UE_game.log.',
-    smartTitle: 'Windows SmartScreen', smartText: 'The app is not signed with a paid certificate yet, so Windows may warn you on first launch. Click "More info" then "Run anyway". The installer is published only on tlicompanion.com.',
+    smartTitle: 'Windows SmartScreen', smartText: 'The app is not signed with a paid certificate yet, so Windows may warn you on first launch. Click "More info", then "Run anyway". The installer is only published on tlicompanion.com.',
     sha: 'SHA-256 checksum',
     // Compte
     accTitle: 'Your account', accSub: 'Coming soon.',
@@ -82,39 +83,40 @@ window.SITE_STR = {
     accCta: 'In the meantime, everything works without an account.',
   },
   fr: {
-    themeDark: 'Thème sombre', themeLight: 'Thème clair',
+    themeDark: 'Passer en thème sombre', themeLight: 'Passer en thème clair', navMenu: 'Menu',
     // Recherche globale (en-tête)
-    srchBtn: 'Rechercher', srchPh: 'Objets, compétences, héros, builds…', srchLabel: 'Rechercher sur le site', srchHint: 'Tape au moins 2 caractères', srchEmpty: 'Rien trouvé pour « {q} »', srchErr: 'Recherche indisponible, réessaie', srchKeys: '↑ ↓ pour se déplacer · Entrée pour ouvrir · Échap pour fermer',
+    srchBtn: 'Rechercher', srchPh: 'Objets, compétences, héros, builds', srchLabel: 'Rechercher sur le site', srchHint: 'Tape au moins 2 caractères', srchEmpty: 'Rien trouvé pour « {q} »', srchErr: 'La recherche ne répond pas. Réessaie dans un instant.', srchKeys: '↑ ↓ pour choisir, Entrée pour ouvrir, Échap pour fermer',
     srchG_hero: 'Héros', srchG_build: 'Builds publics', srchG_skill: 'Compétences', srchG_legendary: 'Légendaires', srchG_item: 'Objets', srchG_data: 'Données du jeu', srchG_page: 'Pages', srchPrice: 'Prix', srchBuildsN: '{n} builds publics', srchSeeBuilds: 'Voir les builds publics',
     leagueTip: 'Ligue (saison + mode) : prix, stratégies et classements affichés viennent de cette ligue seulement',
     navHome: 'Accueil', navPublicBuilds: 'Builds', navRank: 'Classement', navRankLeague: 'Classement de la ligue', navPacts: 'Pactes', navGuide: 'Débuter', navDownload: 'Télécharger', navApi: 'API', navDev: 'Dév', navDevData: 'Données du jeu', navDevReview: 'Revue des corrections', navAdmin: 'Admin', navAdminKeys: 'Clés d\'API', navAdminData: 'Données : validateurs et historique', navAdminStats: 'Stats', navAccount: 'Compte',
-    supButton: 'Soutenir', supTitle: 'Soutenir TLI Companion', supCta: 'Offrir un café', supFooter: "L'outil te plaît ? Soutiens-le sur Buy Me a Coffee",
+    supButton: 'Soutenir', supTitle: 'Soutenir TLI Companion', supCta: 'Offrir un café', supFooter: 'Soutenir le projet',
     supText: "TLI Companion est gratuit, sans pub, et fait par un joueur sur son temps libre. S'il te fait gagner du temps, un café aide à payer le serveur.",
-    freePledge: "TLI Companion est gratuit et le restera pour toujours : je m'engage à ne jamais le rendre payant.",
-    footerLine: "TLI Companion est un outil de fan, non affilié à XD Inc. Torchlight: Infinite et ses ressources appartiennent à XD Inc.",
-    footerCredits: 'Numéros de classes recoupés avec tliherorank.com',
-    footerPartners: 'En collaboration avec',
-    homeTitle: "TLI Companion · suivi de profit pour Torchlight: Infinite",
-    heroTitle: "Cette carte t'a <em>vraiment</em> rapporté combien ?",
-    heroLead: "Un petit widget par-dessus le jeu compte chaque drop au prix du marché, moins ce que tu as dépensé en balises et compas. Il lit seulement le log du jeu. Gratuit, sur Windows.",
-    downloadWin: 'Télécharger pour Windows', seeMeta: 'Voir la méta', versionInfo: 'Version {v} · {size} · Windows 10/11 · gratuit',
-    versionSoon: 'Windows 10/11 · gratuit',
-    nSessions: 'sessions de farm partagées', nBuilds: 'builds partagés', nMaps: 'cartes analysées (stats de farm anonymes)', nPrices: 'prix d’objets vérifiés par les joueurs', nPlayers: 'joueurs classés analysés', nClasses: 'classes dans la méta',
-    featuresTitle: "Ce que ça fait", featuresSub: "Je l'ai fait parce que j'en avais marre de suivre mon farm dans un tableur.",
-    f1t: "Widget de profit", f1p: "Reste par-dessus le jeu : FE par heure, ce que la carte en cours a rapporté, chaque drop avec son prix. Replie-le en fine barre quand il gêne.",
-    f2t: "Sessions de farm", f2p: "Lance une session, joue, arrête-la. Tu as la fiche complète : cartes, zones du Void Chart, talents Netherrealm, ce que tu as dépensé, meilleurs drops, FE/h.",
-    f3t: "Ton sac avec les prix", f3p: "Tout ton sac chiffré d'un coup : tu sais ce qui vaut la peine d'être vendu et ce qui ne vaut rien.",
-    f4t: "Méta des classes", f4p: "Quelles classes sont en tête et ce que jouent leurs meilleurs joueurs, par serveur ou au global. Construit à partir du Hero Ranking que les joueurs de l'app ouvrent en jeu.",
-    f5t: "Prix des joueurs", f5p: "Quand un joueur de l'app vérifie un prix à l'hôtel des ventes, le prix est partagé anonymement avec tout le monde. Pas d'estimation, des vraies annonces.",
-    f6t: "Pas de risque de ban", f6p: "Aucune injection, aucune lecture de mémoire. L'app lit seulement les fichiers que le jeu écrit déjà sur ton PC.",
-    howTitle: "Prêt en 2 minutes", howSub: "Pas de compte.", strTitle: 'Mode streamer', strSub: "Mets tes chiffres en direct sur ton stream : profit, FE/h, carte en cours et derniers drops, sur fond transparent par-dessus le jeu.", str1t: 'Active la page live', str1p: "Dans l'app : Réglages › Partage › Page live. Copie l'adresse OBS. Tout tourne sur ton PC, rien n'est envoyé.", str2t: 'Ajoute-la dans OBS', str2p: "Dans OBS, ajoute une source Navigateur, colle l'adresse et mets environ 400 × 500. Seuls les chiffres apparaissent.", str3t: "Choisis un style", str3p: "7 styles (Graphite, HUD, Minimal…), avec contour et contraste renforcé pour rester lisible sur n'importe quelle scène. Change-le en direct, OBS suit.",
-    s1t: 'Installe', s1p: "Lance l'installateur. Si Windows SmartScreen râle : Informations complémentaires → Exécuter quand même.",
+    freePledge: "TLI Companion est gratuit et ne deviendra jamais payant.",
+    footerLine: "Outil de fan, non affilié à XD Inc. Torchlight: Infinite et ses ressources appartiennent à XD Inc.",
+    footerCredits: 'Numéros de classes vérifiés avec tliherorank.com.',
+    footerPartners: 'Partenaires :', footerAnd: 'et',
+    ftPrivacy: 'Confidentialité', ftTerms: "Conditions d'utilisation", ftData: 'Données du jeu', ftDownloadV: 'Télécharger la v{v}',
+    homeTitle: "TLI Companion : suivi de profit pour Torchlight: Infinite",
+    heroTitle: "Sache ce que chaque carte t'a rapporté",
+    heroLead: "Un petit widget par-dessus le jeu chiffre chaque drop au prix du marché et retire ce que tu as dépensé en balises et compas. Il lit seulement le log du jeu.",
+    downloadWin: 'Télécharger pour Windows', seeMeta: 'Voir la méta des classes', versionInfo: 'Version {v}, {size}, Windows 10 et 11. Gratuit, sans compte.',
+    versionSoon: 'Windows 10 et 11. Gratuit, sans compte.',
+    nSessions: 'sessions de farm partagées', nBuilds: 'builds partagés', nMaps: "cartes enregistrées par les joueurs de l'app (anonymes)", nPrices: 'prix d’objets vérifiés par les joueurs', nPlayers: 'joueurs classés derrière la méta', nClasses: 'classes dans la méta',
+    featuresTitle: "Dans l'app", featuresSub: "Je l'ai fait parce que j'en avais marre de suivre mon farm dans un tableur.",
+    f1t: "Widget de profit", f1p: "Reste par-dessus le jeu : FE par heure, ce que la carte en cours a rapporté et chaque drop avec son prix. Se replie en fine barre quand il gêne.",
+    f2t: "Sessions de farm", f2p: "Lance une session, joue, arrête. Tu as chaque carte, les zones du Void Chart, les talents Netherrealm, ce que tu as dépensé, tes meilleurs drops et le FE par heure.",
+    f3t: "Valeur du sac", f3p: "Tout ton sac chiffré d'un coup : tu sais ce qui vaut la peine d'être vendu et ce qui ne vaut rien.",
+    f4t: "Méta des classes", f4p: "Quelles classes sont en tête et ce que jouent leurs meilleurs joueurs, par serveur ou au global. Elle vient du Hero Ranking que les joueurs de l'app ouvrent en jeu.",
+    f5t: "Prix des joueurs", f5p: "Quand un joueur de l'app vérifie un prix à l'hôtel des ventes, le prix est partagé avec tout le monde, anonymement. De vraies annonces, pas des estimations.",
+    f6t: "Sans risque", f6p: "Aucune injection, aucune lecture de mémoire. L'app lit seulement les fichiers que le jeu écrit déjà sur ton PC.",
+    howTitle: "Prêt en 2 minutes", howSub: "Pas besoin de compte.", strTitle: 'Mode streamer', strSub: "Affiche tes chiffres en direct sur ton stream : profit, FE par heure, carte en cours et derniers drops, sur fond transparent par-dessus le jeu.", str1t: 'Active la page live', str1p: "Dans l'app : Réglages › Partage › Page live. Copie l'adresse OBS. Tout tourne sur ton PC, rien n'est envoyé.", str2t: 'Ajoute-la dans OBS', str2p: "Dans OBS, ajoute une source Navigateur, colle l'adresse et mets-la à environ 400 × 500. Seuls les chiffres apparaissent.", str3t: "Choisis un style", str3p: "7 styles, avec un contour et un contraste renforcé pour que les chiffres restent lisibles sur n'importe quelle scène. Change-le en direct, OBS suit.",
+    s1t: 'Installe', s1p: "Lance l'installateur. Si Windows SmartScreen affiche un avertissement, clique sur Informations complémentaires, puis Exécuter quand même.",
     s2t: 'Active le log du jeu', s2p: "En jeu : Paramètres → Autres → Enable Log, puis choisis ton perso. Le jeu le désactive en se fermant : réactive-le à chaque fois.",
     faqTitle: 'Questions fréquentes', faq1q: 'Faut-il activer le log à chaque fois ?', faq1a: "Oui. Torchlight: Infinite ne retient pas l'option « Enable Log » : à chaque lancement du jeu, va dans Paramètres → Autres → Enable Log avant de choisir ton perso. Tous les trackers basés sur le log ont la même limite.",
     faq2q: "L'app affiche « Sac inconnu »", faq2a: "Le jeu n'écrit ton sac complet dans le log qu'au chargement de ton perso, ou quand tu tries ton sac. Active le log, puis ouvre ton sac en jeu et clique une fois sur Trier (ou reconnecte ton perso) : ça passe à « Sac synchronisé » en une seconde. Si le sac est toujours faux ou vide, retourne à la sélection des personnages et reviens en jeu.",
     faq3q: 'Le bon ordre quand tu commences à jouer', faq3a: "1. Lance le jeu. 2. Paramètres → Autres → Enable Log. 3. Choisis ton perso et entre en jeu. 4. TLI Companion se connecte tout seul (laisse-le ouvert).",
     faq4q: 'Est-ce sans risque ? Je peux être banni ?', faq4a: "TLI Companion lit uniquement le fichier log que le jeu écrit lui-même. Aucune injection, aucune lecture mémoire, rien ne touche au jeu.",
-    s3t: 'Joue', s3p: "Appuie sur ▶ pour lancer une session et joue. Ouvre le Hero Ranking en jeu de temps en temps : c'est ce qui alimente la méta.",
+    s3t: 'Joue', s3p: "Appuie sur ▶ pour lancer une session, puis joue. Ouvre le Hero Ranking en jeu de temps en temps : c'est ce qui alimente la méta.",
     showcase1t: "Sache ce que vaut chaque carte", showcase1p: "Chaque objet ramassé est compté au prix du marché, moins les balises et compas utilisés.",
     showcase1l: ["FE par heure, par carte et par session", "Cartes, boss, oasis et Tartarus", "Tu choisis ce que le widget affiche", "Pause auto quand tu es AFK"],
     showcase3t: "Ton sac, chiffré", showcase3p: "Vois d'un coup d'œil ce qui vaut la peine d'être vendu.",
@@ -125,12 +127,12 @@ window.SITE_STR = {
     faqTitle: 'Questions',
     q1: "Je risque un ban ?", a1: "L'app ne touche jamais au jeu : aucune injection, aucune lecture de mémoire, aucune automatisation. Elle lit le fichier log que le jeu écrit quand « Enable Log » est activé, plus quelques fichiers de cache. Comme les autres trackers de la communauté.",
     q2: "Qu'est-ce qui est partagé ?", a2: "Seulement ce que tu choisis : les sessions sur lesquelles tu cliques « Partager », les builds que tu rends publics, les prix vus à l'hôtel des ventes (anonymes) et les pages du Hero Ranking que tu ouvres (publiques en jeu ; les profils masqués ne sont jamais affichés). Ton compte de jeu et tes mots de passe ne sont jamais lus.",
-    q3: "C'est gratuit ?", a3: "Oui, et ça le restera. Pas d'abonnement, pas de version premium, pas de pub. Les cafés sont facultatifs et ne débloquent rien.",
-    q4: 'Sur quelles plateformes ?', a4: 'Windows 10 et 11, version Steam ou autonome du jeu.',
-    ctaTitle: "Essaie-le sur ta prochaine carte", ctaText: "Gratuit, deux minutes pour démarrer.",
-    dlTitle: 'Télécharger TLI Companion', dlSub: 'La dernière version pour Windows.',
-    dlButton: "Télécharger l'installateur", dlPortable: "Aucune version publiée pour l'instant. Reviens bientôt.",
-    reqTitle: 'Configuration', req1t: 'Windows 10 / 11', req1p: '64 bits', req2t: 'Torchlight: Infinite', req2p: 'Steam ou autonome, « Enable Log » activé',
+    q3: "C'est gratuit ?", a3: "Oui, et ça le restera. Pas d'abonnement, pas de version premium, pas de pub. Le soutien est facultatif et ne débloque rien.",
+    q4: 'Sur quelles plateformes ?', a4: 'Windows 10 et 11, avec la version Steam ou autonome du jeu.',
+    ctaTitle: "Essaie-le sur ta prochaine carte", ctaText: "Gratuit. Deux minutes pour démarrer.",
+    dlTitle: 'Télécharger TLI Companion', dlSub: 'Dernière version pour Windows 10 et 11.',
+    dlButton: "Télécharger l'installateur", dlPortable: "Aucune version n'est publiée pour l'instant. Reviens bientôt.",
+    reqTitle: 'Configuration', req1t: 'Windows 10 ou 11', req1p: '64 bits', req2t: 'Torchlight: Infinite', req2p: 'Steam ou autonome, avec « Enable Log » activé',
     req3t: 'Environ 300 Mo', req3p: "d'espace disque une fois installé",
     pnTitle: 'Notes de version',
     fbLink: 'Donner mon avis', fbTitle: 'Donner mon avis', fbIntro: 'Un bug, une idée, une question ? Dis-le ici : chaque message est lu.',
@@ -139,7 +141,7 @@ window.SITE_STR = {
     fbContact: 'Ton pseudo Discord ou ton email (obligatoire)', fbContactPh: 'Pour que je puisse te répondre ou te demander des détails, ex. tonpseudo ou toi@mail.com', fbNeedContact: 'Indique ton pseudo Discord ou ton email : sans ça, je ne peux pas te répondre ni te demander de détails.',
     fbPrivacy: 'Seul ce texte est envoyé, rien d’autre. Pas de pièce jointe.', fbSend: 'Envoyer', fbCancel: 'Annuler',
     fbThanks: 'Merci ! Ton message a bien été envoyé.', fbTooShort: 'Écris au moins 10 caractères.', fbError: 'Envoi impossible : {msg}',
-    openSource: 'Code source sur GitHub',
+    openSource: 'Code source',
     logHelpTitle: "L'app affiche « Log du jeu introuvable » ?",
     logHelp1: 'Lance Torchlight: Infinite et ouvre Paramètres → Autres → clique sur « Enable Log ».',
     logHelp2: 'Reconnecte ton personnage (ou change de perso) : le jeu ne crée le fichier log qu’après.',
@@ -182,7 +184,7 @@ window.SITE_STR = {
     footerCredits: "ID героев сверены с tliherorank.com",
     footerPartners: "В сотрудничестве с",
     homeTitle: "TLI Companion · учёт профита в Torchlight: Infinite",
-    heroTitle: "Сколько <em>на самом деле</em> принесла эта карта?",
+    heroTitle: "Сколько на самом деле принесла эта карта?",
     heroLead: "Небольшой виджет поверх игры считает каждый дроп по рыночной цене, минус потраченное на маяки и компасы. Читает только лог игры. Бесплатно, для Windows.",
     downloadWin: "Скачать для Windows",
     seeMeta: "Смотреть мету",
@@ -321,7 +323,7 @@ window.SITE_STR = {
     footerCredits: "英雄 ID 与 tliherorank.com 交叉核对",
     footerPartners: "合作伙伴：",
     homeTitle: "TLI Companion · 火炬之光：无限 收益统计",
-    heroTitle: "这张图<em>到底</em>赚了多少？",
+    heroTitle: "这张图到底赚了多少？",
     heroLead: "游戏上方的小窗口按市场价计算每一个掉落，并扣除信标和罗盘的花费。只读取游戏日志。免费，Windows 版。",
     downloadWin: "下载 Windows 版",
     seeMeta: "查看流派",
@@ -443,77 +445,112 @@ const DISCORD_URL = 'https://discord.gg/QCX2XN6BCp';
 // Interrupteur (comme PAGES_OFF dans server.js) : TOB, guides de build et guide de l'app retirés du menu, pour tout le monde.
 const PAGES_OFF = true;
 
-// Thème clair (bouton ☀/🌙 de l'en-tête, gardé dans ce navigateur) : feuilles de style claires générées
-// par scripts/lighttheme.js, ajoutées après les sombres.
+// Thème clair (bouton de l'en-tête, gardé dans ce navigateur) : la classe html.light change les valeurs des jetons
+// de style.css. Une seule feuille, une seule identité dans les deux thèmes.
+// Le planificateur (/p/planner.css, copié de l'app) garde sa feuille claire générée par scripts/lighttheme.js.
+// Compatibilité : data.css et viewer.css testent encore html:has(link[data-light]) ; on garde donc un <link data-light>
+// (vide, sans requête) tant que les lots 2 et 3 n'ont pas basculé sur html.light.
+const ICON = {
+  sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
+  user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+  menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+  close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  chev: '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
+  // Marque : la flamme du Flame Elementium, à plat dans la couleur de marque.
+  flame: '<svg class="logo" viewBox="0 0 24 24" fill="var(--fe)" aria-hidden="true"><path d="M12 2c1 4 5 5.5 5 11a5 5 0 0 1-10 0c0-2.4 1-3.8 2.2-5 .2 1.6.9 2.7 2 3.2C10.6 8 11.4 5 12 2z"/></svg>',
+};
 function setTheme(light) {
+  light = !!light;
+  document.documentElement.classList.toggle('light', light);
   document.querySelectorAll('link[data-light]').forEach((l) => l.remove());
-  document.querySelectorAll('link[data-dark-only]').forEach((l) => (l.disabled = !!light)); // habillage Reliquaire de l'accueil : sombre seulement
   if (light) {
-    const add = (href) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.dataset.light = '1'; document.head.appendChild(l); };
-    add('/style.light.css');
-    if (document.querySelector('link[href="/p/planner.css"]')) add('/p/planner.light.css');
+    const l = document.createElement('link');
+    l.dataset.light = '1';
+    if (document.querySelector('link[href="/p/planner.css"]')) { l.rel = 'stylesheet'; l.href = '/p/planner.light.css'; }
+    document.head.appendChild(l);
   }
   try { localStorage.setItem('tlicTheme', light ? 'light' : 'dark'); } catch { /* navigation privée */ }
   const b = document.getElementById('themeSwitch');
-  if (b) { b.textContent = light ? '🌙' : '☀️'; b.title = light ? t('themeDark') : t('themeLight'); }
+  if (b) {
+    const label = t(light ? 'themeDark' : 'themeLight');
+    b.innerHTML = light ? ICON.moon : ICON.sun;
+    b.title = label;
+    b.setAttribute('aria-label', label);
+  }
 }
 const isLight = () => { try { return localStorage.getItem('tlicTheme') === 'light'; } catch { return false; } };
 if (isLight()) setTheme(true);
 
-// Construit l'en-tête (menu commun) et le pied de page. data-page sur <header class="site"> = page active.
+// Construit l'en-tête (une ligne ; menu replié sous 1100 px) et le pied de page. data-page sur <header class="site"> = page active.
 function renderLayout() {
   const header = document.querySelector('header.site');
   if (header) {
     // Guides de build : pages du TOB (même index.html que /builds/).
     const page = /^\/guides(\/|$)/.test(location.pathname) ? 'guides' : header.dataset.page || '';
-    const link = (href, key, id) => `<a href="${href}" class="${page === id ? 'on' : ''}">${esc(t(key))}</a>`;
+    const link = (href, key, id) => `<a href="${href}"${page === id ? ' class="on" aria-current="page"' : ''}>${esc(t(key))}</a>`;
+    const on = (yes) => (yes ? ' class="on"' : '');
+    const rankOn = ['strategies', 'strategy', 'league'].includes(page) || /^\/(strategies|league|s\/)/.test(location.pathname);
     header.innerHTML = `
-      <a class="brand" href="/"><img class="logo" src="/logo.svg" alt="">TLI Companion</a>
-      <nav><a href="#" id="gsNav" class="gs-navlink" aria-haspopup="dialog">${SEARCH_SVG}${esc(t('srchBtn'))}</a>${link('/', 'navHome', 'home')}${link('/meta', 'navMeta', 'meta')}${link('/b', 'navPublicBuilds', 'pbuilds')}<span id="tobNav" hidden>${link('/builds/', 'navBuilds', 'builds')}${link('/guides', 'navGuides', 'guides')}</span><details id="rankNav" class="devnav"><summary class="${['strategies', 'strategy', 'league'].includes(page) || /^\/(strategies|league|s\/)/.test(location.pathname) ? 'on' : ''}">${esc(t('navRank'))} ▾</summary><div class="devmenu">${link('/league', 'navRankLeague', 'league')}${link('/strategies', 'navStrategies', 'strategies')}</div></details>${link('/prices', 'navPrices', 'prices')}${link('/pacts', 'navPacts', 'pacts')}<span id="guideNav"${PAGES_OFF ? ' hidden' : ''}>${link('/guide', 'navGuide', 'guide')}</span>${link('/download', 'navDownload', 'download')}<details id="devNav" class="devnav"><summary class="${/^\/(api|data)(\/|$)/.test(location.pathname) ? 'on' : ''}">${esc(t('navDev'))} ▾</summary><div class="devmenu"><a href="/data">${esc(t('navDevData'))}</a><a href="/data/review" id="devNavReview" hidden>${esc(t('navDevReview'))}</a><a href="/api">${esc(t('navApi'))}</a></div></details><details id="adminNav" class="devnav" hidden><summary class="${/^\/admin(\/|$)/.test(location.pathname) ? 'on' : ''}">${esc(t('navAdmin'))} ▾</summary><div class="devmenu"><a href="/admin/api-keys">${esc(t('navAdminKeys'))}</a><a href="/data/review#rvAdmin">${esc(t('navAdminData'))}</a><a href="/admin/stats">${esc(t('navAdminStats'))}</a></div></details></nav>
-      <div class="right"><button type="button" class="gs-btn" id="gsBtn" aria-haspopup="dialog" aria-label="${esc(t('srchLabel'))}" title="${esc(t('srchLabel'))} (/ · Ctrl+K)">${SEARCH_SVG}<span class="gs-ph">${esc(t('srchBtn'))}…</span><kbd>/</kbd></button><a class="btn discord" href="${DISCORD_URL}" target="_blank" rel="noopener" title="Discord"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.4 18.4 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18.1a19.9 19.9 0 0 0 6 3l1.3-2.1a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.8 19.8 0 0 0 6-3c.5-5.2-.8-9.7-3.6-13.7zM8.3 15.4c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm7.4 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg><span>Discord</span></a><a class="btn coffee" href="${SUPPORT_URL}" target="_blank" rel="noopener">☕ ${esc(t('supButton'))}</a><button class="lang" id="themeSwitch"></button><select class="lang" id="leagueSwitch" aria-label="League"></select><select class="lang" id="langSwitch" aria-label="Language"></select><a class="btn" id="accBtn" href="/account">${esc(t('navAccount'))}</a></div>`;
-    // Recherche globale : bouton de l'en-tête (ordinateur) ou lien du menu (mobile).
+      <a class="brand" href="/" aria-label="TLI Companion">${ICON.flame}<span>TLI Companion</span></a>
+      <div class="site-menu" id="siteMenu">
+      <nav aria-label="Main">${link('/meta', 'navMeta', 'meta')}${link('/b', 'navPublicBuilds', 'pbuilds')}<span id="tobNav" hidden>${link('/builds/', 'navBuilds', 'builds')}${link('/guides', 'navGuides', 'guides')}</span><details id="rankNav" class="devnav"><summary${on(rankOn)}>${esc(t('navRank'))}${ICON.chev}</summary><div class="devmenu">${link('/league', 'navRankLeague', 'league')}${link('/strategies', 'navStrategies', 'strategies')}</div></details>${link('/prices', 'navPrices', 'prices')}${link('/pacts', 'navPacts', 'pacts')}<span id="guideNav"${PAGES_OFF ? ' hidden' : ''}>${link('/guide', 'navGuide', 'guide')}</span>${link('/download', 'navDownload', 'download')}<details id="devNav" class="devnav"><summary${on(/^\/(api|data)(\/|$)/.test(location.pathname))}>${esc(t('navDev'))}${ICON.chev}</summary><div class="devmenu"><a href="/data">${esc(t('navDevData'))}</a><a href="/data/review" id="devNavReview" hidden>${esc(t('navDevReview'))}</a><a href="/api">${esc(t('navApi'))}</a></div></details><details id="adminNav" class="devnav" hidden><summary${on(/^\/admin(\/|$)/.test(location.pathname))}>${esc(t('navAdmin'))}${ICON.chev}</summary><div class="devmenu"><a href="/admin/api-keys">${esc(t('navAdminKeys'))}</a><a href="/data/review#rvAdmin">${esc(t('navAdminData'))}</a><a href="/admin/stats">${esc(t('navAdminStats'))}</a></div></details></nav>
+      <div class="right"><button type="button" class="gs-btn" id="gsBtn" aria-haspopup="dialog" aria-label="${esc(t('srchLabel'))}" title="${esc(t('srchLabel'))} (/ or Ctrl+K)">${SEARCH_SVG}<span class="gs-ph">${esc(t('srchBtn'))}</span><kbd>/</kbd></button><select class="lang" id="leagueSwitch" aria-label="League"></select><select class="lang" id="langSwitch" aria-label="Language"></select><button type="button" class="icon-btn" id="themeSwitch"></button><a class="acc-btn${page === 'account' ? ' on' : ''}" id="accBtn" href="/account" aria-label="${esc(t('navAccount'))}">${ICON.user}<span>${esc(t('navAccount'))}</span></a></div>
+      </div>
+      <button type="button" class="icon-btn gs-mob" id="gsNav" aria-haspopup="dialog" aria-label="${esc(t('srchLabel'))}">${SEARCH_SVG}</button>
+      <button type="button" class="icon-btn nav-toggle" id="navToggle" aria-expanded="false" aria-controls="siteMenu" aria-label="${esc(t('navMenu'))}">${ICON.menu}</button>`;
+    // Recherche globale : bouton de l'en-tête (ordinateur) ou icône (mobile).
     for (const id of ['gsBtn', 'gsNav']) document.getElementById(id).onclick = (e) => { e.preventDefault(); openSearch(); };
-    // Menu Classement (ligue, stratégies) : se ferme en cliquant ailleurs.
-    const rk = document.getElementById('rankNav');
-    if (rk) document.addEventListener('click', (e) => { if (rk.open && !rk.contains(e.target)) rk.open = false; });
+    // Menu replié (mobile) : bouton, Échap, clic hors du menu.
+    const tg = document.getElementById('navToggle');
+    const setMenu = (open) => { header.classList.toggle('menu-open', open); tg.setAttribute('aria-expanded', String(open)); tg.innerHTML = open ? ICON.close : ICON.menu; };
+    tg.onclick = () => setMenu(!header.classList.contains('menu-open'));
+    if (!window.__navKeys) {
+      window.__navKeys = true;
+      document.addEventListener('keydown', (e) => { const h = document.querySelector('header.site'); if (e.key === 'Escape' && h && h.classList.contains('menu-open')) { h.querySelector('#navToggle').click(); h.querySelector('#navToggle').focus(); } });
+      document.addEventListener('click', (e) => {
+        const h = document.querySelector('header.site');
+        if (h && h.classList.contains('menu-open') && !h.contains(e.target)) h.querySelector('#navToggle').click();
+        // Menus déroulants (Classement, Dév, Admin) : se ferment en cliquant ailleurs.
+        document.querySelectorAll('header.site details.devnav[open]').forEach((d) => { if (!d.contains(e.target)) d.open = false; });
+      });
+    }
     document.getElementById('themeSwitch').onclick = () => setTheme(!isLight());
     setTheme(isLight());
     // Connecté (bêta) : le bouton Compte affiche le pseudo.
     fetch('/api/me/session', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
       const me = j && j.me;
       const b = document.getElementById('accBtn');
-      if (me && me.name && b) { b.textContent = me.name; window.ME = me; document.dispatchEvent(new Event('me')); }
+      if (me && me.name && b) { b.querySelector('span').textContent = me.name; b.title = me.name; window.ME = me; document.dispatchEvent(new Event('me')); }
       // TOB et guides : seulement pour les comptes qui y ont accès (fermés au public pour l'instant).
       const tn = document.getElementById('tobNav');
       if (tn && me && me.tob && !PAGES_OFF) tn.hidden = false;
       const gn = document.getElementById('guideNav');
       if (gn && !PAGES_OFF) gn.hidden = false;
       // Menu Dév (données du jeu, API) : public ; « Revue » seulement pour les validateurs des données et les admins.
-      const dn = document.getElementById('devNav');
       const rv = document.getElementById('devNavReview');
       if (rv && me && me.admin) rv.hidden = false;
       else if (rv && me && me.name) fetch('/api/datahub/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && d.validator) rv.hidden = false; }).catch(() => {});
-      if (dn) document.addEventListener('click', (e) => { if (dn.open && !dn.contains(e.target)) dn.open = false; });
       // Menu Admin (clés d'API, validateurs des données, bêta) : réservé aux admins.
       const an = document.getElementById('adminNav');
       if (an && me && me.admin) an.hidden = false;
-      if (an) document.addEventListener('click', (e) => { if (an.open && !an.contains(e.target)) an.open = false; });
     }).catch(() => {});
   }
+  // Pied de page : une ligne de liens, puis deux lignes de mentions. Discord et le soutien vivent ici, pas dans l'en-tête.
   const footer = document.querySelector('footer.site');
-  if (footer) footer.innerHTML = `<div class="free-pledge">💚 ${esc(t('freePledge'))}</div><div style="margin-bottom:8px"><a href="${SUPPORT_URL}" target="_blank" rel="noopener" style="color:#ffdd00">☕ ${esc(t('supFooter'))}</a></div><div>${esc(t('footerLine'))} · <a href="https://github.com/julien-szy/tli-companion" target="_blank" rel="noopener">${esc(t('openSource'))}</a></div><div>${esc(t('footerCredits'))}</div><div class="partners">🤝 ${esc(t('footerPartners'))} <a href="https://tlitoolkit.com" target="_blank" rel="noopener">TLI Toolkit</a> · <a href="https://github.com/tlidpscalc/TorchOfBuilding" target="_blank" rel="noopener">TorchOfBuilding</a></div><div style="margin-top:6px"><a href="/privacy">${LANG === 'fr' ? 'Confidentialité' : 'Privacy'}</a> · <a href="/terms">${LANG === 'fr' ? "Conditions d'utilisation" : 'Terms of use'}</a> · <a href="/why">${esc(t('navWhy'))}</a> · <a href="/data">${LANG === 'fr' ? 'Données du jeu' : 'Game data'}</a> · <a href="/api">${esc(t('navApi'))}</a> · <a href="${DISCORD_URL}" target="_blank" rel="noopener">Discord</a></div><div id="appVer" style="margin-top:8px"></div>`;
-  // Lien « Donner mon avis » (formulaire texte seul, voir openFeedback).
-  const fbl = document.createElement('div');
-  fbl.style.marginTop = '6px';
-  fbl.innerHTML = `<a href="#" id="fbOpen">💬 ${esc(t('fbLink'))}</a>`;
-  if (footer) { footer.prepend(fbl); document.getElementById('fbOpen').onclick = (e) => { e.preventDefault(); openFeedback(); }; }
-  // Version actuelle de l'app (pied de page + bouton Télécharger).
+  if (footer) {
+    const ext = (href, label) => `<a href="${href}" target="_blank" rel="noopener">${esc(label)}</a>`;
+    footer.innerHTML = `<nav class="ft-links" aria-label="Footer"><a href="/download" id="appVer">${esc(t('navDownload'))}</a>${ext(DISCORD_URL, 'Discord')}${ext(SUPPORT_URL, t('supFooter'))}<a href="#" id="fbOpen">${esc(t('fbLink'))}</a>${ext('https://github.com/julien-szy/tli-companion', t('openSource'))}<a href="/data">${esc(t('ftData'))}</a><a href="/api">${esc(t('navApi'))}</a><a href="/why">${esc(t('navWhy'))}</a><a href="/privacy">${esc(t('ftPrivacy'))}</a><a href="/terms">${esc(t('ftTerms'))}</a></nav>
+      <p>${esc(t('freePledge'))} ${esc(t('footerLine'))}</p>
+      <p>${esc(t('footerCredits'))} ${esc(t('footerPartners'))} ${ext('https://tlitoolkit.com', 'TLI Toolkit')} ${esc(t('footerAnd'))} ${ext('https://github.com/tlidpscalc/TorchOfBuilding', 'TorchOfBuilding')}.</p>`;
+    // Lien « Donner mon avis » (formulaire texte seul, voir openFeedback).
+    document.getElementById('fbOpen').onclick = (e) => { e.preventDefault(); openFeedback(); };
+  }
+  // Version actuelle de l'app (pied de page).
   fetch('/api/version').then((r) => r.json()).then((v) => {
     if (!v || !v.version) return;
     const f = document.getElementById('appVer');
-    if (f) f.innerHTML = `<a href="/download">TLI Companion v${v.version.replace(/[^\d.]/g, '')}</a>`;
-    const dl = document.querySelector('header.site nav a[href="/download"]');
-    if (dl && !dl.querySelector('.ver')) dl.insertAdjacentHTML('beforeend', ` <span class="ver">v${v.version.replace(/[^\d.]/g, '')}</span>`);
+    if (f) f.textContent = t('ftDownloadV', { v: v.version.replace(/[^\d.]/g, '') });
   }).catch(() => {});
 }
 
@@ -522,7 +559,15 @@ function renderLayout() {
 // recherche est un seul GET /api/search (héros, builds publics, fiches de /data, objets avec un prix), retardé pendant
 // la frappe et gardé en mémoire. Les pages du site sont cherchées ici, sans requête.
 const SEARCH_SVG = '<svg class="gs-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
-const SEARCH_EMOJI = { hero: '🦸', build: '📋', skill: '✨', legendary: '👑', item: '💎', data: '📚', page: '🧭' };
+const SEARCH_ICON = {
+  hero: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+  build: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>',
+  skill: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
+  legendary: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8 4 4 5-7 5 7 4-4-2 11H5z"/></svg>',
+  item: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12l3 6-9 12L3 9z"/><path d="M3 9h18"/></svg>',
+  data: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM4 10h16M10 10v9"/></svg>',
+  page: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/></svg>',
+};
 const SEARCH_PAGES = [['/meta', 'navMeta'], ['/b', 'navPublicBuilds'], ['/league', 'navRankLeague'], ['/strategies', 'navStrategies'], ['/prices', 'navPrices'], ['/pacts', 'navPacts'], ['/data', 'navDevData'], ['/download', 'navDownload'], ['/api', 'navApi']];
 const searchNorm = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
 const searchCache = new Map();
@@ -555,12 +600,12 @@ function openSearch() {
       else if (e.key === 'Enter') { const o = opts[searchSel] || opts[0]; if (o) { e.preventDefault(); location.href = o.href; } }
     });
     box.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); closeSearch(); } });
-    // Image introuvable : l'emoji du groupe à sa place (pas d'onerror en ligne, la CSP l'interdit).
+    // Image introuvable : l'icône du groupe à sa place (pas d'onerror en ligne, la CSP l'interdit).
     box.addEventListener('error', (e) => {
       const img = e.target;
       if (img.tagName !== 'IMG' || !img.classList.contains('gs-pic')) return;
       const g = img.closest('.gs-group');
-      img.outerHTML = `<span class="gs-pic gs-emo" aria-hidden="true">${SEARCH_EMOJI[g && g.dataset.g] || '•'}</span>`;
+      img.outerHTML = `<span class="gs-pic gs-emo" aria-hidden="true">${SEARCH_ICON[g && g.dataset.g] || SEARCH_ICON.page}</span>`;
     }, true);
     box.addEventListener('mousemove', (e) => { const o = e.target.closest('.gs-opt'); if (o) searchActive(+o.dataset.i, true); });
   }
@@ -592,7 +637,7 @@ async function runSearch(raw) {
   const q = String(raw || '').trim().slice(0, 60);
   const low = searchNorm(q);
   const pages = SEARCH_PAGES.filter(([href, key]) => !low || searchNorm(`${t(key)}\n${STR.en[key] || ''}\n${href}`).includes(low))
-    .map(([href, key]) => ({ name: t(key), url: href, emoji: SEARCH_EMOJI.page }));
+    .map(([href, key]) => ({ name: t(key), url: href, emoji: null }));
   if (q.length < 2) return showSearch(q, [{ id: 'page', items: pages }], q ? t('srchHint') : '');
   if (searchCtl) searchCtl.abort();
   let data = searchCache.get(LANG + '\n' + low);
@@ -619,10 +664,10 @@ async function runSearch(raw) {
 function showSearch(q, groups, note) {
   const list = document.getElementById('gsList');
   let i = 0;
-  const pic = (x, g) => (x.icon ? `<img class="gs-pic${g === 'hero' ? ' round' : ''}" src="${esc(x.icon)}" alt="" loading="lazy">` : `<span class="gs-pic gs-emo" aria-hidden="true">${x.emoji || SEARCH_EMOJI[g] || '•'}</span>`);
-  const sub = (x, g) => (g === 'hero' ? [x.sub, x.count ? t('srchBuildsN', { n: x.count }) : t('srchSeeBuilds')] : [x.sub]).filter(Boolean).join(' · ');
-  list.innerHTML = (note ? `<div class="gs-note">${esc(note)}</div>` : '') + groups.filter((g) => g.items.length).map((g) => `<div class="gs-group" data-g="${esc(g.id)}" role="group" aria-label="${esc(t('srchG_' + g.id))}"><div class="gs-gh" aria-hidden="true">${SEARCH_EMOJI[g.id] || ''} ${esc(t('srchG_' + g.id))}</div>
-    ${g.items.map((x) => `<div class="gs-row"><a class="gs-opt" role="option" id="gsO${i}" data-i="${i++}" href="${esc(x.url)}" aria-selected="false">${pic(x, g.id)}<span class="gs-txt"><b>${searchMark(x.name, q)}</b>${sub(x, g.id) ? `<small>${esc(sub(x, g.id))}</small>` : ''}</span></a>${x.price && x.price !== x.url ? `<a class="gs-price" href="${esc(x.price)}">💰 ${esc(t('srchPrice'))}</a>` : x.price ? `<span class="gs-price on">💰 ${esc(t('srchPrice'))}</span>` : ''}</div>`).join('')}</div>`).join('');
+  const pic = (x, g) => (x.icon ? `<img class="gs-pic${g === 'hero' ? ' round' : ''}" src="${esc(x.icon)}" alt="" loading="lazy">` : `<span class="gs-pic gs-emo" aria-hidden="true">${SEARCH_ICON[g] || SEARCH_ICON.page}</span>`);
+  const sub = (x, g) => (g === 'hero' ? [x.sub, x.count ? t('srchBuildsN', { n: x.count }) : t('srchSeeBuilds')] : [x.sub]).filter(Boolean).join(', ');
+  list.innerHTML = (note ? `<div class="gs-note">${esc(note)}</div>` : '') + groups.filter((g) => g.items.length).map((g) => `<div class="gs-group" data-g="${esc(g.id)}" role="group" aria-label="${esc(t('srchG_' + g.id))}"><div class="gs-gh" aria-hidden="true">${esc(t('srchG_' + g.id))}</div>
+    ${g.items.map((x) => `<div class="gs-row"><a class="gs-opt" role="option" id="gsO${i}" data-i="${i++}" href="${esc(x.url)}" aria-selected="false">${pic(x, g.id)}<span class="gs-txt"><b>${searchMark(x.name, q)}</b>${sub(x, g.id) ? `<small>${esc(sub(x, g.id))}</small>` : ''}</span></a>${x.price && x.price !== x.url ? `<a class="gs-price" href="${esc(x.price)}">${esc(t('srchPrice'))}</a>` : x.price ? `<span class="gs-price on">${esc(t('srchPrice'))}</span>` : ''}</div>`).join('')}</div>`).join('');
   searchActive(q.length >= 2 && i ? 0 : -1);
 }
 // Raccourcis : « / » (hors champ de saisie) et Ctrl+K / ⌘K, sur toutes les pages qui ont l'en-tête.

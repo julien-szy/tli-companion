@@ -30,8 +30,9 @@ const { GROUP_MAX, TOTAL_MAX, SEARCH_RATE } = require('../server/siteSearch');
   assert.ok(layout.includes("fetch('/api/me/session'") && !layout.includes("fetch('/api/me',"), 'en-tête : pas de 401 pour un visiteur');
   assert.ok(!/fetch\([^)]*\/api\/search/.test(layout.slice(0, layout.indexOf('async function runSearch'))), 'aucune recherche avant la frappe');
   const css = fs.readFileSync(path.join(pub, 'style.css'), 'utf8');
-  const light = fs.readFileSync(path.join(pub, 'style.light.css'), 'utf8');
-  for (const sel of ['.gs-bg', '.gs-opt', 'header.site .gs-btn', '.meta-pb']) assert.ok(css.includes(sel) && light.includes(sel), `${sel} : thème sombre et clair`);
+  for (const sel of ['.gs-bg', '.gs-opt', 'header.site .gs-btn', '.meta-pb']) assert.ok(css.includes(sel), sel);
+  // Thème clair : mêmes jetons, autres valeurs (html.light), plus de feuille générée pour le site.
+  assert.ok(/html\.light\s*\{[^}]*--bg:/.test(css) && layout.includes("classList.toggle('light'"), 'thème clair par la classe html.light');
   const meta = fs.readFileSync(path.join(pub, 'meta.js'), 'utf8');
   assert.ok(meta.includes('/b?tree=') && meta.includes("/api/v/builds?limit=1"), 'Méta : lien vers les builds publics du héros (?tree=, comme pbuilds.js)');
   assert.ok(fs.readFileSync(path.join(pub, 'pbuilds.js'), 'utf8').includes("'tree'"), 'la liste /b lit bien ?tree=');
