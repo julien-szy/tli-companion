@@ -1,8 +1,8 @@
 # Audit design de l'app TLI Companion (Electron)
 
 Date : 17/12/2026, app 2.4.8, thème Graphite (défaut) et Clair, fenêtre 1180 × 760, widget en jeu 340 × 520.
-Captures « avant » : `docs/design/app-shots/before-dark/` et `before-light/` ; « après » : `after-dark/` et `after-light/`
-(un fichier par onglet, `tabs-<onglet>.png`, plus `overlay-expanded.png` / `overlay-collapsed.png` pour le widget).
+Captures « avant » : `docs/design/app-shots/before-dark/` et `before-light/` ; « après » : `after-dark/` (anglais) et `after-light-fr/` (français) ; anciens thèmes et styles du widget toujours appliqués : `other-themes/`
+(un fichier par onglet, `tabs-<onglet>.jpg`, plus `overlay-expanded.jpg` / `overlay-collapsed.jpg` pour le widget, posé sur un fond neutre).
 Captures faites avec `show:false` + `capturePage()` (aucune fenêtre affichée), sur une copie des données de l'utilisateur.
 
 Suite de `docs/design/audit.md` (le site). Direction retenue : **A « Registre »**.
