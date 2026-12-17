@@ -1,0 +1,79 @@
+/* Style « Registre » du widget et de la page OBS (défaut depuis 2.5.0) : les jetons de l'app et du site,
+   fond neutre presque opaque, chiffres en Barlow Condensed, l'or du Flame Elementium pour l'enregistrement
+   et le FE/h. Pas de tuile, de dégradé ni de lueur : des filets fins séparent les blocs. */
+@import url("../fonts/fonts.css");
+:root {
+  --bg: rgba(16, 19, 23, calc(0.93 * var(--bga))); --card: #161a20; --page: #101317;
+  --line: rgba(255,255,255,.08); --text: #dce1e8; --muted: #9aa3b0;
+  --accent: #e9b44c; --cu: #e9b44c; --tile: #1d222a; --tile2: #282e38; --pos: #5bd48a; --neg: #f2706b; --rec: #5bd48a;
+  --f-num: "Barlow Condensed", "Bahnschrift SemiCondensed", "Arial Narrow", sans-serif;
+}
+body.solid { --bg: rgba(16, 19, 23, var(--bga)); }
+html, body { font-family: Barlow, "Segoe UI", system-ui, sans-serif; }
+.panel, .rec, .pausebtn, .now, .stat, .lp-c, .unpriced, .hcnote, .dsw, .smenu, .mapsum, .warn, .stock, .pubask, .updready { border-radius: 5px !important; }
+
+/* ---------- Widget ---------- */
+.panel { border: 1px solid rgba(255,255,255,calc(0.07 * var(--bga) + .04)); box-shadow: none; }
+.bar { background: rgba(13,16,19,calc(0.9 * var(--bga))); border-bottom: 1px solid var(--line); }
+.rec { height: 24px; font: 600 12px Barlow, "Segoe UI", sans-serif; background: transparent; color: var(--accent); border: 1px solid rgba(233,180,76,.55); }
+.rec:hover { background: rgba(233,180,76,.12); }
+.rec.on { background: var(--accent); color: #2a1d05; border-color: var(--accent); }
+.rec.on:hover { background: #f0c262; }
+.rec.on .ic { background: #2a1d05; }
+.rec.paused { background: transparent; color: var(--muted); border-color: rgba(154,163,176,.45); }
+.pausebtn { width: 24px; height: 24px; border-color: var(--line); }
+.mini b { font-family: var(--f-num); font-size: 18px; font-weight: 700; color: var(--pos); }
+.mini small { font-size: 11.5px; }
+.k { font-size: 11.5px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted); }
+.body { gap: 6px; }
+
+/* Carte en cours : un bloc plat, le chiffre en condensé. */
+.now { background: rgba(29,34,42,calc(0.7 * var(--bga) + .1)); border: 0; padding: 6px 9px; }
+.now .big b { font-family: var(--f-num); font-size: 28px; font-weight: 700; letter-spacing: 0; }
+.now .sub span:first-child { color: var(--muted); }
+.now .subz { border-top-style: solid; }
+.now .time { font-family: var(--f-num); font-size: 14px; }
+
+/* 3 chiffres de la session : une ligne coupée par des filets, pas trois tuiles. */
+.grid { gap: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.stat { background: transparent; border: 0; border-left: 1px solid var(--line); border-radius: 0 !important; padding: 4px 8px; }
+.stat:first-child { border-left: 0; padding-left: 2px; }
+.stat .v { font-family: var(--f-num); font-size: 19px; font-weight: 700; }
+.line { font-size: 11.5px; }
+.line b, .tart b, .row .val, .now .time, .row .q, .row .up1, .prate b { font-family: var(--f-num); font-variant-numeric: tabular-nums; }
+.line b, .tart b { font-size: 14px; }
+.row { background: transparent; border-bottom: 1px solid var(--line); border-radius: 0; padding: 2px 2px; margin: 0; font-size: 12.5px; }
+.row .val { font-size: 14px; font-weight: 600; }
+@keyframes flash { from { background: rgba(233,180,76,.22); } to { background: transparent; } }
+.tbar { height: 5px; background: rgba(255,255,255,.09); border-radius: 1px; }
+.tbar i { background: var(--muted); border-radius: 1px; }
+.tart.ready .tbar i { background: var(--accent); }
+.dsw { border: 1px solid var(--line); }
+.smenu { background: #161a20; border: 1px solid #282e38; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.smenu button { border-radius: 3px; }
+.unpriced { color: var(--accent); background: transparent; border: 1px solid rgba(233,180,76,.45); }
+.unpriced:hover { background: rgba(233,180,76,.12); }
+.hcnote { color: var(--neg); background: transparent; border: 1px solid rgba(242,112,107,.5); }
+.warn { background: transparent; border: 1px solid var(--line); border-left: 3px solid var(--accent); color: var(--text); }
+.stock { background: rgba(16,19,23,.6); border: 1px solid var(--line); border-left: 3px solid var(--accent); color: var(--text); }
+.stock.last { border-left-color: var(--neg); color: var(--text); background: rgba(242,112,107,.12); }
+.mapsum { background: transparent; }
+.pubask { background: transparent; border: 1px solid var(--line); border-left: 3px solid var(--accent); }
+.pubask button.yes { background: var(--accent); color: #2a1d05; }
+.updready { background: transparent; border: 1px solid var(--line); border-left: 3px solid var(--pos); color: var(--text); }
+.lockhint { background: var(--accent); color: #2a1d05; border-radius: 5px; box-shadow: none; }
+.phead .pdone { background: var(--accent); color: #2a1d05; }
+.phead .pdone:hover { background: #f0c262; color: #2a1d05; }
+body.pane .phead { text-transform: none; letter-spacing: 0; font-size: 11.5px; }
+.prate b { font-size: 26px; }
+.pdrop { box-shadow: none; }
+
+/* ---------- Page OBS / téléphone ---------- */
+.lp-c { border: 1px solid var(--line); }
+.lp-k { letter-spacing: 0; text-transform: none; }
+.lp-v { font-family: var(--f-num); font-weight: 700; font-size: 32px; letter-spacing: 0; }
+#lProfit.pos { color: var(--pos); }
+.lp-title { color: var(--text); font-weight: 600; }
+.lp-drops li { background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 5px 4px; margin-bottom: 0; }
+.lp-drops b { font-family: var(--f-num); font-size: 16px; }
+.lp-alert { background: transparent; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 5px; }
