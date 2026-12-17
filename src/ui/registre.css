@@ -32,8 +32,8 @@ html.light {
   --bg: #f3f4f6; --surface: #ffffff; --raised: #eceef2; --rule: #d6dae1; --rule-soft: #e6e9ee;
   --text: #171b21; --soft: #3c4450; --muted: #5f6977;
   /* FE et gain plus foncés que la maquette (#a8740f : 4,1:1, #1d8a4b : 4,4:1 sur blanc) pour passer 4,5:1. */
-  --fe: #8f620b; --fe-ink: #ffffff; --fe-hover: #7a5309;
-  --gain: #187a42; --loss: #c43c37; --warn: #8a5d06;
+  --fe: #8f6300; --fe-ink: #ffffff; --fe-hover: #7a5309;
+  --gain: #18783f; --loss: #c43c37; --warn: #8a5d06;
   --fire: #c94a12; --cold: #0f7fb5; --lightning: #8f7100; --erosion: #7a3fc4; --physical: #6b6455;
   --acc-rgb: 143,98,11; --accent-bg: rgba(143,98,11,.10);
   color-scheme: light;
