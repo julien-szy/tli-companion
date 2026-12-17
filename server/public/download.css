@@ -1,0 +1,70 @@
+/* /download (lot 1 de la refonte, direction A « Registre ») : installer d'abord, puis les notes de version.
+   Jetons seulement : voir docs/design/tokens.md. */
+
+.d-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s-4) var(--s-6); padding: var(--s-5) 0; border-bottom: var(--bw) solid var(--rule); }
+.d-head h1 { font: 700 var(--fs-44)/var(--lh-tight) var(--f-num); }
+.d-head h1 + p { margin-top: var(--s-2); font-size: var(--fs-17); color: var(--soft); }
+.d-get { display: flex; flex-direction: column; align-items: flex-end; gap: var(--s-2); }
+.d-ver { font-size: var(--fs-13); color: var(--muted); text-align: right; }
+.d-get .btn[aria-disabled] { cursor: default; color: var(--muted); }
+
+.dl h2 { font: 700 var(--fs-22)/var(--lh-tight) var(--f-num); margin-bottom: var(--s-4); }
+.dl h3 { font-size: var(--fs-17); font-weight: 600; }
+
+/* Haut de page : installation à gauche, notes de version à droite. */
+.d-top { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--s-6); padding: var(--s-6) 0; border-bottom: var(--bw) solid var(--rule); }
+
+.d-steps { list-style: none; margin: 0 0 var(--s-5); padding: 0; counter-reset: st; }
+.d-steps li { counter-increment: st; display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: var(--s-2); padding: var(--s-3) 0; border-top: var(--bw) solid var(--rule-soft); color: var(--soft); }
+.d-steps li:first-child { border-top: 0; padding-top: 0; }
+.d-steps li::before { content: counter(st) "."; grid-row: span 2; font: 600 var(--fs-15)/var(--lh-text) var(--f-num); color: var(--muted); }
+.d-steps b { color: var(--text); font-weight: 600; }
+
+.d-req { width: 100%; margin-top: var(--s-2); }
+.d-req th, .d-req td { padding-left: 0; }
+.d-req th { width: 45%; font: 600 var(--fs-14) var(--f-ui); color: var(--text); background: none; }
+.d-req td { color: var(--soft); }
+.d-req tr:last-child th, .d-req tr:last-child td { border-bottom: 0; }
+
+.d-sha { margin-top: var(--s-4); font-size: var(--fs-12); color: var(--muted); }
+.d-sha code { display: block; margin-top: var(--s-1); font: var(--fs-12) var(--f-code); color: var(--soft); word-break: break-all; user-select: all; }
+
+/* Notes de version : une version par bloc, filet entre deux, pas de cartes. */
+.d-rel { padding: var(--s-3) 0; border-top: var(--bw) solid var(--rule-soft); }
+.d-pn > .d-rel:first-child { border-top: 0; padding-top: 0; }
+.d-rel h3 { display: flex; align-items: baseline; gap: var(--s-3); margin-bottom: var(--s-1); }
+.d-rel h3 .num { font: 700 var(--fs-17) var(--f-num); }
+.d-rel time { font-size: var(--fs-13); font-weight: 400; color: var(--muted); }
+.d-rel ul { margin: 0 0 0 var(--s-5); color: var(--soft); }
+.d-rel li + li { margin-top: var(--s-1); }
+.d-older { border-top: var(--bw) solid var(--rule-soft); padding-top: var(--s-3); }
+.d-older summary { cursor: pointer; font-weight: 600; color: var(--soft); }
+.d-older summary:hover { color: var(--text); }
+
+/* Sections suivantes : titre à gauche, contenu à droite (comme l'accueil). */
+.d-row { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: var(--s-6); padding: var(--s-6) 0; border-bottom: var(--bw) solid var(--rule); }
+.d-row:last-child { border-bottom: 0; }
+.d-row h3 + * { margin-top: var(--s-2); }
+.d-row h3:not(:first-child) { margin-top: var(--s-5); }
+.d-help { margin: 0 0 0 var(--s-5); color: var(--soft); }
+.d-help li + li { margin-top: var(--s-1); }
+.d-soft { margin-top: var(--s-3); color: var(--soft); max-width: 70ch; }
+.d-path { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-2); }
+.d-path code { flex: 1; min-width: 0; padding: var(--s-2) var(--s-3); font: var(--fs-13) var(--f-code); background: var(--raised); border: var(--bw) solid var(--rule); border-radius: var(--r-1); word-break: break-all; user-select: all; }
+
+.d-faq details { padding: var(--s-3) 0; border-top: var(--bw) solid var(--rule-soft); }
+.d-faq details:first-child { border-top: 0; padding-top: 0; }
+.d-faq summary { cursor: pointer; font-weight: 600; }
+.d-faq details p { margin-top: var(--s-2); color: var(--soft); max-width: 70ch; }
+
+@media (max-width: 1000px) {
+  .d-top, .d-row { grid-template-columns: 1fr; gap: var(--s-5); }
+  .d-row { gap: 0; }
+}
+@media (max-width: 700px) {
+  .d-head h1 { font-size: var(--fs-30); }
+  .d-get { align-items: stretch; width: 100%; }
+  .d-get .btn { justify-content: center; }
+  .d-ver { text-align: left; }
+  .d-path { flex-direction: column; align-items: stretch; }
+}

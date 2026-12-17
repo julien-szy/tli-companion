@@ -1,0 +1,69 @@
+/* Accueil (lot 1 de la refonte, direction A « Registre »). Jetons seulement : voir docs/design/tokens.md. */
+
+/* ---------- Héros : le texte à gauche, un relevé de session à droite ---------- */
+.h-hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s-6); align-items: start; padding: var(--s-6) 0; border-bottom: var(--bw) solid var(--rule); }
+.h-pitch h1 { font: 700 var(--fs-52)/1.02 var(--f-num); max-width: 14ch; text-wrap: balance; }
+.h-lead { margin-top: var(--s-4); font-size: var(--fs-17); line-height: var(--lh-text); color: var(--soft); max-width: 46ch; }
+.h-ctas { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-5); }
+.h-fine { margin-top: var(--s-3); font-size: var(--fs-13); color: var(--muted); }
+
+.ledger { margin: 0; border: var(--bw) solid var(--rule); border-radius: var(--r-2); background: var(--surface); overflow: hidden; }
+.ledger figcaption { padding: var(--s-2) var(--s-4); font-size: var(--fs-12); color: var(--muted); border-bottom: var(--bw) solid var(--rule-soft); }
+.ledger-sum { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-4); padding: var(--s-3) var(--s-4); border-bottom: var(--bw) solid var(--rule); }
+.ledger-sum p { display: flex; flex-direction: column; gap: var(--s-1); font-size: var(--fs-14); color: var(--muted); }
+.ledger-sum b { font: 700 var(--fs-30)/1 var(--f-num); font-variant-numeric: tabular-nums; }
+.ledger-rate { text-align: right; align-items: flex-end; }
+.ledger-rate b { font-size: var(--fs-22); color: var(--text); }
+.ledger table { width: 100%; }
+.ledger td { white-space: nowrap; }
+.ledger th:first-child, .ledger td:first-child { padding-left: var(--s-4); }
+.ledger th:last-child, .ledger td:last-child { padding-right: var(--s-4); }
+.ledger tbody tr:last-child td { border-bottom: 0; }
+
+/* ---------- La preuve, en une ligne ---------- */
+.h-proof { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-6); padding: var(--s-4) 0; border-bottom: var(--bw) solid var(--rule); color: var(--soft); }
+.h-proof:not(:has(> span:not([hidden]))) { display: none; }
+.h-proof b { font: 700 var(--fs-22)/1 var(--f-num); color: var(--text); }
+
+/* ---------- Sections en registre : titre à gauche, contenu à droite ---------- */
+.h-row { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: var(--s-6); padding: var(--s-6) 0; border-bottom: var(--bw) solid var(--rule); }
+.h-row > header h2 { font: 700 var(--fs-30)/var(--lh-tight) var(--f-num); }
+.h-row > header p { margin-top: var(--s-2); font-size: var(--fs-14); color: var(--muted); }
+
+/* Liste de définitions : une ligne par élément, pas de cartes. */
+.h-list { margin: 0; }
+.h-list > div { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--s-1) var(--s-5); padding: var(--s-3) 0; border-top: var(--bw) solid var(--rule-soft); }
+.h-list > div:first-child { border-top: 0; padding-top: 0; }
+.h-list dt { font-weight: 600; }
+.h-list dd { margin: 0; color: var(--soft); max-width: 70ch; }
+.h-list dd a { white-space: nowrap; }
+
+.h-shotbox { margin-bottom: var(--s-5); overflow-x: auto; }
+.h-shot { display: block; width: 100%; height: auto; border: var(--bw) solid var(--rule); border-radius: var(--r-2); background: var(--raised); }
+
+.h-faq details { padding: var(--s-3) 0; border-top: var(--bw) solid var(--rule-soft); }
+.h-faq details:first-child { border-top: 0; padding-top: 0; }
+.h-faq summary { cursor: pointer; font-weight: 600; }
+.h-faq details p { margin-top: var(--s-2); color: var(--soft); max-width: 70ch; }
+
+.h-sup { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-5); }
+.h-sup p { color: var(--soft); max-width: 60ch; flex: 1 1 320px; }
+
+/* ---------- Fin de page : une phrase et le bouton ---------- */
+.h-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-4); padding: var(--s-6) 0 var(--s-2); }
+.h-end h2 { font: 700 var(--fs-22)/var(--lh-tight) var(--f-num); }
+.h-end p { margin-top: var(--s-1); color: var(--soft); }
+
+@media (max-width: 1000px) {
+  .h-hero { grid-template-columns: 1fr; gap: var(--s-5); padding-top: var(--s-5); }
+  .h-row { grid-template-columns: 1fr; gap: var(--s-4); }
+}
+@media (max-width: 700px) {
+  .h-pitch h1 { font-size: var(--fs-44); }
+  .h-list > div { grid-template-columns: 1fr; }
+  .ledger th:first-child, .ledger td:first-child { padding-left: var(--s-3); }
+  .ledger th:last-child, .ledger td:last-child { padding-right: var(--s-3); }
+  .ledger td { white-space: normal; }
+  .h-end .btn { width: 100%; justify-content: center; }
+  .h-shot { width: 760px; max-width: none; } /* lisible : on fait défiler la capture plutôt que de la réduire */
+}
