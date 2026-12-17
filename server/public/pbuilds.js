@@ -99,9 +99,19 @@ const F = { tree: '', skill: '', item: [], trait: [], q: '', levelMin: '', level
   for (const k of ['tree', 'skill', 'q', 'levelMin', 'levelMax', 'dpsMin', 'dpsMax', 'sort', 'dir']) if (p.get(k)) F[k] = p.get(k);
   for (const k of ['item', 'trait']) F[k] = p.getAll(k).filter(Boolean);
 })();
-// Vue : cartes (par défaut) ou table ; ?view=table dans l'adresse, sinon le dernier choix (localStorage).
+// Vue : table ou cartes ; ?view= dans l'adresse, sinon le dernier choix (localStorage), sinon la table sur bureau et
+// les cartes sur téléphone (sous 701 px, la table perd trop de colonnes).
 const VIEW_KEY = 'pbView';
-let VIEW = (() => { const v = new URLSearchParams(location.search).get('view') || (() => { try { return localStorage.getItem(VIEW_KEY); } catch { return ''; } })(); return v === 'table' ? 'table' : 'cards'; })();
+const VIEW_DEF = window.matchMedia && window.matchMedia('(max-width: 700px)').matches ? 'cards' : 'table';
+let VIEW = (() => {
+  const v = new URLSearchParams(location.search).get('view') || (() => { try { return localStorage.getItem(VIEW_KEY); } catch { return ''; } })();
+  return v === 'table' || v === 'cards' ? v : VIEW_DEF;
+})();
+// Icônes de la bascule de vue : SVG en trait de 1,8 px (docs/design/tokens.md, règle 7).
+const VIEW_IC = {
+  table: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  cards: '<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>',
+};
 const st = { data: null, rows: [], open: { skill: false, item: false, trait: false }, fq: '', seq: 0 };
 function params(extra = {}) {
   const p = new URLSearchParams();
@@ -115,7 +125,7 @@ function syncUrl() {
   const p = params();
   if (p.get('sort') === 'date' && !F.dir) p.delete('sort');
   for (const k of ['dpsMin', 'dpsMax']) if (F[k]) p.set(k, F[k]);
-  if (VIEW === 'table') p.set('view', 'table');
+  if (VIEW !== VIEW_DEF) p.set('view', VIEW);
   const lang = new URLSearchParams(location.search).get('lang');
   if (lang) p.set('lang', lang);
   const qs = p.toString();
@@ -150,7 +160,7 @@ const NARROW = matchMedia('(max-width: 900px)');
 function shell() {
   document.title = `${ps('title')} — TLI Companion`;
   main.innerHTML = `
-    <div class="pb-head"><div><h1>${esc(ps('title'))}</h1><p class="muted">${esc(ps('sub'))}</p></div><a class="btn primary" href="/v">＋ ${esc(ps('viewer'))}</a></div>
+    <div class="pb-head"><div><h1>${esc(ps('title'))}</h1><p class="muted">${esc(ps('sub'))}</p></div><a class="btn primary" href="/v">${esc(ps('viewer'))}</a></div>
     <div class="pb-heroes" id="pbHeroes"></div>
     <div class="pb-body">
       <aside class="pb-side" id="pbSide">
@@ -172,7 +182,7 @@ function shell() {
         </div>
         <div class="pb-tools">
           <div class="pb-seg" id="pbSort" role="group" aria-label="${esc(ps('sortBy'))}"><span class="pb-seg-l">${esc(ps('sortBy'))}</span>${[['date', 'sRecent'], ['dps', 'sDps'], ['popular', 'sPopular']].map(([k, l]) => `<button type="button" data-act="sortby" data-v="${k}">${esc(ps(l))}</button>`).join('')}</div>
-          <div class="pb-seg" id="pbView" role="group">${[['cards', 'vCards', '▦'], ['table', 'vTable', '☰']].map(([k, l, ic]) => `<button type="button" data-act="view" data-v="${k}" title="${esc(ps(l))}"><span aria-hidden="true">${ic}</span> ${esc(ps(l))}</button>`).join('')}</div>
+          <div class="pb-seg" id="pbView" role="group">${[['table', 'vTable'], ['cards', 'vCards']].map(([k, l]) => `<button type="button" data-act="view" data-v="${k}" title="${esc(ps(l))}"><svg class="pb-vic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${VIEW_IC[k]}</svg>${esc(ps(l))}</button>`).join('')}</div>
         </div>
         <div id="pbTable"><p class="muted">${esc(ps('loading'))}</p></div>
       </section>
