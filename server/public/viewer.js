@@ -603,12 +603,12 @@ function itemCard(it, slot) {
   // Organe greffé (pièce Vorax) : nom du légendaire, avec son image et un lien vers sa fiche /data (tob-icons.json, organ).
   const oName = it.craft && it.craft.organ && it.craft.organ.legendary ? String(it.craft.organ.legendary) : '';
   const oInfo = oName && ICONS.organ && ICONS.organ[oName];
-  const organ = !oName ? '' : ` · ${oInfo ? `<a class="organ-l" href="/data?k=goods&amp;id=${encodeURIComponent(oInfo.id)}">${oInfo.icon ? `<img src="${esc(oInfo.icon)}" alt="" loading="lazy">` : ''}${esc(oName)}</a>` : esc(oName)}`;
+  const organ = !oName ? '' : `, ${oInfo ? `<a class="organ-l" href="/data?k=goods&amp;id=${encodeURIComponent(oInfo.id)}">${oInfo.icon ? `<img src="${esc(oInfo.icon)}" alt="" loading="lazy">` : ''}${esc(oName)}</a>` : esc(oName)}`;
   const body = secs
     ? secs.map((sct) => `<div class="isec"><div class="isec-k">${esc(vs('sec')[sct.key] || sct.key)}${sct.key === 'organ' ? organ : ''}</div><ul class="lines">${sct.idx.map((k) => all[k]).filter((x) => x.t).map(li).join('')}</ul></div>`).join('')
     : '';
   const shown = all.filter((x) => x.t);
-  const tag = corr ? `<span class="tag corr">${esc(vs('corroded'))} · ${esc(corr)}</span>` : '';
+  const tag = corr ? `<span class="tag corr">${esc(vs('corroded'))}, ${esc(corr)}</span>` : '';
   return `<div class="bv-item r-${r}">
     <div class="ihead">${iconImg(ic, 'gic')}<div><div class="slot">${esc(slot || it.slot || '')}</div><div class="iname"><span${dxAttr(it.name, 'legendary,item,goods')}>${esc(it.name || '?')}</span></div>${base && base !== it.name ? `<div class="muted small"><span${dxAttr(base, 'item')}>${esc(base)}</span></div>` : ''}${tag}</div></div>
     ${body || (shown.length ? `<ul class="lines">${shown.map(li).join('')}</ul>` : '')}</div>`;
@@ -640,7 +640,7 @@ function summaryHtml(v, items) {
   const row = (k, val) => (val ? `<div class="sr"><span>${esc(k)}</span><b>${val}</b></div>` : '');
   const dps = buildDps(v.tlicompanion ? v : st.build, st.lo);
   return `<aside class="bv-sum"><h3>${esc(vs('summary'))}</h3>
-    ${row(vs('sumHero'), esc([hname ? hname.trim() : htitle, h ? h.name : slugName(v.traits && v.traits.tree)].filter(Boolean).join(' · ')))}
+    ${row(vs('sumHero'), esc([hname ? hname.trim() : htitle, h ? h.name : slugName(v.traits && v.traits.tree)].filter(Boolean).join(', ')))}
     ${row(vs('sumLevel'), st.build.character_level ? esc(String(st.build.character_level)) : '')}
     ${L.length > 1 ? row(vs('sumLoadout'), esc(L[st.lo].name)) : ''}
     ${row(vs('dps'), dps ? esc(compact(dps.value)) : '')}
@@ -719,7 +719,7 @@ function supportHtml(s) {
   const extra = [];
   if (s.stars) extra.push('★'.repeat(Math.max(1, Math.min(5, Number(s.stars) || 1))));
   if (s.bonus) extra.push(String(s.bonus));
-  return `<li class="sk-row">${iconImg(skillIcon(s.name), 'sic')}<div class="sk-n"><span${dxAttr(s.name, 'skill')}>${esc(s.name)}</span>${extra.length ? ` <span class="muted small">${esc(extra.join(' · '))}</span>` : ''}${isMedium(s) ? '' : linesHtml(s.lines, 'lines small')}</div><span class="sk-lv">${lvOf(s) ? lvNum(lvOf(s)) : ''}</span></li>`;
+  return `<li class="sk-row">${iconImg(skillIcon(s.name), 'sic')}<div class="sk-n"><span${dxAttr(s.name, 'skill')}>${esc(s.name)}</span>${extra.length ? ` <span class="muted small">${esc(extra.join(', '))}</span>` : ''}${isMedium(s) ? '' : linesHtml(s.lines, 'lines small')}</div><span class="sk-lv">${lvOf(s) ? lvNum(lvOf(s)) : ''}</span></li>`;
 }
 // Compétences : liste à gauche (actives avec leur niveau, puis passives) ; la compétence choisie à droite, dans un
 // hexagone entouré de ses 5 emplacements de soutien (le 1er, en haut, reçoit l'Activation Medium). Survol ou clic sur
@@ -784,7 +784,7 @@ function skillPane() {
     <div class="sk2-det" aria-live="polite">${supDetail(st.sup)}</div>`;
 }
 // HTML : genre et niveau (« 20 ? » si deviné). Passives : leur niveau aussi (level, 20 par défaut).
-const skillKind = (s) => `${esc(vs(s.passive ? 'skPassiveOne' : 'skActiveOne'))} · ${lvWord(lvOf(s))}`;
+const skillKind = (s) => `${esc(vs(s.passive ? 'skPassiveOne' : 'skActiveOne'))}, ${lvWord(lvOf(s))}`;
 // Ligne fixe sous l'hexagone pour l'élément choisi (clic, toucher ou clavier) : nom, genre et niveau, lien vers sa fiche
 // /data. Toujours une ligne : la page ne bouge pas. Le détail (lignes, tags, valeurs, texte du jeu) est dans
 // l'infobulle flottante (skTip), au survol ou au toucher.
@@ -796,7 +796,7 @@ function supExtra(x) {
   if (x.stars) extra.push(esc('★'.repeat(Math.max(1, Math.min(5, Number(x.stars) || 1)))));
   if (x.bonus) extra.push(esc(String(x.bonus)));
   if (x.fixed_level === true) extra.push(esc(vs('fixedLv')));
-  return extra.join(' · ');
+  return extra.join(', ');
 }
 function supDetail(i) {
   const s = SKL.find((x) => x.key === st.sk);
@@ -810,7 +810,7 @@ function skTipParts(s, i) {
   const x = i != null && i !== 'core' ? supObj((s.supports || [])[i]) : null;
   if (!x) {
     const notes = skillNotes(s);
-    return { head: `<b>${esc(s.name)}</b><span class="hx-tiplv">${skillKind(s)}</span>${notes.length ? `<div class="muted small">${notes.map(esc).join(' · ')}</div>` : ''}`, q: s.name, lv: supLevel(s) };
+    return { head: `<b>${esc(s.name)}</b><span class="hx-tiplv">${skillKind(s)}</span>${notes.length ? `<div class="muted small">${notes.map(esc).join(', ')}</div>` : ''}`, q: s.name, lv: supLevel(s) };
   }
   const sub = supExtra(x);
   // Activation Medium : le moteur refait ses lignes depuis line_tiers / values, une clé lines y est ignorée (§5).
@@ -919,7 +919,7 @@ async function skInfo(name, lvTxt, shown = []) {
   return `${tags ? `<div class="sk2-tags">${tags}</div>` : ''}
     ${stats.length ? `<div class="sk2-stats">${stats.map(([l, v]) => `<span><span class="muted">${esc(l)}</span> <b>${esc(v)}</b></span>`).join('')}</div>` : ''}
     ${desc ? `<div class="sk2-desc">${desc}</div>` : ''}
-    ${note || (desc && vs('skEnOnly')) ? `<div class="sk2-note muted">${esc([note, desc ? vs('skEnOnly') : ''].filter(Boolean).join(' · '))}</div>` : ''}`;
+    ${note || (desc && vs('skEnOnly')) ? `<div class="sk2-note muted">${esc([note, desc ? vs('skEnOnly') : ''].filter(Boolean).join(', '))}</div>` : ''}`;
 }
 const HOVER = !!(window.matchMedia && window.matchMedia('(hover: hover)').matches);
 // Infobulle flottante des compétences et soutiens de l'hexagone (pas la liste de gauche, qui ne fait que choisir). Survol ou focus : un aperçu, qui
@@ -1076,7 +1076,7 @@ function memoryCard(m) {
     body = grp(vs('memBase'), L.slice(0, 1), '', { src, sec: 'base' }) + grp(vs('memFixed'), L.slice(1, 1 + nf), '', { src, sec: 'fixed' }) + grp(vs('memRandom'), L.slice(1 + nf, 1 + nf + nr), 'rnd', { src, sec: 'random' }) + grp(vs('memRevival'), L.slice(1 + nf + nr), 'rev', { src: 'Memory Revival', sec: 'revival' });
   } else body = linesHtml(m.lines, 'lines', { src: m.name || '' });
   return `<div class="bv-mem${rar >= 0 ? ` r-mem${rar}` : ''}"><div class="mem-head">${iconImg(memIcon(m.name), 'mic')}<div><div class="slot">${esc(m.slot || '')}</div><div class="iname"><span${dxAttr(m.name, 'goods')}>${esc(m.name || '?')}</span></div>
-    ${meta.length ? `<div class="muted small">${esc(meta.filter(Boolean).join(' · '))}</div>` : ''}</div></div>${body}</div>`;
+    ${meta.length ? `<div class="muted small">${esc(meta.filter(Boolean).join(', '))}</div>` : ''}</div></div>${body}</div>`;
 }
 // Arbre de traits de la variante du build (même dessin que /data) : les traits choisis ressortent, les autres s'effacent ;
 // au survol, l'effet du trait. Rien si l'arbre n'est pas connu (la liste des traits s’affiche alors à la place).
@@ -1102,7 +1102,7 @@ function heroHtml(v, b) {
   const treeH = heroTreeHtml(h, nodes);
   const trLv = treeH ? nodes.filter((n) => n && n.name && n.level != null) : [];
   return `<section class="bv-sec" id="hero"><h2>${esc(vs('hero'))}</h2>
-    ${treeH}${trLv.length ? `<p class="muted small bv-trlv">${esc(vs('trLevels'))} : ${trLv.map((n) => `<span${dxAttr(n.name, 'hero-trait')}>${esc(n.name)}</span> <b>${esc(String(n.level))}</b>`).join(' · ')}</p>` : ''}
+    ${treeH}${trLv.length ? `<p class="muted small bv-trlv">${esc(vs('trLevels'))} : ${trLv.map((n) => `<span${dxAttr(n.name, 'hero-trait')}>${esc(n.name)}</span> <b>${esc(String(n.level))}</b>`).join(', ')}</p>` : ''}
     ${nodes.length && !treeH ? `<h3>${esc(vs('traits'))}</h3><div class="bv-traits">${nodes.map((n) => `<div class="bv-trait" title="${esc(traitFx(n.name).join('\n'))}">${iconImg(traitIcon(n.name), 'tic')}<div><div class="sname"><span${dxAttr(n.name, 'hero-trait')}>${esc(n.name)}</span></div>${n.level != null ? `<div class="muted small">${esc(vs('level', { n: n.level }))}</div>` : ''}</div></div>`).join('')}</div>` : ''}
     ${mems.length ? `<h3>${esc(vs('memories'))}</h3><div class="bv-mems">${mems.map(memoryCard).join('')}</div>` : ''}
     ${spare.length ? `<details class="bv-fold"><summary>${esc(vs('spareMem', { n: spare.length }))}</summary><div class="bv-mems">${spare.map(memoryCard).join('')}</div></details>` : ''}</section>`;
@@ -1200,7 +1200,7 @@ function talentPage(p, i) {
     ${cores.length ? `<div class="cores">${cores.map((c) => { const ci = coreInfo(c); return `<span class="core hx-n" tabindex="0"${dxAttr(c, 'talent')}>${ci && ci.icon ? `<img src="${esc(ci.icon.replace('https://cdn.tlidb.com/', '/tlidb/'))}" alt="">` : ''}${esc(c)}${prismed ? `<span class="cpr" title="${esc(vs(pc.rep.length ? 'prismRep' : 'prismAdd'))}">◆</span>` : ''}${coreTip(c, ci)}</span>`; }).join('')}</div>` : ''}
     ${tree && typeof talentBoardHtml === 'function' ? grid : `<div class="tgrid">${grid}</div>`}
     ${pr ? `<div class="prismbox">${iconImg(prismIcon(pr), 'pic')}<b${dxAttr(pr.name, 'goods')}>${esc(pr.name || vs('prism'))}</b>${prismAreaTxt(pr) ? ` <span class="muted small">${esc(prismAreaTxt(pr))}</span>` : ''}${prismLinesHtml(pr)}${prismCoreHtml(pr, cores)}</div>` : ''}
-    ${p.inverse ? `<div class="prismbox">${iconImg(INVERSE_ICON, 'pic')}<b${dxAttr(p.inverse.name || 'Inverse Image', 'goods')}>${esc(p.inverse.name || vs('inverse'))}</b> <span class="muted small">${esc(['micro', 'medium', 'legendary'].filter((k) => p.inverse[k] != null).map((k) => `${k} ${p.inverse[k] > 0 ? '+' : ''}${p.inverse[k]}%`).join(' · '))}</span></div>` : ''}
+    ${p.inverse ? `<div class="prismbox">${iconImg(INVERSE_ICON, 'pic')}<b${dxAttr(p.inverse.name || 'Inverse Image', 'goods')}>${esc(p.inverse.name || vs('inverse'))}</b> <span class="muted small">${esc(['micro', 'medium', 'legendary'].filter((k) => p.inverse[k] != null).map((k) => `${k} ${p.inverse[k] > 0 ? '+' : ''}${p.inverse[k]}%`).join(', '))}</span></div>` : ''}
   </div>`;
 }
 function talentsHtml(v) {
@@ -1222,7 +1222,7 @@ function slateDx(s) {
   return slateName(s);
 }
 // Nether King : effet de bannissement choisi (Banishment) ; Sparks : côté d'où viennent ses lignes (§9).
-const slateMeta = (s) => [s.kind === 'netherking' && s.effect ? String(s.effect) : '', s.kind === 'sparks' && s.side ? vs('side', { x: s.side }) : ''].filter(Boolean).join(' · ');
+const slateMeta = (s) => [s.kind === 'netherking' && s.effect ? String(s.effect) : '', s.kind === 'sparks' && s.side ? vs('side', { x: s.side }) : ''].filter(Boolean).join(', ');
 function slatesHtml(v) {
   const S = (Array.isArray(v.slates) ? v.slates : []).filter(Boolean);
   if (!S.length) return '';
@@ -1262,7 +1262,7 @@ function pactsHtml(v) {
   const P = (Array.isArray(v.pactspirits) ? v.pactspirits : []).filter((p) => p && p.name);
   if (!P.length) return '';
   return `<section class="bv-sec" id="pacts"><h2>${esc(vs('pacts'))}</h2><div class="bv-pacts">${P.map((p) => `<div class="bv-pact">
-    <div class="shead">${iconImg(ICONS.pact && ICONS.pact[p.name], 'kic')}<div><div class="sname"><span${dxAttr(p.name, 'pactspirit')}>${esc(p.name)}</span></div><div class="muted small">${esc([p.level != null ? vs('level', { n: p.level }) : '', p.active != null ? vs('active10', { n: p.active }) : ''].filter(Boolean).join(' · '))}</div></div></div>
+    <div class="shead">${iconImg(ICONS.pact && ICONS.pact[p.name], 'kic')}<div><div class="sname"><span${dxAttr(p.name, 'pactspirit')}>${esc(p.name)}</span></div><div class="muted small">${esc([p.level != null ? vs('level', { n: p.level }) : '', p.active != null ? vs('active10', { n: p.active }) : ''].filter(Boolean).join(', '))}</div></div></div>
     ${linesHtml(sumLines(p.lines), 'lines small')}</div>`).join('')}</div></section>`;
 }
 
@@ -1277,7 +1277,7 @@ function followerHtml(v) {
     ${(s.supports || []).filter(Boolean).length ? `<ul class="sups">${s.supports.filter(Boolean).map((x) => supportHtml(typeof x === 'string' ? { name: x } : x)).join('')}</ul>` : ''}
     <details class="bv-skdet" data-skill="${esc(tb.base)}"><summary class="small">${esc(vs('skDetails'))}</summary><div class="bv-skdesc muted small">…</div></details></div>`;
   };
-  const letter = f.letter && f.letter.title ? [f.letter.title, f.letter.rarity].filter(Boolean).join(' · ') : '';
+  const letter = f.letter && f.letter.title ? [f.letter.title, f.letter.rarity].filter(Boolean).join(', ') : '';
   // Fiche /data du suivant : sa lettre de recommandation (« Ajax Iron Curtain » -> « Recommendation Letter - Iron Curtain »).
   const fT = `${(f.letter && f.letter.title) || ''} ${f.name || ''}`;
   const fKey = Object.keys(FOLLOWER_ICON).sort((a, b) => b.length - a.length).find((x) => fT.includes(x));
@@ -1497,7 +1497,7 @@ function aboutHtml(v, b) {
     if (x.key === 'evade') return vs('evadeN', { n: n(x.value) });
     return vs(x.key);
   }) : [];
-  if (strong.length) lines.push(`${esc(vs('strongs'))}${esc(vs('colon'))}${esc(strong.join(' · '))}`);
+  if (strong.length) lines.push(`${esc(vs('strongs'))}${esc(vs('colon'))}${esc(strong.join(', '))}`);
   return lines.length ? `<div class="bv-about" title="${esc(vs('aboutTip'))}">${lines.map((l) => `<p>${l}</p>`).join('')}</div>` : '';
 }
 
@@ -1506,7 +1506,7 @@ function headerHtml(v) {
   const h = heroOf(v);
   const [htitle, hname] = String(v.hero || '').split('|');
   const heroName = hname ? hname.trim() : (h ? h.hero : (htitle || '').trim());
-  const heroSub = [hname ? htitle : '', h ? h.name : slugName(v.traits && v.traits.tree)].filter(Boolean).join(' · ');
+  const heroSub = [hname ? htitle : '', h ? h.name : slugName(v.traits && v.traits.tree)].filter(Boolean).join(', ');
   const face = h && PORTRAITS.get(String(h.name || h.slug || '').toLowerCase());
   const portrait = (face || (h && h.traits[0] && h.traits[0].icon) || '').replace('https://cdn.tlidb.com/', '/tlidb/');
   const sk = v.skills || {};

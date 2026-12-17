@@ -1612,7 +1612,26 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
     } catch { /* pas de builddata */ }
     return BD.fx.get(String(id)) || [];
   }
-  const cardA = (c) => `<a class="dx-card" href="${h(dataHref(c.kind, c.id))}">${c.icon ? `<img class="dx-pic" src="${h(c.icon)}" alt="" loading="lazy">` : ''}<span class="dx-cardbody"><b class="dx-cardname">${h(c.name)}</b><span class="dx-cardmeta">${c.type ? `<span class="dx-sub">${h(c.type)}</span>` : ''}</span></span></a>`;
+  // Mêmes tables, pastilles et barres que data.js (dataTable, nameCell, tagChip) : la page ne saute pas quand il prend le relais.
+  const num = (v) => Number(v || 0).toLocaleString('en-US');
+  const EL = new Set(['fire', 'cold', 'lightning', 'erosion', 'physical']);
+  const tagA = (name, key) => `<span class="dx-tag${EL.has(key) ? ` el-${key} tg tg-${key}` : ''}">${h(name)}</span>`;
+  const typeA = (label, key) => `<span class="dx-type t-${h(key || 'x')}">${h(label)}</span>`;
+  const nameA = (href, icon, name, sub) => `<span class="dx-name">${icon ? `<img src="${h(icon)}" alt="" loading="lazy">` : '<span class="dx-nopic"></span>'}<span><a href="${h(href)}">${h(name)}</a>${sub ? ` <span class="dx-sub">${h(sub)}</span>` : ''}</span></span>`;
+  const pillA = (href, label, n, on) => `<a class="dx-pill${on ? ' on' : ''}" href="${h(href)}">${h(label)}${n != null ? ` <span>${num(n)}</span>` : ''}</a>`;
+  const searchA = (ph, small) => `<label class="dx-search${small ? ' small' : ''}"><span class="dx-search-ic"></span><input type="search" placeholder="${h(ph)}" aria-label="${h(ph)}" disabled></label>`;
+  const tableA = (cls, cols, items) => `<div class="dx-dtwrap"><table class="dx-dt ${cls}"><thead><tr>${cols.map((c) => `<th class="${c[1]}">${h(c[0])}</th>`).join('')}</tr></thead><tbody>${items.map((it) => `<tr>${cols.map((c) => `<td class="${c[1]}">${c[2](it)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  // Colonnes d'une liste de fiches : celles d'entCols (data.js), dans le même ordre.
+  const entTable = (items) => {
+    const stats = [...new Set(items.filter((c) => c.stat).map((c) => c.stat.label))];
+    return tableA('', [
+      ['Name', '', (c) => nameA(dataHref(c.kind, c.id), c.icon, c.name, String(c.sub || '').split(' · ').filter((x) => x !== c.type).join(', '))],
+      ...(items.some((c) => c.type) ? [['Type', 'hide-sm', (c) => (c.kind === 'skill' && c.type ? typeA(c.type, c.typeKey) : h(c.type || ''))]] : []),
+      ...(items.some((c) => (c.tags || []).length) ? [['Tags', 'hide-sm', (c) => `<span class="dx-tagcell">${(c.tags || []).slice(0, 5).map((t, i) => tagA(t, (c.tagKeys || [])[i])).join('')}</span>`]] : []),
+      ...(stats.length ? [[stats.length === 1 ? stats[0] : 'Value', 'n', (c) => (c.stat ? h(c.stat.value) : '')]] : []),
+      ['ID', 'n hide-sm', (c) => `<span class="id">${h(c.id)}</span>`],
+    ], items);
+  };
   function prerender(q) {
     const lang = langOf(q);
     const k = q.get('k');
@@ -1623,40 +1642,48 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       const blocks = ((e.description && e.description.blocks) || []).map((b) => b.split('\n').filter((l) => l.trim()));
       if (k === 'hero-trait') { const fx = traitFx(e.id); if (fx.length) blocks.push(fx); }
       const text = blocks.flat().join(' ');
-      const title = `${e.name} — ${e.kindTitle} · Torchlight: Infinite · TLI Companion`;
+      const title = `${e.name} — ${e.kindTitle} — Torchlight: Infinite — TLI Companion`;
       const desc = cut(`${e.name} (${e.kindTitle}${e.type ? `, ${e.type}` : ''}) in Torchlight: Infinite. ${text}`, 158);
       const others = Object.entries(e.names || {}).filter(([, v]) => v && v !== e.name);
-      const html = `${home} <span>›</span> <a href="${h(dataHref(k))}">${h(e.kindTitle)}</a> <span>›</span> <span class="dx-here">${h(e.name)}</span></nav>
-<section class="dx-ehead"><div class="dx-eicon">${e.icon ? `<img class="dx-bigpic" src="${h(e.icon)}" alt="${h(e.name)}">` : ''}</div><div class="dx-etitle"><p class="dx-kicker">${h(e.kindTitle)}${e.type ? ` · ${h(e.type)}` : ''}</p><h1>${h(e.name)}</h1>${others.length ? `<p class="dx-other">${others.map(([l, v]) => `<span lang="${h(l)}">${h(v)}</span>`).join('')}</p>` : ''}${(e.tags || []).length ? `<div class="dx-badges">${e.tags.map((t) => `<span class="dx-tag">${h(t.name)}</span>`).join('')}</div>` : ''}</div></section>
+      const html = `${home} <span aria-hidden="true">/</span> <a href="${h(dataHref(k))}">${h((Entities.kinds(lang).kinds.find((x) => x.id === k) || { title: e.kindTitle }).title)}</a> <span aria-hidden="true">/</span> <span class="dx-here">${h(e.name)}</span></nav>
+<section class="dx-ehead"><div class="dx-eicon">${e.icon ? `<img class="dx-bigpic" src="${h(e.icon)}" alt="${h(e.name)}">` : ''}</div><div class="dx-etitle"><p class="dx-kicker">${h(e.kindTitle)}${e.type && k !== 'skill' ? `, ${h(e.type)}` : ''}</p><h1>${h(e.name)}</h1>${others.length ? `<p class="dx-other">${others.map(([l, v]) => `<span lang="${h(l)}">${h(v)}</span>`).join('')}</p>` : ''}<div class="dx-badges">${k === 'skill' && e.type ? typeA(e.type, e.typeKey) : ''}${(e.tags || []).map((t) => tagA(t.name, t.key)).join('')}</div></div></section>
 <div class="dx-cols"><div class="dx-main">${blocks.length ? `<section class="card dx-descard"><h2>Description</h2>${blocks.map((b) => `<div class="dx-dblock">${b.map((l) => `<p>${h(l)}</p>`).join('')}</div>`).join('')}</section>` : ''}
 ${(e.sections || []).map((sec) => `<section class="card dx-sec"><h2>${h(sec.title)}</h2><ul class="dx-lines">${sec.items.map((it) => `<li>${h(it.text)}</li>`).join('')}</ul></section>`).join('')}
-${(e.links || []).map((l) => `<section class="dx-linkgroup"><h2>${h(l.title)}</h2><div class="dx-grid">${l.items.map(cardA).join('')}</div></section>`).join('')}</div>
+${(e.links || []).map((l) => `<section class="dx-linkgroup"><h2>${h(l.title)}</h2>${entTable(l.items)}</section>`).join('')}</div>
 <aside class="dx-side">${(e.facts || []).length ? `<section class="card"><h2>Details</h2><dl class="dx-facts-dl">${e.facts.map((f) => `<dt>${h(f.label)}</dt><dd>${h(f.chips ? f.chips.join(', ') : f.value)}</dd>`).join('')}</dl></section>` : ''}</aside></div>`;
       return { title, desc, html, canon: dataHref(k, e.id), image: e.icon || null };
     }
     if (k && !['hero-trait', 'talent'].includes(k) || (k && q.get('all'))) {
       // Mêmes filtres que la page (catégorie, type, recherche) : le HTML montre déjà ce que data.js va afficher.
-      const lq = new URLSearchParams({ limit: '60' });
+      const lq = new URLSearchParams({ limit: '48' });
       for (const p of ['q', 'cat', 'type', 'pos', 'tag', 'missing']) if (q.get(p)) lq.set(p, q.get(p));
       const r = Entities.list(k, lq, lang);
       const C = r.cats;
       const cur = C && C.find((g) => g.id === r.cat);
-      const title = `${cur ? `${cur.label} — ` : ''}${r.title} — Torchlight: Infinite game data · TLI Companion`;
+      const title = `${cur ? `${cur.label} — ` : ''}${r.title} — Torchlight: Infinite game data — TLI Companion`;
       // Objets et monnaies sans catégorie ni recherche : les tuiles des catégories, pas la liste à plat.
       const landing = C && !r.cat && !q.get('q') && !q.get('missing') && !r.pos;
-      const unit = k === 'affix' ? 'affixes' : 'items';
+      const self = (extra) => `${dataHref(k)}${extra}`;
+      const catQ = cur ? `&cat=${encodeURIComponent(cur.id)}` : '';
+      const types = r.types || [];
+      const type = q.get('type') || '';
       const body = landing
-        ? `<p class="muted small">Pick a category, or search every ${k === 'affix' ? 'affix' : 'item'}.</p><div class="dx-catgrid">${C.map((g) => `<a class="dx-cattile" href="${h(dataHref(k))}&amp;cat=${h(encodeURIComponent(g.id))}">${g.icon ? `<img class="dx-catimg" src="${h(g.icon)}" loading="lazy" alt="">` : `<span class="dx-catimg dx-nopic">${h(g.emoji)}</span>`}<b>${h(g.label)}</b><span class="muted small">${h(g.count)} ${unit}</span></a>`).join('')}</div>`
-        : `<p class="muted small">${h(r.total)} entries</p><div class="dx-grid">${r.items.map(cardA).join('')}</div>`;
-      const html = `${home} <span>›</span> ${cur ? `<a href="${h(dataHref(k))}">${h(r.title)}</a> <span>›</span> <span class="dx-here">${h(cur.label)}</span>` : `<span class="dx-here">${h(r.title)}</span>`}</nav>
+        ? `<p class="dx-foot">Pick a category, or search every ${k === 'affix' ? 'affix' : 'item'} above.</p>${tableA('dx-index dx-catindex', [['Category', '', (g) => nameA(self(`&cat=${encodeURIComponent(g.id)}`), g.icon, g.label)], ['Entries', 'n', (g) => num(g.count)]], C)}`
+        : `${C ? `<div class="dx-pills dx-catpills">${pillA(self(''), 'All categories', null, !cur)}${C.filter((g) => g.count || g === cur).map((g) => pillA(self(`&cat=${encodeURIComponent(g.id)}`), g.label, g.count, g === cur)).join('')}</div>` : ''}${types.length > 1 && (!C || cur) ? `<div class="dx-pills dx-subtypes">${pillA(self(catQ), 'All', null, !type)}${types.map((t) => pillA(self(`${catQ}&type=${encodeURIComponent(t.id)}`), t.label, t.count, t.id === type)).join('')}</div>` : ''}${(r.tags || []).length ? `<div class="dx-tagbar"><span class="muted small">Tags</span> ${r.tags.slice(0, 14).map((t) => `<a class="dx-tag${EL.has(t.key) ? ` el-${t.key} tg tg-${t.key}` : ''}" href="${h(self(`&tag=${encodeURIComponent(t.id)}`))}">${h(t.name)} <span>${num(t.count)}</span></a>`).join('')}</div>` : ''}<p class="dx-foot"><span class="num">${num(r.items.length)} of ${num(r.total)}</span></p>${entTable(r.items)}`;
+      const html = `${home} <span aria-hidden="true">/</span> ${cur ? `<a href="${h(dataHref(k))}">${h(r.title)}</a> <span aria-hidden="true">/</span> <span class="dx-here">${h(cur.label)}</span>` : `<span class="dx-here">${h(r.title)}</span>`}</nav>
 <section class="pagehead dx-listhead"><h1>${h(r.title)}</h1><p>${h(r.description || '')}</p></section>
+<div class="dx-toolbar">${searchA(`Search in ${r.title.toLowerCase()}…`, true)}</div>
 ${body}`;
       return { title, desc: cut(`${r.description || r.title} ${r.total} entries, free API.`, 158), html, canon: dataHref(k) + (cur ? `&cat=${encodeURIComponent(cur.id)}` : '') };
     }
     if (!k) {
       const K = Entities.kinds(lang).kinds;
-      const html = `<section class="dx-hero pagehead"><div class="dx-hero-in"><div class="dx-hero-main"><h1>Torchlight: Infinite game data</h1><p class="dx-lead">Every skill, legendary, item base, talent, hero trait and pactspirit with its real numbers level by level, its sources and a free API.</p></div></div></section>
-<h2 class="dx-h2">Browse the data</h2><div class="dx-cats">${K.map((x) => `<a class="dx-cat card" href="${h(dataHref(x.id))}"><span class="dx-cat-body"><b>${h(x.title)}</b><span class="muted small">${h(x.description || '')}</span><span class="dx-cat-n">${h(x.shown ?? x.count)}</span></span></a>`).join('')}</div>`;
+      const n = (v) => `<span class="num">${h(v)}</span>`;
+      const html = `<section class="dx-home"><h1>Torchlight: Infinite game data</h1><p class="dx-lead">Every skill, legendary, item base, talent and pactspirit with its real numbers, level by level. Checked by players, free to reuse, open to developers.</p>
+<p class="dx-facts">${n(num(K.reduce((a, x) => a + x.count, 0)))} entries in ${n(K.length)} categories, patch ${n(patch())}. Free to reuse (CC0).</p>
+${searchA('Search a skill, a legendary, a talent… e.g. Chain Lightning')}
+<p class="dx-try">Try ${['Chain Lightning', 'Hammer of Ash', 'Frost Nova', 'Ring'].map((x) => `<a href="/data?q=${encodeURIComponent(x)}">${h(x)}</a>`).join('')}</p></section>
+<h2 class="dx-h2">Browse the data</h2>${tableA('dx-index', [['Category', '', (x) => nameA(dataHref(x.id), (x.sample || [])[0], x.title)], ['Entries', 'n', (x) => num(x.shown ?? x.count)], ['What it holds', 'hide-sm dx-desc-c', (x) => h(x.description || '')]], K)}`;
       return { title: null, desc: null, html, canon: '/data' };
     }
     return null;

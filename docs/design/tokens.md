@@ -1,7 +1,7 @@
 # Jetons et règles du design (direction A « Registre »)
 
 Source de vérité : le haut de `server/public/style.css` (sections 1 à 5). Ce document dit **quoi utiliser et quand**.
-Il s'applique aux lots 1 à 5 du site et à l'app Electron (`src/`), qui reprend les mêmes noms et les mêmes valeurs.
+Il s'applique à tout le site et à l'app Electron (`src/`), qui reprend les mêmes noms et les mêmes valeurs.
 
 Contexte : `docs/design/audit.md` (constat, sections 4 à 7) et la maquette `docs/design/direction-a.html`.
 
@@ -9,7 +9,7 @@ Contexte : `docs/design/audit.md` (constat, sections 4 à 7) et la maquette `doc
 
 1. **Une seule couleur de marque** : l'or du Flame Elementium (`--fe`). Plate. Jamais de dégradé, de reflet métallique, de lueur ni de halo. On s'en sert peu : bouton principal (un seul par écran), onglet actif, focus, sélection, filet de la ligne active. Pas pour décorer un titre.
 2. **Pas de couleur en dur** dans une feuille de page. Tout passe par un jeton. Seules exceptions : les couleurs de service des boutons de connexion (Discord, Steam, Google) et les couleurs de rareté des pactes, déjà dans `style.css`.
-3. **Un thème = un jeu de valeurs.** Le clair est la classe `html.light` (posée par `setTheme()` dans `layout.js`) qui redonne d'autres valeurs aux **mêmes** jetons. Une règle écrite avec les jetons marche dans les deux thèmes sans rien ajouter. Ne plus écrire `html:has(link[data-light])` ; ne plus générer de feuille claire pour le site.
+3. **Un thème = un jeu de valeurs.** Le clair est la classe `html.light` (posée par `setTheme()` dans `layout.js`) qui redonne d'autres valeurs aux **mêmes** jetons. Une règle écrite avec les jetons marche dans les deux thèmes sans rien ajouter. Ne pas générer de feuille claire pour le site.
 4. **Les couleurs du jeu (éléments, raretés) sont des données.** On ne les emploie que pour dire « ceci est du feu » ou « ceci est légendaire », jamais comme décor.
 5. **Des tables et des lignes, pas des cartes.** Une liste de choses comparables est une `<table>` (colonnes, en-tête, chiffres à droite). Le panneau (`.panel`) sert à isoler un bloc d'outil, pas à mettre chaque paragraphe en boîte. Pas de grille de cartes identiques « icône + titre + 2 lignes ».
 6. **Typographie** : Barlow pour l'interface et le texte, Barlow Condensed pour les titres de page et **tous les chiffres** (`.num`, `th.n`/`td.n`). Pas de capitales espacées pour les libellés, pas de mot mis en couleur dans un titre.
@@ -37,8 +37,8 @@ Mêmes noms dans les deux thèmes. Contrastes vérifiés (WCAG AA) sur `--bg` et
 | `--fe-ink` | `#2a1d05` | `#ffffff` | Texte posé sur `--fe` |
 | `--fe-bg` | `--fe` à 12 % | idem | Fond d'un élément actif ou sélectionné |
 | `--fe-line` | `--fe` à 45 % | idem | Bordure d'un élément actif |
-| `--gain` / `--loss` | `#5bd48a` / `#f2706b` | `#18783f` / `#c43c37` | Profit / perte, succès / erreur |
-| `--warn` / `--info` | `#e0b84a` / `#6fb4ff` | `#8f6a00` / `#2b66c4` | Avertissement / information |
+| `--gain` / `--loss` | `#5bd48a` / `#f2706b` | `#18783f` / `#bd3833` | Profit / perte, succès / erreur |
+| `--warn` / `--info` | `#e0b84a` / `#6fb4ff` | `#846200` / `#2b66c4` | Avertissement / information |
 
 Note : l'or clair passe de `#a8740f` (maquette) à `#8f6300`, et le vert clair de `#1d8a4b` à `#18783f`, pour tenir 4,5:1 en petit texte et sous le texte blanc du bouton principal.
 
@@ -46,16 +46,18 @@ Note : l'or clair passe de `#a8740f` (maquette) à `#8f6300`, et le vert clair d
 
 | Jeton | Sombre | Clair |
 |---|---|---|
-| `--fire` | `#ff8f5a` | `#c94a12` |
-| `--cold` | `#6fd0ff` | `#0f7fb5` |
-| `--lightning` | `#ffd84a` | `#8f7100` |
+| `--fire` | `#ff8f5a` | `#bb430e` |
+| `--cold` | `#6fd0ff` | `#0c70a1` |
+| `--lightning` | `#ffd84a` | `#806500` |
 | `--erosion` | `#c69bff` | `#7a3fc4` |
 | `--physical` | `#cfc6b4` | `#6b6455` |
 | `--rar-normal` | `#d8dce2` | `#4a515c` |
-| `--rar-magic` | `#5fb3ff` | `#1f6fc0` |
-| `--rar-rare` | `#e8c547` | `#8a6d00` |
-| `--rar-legendary` | `#ff8a3d` | `#c2530f` |
+| `--rar-magic` | `#5fb3ff` | `#1d6bba` |
+| `--rar-rare` | `#e8c547` | `#7f6400` |
+| `--rar-legendary` | `#ff8a3d` | `#b24a0b` |
 | `--rar-vorax` | `#c45cff` | `#8a2fc4` |
+
+Les couleurs claires ci-dessus (perte, avertissement, feu, froid, foudre, raretés) sont réglées pour tenir 4,5:1 sur `--raised` aussi. L'app (`src/ui/registre.css`) garde pour l'instant les valeurs précédentes, un peu plus claires.
 
 Pour une couleur de donnée qui n'a pas de jeton clair, la mélanger au texte : `color-mix(in srgb, #c0ffee 75%, var(--text))` reste lisible dans les deux thèmes.
 
@@ -109,22 +111,21 @@ Interlignes : `--lh-tight` 1,1 (titres), `--lh-ui` 1,4 (contrôles), `--lh-text`
 | Fenêtre | `.fb-bg` > `.fb-modal` | Voile `--scrim`, ombre `--shadow-pop`. |
 | Utilitaires | `.num`, `.muted`, `.soft`, `.small`, `.pos`/`.neg`, `.r`, `.nowrap`, `.hide-sm`, `.sr-only` | |
 
-## 6. En-tête, pied de page (lot 0, `layout.js`)
+## 6. En-tête, pied de page (`layout.js`)
 
 - **En-tête** d'une ligne, 48 px, collant : marque (flamme FE + nom), navigation (onglet actif souligné de 2 px `--fe`, `aria-current="page"`), recherche, ligue, langue, thème (icône soleil / lune), compte. Pas de lien « Accueil » (la marque y mène), pas de pastille de version.
 - Entre 1100 et 1360 px : recherche en icône, libellé « Compte » masqué. **Sous 1100 px** : menu replié derrière un bouton (`#navToggle`, `aria-expanded`), recherche en icône (`#gsNav`) ; Échap ou un clic dehors referme le menu.
 - **Discord et le soutien ne sont plus dans l'en-tête** : ils sont dans le pied de page, comme liens ordinaires (plus de violet Discord ni de jaune Buy Me a Coffee).
 - **Pied de page** : une ligne de liens (Télécharger vX, Discord, Soutenir le projet, Donner mon avis, Code source, Données du jeu, API, Pourquoi TLI Companion, Confidentialité, Conditions), puis deux lignes de mentions.
-- Un lot qui a besoin de toucher `layout.js` le signale au superviseur au lieu de le modifier.
 
-## 7. Compatibilité en attendant chaque lot
+## 7. Ce qui reste d'avant la refonte
 
-- Anciens noms de variables (`--panel`, `--panel2`, `--line`, `--line2`, `--accent`, `--accent2`, `--accent-bg`, `--acc-rgb`, `--pos`, `--neg`, `--tile`, `--radius`…) : alias vers les jetons, section 2 de `style.css`. **Ne plus les utiliser** ; chaque lot les remplace dans ses fichiers, le lot 6 supprime les alias.
-- `atelier.css` et `home-atelier.css` sont vides : chaque lot retire leur `<link>` de ses pages (le lot 1 supprime `home-atelier.css`, le lot 6 `atelier.css`). `style.light.css` est vide et n'est plus chargé : à supprimer au lot 6.
-- `setTheme()` ajoute encore un `<link data-light>` vide (aucune requête) pour que les règles `html:has(link[data-light])` de `data.css` (lot 2) et de `viewer.css` (lot 3) continuent de marcher. Ces lots les réécrivent en `html.light …` ; le lot 6 retire le marqueur.
-- Les styles de pages encore dans `style.css` (section 6 : accueil, prix, pactes, guide, stratégies, compte…) sont passés sur les jetons mais restent à leur place ; chaque lot les déplace dans la feuille de sa page s'il le souhaite.
-- Le bloc « Compatibilité data.css » en bas de `style.css` reprend les quelques corrections qui vivaient dans `atelier.css` pour `/data` : le lot 2 le supprime.
-- Le planificateur (`/p/planner.css`, copié de l'app par `scripts/sync-site.js`) garde sa feuille claire générée (`/p/planner.light.css`). `scripts/lighttheme.js` ne génère plus `style.light.css` ; il génère toujours le thème clair de l'app (`src/ui/app.light.css`).
+- **Huit anciens noms de variables** (`--panel`, `--panel2`, `--line`, `--accent`, `--accent2`, `--pos`, `--neg`, `--serif`), section 2 de `style.css`. Plus aucune page du site ne s'en sert : ils ne restent que pour TOB (`/builds/`, compilé depuis le dépôt tli-pob) et pour le planificateur. **Ne pas les utiliser.** Quand `companion.css` de tli-pob et `src/ui/app.css` liront les jetons, la section 2 peut partir.
+- `setTheme()` coupe en thème clair les feuilles `link[data-dark-only]` : seul l'`index.html` de TOB en a. Ligne à retirer quand il ne les liera plus.
+- Le planificateur (`/p/planner.css`, copié de l'app par `scripts/sync-site.js`) garde sa feuille claire générée (`/p/planner.light.css`), chargée par `layout.js` sur ses seules pages. Les fichiers copiés ne se modifient pas ici mais dans `src/ui/`.
+- `atelier.css`, `style.light.css`, `reliquaire.css`, `home-reliquaire.css` et le marqueur `link[data-light]` sont supprimés.
+- La section 6 de `style.css` ne garde que les styles partagés par plusieurs pages ; le reste est dans la feuille de chaque page.
+- Le HTML rendu par le serveur pour `/data` (`prerender()` de `server/datahub.js`) reprend les tables de `data.js` : changer l'un, c'est changer l'autre, sinon la page saute au chargement.
 
 ## 8. Pour l'app Electron
 

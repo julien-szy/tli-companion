@@ -20,7 +20,7 @@ td.meta-share .num { display: inline-block; min-width: 36px; text-align: right; 
 /* Lien vers les builds publics : petite étiquette dans la table, bouton dans le détail. */
 .meta-pb { display: inline-block; font-size: var(--fs-12); font-weight: 500; padding: 0 var(--s-2); line-height: 1.6; border-radius: var(--r-1); border: var(--bw) solid var(--rule); color: var(--muted); text-decoration: none; white-space: nowrap; }
 .meta-pb:hover { color: var(--text); border-color: var(--rule-strong); }
-.meta-pb.none { opacity: .75; }
+.meta-pb.none { border-style: dashed; }
 .meta-pbrow { margin: 0 0 var(--s-4); }
 
 /* Détail d'une classe : deux panneaux côte à côte, puis les meilleurs joueurs. */
@@ -47,6 +47,10 @@ td.meta-share .num { display: inline-block; min-width: 36px; text-align: right; 
 
 @media (max-width: 700px) {
   th.meta-share { width: auto; }
+  .meta-table th { white-space: normal; }
+  .meta-table td.n { white-space: nowrap; }
+  .meta-table .meta-pb { white-space: normal; }
+  .meta-table th, .meta-table > tbody > tr[data-hero] > td { padding-left: var(--s-1); padding-right: var(--s-1); }
   .meta-bar { display: none; }
   .meta-detail > td { padding: var(--s-3) var(--s-2) var(--s-4); }
   .meta-players { display: block; overflow-x: auto; }

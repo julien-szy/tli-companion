@@ -29,7 +29,7 @@ function chart(d) {
   const band = pts.length > 1 ? `<polygon class="band" points="${pts.map((p) => `${X(p.t).toFixed(1)},${Y(p.high).toFixed(1)}`).join(' ')} ${pts.slice().reverse().map((p) => `${X(p.t).toFixed(1)},${Y(p.low).toFixed(1)}`).join(' ')}"/>` : '';
   const line = pts.length > 1 ? `<polyline class="ln" points="${pts.map((p) => `${X(p.t).toFixed(1)},${Y(p.median).toFixed(1)}`).join(' ')}"/>` : '';
   const dots = pts.map((p) => `<g class="pt"><circle class="hit" cx="${X(p.t).toFixed(1)}" cy="${Y(p.median).toFixed(1)}" r="12"/><circle class="dot" cx="${X(p.t).toFixed(1)}" cy="${Y(p.median).toFixed(1)}" r="4"/><title>${esc(new Date(p.t).toLocaleString(LOCALE, d.range === '24h' || d.range === '7d' ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short' }))}
-${esc(t('prMedian'))} ${esc(nfP(p.median))} FE · ${esc(t('prRangeLH', { lo: nfP(p.low), hi: nfP(p.high) }))}
+${esc(t('prMedian'))} ${esc(nfP(p.median))} FE, ${esc(t('prRangeLH', { lo: nfP(p.low), hi: nfP(p.high) }))}
 ${esc(t('prObs', { n: p.n, players: p.players }))}</title></g>`).join('');
   return `<svg class="pi-svg" viewBox="0 0 ${W} ${H}">${grid}${ticks}${band}${area}${line}${dots}</svg>
     <div class="pi-legend muted small"><span><i class="lg-ln"></i>${esc(t('prMedian'))}</span><span><i class="lg-band"></i>${esc(t('prBand'))}</span></div>`;

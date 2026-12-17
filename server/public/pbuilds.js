@@ -243,7 +243,7 @@ function drawHeroes() {
   box.innerHTML = `<button class="pb-hchip all${F.tree ? '' : ' on'}" data-act="tree" data-v="" aria-pressed="${!F.tree}"><span class="nm">${esc(ps('allHeroes'))}</span><span class="n">${tot}</span></button>`
     + list.map(({ h, n }) => {
       const on = F.tree === h.slug;
-      return `<button class="pb-hchip${on ? ' on' : ''}" data-act="tree" data-v="${esc(h.slug)}" aria-pressed="${on}" title="${esc(`${h.hero ? h.hero + ' · ' : ''}${h.name} — ${n}`)}">
+      return `<button class="pb-hchip${on ? ' on' : ''}" data-act="tree" data-v="${esc(h.slug)}" aria-pressed="${on}" title="${esc(`${h.hero ? h.hero + ', ' : ''}${h.name} — ${n}`)}">
       ${img(heroPortrait(h), 'pb-hpor')}<span class="nm">${esc(h.name)}</span><span class="n">${n}</span></button>`;
     }).join('');
   // Petit écran (rangée qui défile) : le héros choisi reste en vue.
@@ -294,7 +294,7 @@ function drawTable() {
   document.getElementById('pbCount').innerHTML = `${esc(d.total === 1 ? ps('foundOne') : ps('found', { n: '\u0001' })).replace('\u0001', `<b>${esc(new Intl.NumberFormat(LOCALE).format(d.total))}</b>`)}${d.total !== d.all ? ` <span class="muted">${esc(ps('of', { n: d.all }))}</span>` : ''}`;
   const box = document.getElementById('pbTable');
   if (!d.all) {
-    box.innerHTML = `<div class="pb-empty"><p>${esc(ps('none'))}</p><p class="muted">${esc(ps('cta'))}</p><p><a class="btn primary" href="/v">${esc(ps('viewer'))}</a></p></div>`;
+    box.innerHTML = `<div class="pb-empty"><p>${esc(ps('none'))}</p><p class="muted">${esc(ps('cta'))}</p><p><a class="btn" href="/v">${esc(ps('viewer'))}</a></p></div>`;
     return;
   }
   if (!d.total) { box.innerHTML = `<div class="pb-empty"><p>${esc(ps('empty'))}</p></div>`; return; }
@@ -339,7 +339,7 @@ function cardHtml(x, d) {
   const h = heroBySlug(x.tree);
   const name = x.title || [x.hero, x.skill].filter(Boolean).join(' — ') || x.id;
   const items = x.items.slice(0, 6).map((n) => `<span class="pb-it" title="${esc(n)}">${img(ICONS.gear && ICONS.gear[n], 'pb-iic')}</span>`).join('') + (x.items.length > 6 ? `<span class="pb-itn">+${x.items.length - 6}</span>` : '');
-  const hero = [x.hero || (h ? h.hero : ''), h ? h.name : x.tree.replace(/_/g, ' ')].filter(Boolean).join(' · ');
+  const hero = [x.hero || (h ? h.hero : ''), h ? h.name : x.tree.replace(/_/g, ' ')].filter(Boolean).join(', ');
   return `<a class="pb-card" href="/b/${esc(x.id)}">
     <div class="pb-card-top">${img(heroPortrait(h), 'pb-cpor')}${badges(x, d)}${x.level ? `<span class="pb-clv">${esc(ps('lv', { n: x.level }))}</span>` : ''}</div>
     <div class="pb-card-body">
@@ -347,7 +347,7 @@ function cardHtml(x, d) {
       <div class="pb-chero muted small">${esc(hero)}</div>
       <div class="pb-cskill">${x.skill ? `${img(ICONS.skill && ICONS.skill[x.skill], 'pb-sic')}<span>${esc(x.skill)}</span>` : `<span class="muted">${esc(ps('noSkill'))}</span>`}${x.dps ? `<b class="pb-cdps" title="DPS">${esc(compact(x.dps))}<small> DPS</small></b>` : ''}</div>
       ${items ? `<div class="pb-items">${items}</div>` : ''}
-      <div class="pb-cfoot muted small"><span class="au">${x.author ? esc(ps('by', { a: x.author })) : ''}</span><span>${x.views ? `${esc(x.views === 1 ? ps('viewsOne') : ps('views', { n: nfmt(x.views) }))} · ` : ''}${esc(fmtDate(x.date))}</span></div>
+      <div class="pb-cfoot muted small"><span class="au">${x.author ? esc(ps('by', { a: x.author })) : ''}</span><span>${x.views ? `${esc(x.views === 1 ? ps('viewsOne') : ps('views', { n: nfmt(x.views) }))}, ` : ''}${esc(fmtDate(x.date))}</span></div>
     </div></a>`;
 }
 

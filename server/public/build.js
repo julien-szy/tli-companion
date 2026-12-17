@@ -9,7 +9,7 @@ Promise.all([api('/api/builds/' + encodeURIComponent(id)), heroes()]).then(([{ b
       <div style="display:flex;gap:12px;align-items:center">
         ${portrait(h, 56)}
         <div><div class="title">${esc(b.title)}</div>
-          <div class="muted">${esc(heroLabel(h))} · ${esc(t('by'))} <b>${esc(author)}</b> · ${new Date(updatedAt).toLocaleDateString(LOCALE)}
+          <div class="muted">${esc(heroLabel(h))}, ${esc(t('by'))} <b>${esc(author)}</b>, ${new Date(updatedAt).toLocaleDateString(LOCALE)}
           ${h ? `` : ''}</div></div>
       </div>
       ${b.description ? `<div class="notes" style="margin-top:14px">${esc(b.description)}</div>` : ''}
@@ -17,7 +17,7 @@ Promise.all([api('/api/builds/' + encodeURIComponent(id)), heroes()]).then(([{ b
     </div>
     ${b.steps.map((s, i) => `
       <div class="card">
-        <h2>${esc(t('step', { n: i + 1 }))} · ${esc(s.title)}</h2>
+        <h2>${esc(t('step', { n: i + 1 }))}, ${esc(s.title)}</h2>
         ${s.notes ? `<div class="notes muted" style="margin-bottom:10px">${esc(s.notes)}</div>` : ''}
         <table><thead><tr><th>${esc(t('item'))}</th><th class="r">${esc(t('needed'))}</th><th></th></tr></thead><tbody>
           ${s.items.map((it) => `<tr><td>${icon(it.img)}${esc(it.name || '#' + it.id)}${it.note ? `<br><span class="muted">${esc(it.note)}</span>` : ''}</td>

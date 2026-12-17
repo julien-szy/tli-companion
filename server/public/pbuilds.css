@@ -100,8 +100,8 @@
 .pb-table th { background: var(--raised); white-space: nowrap; padding: var(--s-2) 10px; user-select: none; }
 .pb-table th.sort { cursor: pointer; }
 .pb-table th.sort:hover, .pb-table th.on { color: var(--text); }
-.pb-table th .ar { margin-left: var(--s-1); font-size: 10px; opacity: .6; }
-.pb-table th.on .ar { opacity: 1; color: var(--fe); }
+.pb-table th .ar { margin-left: var(--s-1); font-size: 10px; color: var(--muted); }
+.pb-table th.on .ar { color: var(--fe); }
 .pb-table td { padding: 6px 10px; border-bottom: var(--bw) solid var(--rule-soft); vertical-align: middle; }
 .pb-table tbody tr { cursor: pointer; }
 .pb-table tbody tr:hover td { background: var(--raised); }

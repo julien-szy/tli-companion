@@ -105,7 +105,7 @@ async function load() {
   }));
 
   $('rows').innerHTML = reports.map((r) => `<tr class="click" data-id="${esc(r.id)}">
-      <td><b>${esc(r.title || r.main_map || t('farmSession'))}</b>${routeBadges(r.short, r.lucky)}<br><span class="muted">${esc(mapLabel(r.region, r.timemark, r.depth))}${r.strategy_tag ? ', ' + esc(tagName(r.strategy_tag)) : ''}</span>
+      <td><a class="row-l" href="/s/${esc(r.id)}">${esc(r.title || r.main_map || t('farmSession'))}</a>${routeBadges(r.short, r.lucky)}<br><span class="muted">${esc(mapLabel(r.region, r.timemark, r.depth))}${r.strategy_tag ? ', ' + esc(tagName(r.strategy_tag)) : ''}</span>
         ${(r.loot_pacts || []).length ? `<div class="lp-tiles sm">${r.loot_pacts.map((p) => pactTile(icons, p)).join('')}</div>` : ''}</td>
       <td>${esc(r.hero_id != null ? heroName(r.hero_id, r.hero_display) : '–')}</td><td class="hide-sm muted">${esc(r.author)}${liveBadge(live, r.user_id)}${r.server_region ? `<br><span class="small">${esc(r.server_region)}</span>` : ''}</td>
       <td class="n">${r.runs}</td><td class="n hide-sm">${dur(r.real_ms)}</td>
@@ -113,7 +113,7 @@ async function load() {
       <td class="n hide-sm muted">${r.likes || ''}</td>
       <td class="n muted nowrap" title="${esc(new Date(r.created_at).toLocaleString(LOCALE))}">${esc(new Date(r.created_at).toLocaleDateString(LOCALE))}</td></tr>`).join('')
     || `<tr><td colspan="9" class="empty">${esc(t('empty'))}</td></tr>`;
-  document.querySelectorAll('#rows tr.click').forEach((tr) => (tr.onclick = () => (location.href = '/s/' + tr.dataset.id)));
+  document.querySelectorAll('#rows tr.click').forEach((tr) => (tr.onclick = (e) => { if (!e.target.closest('a')) location.href = '/s/' + tr.dataset.id; }));
 }
 
 FILTERS.forEach((k) => ($(k).onchange = load));

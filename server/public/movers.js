@@ -128,7 +128,7 @@ const ARROW_DOWN = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" 
   const feS = (v) => `<span class="${v > 0 ? 'pos' : v < 0 ? 'neg' : 'muted'}">${v > 0 ? '+' : ''}${Math.abs(v) >= 100 ? nf0.format(v) : v.toLocaleString(LOCALE, { maximumFractionDigits: 2 })}</span>`;
   const table = (rows) => (rows.length ? `<table class="mv-table"><thead><tr><th>${esc(mt('item'))}</th><th class="n">${esc(mt('price'))}</th><th class="n hide-sm">${esc(mt('avg3'))}</th>
       <th class="n">${esc(mt('ch3'))}</th><th class="n hide-sm">${esc(mt('perMap'))}</th><th class="n">${esc(mt('impact'))}</th></tr></thead><tbody>
-      ${rows.map((i) => `<tr data-id="${i.id}"><td><span class="pr-name">${i.img ? `<img src="${esc(i.img)}" alt="" loading="lazy">` : '<span class="pr-noimg"></span>'}<span>${esc(i.name)}</span></span></td>
+      ${rows.map((i) => `<tr data-id="${i.id}"><td><span class="pr-name">${i.img ? `<img src="${esc(i.img)}" alt="" loading="lazy">` : '<span class="pr-noimg"></span>'}<a class="row-l" href="/prices/${i.id}">${esc(i.name)}</a></span></td>
         <td class="n"><b>${esc(nfP(i.price))}</b></td><td class="n hide-sm muted">${i.avg3 != null ? esc(nfP(i.avg3)) : '–'}</td>
         <td class="n">${pc(i.ch3)}</td><td class="n hide-sm muted">${i.perMap ? i.perMap.toLocaleString(LOCALE, { maximumFractionDigits: 3 }) : '–'}</td>
         <td class="n">${i.perMap ? feS(i.impact) : '<span class="muted">–</span>'}</td></tr>`).join('')}</tbody></table>`
@@ -142,7 +142,7 @@ const ARROW_DOWN = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" 
     const down = list.filter((i) => key(i) < 0).sort((a, b) => key(a) - key(b)).slice(0, 15);
     $('mvUp').innerHTML = table(up);
     $('mvDown').innerHTML = table(down);
-    box.querySelectorAll('tr[data-id]').forEach((tr) => (tr.onclick = () => { location.href = `/prices/${tr.dataset.id}`; }));
+    box.querySelectorAll('tr[data-id]').forEach((tr) => (tr.onclick = (e) => { if (!e.target.closest('a')) location.href = `/prices/${tr.dataset.id}`; }));
     if (!data.runs) { $('mvSum').innerHTML = `<span class="muted">${esc(mt('sumNone'))}</span>`; return; }
     const total = data.items.reduce((s, i) => s + i.impact, 0);
     const before = data.items.reduce((s, i) => s + i.perMap * i.old3, 0);

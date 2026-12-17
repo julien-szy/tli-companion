@@ -30,7 +30,8 @@ const { GROUP_MAX, TOTAL_MAX, SEARCH_RATE } = require('../server/siteSearch');
   assert.ok(layout.includes("fetch('/api/me/session'") && !layout.includes("fetch('/api/me',"), 'en-tête : pas de 401 pour un visiteur');
   assert.ok(!/fetch\([^)]*\/api\/search/.test(layout.slice(0, layout.indexOf('async function runSearch'))), 'aucune recherche avant la frappe');
   const css = fs.readFileSync(path.join(pub, 'style.css'), 'utf8');
-  for (const sel of ['.gs-bg', '.gs-opt', 'header.site .gs-btn', '.meta-pb']) assert.ok(css.includes(sel), sel);
+  for (const sel of ['.gs-bg', '.gs-opt', 'header.site .gs-btn']) assert.ok(css.includes(sel), sel);
+  assert.ok(fs.readFileSync(path.join(pub, 'meta.css'), 'utf8').includes('.meta-pb'), '.meta-pb (meta.css)');
   // Thème clair : mêmes jetons, autres valeurs (html.light), plus de feuille générée pour le site.
   assert.ok(/html\.light\s*\{[^}]*--bg:/.test(css) && layout.includes("classList.toggle('light'"), 'thème clair par la classe html.light');
   const meta = fs.readFileSync(path.join(pub, 'meta.js'), 'utf8');

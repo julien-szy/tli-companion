@@ -16,6 +16,7 @@
 /* Code et tables (API) */
 .legal pre { background: var(--surface); border: var(--bw) solid var(--rule); border-radius: var(--r-2); padding: var(--s-3) var(--s-4); overflow-x: auto; font-size: var(--fs-13); line-height: 1.5; margin: var(--s-2) 0 var(--s-3); color: var(--text); }
 .legal code { font-family: var(--f-code); font-size: var(--fs-13); }
+.legal :not(pre) > code { overflow-wrap: anywhere; } /* une adresse longue passe à la ligne sur mobile */
 .legal p code, .legal li code, .legal td code { background: var(--raised); padding: 0 5px; border-radius: var(--r-1); color: var(--text); }
 .legal .tbl { overflow-x: auto; margin: var(--s-2) 0 var(--s-4); }
 .legal table { font-size: var(--fs-14); }

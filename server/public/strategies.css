@@ -45,11 +45,14 @@
 .soc-form textarea { width: 100%; min-height: 72px; resize: vertical; }
 .soc-fbar { display: flex; gap: var(--s-2); align-items: center; justify-content: flex-end; margin-top: var(--s-2); }
 .soc-fbar [data-count] { margin-right: auto; }
+/* Publier un commentaire : bouton contour. L'or plein est déjà pris par « Copier le code » (un seul par écran). */
+.soc-fbar .btn.primary { background: transparent; border-color: var(--fe-line); color: var(--text); }
+.soc-fbar .btn.primary:hover { background: var(--fe-bg); border-color: var(--fe); }
 .soc-list { display: flex; flex-direction: column; margin-top: var(--s-3); }
 .soc-c { padding: var(--s-3) 0; border-top: var(--bw) solid var(--rule-soft); }
 .soc-c:first-child { border-top: 0; }
 .soc-c.reply { margin-left: var(--s-6); }
-.soc-c.deleted { opacity: .6; }
+.soc-c.deleted { font-style: italic; }
 .soc-h { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; margin-bottom: var(--s-1); }
 .soc-h .portrait { margin-right: 0; }
 .soc-b { white-space: pre-wrap; overflow-wrap: anywhere; line-height: var(--lh-text); max-width: 75ch; }

@@ -29,7 +29,7 @@ window.SITE_STR = {
     heroLead: "A small widget over the game prices every drop at market rate and takes off what you spent on beacons and compasses. It only reads the game log.",
     downloadWin: 'Download for Windows', seeMeta: 'See the class meta', versionInfo: 'Version {v}, {size}, Windows 10 and 11. Free, no account needed.',
     versionSoon: 'Windows 10 and 11. Free, no account needed.',
-    nSessions: 'farm sessions shared', nBuilds: 'builds shared', nMaps: 'maps logged by app users (anonymous)', nPrices: 'item prices checked by players', nPlayers: 'ranked players behind the class meta', nClasses: 'classes in the meta',
+    nSessions: 'farm sessions shared', nBuilds: 'builds shared', nMaps: 'maps logged by app users (anonymous)', nPrices: 'item prices checked by players', nPlayers: 'ranked players behind the class meta',
     featuresTitle: "In the app", featuresSub: "I made it because I was tired of tracking my farm in a spreadsheet.",
     f1t: "Profit widget", f1p: "Stays over the game: FE per hour, what the current map made and every drop with its price. Folds into a thin bar when it's in the way.",
     f2t: "Farm sessions", f2p: "Start a session, play, stop. You get each map, Void Chart zones, Netherrealm talents, what you spent, your best drops and FE per hour.",
@@ -45,13 +45,7 @@ window.SITE_STR = {
     faq3q: 'The right order when you start playing', faq3a: '1. Launch the game. 2. Settings → Other → Enable Log. 3. Pick your character and enter the game. 4. TLI Companion connects by itself (keep it open).',
     faq4q: 'Is it safe? Can I get banned?', faq4a: 'TLI Companion only reads the log file the game writes itself. No injection, no memory reading, nothing touches the game.',
     s3t: 'Play', s3p: "Press ▶ to start a session, then play. Open the Hero Ranking in game from time to time: it feeds the class meta.",
-    showcase1t: "Know what each map is worth", showcase1p: "Every item you pick up is valued at market price, minus the beacons and compasses you used.",
-    showcase1l: ["FE per hour, per map and per session", "Maps, bosses, oases and Tartarus", "You choose what the widget shows", "Auto-pause when you go AFK"],
-    showcase3t: "Your bag, priced", showcase3p: "See at a glance what's worth selling.",
-    showcase3l: ['Bag value and what is worth selling', 'Price source and age for every item', 'Voice alerts: Tartarus, Star Shards 80/80, last beacon'],
     buildsDev: 'Build planner: in development.',
-    showcase2t: "See what top players run", showcase2p: "Built from the in-game Hero Ranking, opened by app users on every server.",
-    showcase2l: ['Tier list of all 28 classes, per server or worldwide', 'Skills with their supports, legendaries and core talents', 'The top 10 of your class right on the app home page'],
     faqTitle: 'Questions',
     q1: "Can I get banned?", a1: "The app never touches the game: no injection, no memory reading, no automation. It reads the log file the game writes when \"Enable Log\" is on, plus a few cache files. Same as the other community trackers.",
     q2: "What gets shared?", a2: "Only what you choose: sessions you click \"Share\" on, builds you make public, auction house prices you see (anonymous), and the Hero Ranking pages you open (public in game; hidden profiles are never shown). Your game account and passwords are never read.",
@@ -117,7 +111,7 @@ window.SITE_STR = {
     heroLead: "Un petit widget par-dessus le jeu chiffre chaque drop au prix du marché et retire ce que tu as dépensé en balises et compas. Il lit seulement le log du jeu.",
     downloadWin: 'Télécharger pour Windows', seeMeta: 'Voir la méta des classes', versionInfo: 'Version {v}, {size}, Windows 10 et 11. Gratuit, sans compte.',
     versionSoon: 'Windows 10 et 11. Gratuit, sans compte.',
-    nSessions: 'sessions de farm partagées', nBuilds: 'builds partagés', nMaps: "cartes enregistrées par les joueurs de l'app (anonymes)", nPrices: 'prix d’objets vérifiés par les joueurs', nPlayers: 'joueurs classés derrière la méta', nClasses: 'classes dans la méta',
+    nSessions: 'sessions de farm partagées', nBuilds: 'builds partagés', nMaps: "cartes enregistrées par les joueurs de l'app (anonymes)", nPrices: 'prix d’objets vérifiés par les joueurs', nPlayers: 'joueurs classés derrière la méta',
     featuresTitle: "Dans l'app", featuresSub: "Je l'ai fait parce que j'en avais marre de suivre mon farm dans un tableur.",
     f1t: "Widget de profit", f1p: "Reste par-dessus le jeu : FE par heure, ce que la carte en cours a rapporté et chaque drop avec son prix. Se replie en fine barre quand il gêne.",
     f2t: "Sessions de farm", f2p: "Lance une session, joue, arrête. Tu as chaque carte, les zones du Void Chart, les talents Netherrealm, ce que tu as dépensé, tes meilleurs drops et le FE par heure.",
@@ -133,13 +127,7 @@ window.SITE_STR = {
     faq3q: 'Le bon ordre quand tu commences à jouer', faq3a: "1. Lance le jeu. 2. Paramètres → Autres → Enable Log. 3. Choisis ton perso et entre en jeu. 4. TLI Companion se connecte tout seul (laisse-le ouvert).",
     faq4q: 'Est-ce sans risque ? Je peux être banni ?', faq4a: "TLI Companion lit uniquement le fichier log que le jeu écrit lui-même. Aucune injection, aucune lecture mémoire, rien ne touche au jeu.",
     s3t: 'Joue', s3p: "Appuie sur ▶ pour lancer une session, puis joue. Ouvre le Hero Ranking en jeu de temps en temps : c'est ce qui alimente la méta.",
-    showcase1t: "Sache ce que vaut chaque carte", showcase1p: "Chaque objet ramassé est compté au prix du marché, moins les balises et compas utilisés.",
-    showcase1l: ["FE par heure, par carte et par session", "Cartes, boss, oasis et Tartarus", "Tu choisis ce que le widget affiche", "Pause auto quand tu es AFK"],
-    showcase3t: "Ton sac, chiffré", showcase3p: "Vois d'un coup d'œil ce qui vaut la peine d'être vendu.",
-    showcase3l: ['Valeur du sac et ce qui vaut le coup d’être vendu', 'Source et âge du prix de chaque objet', 'Alertes vocales : Tartarus, Star Shards 80/80, dernière balise'],
     buildsDev: 'Planificateur de build : en développement.',
-    showcase2t: "Vois ce que jouent les meilleurs", showcase2p: "Construit à partir du Hero Ranking du jeu, ouvert par les joueurs de l'app sur tous les serveurs.",
-    showcase2l: ['Tier list des 28 classes, par serveur ou au global', 'Compétences avec leurs soutiens, légendaires et talents principaux', "Le top 10 de ta classe directement sur l'accueil de l'app"],
     faqTitle: 'Questions',
     q1: "Je risque un ban ?", a1: "L'app ne touche jamais au jeu : aucune injection, aucune lecture de mémoire, aucune automatisation. Elle lit le fichier log que le jeu écrit quand « Enable Log » est activé, plus quelques fichiers de cache. Comme les autres trackers de la communauté.",
     q2: "Qu'est-ce qui est partagé ?", a2: "Seulement ce que tu choisis : les sessions sur lesquelles tu cliques « Partager », les builds que tu rends publics, les prix vus à l'hôtel des ventes (anonymes) et les pages du Hero Ranking que tu ouvres (publiques en jeu ; les profils masqués ne sont jamais affichés). Ton compte de jeu et tes mots de passe ne sont jamais lus.",
@@ -178,9 +166,12 @@ window.SITE_STR = {
   },
   // Русский (à faire relire par des joueurs natifs)
   ru: {
+    navMenu: "Меню", footerAnd: "и", ftPrivacy: "Конфиденциальность", ftTerms: "Условия использования", ftData: "Данные игры", ftDownloadV: "Скачать v{v}",
+    ledgerLabel: "Пример сессии фарма", ledgerSum: "{n} карт за {t}", ledgerBest: "Лучший дроп", seePrices: "Смотреть цены",
+    strAlt: "Страница live в четырёх стилях: Registre, HUD, Terminal и Minimal", dlInstallTitle: "Установка", dlTroubleTitle: "Если что-то пошло не так", pnOlder: "Предыдущие версии",
     themeDark: "Тёмная тема",
     // Recherche globale (en-tête)
-    srchBtn: "Поиск", srchPh: "Предметы, умения, герои, билды…", srchLabel: "Поиск по сайту", srchHint: "Введите хотя бы 2 символа", srchEmpty: "Ничего не найдено по запросу «{q}»", srchErr: "Поиск недоступен, попробуйте ещё раз", srchKeys: "↑ ↓ — выбор · Enter — открыть · Esc — закрыть",
+    srchBtn: "Поиск", srchPh: "Предметы, умения, герои, билды…", srchLabel: "Поиск по сайту", srchHint: "Введите хотя бы 2 символа", srchEmpty: "Ничего не найдено по запросу «{q}»", srchErr: "Поиск недоступен, попробуйте ещё раз", srchKeys: "↑ ↓ — выбор, Enter — открыть, Esc — закрыть",
     srchG_hero: "Герои", srchG_build: "Публичные билды", srchG_skill: "Умения", srchG_legendary: "Легендарные", srchG_item: "Предметы", srchG_data: "Данные игры", srchG_page: "Страницы", srchPrice: "Цена", srchBuildsN: "Публичных билдов: {n}", srchSeeBuilds: "Смотреть публичные билды",
     leagueTip: "Лига (сезон + режим): все цены, стратегии и рейтинги показаны только для этой лиги",
     themeLight: "Светлая тема",
@@ -199,19 +190,18 @@ window.SITE_STR = {
     footerLine: "TLI Companion — фанатский инструмент, не связанный с XD Inc. Torchlight: Infinite и все её материалы принадлежат XD Inc.",
     footerCredits: "ID героев сверены с tliherorank.com",
     footerPartners: "В сотрудничестве с",
-    homeTitle: "TLI Companion · учёт профита в Torchlight: Infinite",
+    homeTitle: "TLI Companion: учёт профита в Torchlight: Infinite",
     heroTitle: "Сколько на самом деле принесла эта карта?",
     heroLead: "Небольшой виджет поверх игры считает каждый дроп по рыночной цене, минус потраченное на маяки и компасы. Читает только лог игры. Бесплатно, для Windows.",
     downloadWin: "Скачать для Windows",
     seeMeta: "Смотреть мету",
-    versionInfo: "Версия {v} · {size} · Windows 10/11 · бесплатно",
-    versionSoon: "Windows 10/11 · бесплатно",
+    versionInfo: "Версия {v}, {size}, Windows 10/11, бесплатно",
+    versionSoon: "Windows 10/11, бесплатно",
     nSessions: "сессий фарма опубликовано",
     nBuilds: "билдов опубликовано",
     nMaps: "карт проанализировано (анонимная статистика фарма)",
     nPrices: "цен предметов проверено игроками",
     nPlayers: "игроков из рейтинга проанализировано",
-    nClasses: "героев в мете",
     featuresTitle: "Всё в одном месте",
     featuresSub: "Я сделал его, потому что устал вести фарм в таблице.",
     f1t: "Оверлей профита в реальном времени",
@@ -243,16 +233,7 @@ window.SITE_STR = {
     faq4a: "TLI Companion читает только лог-файл, который пишет сама игра. Никаких инъекций, никакого чтения памяти, игру ничто не трогает.",
     s3t: "Играй",
     s3p: "Нажми ▶, чтобы начать сессию фарма: виджет отслеживает всё в реальном времени. Открой Hero Ranking в игре, чтобы пополнить мету.",
-    showcase1t: "Знай точно, сколько стоит каждая карта",
-    showcase1p: "Виджет в игре считает каждый подобранный предмет и оценивает его по рыночной цене, за вычетом потраченных маяков и компасов.",
-    showcase1l: ["FE в час — за карту и за сессию","Учёт всех зон: карты, боссы, оазисы, Tartarus","Виджет меняет размер: ты сам выбираешь, что он показывает","Пауза и автопауза, когда ты AFK"],
-    showcase3t: "Сканируй сумку",
-    showcase3p: "Всё содержимое сумки с ценами: сразу видно, что стоит продать, а что нет.",
-    showcase3l: ["Стоимость сумки и что стоит продать","Источник и свежесть цены для каждого предмета","Голосовые оповещения: Tartarus, Star Shards 80/80, последний маяк"],
     buildsDev: "Планировщик билдов: в разработке.",
-    showcase2t: "Повторяй за лучшими игроками",
-    showcase2p: "Мета собирается из Hero Ranking в игре, который просматривают пользователи приложения на всех серверах.",
-    showcase2l: ["Тир-лист всех 28 героев — по серверу или по миру","Умения с поддержками, легендарки и ключевые таланты","Топ-10 твоего героя прямо на главной странице приложения"],
     q1: "Это разрешено? Меня не забанят?",
     a1: "Приложение никак не трогает игру: никаких инъекций, чтения памяти и автоматизации. Оно читает лог-файл, который игра пишет сама, когда включено «Enable Log», плюс несколько файлов кэша. Работает так же, как другие популярные трекеры сообщества.",
     q2: "Какие данные передаются?",
@@ -317,9 +298,12 @@ window.SITE_STR = {
   },
   // 简体中文 (à faire relire par des joueurs natifs)
   zh: {
+    navMenu: "菜单", footerAnd: "和", ftPrivacy: "隐私政策", ftTerms: "使用条款", ftData: "游戏数据", ftDownloadV: "下载 v{v}",
+    ledgerLabel: "刷图记录示例", ledgerSum: "{n} 张地图，用时 {t}", ledgerBest: "最佳掉落", seePrices: "查看价格",
+    strAlt: "实时页面的四种样式：Registre、HUD、Terminal 和 Minimal", dlInstallTitle: "安装", dlTroubleTitle: "遇到问题时", pnOlder: "旧版本",
     themeDark: "深色主题",
     // Recherche globale (en-tête)
-    srchBtn: "搜索", srchPh: "搜索道具、技能、英雄、构筑…", srchLabel: "站内搜索", srchHint: "请至少输入 2 个字符", srchEmpty: "未找到“{q}”的结果", srchErr: "搜索暂不可用，请重试", srchKeys: "↑ ↓ 选择 · Enter 打开 · Esc 关闭",
+    srchBtn: "搜索", srchPh: "搜索道具、技能、英雄、构筑…", srchLabel: "站内搜索", srchHint: "请至少输入 2 个字符", srchEmpty: "未找到“{q}”的结果", srchErr: "搜索暂不可用，请重试", srchKeys: "↑ ↓ 选择，Enter 打开，Esc 关闭",
     srchG_hero: "英雄", srchG_build: "公开构筑", srchG_skill: "技能", srchG_legendary: "传奇装备", srchG_item: "道具", srchG_data: "游戏数据", srchG_page: "页面", srchPrice: "价格", srchBuildsN: "{n} 个公开构筑", srchSeeBuilds: "查看公开构筑",
     leagueTip: "赛季联赛（赛季 + 模式）：显示的价格、攻略和排行均只来自该联赛",
     themeLight: "浅色主题",
@@ -338,19 +322,18 @@ window.SITE_STR = {
     footerLine: "TLI Companion 是粉丝自制工具，与心动网络无关。火炬之光：无限及其素材归心动网络所有。",
     footerCredits: "英雄 ID 与 tliherorank.com 交叉核对",
     footerPartners: "合作伙伴：",
-    homeTitle: "TLI Companion · 火炬之光：无限 收益统计",
+    homeTitle: "TLI Companion: 火炬之光：无限 收益统计",
     heroTitle: "这张图到底赚了多少？",
     heroLead: "游戏上方的小窗口按市场价计算每一个掉落，并扣除信标和罗盘的花费。只读取游戏日志。免费，Windows 版。",
     downloadWin: "下载 Windows 版",
     seeMeta: "查看流派",
-    versionInfo: "版本 {v} · {size} · Windows 10/11 · 免费",
-    versionSoon: "Windows 10/11 · 免费",
+    versionInfo: "版本 {v}，{size}，Windows 10/11，免费",
+    versionSoon: "Windows 10/11，免费",
     nSessions: "条刷图记录已分享",
     nBuilds: "个构筑已分享",
     nMaps: "张地图已分析（匿名刷图数据）",
     nPrices: "次物品价格由玩家查询",
     nPlayers: "名上榜玩家已分析",
-    nClasses: "个英雄纳入流派统计",
     featuresTitle: "一站搞定",
     featuresSub: "我做它，是因为受够了用表格记录刷图。",
     f1t: "实时收益悬浮窗",
@@ -382,16 +365,7 @@ window.SITE_STR = {
     faq4a: "TLI Companion 只读取游戏自己写入的日志文件。不注入、不读内存，不触碰游戏。",
     s3t: "开刷",
     s3p: "按 ▶ 开始刷图：小窗实时追踪一切。在游戏中打开英雄排行榜即可为流派统计提供数据。",
-    showcase1t: "清楚知道每张地图值多少",
-    showcase1p: "游戏内小窗统计你拾取的每件物品，按市价估值，并扣除所用的信标和罗盘。",
-    showcase1l: ["每小时、每张地图和整次刷图的 FE","追踪所有区域：地图、Boss、绿洲、Tartarus","可调整大小的小窗：显示内容由你决定","暂停，以及挂机时自动暂停"],
-    showcase3t: "扫描背包",
-    showcase3p: "背包里每件物品及其价格：一眼看出哪些值得卖、哪些不值。",
-    showcase3l: ["背包总价值及值得出售的物品","每件物品的价格来源和时效","语音提醒：Tartarus、Star Shards 80/80、最后一个信标"],
     buildsDev: "构筑规划器：开发中。",
-    showcase2t: "照抄顶尖玩家的玩法",
-    showcase2p: "流派数据来自游戏内英雄排行榜，由各服务器的应用用户浏览采集。",
-    showcase2l: ["全部 28 个英雄的梯队榜，分服务器或全球","技能及其辅助、传奇装备和核心天赋","你所玩英雄的前 10 名直接显示在应用首页"],
     q1: "这被允许吗？会被封号吗？",
     a1: "应用从不触碰游戏：不注入、不读内存、不做自动化。它读取你开启「Enable Log」后游戏自己写入的日志文件，以及少量缓存文件。原理与其他热门社区追踪工具相同。",
     q2: "会分享哪些数据？",
@@ -463,9 +437,8 @@ const PAGES_OFF = true;
 
 // Thème clair (bouton de l'en-tête, gardé dans ce navigateur) : la classe html.light change les valeurs des jetons
 // de style.css. Une seule feuille, une seule identité dans les deux thèmes.
-// Le planificateur (/p/planner.css, copié de l'app) garde sa feuille claire générée par scripts/lighttheme.js.
-// Compatibilité : data.css et viewer.css testent encore html:has(link[data-light]) ; on garde donc un <link data-light>
-// (vide, sans requête) tant que les lots 2 et 3 n'ont pas basculé sur html.light.
+// Exception : le planificateur (/p/planner.css, copié de l'app) garde sa feuille claire générée par scripts/lighttheme.js,
+// chargée ici sur ses seules pages.
 const ICON = {
   sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>',
   moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
@@ -479,13 +452,12 @@ const ICON = {
 function setTheme(light) {
   light = !!light;
   document.documentElement.classList.toggle('light', light);
-  document.querySelectorAll('link[data-light]').forEach((l) => l.remove());
-  if (light) {
-    const l = document.createElement('link');
-    l.dataset.light = '1';
-    if (document.querySelector('link[href="/p/planner.css"]')) { l.rel = 'stylesheet'; l.href = '/p/planner.light.css'; }
-    document.head.appendChild(l);
+  const pl = document.getElementById('plannerLight');
+  if (!light) { if (pl) pl.remove(); } else if (!pl && document.querySelector('link[href^="/p/planner.css"]')) {
+    document.head.appendChild(Object.assign(document.createElement('link'), { id: 'plannerLight', rel: 'stylesheet', href: '/p/planner.light.css' }));
   }
+  // TOB (/builds/) : son habillage sombre est coupé en thème clair. À retirer quand son index.html ne le liera plus.
+  document.querySelectorAll('link[data-dark-only]').forEach((l) => { l.disabled = light; });
   try { localStorage.setItem('tlicTheme', light ? 'light' : 'dark'); } catch { /* navigation privée */ }
   const b = document.getElementById('themeSwitch');
   if (b) {

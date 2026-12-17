@@ -13,7 +13,7 @@ const RV = {
     th: { skills: 'Skills', gear: 'Gear', heroes: 'Heroes', talents: 'Talents', enemies: 'Enemies', all: 'Everything' },
     admTitle: 'Reviewer requests', admNone: 'No request waiting.', admDone: 'Decided', admPending: 'Waiting', reqN: '{n} reviewer request(s) waiting',
     accept: 'Accept', refuse: 'Refuse', comment: 'Comment (required to refuse, shown to the requester)', devYes: 'develops a TLI tool',
-    already: 'already a reviewer', decidedBy: '{st} by {by} · {d}', grants: 'Accepting makes the account a reviewer of all tables (rights are not split by theme yet).',
+    already: 'already a reviewer', decidedBy: '{st} by {by}, {d}', grants: 'Accepting makes the account a reviewer of all tables (rights are not split by theme yet).',
   },
   fr: {
     title: 'Validateurs', sub: 'Les validateurs vérifient les corrections envoyées par les joueurs avant qu’elles changent les données. Les développeurs d’outils Torchlight: Infinite et les joueurs expérimentés sont les bienvenus.',
@@ -27,7 +27,7 @@ const RV = {
     th: { skills: 'Compétences', gear: 'Équipement', heroes: 'Héros', talents: 'Talents', enemies: 'Ennemis', all: 'Tout' },
     admTitle: 'Demandes de validateur', admNone: 'Aucune demande en attente.', admDone: 'Décidées', admPending: 'En attente', reqN: '{n} demande(s) de validateur en attente',
     accept: 'Accepter', refuse: 'Refuser', comment: 'Commentaire (obligatoire pour refuser, montré au demandeur)', devYes: 'développe un outil TLI',
-    already: 'déjà validateur', decidedBy: '{st} par {by} · {d}', grants: 'Accepter rend le compte validateur de toutes les tables (les droits ne sont pas encore séparés par thème).',
+    already: 'déjà validateur', decidedBy: '{st} par {by}, {d}', grants: 'Accepter rend le compte validateur de toutes les tables (les droits ne sont pas encore séparés par thème).',
   },
 };
 const RVL = RV[LANG] || RV.en;
@@ -61,10 +61,10 @@ async function rvRenderMine(openForm) {
   try { me = await call('GET', '/api/datahub/reviewer-requests/mine'); } catch (e) { msg(box, false, e.message); return; }
   const r = me.request;
   const adm = me.pendingCount ? `<p><a class="btn small" href="/data/review#rvReq">${esc(rt('reqN', { n: me.pendingCount }))}</a></p>` : '';
-  if (me.reviewer) { box.innerHTML = `<p>${esc(rt('youAre'))} <a href="/data/review">${esc(rt('goReview'))}</a> · <a href="/api#data">${esc(rt('api'))}</a></p>${adm}`; return; }
+  if (me.reviewer) { box.innerHTML = `<p>${esc(rt('youAre'))} <a href="/data/review">${esc(rt('goReview'))}</a>, <a href="/api#data">${esc(rt('api'))}</a></p>${adm}`; return; }
   const status = r ? `<div class="dh-rvme"><div><b>${esc(rt('mine'))}</b> <span class="dh-st ${r.status === 'refused' ? 'rejected' : esc(r.status)}">${esc(rvSt(r.status))}</span>
       <span class="muted small">${esc(rt('sentOn', { d: when(r.createdAt) }))}</span></div>
-      <div class="small">${r.themes.map((t) => esc(rvTh(t))).join(', ')}${r.tool || r.toolUrl ? ` · ${rvTool(r)}` : ''}</div>
+      <div class="small">${r.themes.map((t) => esc(rvTh(t))).join(', ')}${r.tool || r.toolUrl ? `, ${rvTool(r)}` : ''}</div>
       ${r.comment ? `<div class="small">${esc(r.comment)}</div>` : ''}
       ${r.status === 'pending' && !openForm ? `<div class="dh-actions"><button class="btn small" id="rvEdit">${esc(rt('edit'))}</button><button class="btn small danger" id="rvCancel">${esc(rt('cancel'))}</button></div>` : ''}</div>` : '';
   const pending = r && r.status === 'pending';
@@ -126,7 +126,7 @@ async function dhReviewersAdmin(adminBox) {
       ${r.tool || r.toolUrl ? `<dt>${esc(rt('tool'))}</dt><dd>${rvTool(r)}${r.toolUrl ? ` <span class="muted">${esc(r.toolUrl)}</span>` : ''}</dd>` : ''}
       <dt>${esc(rt('themes'))}</dt><dd>${r.themes.map((t) => esc(rvTh(t))).join(', ')}${r.dev ? `, ${esc(rt('devYes'))}` : ''}</dd>
       <dt>${esc(rt('why'))}</dt><dd class="dh-rvwhy">${esc(r.why)}</dd></dl>
-    <div class="muted small">${esc(rt('sentOn', { d: when(r.createdAt) }))}${r.decidedAt ? ` · ${esc(rt('decidedBy', { st: rvSt(r.status), by: r.decidedBy || '?', d: when(r.decidedAt) }))}` : ''}${r.comment ? ` · ${esc(r.comment)}` : ''}</div>
+    <div class="muted small">${esc(rt('sentOn', { d: when(r.createdAt) }))}${r.decidedAt ? `, ${esc(rt('decidedBy', { st: rvSt(r.status), by: r.decidedBy || '?', d: when(r.decidedAt) }))}` : ''}${r.comment ? `, ${esc(r.comment)}` : ''}</div>
     ${r.status === 'pending' ? `<div class="dh-actions"><input type="text" data-rcm maxlength="500" placeholder="${esc(rt('comment'))}">
       <button class="btn small primary" data-rd="accept">${esc(rt('accept'))}</button><button class="btn small danger" data-rd="refuse">${esc(rt('refuse'))}</button></div><div data-rout></div>` : ''}</div>`;
   card.innerHTML = `<h3>${esc(rt('admTitle'))}${data.pendingCount ? ` <span class="dh-st pending">${esc(data.pendingCount)}</span>` : ''}</h3>

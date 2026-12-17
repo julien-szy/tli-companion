@@ -1,5 +1,5 @@
 /* Page Pactes (lot 4, direction A « Registre ») : une table au lieu d'une grille de cartes. Jetons seulement.
-   Les couleurs de rareté (.pk-r) restent celles de style.css : mélangées au texte, lisibles dans les deux thèmes. */
+   La couleur de rareté (.pk-r) vient de style.css (--rar-*). */
 .pk-login { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); flex-wrap: wrap; }
 .pk-auth { display: flex; gap: var(--s-2); flex-wrap: wrap; }
 .pk-tools { gap: var(--s-3); margin-bottom: var(--s-3); }

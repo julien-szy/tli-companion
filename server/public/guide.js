@@ -127,11 +127,11 @@ function render() {
       return `<button class="gd-track${x.key === tab ? ' on' : ''}${d === n ? ' full' : ''}" data-tab="${x.key}"><span>${esc(x.name)}</span><b>${d}/${n}</b></button>`;
     }).join('')}</nav>
     <div class="card gd-next">
-      ${next ? `<span class="gd-next-k">${esc(gt('next'))} · ${esc(track.name)} · ${esc(gt('stage', { n: next.stage }))}</span><b>${esc(next.t)}</b> ${reward(next.r)}
-        <div class="gd-next-a" style="margin-top:10px"><button class="btn primary" data-check="${next.id}">✓ ${esc(gt('done'))}</button>${next.l ? `<a class="btn" href="${esc(next.l)}">${esc(gt('open'))} →</a>` : ''}</div>`
-        : `<b>🎉 ${esc(gt('allDone'))}</b>`}
+      ${next ? `<span class="gd-next-k">${esc(gt('next'))}, ${esc(track.name)}, ${esc(gt('stage', { n: next.stage }))}</span><b>${esc(next.t)}</b> ${reward(next.r)}
+        <div class="gd-next-a" style="margin-top:10px"><button class="btn primary" data-check="${next.id}">${esc(gt('done'))}</button>${next.l ? `<a class="btn" href="${esc(next.l)}">${esc(gt('open'))} →</a>` : ''}</div>`
+        : `<b>${esc(gt('allDone'))}</b>`}
       <div class="gd-bar"><span style="width:${(dTasks / nTasks) * 100}%"></span></div>
-      <div class="gd-meta"><span class="muted small">${esc(track.name)} : ${esc(gt('stagesDone', { d: sd, n: track.stages.length }))} · ${esc(gt('note'))}</span>
+      <div class="gd-meta"><span class="muted small">${esc(track.name)} : ${esc(gt('stagesDone', { d: sd, n: track.stages.length }))}, ${esc(gt('note'))}</span>
         <span class="muted small">${signed ? esc(gt('saved')) : `${esc(gt('local'))} <a href="/login?next=/guide">${esc(gt('signIn'))}</a>`}</span></div>
     </div>
     <div class="gd-tools"><label class="muted small"><input type="checkbox" id="gdHide"${hideDone ? ' checked' : ''}> ${esc(gt('hideDone'))}</label>
@@ -143,11 +143,11 @@ function render() {
       const isOpen = !full || open[`${tab}-${s.n}`];
       return `<div class="card gd-phase${full ? ' full' : ''}">
         <h2 data-toggle="${s.n}"${full ? ' style="cursor:pointer"' : ''}>${full ? '✓ ' : ''}${esc(gt('stage', { n: s.n }))} <span class="muted small">${esc(gt('tasks', { d, n: s.tasks.length }))}</span></h2>
-        ${isOpen ? `${s.chest.length ? `<p class="muted small gd-chest">${esc(gt('chest'))} : ${s.chest.map(esc).join(' · ')}</p>` : ''}
+        ${isOpen ? `${s.chest.length ? `<p class="muted small gd-chest">${esc(gt('chest'))} : ${s.chest.map(esc).join(', ')}</p>` : ''}
         ${s.tasks.map((x) => `<label class="gd-step${done[x.id] ? ' done' : ''}${next && next.id === x.id ? ' is-next' : ''}">
           <input type="checkbox" data-step="${x.id}"${done[x.id] ? ' checked' : ''}>
           <span><b>${esc(x.t)}</b>${x.r ? `<span>${reward(x.r)}</span>` : ''}</span>
-          ${x.l ? `<a href="${esc(x.l)}" class="gd-link" onclick="event.stopPropagation()">${esc(gt('open'))} →</a>` : ''}</label>`).join('')}
+          ${x.l ? `<a href="${esc(x.l)}" class="gd-link">${esc(gt('open'))} →</a>` : ''}</label>`).join('')}
         <div class="gd-stage-a"><button class="btn" data-stage="${s.n}">${esc(gt(full ? 'undoStage' : 'doStage'))}</button></div>` : ''}
       </div>`;
     }).join('')}

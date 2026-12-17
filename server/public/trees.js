@@ -4,7 +4,7 @@
 // Dépend de common.js (esc, LANG).
 const TREES_LANG = ['fr', 'zh', 'ru'].includes(typeof LANG === 'string' ? LANG : '') ? LANG : 'en';
 const entHref = (kind, id) => `/data?k=${encodeURIComponent(kind)}&id=${encodeURIComponent(id)}`;
-const pic = (src, cls = 'dx-pic', fallback = '◆') => (src ? `<img class="${cls}" src="${esc(src)}" loading="lazy" alt="">` : `<span class="${cls} dx-nopic">${esc(fallback)}</span>`);
+const pic = (src, cls = 'dx-pic', fallback = '') => (src ? `<img class="${cls}" src="${esc(src)}" loading="lazy" alt="">` : `<span class="${cls} dx-nopic">${esc(fallback)}</span>`);
 const HX = {
   en: { scent: 'Scent Bottle ingredients', tier: 'tier {a}/{b}', tierPick: 'Trait level:', or: 'or', sub: 'Every hero variant and its trait tree.', trees: '{n} trait trees', tree1: '1 trait tree', lv: 'Lv {n}', pick: 'pick {n}', search: 'Search a hero or a trait…', fxSrc: 'Effect texts: in-game text (English).', noFx: 'Effects not known yet.', effects: 'Effects', byTier: 'Effect at each trait level', tierCol: 'Level', tierNote: 'The trait levels up in game (1 to 5). Numbers in colour change from one level to the next.', inTree: 'In the tree', fullTree: 'Open the whole tree →', unlocks: 'Unlocks', alts: 'Same level (pick one)', hero: 'Hero', treeF: 'Tree', tiersF: 'Trait levels', herbsAt: 'Scent ingredients at level {n}' },
   fr: { scent: 'Ingrédients des flacons de parfum', tier: 'palier {a}/{b}', tierPick: 'Niveau des traits :', or: 'ou', sub: 'Chaque variante de héros et son arbre de traits.', trees: '{n} arbres de traits', tree1: '1 arbre de traits', lv: 'Niv. {n}', pick: '{n} au choix', search: 'Chercher un héros ou un trait…', fxSrc: 'Textes des effets : texte du jeu (en anglais).', noFx: 'Effets pas encore connus.', effects: 'Effets', byTier: 'Effet à chaque niveau du trait', tierCol: 'Niveau', tierNote: 'Le trait monte de niveau en jeu (1 à 5). Les nombres en couleur changent d’un niveau à l’autre.', inTree: 'Dans l’arbre', fullTree: 'Ouvrir l’arbre complet →', unlocks: 'Débloque', alts: 'Au même niveau (un seul au choix)', hero: 'Héros', treeF: 'Arbre', tiersF: 'Niveaux du trait', herbsAt: 'Ingrédients de parfum au niveau {n}' },
@@ -45,7 +45,7 @@ function treeHtml(t, opts = {}) {
     // Nombres qui changent d'un palier à l'autre : en couleur.
     const mark = (l, i) => (tiers && tiers.some((x) => x[i] !== l) ? String(l).split(/([+-]?\d+(?:\.\d+)?)/).map((x, j) => (j % 2 ? `<b class="hx-var">${esc(x)}</b>` : esc(x))).join('') : esc(l));
     const fx = tiers ? tiers[ti] : TRAIT_FX.get(n.id) || [];
-    return `<span class="hx-tipsrc" hidden><b>${esc(n.name)}</b><span class="hx-tiplv">${esc(hx('lv', { n: n.level ?? '?' }))}${tiers ? ` · ${esc(hx('tier', { a: ti + 1, b: tiers.length }))}` : ''}</span>
+    return `<span class="hx-tipsrc" hidden><b>${esc(n.name)}</b><span class="hx-tiplv">${esc(hx('lv', { n: n.level ?? '?' }))}${tiers ? `, ${esc(hx('tier', { a: ti + 1, b: tiers.length }))}` : ''}</span>
       ${fx.length ? `<ul class="hx-fx">${fx.map((l, i) => `<li${/:$/.test(l) ? ' class="hx-fxh"' : ''}>${mark(l, i)}</li>`).join('')}</ul>` : `<span class="muted small">${esc(hx('noFx'))}</span>`}</span>`;
   };
   const icon = (n) => TRAIT_ICON.get(n.id) || n.icon;
@@ -54,14 +54,14 @@ function treeHtml(t, opts = {}) {
   // Arbre en branches (chaque trait a son propre parent, ex. Youga) : disposé en cercle autour du trait de base, comme en jeu.
   const branchy = rest.some((lv) => new Set(t.nodes.filter((n) => n.level === lv).map((n) => n.requires.slice().sort().join(','))).size > 1);
   if (branchy && rootNodes.length === 1) return radialHtml(t, rootNodes[0], tip, icon, pk, !!pick);
-  return `<section class="card hx-tree" id="tree-${esc(t.id)}"><h2>${pic(t.portrait, 'hx-treepic', '◆')} ${esc(t.trait)}</h2>
+  return `<section class="card hx-tree" id="tree-${esc(t.id)}"><h2>${pic(t.portrait, 'hx-treepic')} ${esc(t.trait)}</h2>
     <div class="hx-board${pick ? ' hx-haspick' : ''}">
-      <div class="hx-rootcol">${rootNodes.map((n) => `<a class="hx-root hx-n${pk(n)}" href="${entHref('hero-trait', n.id)}" aria-label="${esc(n.name)}">${pic(icon(n), 'hx-rootpic', '◆')}<span class="hx-lvtag">${esc(hx('lv', { n: n.level ?? '?' }))}</span>${tip(n)}</a>`).join('')}
+      <div class="hx-rootcol">${rootNodes.map((n) => `<a class="hx-root hx-n${pk(n)}" href="${entHref('hero-trait', n.id)}" aria-label="${esc(n.name)}">${pic(icon(n), 'hx-rootpic')}<span class="hx-lvtag">${esc(hx('lv', { n: n.level ?? '?' }))}</span>${tip(n)}</a>`).join('')}
         <span class="hx-rootname">${esc(rootNodes.map((n) => n.name).join(' / '))}</span></div>
       ${rest.map((lv) => {
         const ns = t.nodes.filter((n) => n.level === lv);
-        return `<div class="hx-lcol"><span class="hx-lvhead">${esc(hx('lv', { n: lv ?? '?' }))}${ns.length > 1 ? ` · <span class="hx-pick">${esc(hx('pick', { n: 1 }))}</span>` : ''}</span>
-          <div class="hx-stack">${ns.map((n) => `<a class="hx-hex hx-n${pk(n)}" href="${entHref('hero-trait', n.id)}" aria-label="${esc(n.name)}"><span class="hx-hexin">${pic(icon(n), 'hx-hexpic', '◆')}</span><span class="hx-hexname">${esc(n.name)}</span>${tip(n)}</a>`).join('')}</div></div>`;
+        return `<div class="hx-lcol"><span class="hx-lvhead">${esc(hx('lv', { n: lv ?? '?' }))}${ns.length > 1 ? `, <span class="hx-pick">${esc(hx('pick', { n: 1 }))}</span>` : ''}</span>
+          <div class="hx-stack">${ns.map((n) => `<a class="hx-hex hx-n${pk(n)}" href="${entHref('hero-trait', n.id)}" aria-label="${esc(n.name)}"><span class="hx-hexin">${pic(icon(n), 'hx-hexpic')}</span><span class="hx-hexname">${esc(n.name)}</span>${tip(n)}</a>`).join('')}</div></div>`;
       }).join('')}
     </div></section>`;
 }
@@ -98,9 +98,9 @@ function radialHtml(t, rootNode, tip, icon, pk = () => '', hasPick = false) {
   if (!fan) pos.set(rootNode.id, { x: 50, y: 50, depth: 0, n: rootNode });
   const lines = [...pos.values()].filter((p) => p.depth > 0).map((p) => { const q = pos.get(p.n.requires[0]) || pos.get(rootNode.id); return `<line x1="${q.x}" y1="${q.y}" x2="${p.x}" y2="${p.y}"/>`; }).join('');
   const node = (p) => (p.depth === 0
-    ? `<a class="hx-rnode hx-rroot hx-n${pk(p.n)}" style="left:${p.x}%;top:${p.y}%" href="${entHref('hero-trait', p.n.id)}" aria-label="${esc(p.n.name)}">${pic(icon(p.n), 'hx-rootpic', '◆')}<span class="hx-lvtag">${esc(hx('lv', { n: p.n.level ?? '?' }))}</span>${tip(p.n)}</a>`
-    : `<a class="hx-rnode hx-n${pk(p.n)}" style="left:${p.x}%;top:${p.y}%" href="${entHref('hero-trait', p.n.id)}" aria-label="${esc(p.n.name)}">${pic(icon(p.n), 'hx-rpic', '◆')}<span class="hx-rlv">${esc(String(p.n.level ?? ''))}</span><span class="hx-rname">${esc(p.n.name)}</span>${tip(p.n)}</a>`);
-  return `<section class="card hx-tree" id="tree-${esc(t.id)}"><h2>${pic(t.portrait, 'hx-treepic', '◆')} ${esc(t.trait)}</h2>
+    ? `<a class="hx-rnode hx-rroot hx-n${pk(p.n)}" style="left:${p.x}%;top:${p.y}%" href="${entHref('hero-trait', p.n.id)}" aria-label="${esc(p.n.name)}">${pic(icon(p.n), 'hx-rootpic')}<span class="hx-lvtag">${esc(hx('lv', { n: p.n.level ?? '?' }))}</span>${tip(p.n)}</a>`
+    : `<a class="hx-rnode hx-n${pk(p.n)}" style="left:${p.x}%;top:${p.y}%" href="${entHref('hero-trait', p.n.id)}" aria-label="${esc(p.n.name)}">${pic(icon(p.n), 'hx-rpic')}<span class="hx-rlv">${esc(String(p.n.level ?? ''))}</span><span class="hx-rname">${esc(p.n.name)}</span>${tip(p.n)}</a>`);
+  return `<section class="card hx-tree" id="tree-${esc(t.id)}"><h2>${pic(t.portrait, 'hx-treepic')} ${esc(t.trait)}</h2>
     <div class="hx-board hx-radialbox${hasPick ? ' hx-haspick' : ''}"><div class="hx-radial${fan ? ' hx-fan' : ''}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${fan ? '' : [19, 32, 45].map((r) => `<circle cx="50" cy="50" r="${r}"/>`).join('')}${lines}</svg>${[...pos.values()].map(node).join('')}</div></div></section>`;
 }
 // Flacons de parfum (Sage) : les ingrédients du trait qui en donne, au palier choisi.
@@ -114,7 +114,7 @@ function herbsHtml(t) {
   }
   if (!groups.length) return '';
   return `<section class="card hx-tree hx-herbs"><h2>${esc(hx('scent'))} <span class="muted small">${esc(hx('tierPick'))} ${esc(String(HX_TIER))}</span></h2>
-    <div class="hx-herbgrid">${groups.map((g) => `<div class="hx-herbgroup"><h3>${esc(g.group)}</h3><p class="hx-herbfrom">${pic(TRAIT_ICON.get(g.from.id) || g.from.icon, 'hx-mini', '◆')} ${esc(g.from.name)} · ${esc(hx('lv', { n: g.from.level ?? '?' }))}</p>
+    <div class="hx-herbgrid">${groups.map((g) => `<div class="hx-herbgroup"><h3>${esc(g.group)}</h3><p class="hx-herbfrom">${pic(TRAIT_ICON.get(g.from.id) || g.from.icon, 'hx-mini')} ${esc(g.from.name)}, ${esc(hx('lv', { n: g.from.level ?? '?' }))}</p>
       ${g.items.map((it) => `<div class="hx-herb"><b>${esc(it.name)}</b><span>${esc(it.effect)}</span></div>`).join('')}</div>`).join('')}</div></section>`;
 }
 // Infobulle des nœuds : une seule, flottante (le cadre de l'arbre défile et couperait une infobulle interne).
@@ -284,12 +284,12 @@ function talentBoardHtml(t, opts = {}) {
     const inP = inZ(prismZ, n);
     const note = n.mirror ? tx2('mirrored', { p: pctTxt(n.mul) }) : inP ? tx2('inPrism') : inZ(invZ, n) ? tx2('inInverse') : '';
     const hasAlt = !opts.traits && talentVariants(n).alts.length;
-    return `<span class="tx-node k-${esc(n.kind)} hx-n${g ? ' tx-got' : ''}${n.mirror ? ' tx-mirror' : ''}${hasAlt ? ' tx-hasalt' : ''}" tabindex="0" style="grid-row:${n.row + 2};grid-column:${n.col + 1}" aria-label="${esc(n.name)}">${pic(tdb(n.icon), 'tx-nodeimg', '◆')}<span class="tx-max">${esc(g ? `${g}/${n.max}` : String(n.max))}</span>
-    ${talentTip(n, `${tx2(n.kind)} · ${tx2('needPts', { n: n.pts })}${n.req ? ` · ${tx2('from')}` : ''}`, inP ? adds[n.kind] || [] : [], g, note, n.mirror ? n.mul : 1, opts.traits || null)}</span>`;
+    return `<span class="tx-node k-${esc(n.kind)} hx-n${g ? ' tx-got' : ''}${n.mirror ? ' tx-mirror' : ''}${hasAlt ? ' tx-hasalt' : ''}" tabindex="0" style="grid-row:${n.row + 2};grid-column:${n.col + 1}" aria-label="${esc(n.name)}">${pic(tdb(n.icon), 'tx-nodeimg')}<span class="tx-max">${esc(g ? `${g}/${n.max}` : String(n.max))}</span>
+    ${talentTip(n, `${tx2(n.kind)}, ${tx2('needPts', { n: n.pts })}${n.req ? `, ${tx2('from')}` : ''}`, inP ? adds[n.kind] || [] : [], g, note, n.mirror ? n.mul : 1, opts.traits || null)}</span>`;
   }).join('');
   // Case du prisme / de l'image inversée : icône de l'objet quand on l'a, détails au survol (ou au clic) comme un talent.
   const slot = (at, cls, mark, name, icon, tip) => { if (!at) return ''; const [c, r] = at.split(',').map(Number); return `<span class="tx-node tx-special ${cls}${tip ? ' hx-n' : ''}" tabindex="0" style="grid-row:${r + 2};grid-column:${c + 1}"${tip ? '' : ` title="${esc(name || '')}"`} aria-label="${esc(name || '')}">${icon ? `<img class="tx-nodeimg" src="${esc(icon)}" alt="">` : mark}${tip ? `<span class="hx-tipsrc" hidden>${tip}</span>` : ''}</span>`; };
   return `<div class="tx-scroll"><div class="tx-grid${pts ? ' tx-haspts' : ''}" style="--cols:${cols};--rows:${rows}">
       ${colPts.map((p, c) => `<span class="tx-colhead" style="grid-row:1;grid-column:${c + 1}">${esc(String(p))}</span>`).join('')}
-      ${areas}${links}${nodes}${slot(opts.prism, 'tx-prism', '◆', opts.prismName, opts.prismIcon, opts.prismTip)}${slot(opts.inverse, 'tx-inverse', '◇', opts.inverseName, opts.inverseIcon, opts.inverseTip)}</div></div>`;
+      ${areas}${links}${nodes}${slot(opts.prism, 'tx-prism', '', opts.prismName, opts.prismIcon, opts.prismTip)}${slot(opts.inverse, 'tx-inverse', '', opts.inverseName, opts.inverseIcon, opts.inverseTip)}</div></div>`;
 }

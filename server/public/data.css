@@ -153,23 +153,8 @@ th[aria-sort="descending"] .dx-sortbtn::after { content: '↓'; }
 .dx-gapbanner > span { display: inline-flex; gap: var(--s-2); align-items: center; }
 .dx-gapbanner .ui-ic { color: var(--warn); }
 
-/* Ancienne présentation en cartes : rendu serveur de /data (datahub.js servePage), remplacé par data.js au chargement. */
-.dx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0 var(--s-5); border-top: var(--bw) solid var(--rule-soft); }
-.dx-card { display: flex; gap: var(--s-2); align-items: center; padding: 6px var(--s-1); border-bottom: var(--bw) solid var(--rule-soft); color: inherit; text-decoration: none; min-width: 0; }
-.dx-card:hover { background: var(--raised); }
+/* Petite icône par défaut de pic() (trees.js). */
 .dx-pic { flex: none; width: 24px; height: 24px; object-fit: contain; }
-.dx-cardbody { display: flex; flex-wrap: wrap; gap: 2px var(--s-2); align-items: baseline; min-width: 0; }
-.dx-cardname { font-weight: 600; font-size: var(--fs-14); }
-.dx-cardmeta { display: flex; flex-wrap: wrap; gap: var(--s-1); }
-.dx-cardstat { font-size: var(--fs-12); color: var(--muted); }
-.dx-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0 var(--s-5); }
-.dx-cat { display: block; padding: var(--s-2) 0; border-bottom: var(--bw) solid var(--rule-soft); text-decoration: none; color: inherit; background: none; border-radius: 0; margin: 0; }
-.dx-cat-body { display: grid; gap: 2px; }
-.dx-cat-n { font-family: var(--f-num); color: var(--muted); }
-.dx-catgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 var(--s-5); }
-.dx-cattile { display: flex; align-items: center; gap: var(--s-2); padding: 6px 0; border-bottom: var(--bw) solid var(--rule-soft); color: inherit; text-decoration: none; }
-.dx-catimg { width: 24px; height: 24px; object-fit: contain; }
-.dx-ssr .dx-hero { margin-bottom: var(--s-5); }
 
 /* ================= 5. Fiche (/data?k=&id=, /data?t=&r=) ================= */
 .dx-ehead { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-4); align-items: start; padding: 0 0 var(--s-4); margin-bottom: var(--s-4); border-bottom: var(--bw) solid var(--rule); }
@@ -359,7 +344,6 @@ mark.dx-var { background: var(--fe-bg); color: var(--text); font-weight: 600; pa
 .skel-big { width: 64px; height: 64px; margin: 0; }
 .skel-pic { width: 24px; height: 24px; margin: 0; flex: none; }
 .skel-card { pointer-events: none; }
-.skel-card .dx-cardbody { flex: 1; }
 .skel-wrap .card { min-height: 60px; }
 @keyframes skel-pulse { from { opacity: .55; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
@@ -431,8 +415,9 @@ a.hx-chip:hover { color: var(--text); border-color: var(--rule-strong); }
 .hx-hex.hx-here .hx-hexname, .hx-hex.hx-picked .hx-hexname { color: var(--text); font-weight: 600; }
 .hx-rnode.hx-here .hx-rpic, .hx-rnode.hx-picked .hx-rpic { border-color: var(--fe); }
 .hx-root.hx-here, .hx-root.hx-picked { border-color: var(--fe); }
-.hx-haspick .hx-n:not(.hx-picked) { opacity: .4; filter: grayscale(.8); transition: opacity .15s, filter .15s; }
-.hx-haspick .hx-n:not(.hx-picked):hover { opacity: .85; filter: none; }
+/* Seule l'image s'efface : le nom et le niveau restent lisibles (contraste AA). */
+.hx-haspick .hx-n:not(.hx-picked) img { opacity: .4; filter: grayscale(.8); transition: opacity .15s, filter .15s; }
+.hx-haspick .hx-n:not(.hx-picked):is(:hover, :focus-visible) img { opacity: .85; filter: none; }
 @media (max-width: 700px) {
   .hx-rpic { width: 40px; height: 40px; } .hx-rroot { width: 74px; height: 74px; } .hx-rname { display: none; }
   .hx-board { gap: 22px; } .hx-root { width: 84px; height: 84px; } .hx-bigportrait { width: 64px; height: 64px; }
@@ -535,8 +520,8 @@ a.hx-chip:hover { color: var(--text); border-color: var(--rule-strong); }
 .tx-node.tx-got { border-color: var(--fe); background: var(--fe-bg); }
 .tx-node.tx-got.k-medium, .tx-node.tx-got.k-legendary { border-color: var(--k); background: color-mix(in srgb, var(--k) 16%, var(--raised)); }
 .tx-node.tx-got .tx-max { color: var(--text); border-color: var(--fe-line); }
-.tx-haspts .tx-node:not(.tx-got):not(.tx-special) { opacity: .4; filter: grayscale(.8); }
-.tx-haspts .tx-node:not(.tx-got):not(.tx-special):hover { opacity: .9; filter: none; }
+.tx-haspts .tx-node:not(.tx-got):not(.tx-special) .tx-nodeimg { opacity: .4; filter: grayscale(.8); }
+.tx-haspts .tx-node:not(.tx-got):not(.tx-special):is(:hover, :focus-visible) .tx-nodeimg { opacity: .9; filter: none; }
 /* Zones du prisme (3×3) et de l'image inversée, nœuds spéciaux. */
 .tx-area { position: relative; z-index: 0; align-self: stretch; justify-self: stretch; margin: var(--s-1); border-radius: var(--r-2); pointer-events: none; }
 .tx-area-prism { border: var(--bw-active) solid var(--erosion); background: color-mix(in srgb, var(--erosion) 10%, transparent); }

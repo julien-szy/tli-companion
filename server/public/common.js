@@ -25,7 +25,7 @@ const STR = {
     bestSub: 'Built from the anonymous farm stats of every TLI Companion player, grouped by map, Timemark and strategy type. FE/h at current prices: drops minus compasses and consumables, valued at today’s market. A strategy is only shown once at least 3 different players have farmed it.',
     dMapsH: 'Maps / hour', dMapTime: 'Average map time', dEff: 'Time in maps', dClasses: 'Classes',
     dMech: 'Farm mechanics (map modifiers)', dLoot: 'What earns the most', dItems: 'Compasses & consumables',
-    dLootLine: '{perMap} per map · {share} of the loot · {feh} FE/h', dItemLine: '{perMap} per map · {cost} FE per map',
+    dLootLine: '{perMap} per map, {share} of the loot, {feh} FE/h', dItemLine: '{perMap} per map, {cost} FE per map',
     dNone: 'Nothing recorded yet.', dNoMech: 'Not recorded yet: mechanics come with players on the latest app version.',
     dMechPartial: 'Known for {n} of {total} sessions (players on older app versions did not send them).', dRoutes: 'Show published routes for this strategy',
     bestEmpty: 'Not enough sessions for these filters yet.', bestPending: 'Not enough data yet: {n} anonymous sessions are waiting for more players (3 different players needed per strategy).', allTitle: 'Published routes',
@@ -43,7 +43,7 @@ const STR = {
     loading: 'Loading…', error: 'Error: {msg}', back: '← all strategies',
     by: 'By', perHourReal: 'FE / h (real)', perHourMap: 'FE / h (in map)', profit: 'Profit', maps: 'Maps',
     duration: 'Duration', avgMap: 'Avg / map', durMap: 'Time / map', totalCost: 'Total cost',
-    gcTitle: 'Game code', gcHelp: 'Code shared by the player: copy it and paste it in the game.', gcCopy: 'Copy the code', gcCopied: 'Copied ✓',
+    gcTitle: 'Game code', gcHelp: 'Code shared by the player: copy it and paste it in the game.', gcCopy: 'Copy the code', gcCopied: 'Copied',
     explained: 'The strategy explained', mapsPlayed: 'Maps played', map: 'Map', count: 'Runs',
     avgProfit: 'Avg profit', avgDuration: 'Avg time', zone: 'zone {id}',
     toBuy: 'What to buy (per map)', item: 'Item', perMap: '/ map', unit: 'Unit price', cost: 'Cost',
@@ -65,7 +65,7 @@ const STR = {
     prLow: 'Lowest ({n} days)', prHigh: 'Highest ({n} days)', prLastSeen: 'Last seen', prDays: '{n} days', prNoHist: 'No price history for this period yet.',
     prObs: '{n} checks by {players} players', prAgoMin: '{n} min ago', prAgoH: '{n} h ago', prAgoD: '{n} days ago',
     prChartHelp: 'Daily median of the prices seen by TLI Companion players. A point only appears on days when someone searched this item at the Auction House.',
-    prBack: 'All prices', pr24h: '24h', pr7d: '7 days', pr30d: '30 days', prAll2: 'All', prMedian: 'Median', prBand: 'Lowest – highest seen', prRangeLH: 'lowest {lo} · highest {hi}',
+    prBack: 'All prices', pr24h: '24h', pr7d: '7 days', pr30d: '30 days', prAll2: 'All', prMedian: 'Median', prBand: 'Lowest – highest seen', prRangeLH: 'lowest {lo}, highest {hi}',
     prH24High: '24h high', prH24Low: '24h low', prD7High: '7 days high', prD7Low: '7 days low', prAllHigh: 'All-time high', prAllLow: 'All-time low',
     prAvgPlayers: 'Players per day', prSpan24: 'Last 24h (low → high)', prSpan7: 'Last 7 days', prSpanAll: 'All time', prLastUpdate: 'Last update', prUnknown: 'Unknown item.',
     prPlayers: 'Players', prUpdated: 'Updated {t}', prLoading: 'Loading prices…', prNone: 'No item found.', prFew: 'Seen by one player only: less reliable.', prOld: 'old', prStale: 'Nobody has seen it for {n} days: last known price.',
@@ -74,8 +74,8 @@ const STR = {
     'cat.skills': 'Skills', 'cat.fate': 'Fate cards', 'cat.organs': 'Vorax organs', 'cat.memory': 'Memories', 'cat.divinity': 'Divinity', 'cat.prism': 'Prisms', 'cat.spices': 'Spices', 'cat.other': 'Other', 'cat.fe': 'Flame Elementium',
     navMeta: 'Meta', metaTagline: 'What the top players of each class use, per server and worldwide.',
     metaEmpty: 'No meta yet. It fills itself when TLI Companion users browse the Hero Ranking in game.',
-    global: 'Global ({n} servers)', globalShort: 'Global (all servers)', seasonN: 'Season {n}', boardN: 'Leaderboard {n}', modeSc: 'Seasonal (SC)', modeSsf: 'Solo (SSF)', modeHc: 'Hardcore (HC)', fServer: 'Region', fSeason: 'Season', fBoard: 'Ranking date', fMode: 'Mode', metaInfo2: '{total} ranked players · servers: {servers}', seasonMode: 'season {season} · leaderboard {mode}',
-    metaInfo: '{total} ranked players · servers: {servers}', unknownClass: 'Unknown class #{id}',
+    global: 'Global ({n} servers)', globalShort: 'Global (all servers)', seasonN: 'Season {n}', boardN: 'Leaderboard {n}', modeSc: 'Seasonal (SC)', modeSsf: 'Solo (SSF)', modeHc: 'Hardcore (HC)', fServer: 'Region', fSeason: 'Season', fBoard: 'Ranking date', fMode: 'Mode', metaInfo2: '{total} ranked players. Servers: {servers}', seasonMode: 'season {season}, leaderboard {mode}',
+    metaInfo: '{total} ranked players. Servers: {servers}', unknownClass: 'Unknown class #{id}',
     players: 'Players', share: 'Share', inTop100: 'In top 100', medianDps: 'Median DPS (top)',
     sample: 'Top {n} of this class analysed ({skills} with skills).', legendaries: 'Legendary gear',
     skillsTitle: 'Main skills', supportsTitle: 'Support skills',
@@ -97,7 +97,7 @@ const STR = {
     bestSub: 'Construite à partir des stats de farm anonymes de tous les joueurs de TLI Companion, regroupées par carte, Timemark et type de stratégie. FE/h au cours actuel : drops moins compas et consommables, au prix du marché d’aujourd’hui. Une stratégie n’apparaît qu’à partir de 3 joueurs différents.',
     dMapsH: 'Cartes / heure', dMapTime: 'Durée moyenne d’une carte', dEff: 'Temps en carte', dClasses: 'Classes',
     dMech: 'Mécanique de farm (modificateurs de carte)', dLoot: 'Ce qui rapporte le plus', dItems: 'Compas et consommables',
-    dLootLine: '{perMap} par carte · {share} du loot · {feh} FE/h', dItemLine: '{perMap} par carte · {cost} FE par carte',
+    dLootLine: '{perMap} par carte, {share} du loot, {feh} FE/h', dItemLine: '{perMap} par carte, {cost} FE par carte',
     dNone: 'Rien d’enregistré pour l’instant.', dNoMech: 'Pas encore enregistrée : la mécanique arrive avec les joueurs sur la dernière version de l’app.',
     dMechPartial: 'Connue pour {n} sessions sur {total} (les joueurs sur une ancienne version de l’app ne l’envoyaient pas).', dRoutes: 'Voir les routes publiées de cette stratégie',
     bestEmpty: 'Pas encore assez de sessions pour ces filtres.', bestPending: 'Pas encore assez de données : {n} sessions anonymes attendent d’autres joueurs (3 joueurs différents par stratégie).', allTitle: 'Routes publiées',
@@ -115,7 +115,7 @@ const STR = {
     loading: 'Chargement…', error: 'Erreur : {msg}', back: '← toutes les stratégies',
     by: 'Par', perHourReal: 'FE / h (réel)', perHourMap: 'FE / h (en carte)', profit: 'Profit', maps: 'Cartes',
     duration: 'Durée', avgMap: 'Moy. / carte', durMap: 'Durée / carte', totalCost: 'Coût total',
-    gcTitle: 'Code du jeu', gcHelp: 'Code partagé par le joueur : copie-le puis colle-le dans le jeu.', gcCopy: 'Copier le code', gcCopied: 'Copié ✓',
+    gcTitle: 'Code du jeu', gcHelp: 'Code partagé par le joueur : copie-le puis colle-le dans le jeu.', gcCopy: 'Copier le code', gcCopied: 'Copié',
     explained: 'La strat expliquée', mapsPlayed: 'Cartes jouées', map: 'Carte', count: 'Nb',
     avgProfit: 'Moy. profit', avgDuration: 'Moy. durée', zone: 'zone {id}',
     toBuy: "Ce qu'il faut acheter (par carte)", item: 'Objet', perMap: '/ carte', unit: 'Prix u.', cost: 'Coût',
@@ -137,7 +137,7 @@ const STR = {
     prLow: 'Plus bas ({n} jours)', prHigh: 'Plus haut ({n} jours)', prLastSeen: 'Dernier relevé', prDays: '{n} jours', prNoHist: "Pas encore d'historique de prix sur cette période.",
     prObs: '{n} relevés par {players} joueurs', prAgoMin: 'il y a {n} min', prAgoH: 'il y a {n} h', prAgoD: 'il y a {n} jours',
     prChartHelp: "Médiane par jour des prix vus par les joueurs de TLI Companion. Un point n'apparaît que les jours où quelqu'un a cherché cet objet à l'hôtel des ventes.",
-    prBack: 'Tous les prix', pr24h: '24 h', pr7d: '7 jours', pr30d: '30 jours', prAll2: 'Tout', prMedian: 'Médiane', prBand: 'Plus bas – plus haut vus', prRangeLH: 'plus bas {lo} · plus haut {hi}',
+    prBack: 'Tous les prix', pr24h: '24 h', pr7d: '7 jours', pr30d: '30 jours', prAll2: 'Tout', prMedian: 'Médiane', prBand: 'Plus bas – plus haut vus', prRangeLH: 'plus bas {lo}, plus haut {hi}',
     prH24High: 'Plus haut 24 h', prH24Low: 'Plus bas 24 h', prD7High: 'Plus haut 7 jours', prD7Low: 'Plus bas 7 jours', prAllHigh: 'Plus haut (tout)', prAllLow: 'Plus bas (tout)',
     prAvgPlayers: 'Joueurs par jour', prSpan24: '24 dernières h (bas → haut)', prSpan7: '7 derniers jours', prSpanAll: 'Depuis le début', prLastUpdate: 'Dernière mise à jour', prUnknown: 'Objet inconnu.',
     prPlayers: 'Joueurs', prUpdated: 'Mis à jour {t}', prLoading: 'Chargement des prix…', prNone: 'Aucun objet trouvé.', prFew: "Vu par un seul joueur : moins fiable.", prOld: 'ancien', prStale: "Personne ne l'a vu depuis {n} jours : dernier prix connu.",
@@ -146,8 +146,8 @@ const STR = {
     'cat.skills': 'Compétences', 'cat.fate': 'Cartes du destin', 'cat.organs': 'Organes Vorax', 'cat.memory': 'Souvenirs', 'cat.divinity': 'Divinité', 'cat.prism': 'Prismes', 'cat.spices': 'Épices', 'cat.other': 'Autre', 'cat.fe': 'Flame Elementium',
     navMeta: 'Méta', metaTagline: 'Ce que jouent les meilleurs joueurs de chaque classe, par serveur et au global.',
     metaEmpty: "Pas encore de méta. Elle se remplit toute seule quand les utilisateurs de TLI Companion consultent le Hero Ranking en jeu.",
-    global: 'Global ({n} serveurs)', globalShort: 'Global (tous les serveurs)', seasonN: 'Saison {n}', boardN: 'Classement {n}', modeSc: 'Saisonnier (SC)', modeSsf: 'Solo (SSF)', modeHc: 'Hardcore (HC)', fServer: 'Région', fSeason: 'Saison', fBoard: 'Date du classement', fMode: 'Mode', metaInfo2: '{total} joueurs classés · serveurs : {servers}', seasonMode: 'saison {season} · classement {mode}',
-    metaInfo: '{total} joueurs classés · serveurs : {servers}', unknownClass: 'Classe inconnue n°{id}',
+    global: 'Global ({n} serveurs)', globalShort: 'Global (tous les serveurs)', seasonN: 'Saison {n}', boardN: 'Classement {n}', modeSc: 'Saisonnier (SC)', modeSsf: 'Solo (SSF)', modeHc: 'Hardcore (HC)', fServer: 'Région', fSeason: 'Saison', fBoard: 'Date du classement', fMode: 'Mode', metaInfo2: '{total} joueurs classés. Serveurs : {servers}', seasonMode: 'saison {season}, classement {mode}',
+    metaInfo: '{total} joueurs classés. Serveurs : {servers}', unknownClass: 'Classe inconnue n°{id}',
     players: 'Joueurs', share: 'Part', inTop100: 'Dans le top 100', medianDps: 'DPS médian (top)',
     sample: 'Top {n} de cette classe analysé ({skills} avec compétences).', legendaries: 'Équipement légendaire',
     skillsTitle: 'Compétences principales', supportsTitle: 'Compétences de soutien',
@@ -200,8 +200,8 @@ const STR = {
     dMech: "Механики фарма (модификаторы карт)",
     dLoot: "Что приносит больше всего",
     dItems: "Компасы и расходники",
-    dLootLine: "{perMap} за карту · {share} лута · {feh} FE/h",
-    dItemLine: "{perMap} за карту · {cost} FE за карту",
+    dLootLine: "{perMap} за карту, {share} лута, {feh} FE/h",
+    dItemLine: "{perMap} за карту, {cost} FE за карту",
     dNone: "Пока ничего не записано.",
     dNoMech: "Пока не записано: механики приходят от игроков на последней версии приложения.",
     dMechPartial: "Известно для {n} из {total} сессий (игроки на старых версиях приложения их не отправляли).",
@@ -263,7 +263,7 @@ const STR = {
     gcTitle: "Игровой код",
     gcHelp: "Код от игрока: скопируй и вставь в игре.",
     gcCopy: "Скопировать код",
-    gcCopied: "Скопировано ✓",
+    gcCopied: "Скопировано",
     explained: "Разбор стратегии",
     mapsPlayed: "Сыгранные карты",
     map: "Карта",
@@ -346,7 +346,7 @@ const STR = {
     prAll2: "Всё",
     prMedian: "Медиана",
     prBand: "Мин. – макс. увиденная",
-    prRangeLH: "мин. {lo} · макс. {hi}",
+    prRangeLH: "мин. {lo}, макс. {hi}",
     prH24High: "Макс. за 24ч",
     prH24Low: "Мин. за 24ч",
     prD7High: "Макс. за 7 дней",
@@ -395,9 +395,9 @@ const STR = {
     fSeason: "Сезон",
     fBoard: "Дата рейтинга",
     fMode: "Режим",
-    metaInfo2: "Игроков в рейтинге: {total} · серверы: {servers}",
-    seasonMode: "сезон {season} · рейтинг {mode}",
-    metaInfo: "Игроков в рейтинге: {total} · серверы: {servers}",
+    metaInfo2: "Игроков в рейтинге: {total}. Серверы: {servers}",
+    seasonMode: "сезон {season}, рейтинг {mode}",
+    metaInfo: "Игроков в рейтинге: {total}. Серверы: {servers}",
     unknownClass: "Неизвестный герой #{id}",
     players: "Игроки",
     share: "Доля",
@@ -465,8 +465,8 @@ const STR = {
     dMech: "刷图机制（地图词缀）",
     dLoot: "收益来源",
     dItems: "罗盘和消耗品",
-    dLootLine: "每图 {perMap} · 占掉落 {share} · {feh} FE/h",
-    dItemLine: "每图 {perMap} · 每图 {cost} FE",
+    dLootLine: "每图 {perMap}，占掉落 {share}，{feh} FE/h",
+    dItemLine: "每图 {perMap}，每图 {cost} FE",
     dNone: "暂无记录。",
     dNoMech: "暂无记录：机制数据来自使用最新版应用的玩家。",
     dMechPartial: "{total} 次记录中已知 {n} 次（旧版应用的玩家未上传）。",
@@ -528,7 +528,7 @@ const STR = {
     gcTitle: "游戏代码",
     gcHelp: "玩家分享的代码：复制后粘贴到游戏中。",
     gcCopy: "复制代码",
-    gcCopied: "已复制 ✓",
+    gcCopied: "已复制",
     explained: "攻略详解",
     mapsPlayed: "已刷地图",
     map: "地图",
@@ -611,7 +611,7 @@ const STR = {
     prAll2: "全部",
     prMedian: "中位数",
     prBand: "最低 – 最高",
-    prRangeLH: "最低 {lo} · 最高 {hi}",
+    prRangeLH: "最低 {lo}，最高 {hi}",
     prH24High: "24 小时最高",
     prH24Low: "24 小时最低",
     prD7High: "7 天最高",
@@ -660,9 +660,9 @@ const STR = {
     fSeason: "赛季",
     fBoard: "排行日期",
     fMode: "模式",
-    metaInfo2: "{total} 名上榜玩家 · 服务器：{servers}",
-    seasonMode: "赛季 {season} · 排行榜 {mode}",
-    metaInfo: "{total} 名上榜玩家 · 服务器：{servers}",
+    metaInfo2: "{total} 名上榜玩家，服务器：{servers}",
+    seasonMode: "赛季 {season}，排行榜 {mode}",
+    metaInfo: "{total} 名上榜玩家，服务器：{servers}",
     unknownClass: "未知英雄 #{id}",
     players: "玩家",
     share: "占比",
@@ -833,7 +833,7 @@ function modGroupsHtml(mods, empty) {
       <div class="mg-head"><span class="mg-ico">${modIcon(g === 'nether' ? 'ember' : g === 'trial' ? 'trial' : 'drop quantity')}</span>${esc(t(title[g]))}<span class="muted">${esc(l.length === 1 ? t('mgNode1') : t('mgNodes', { n: l.length }))}</span></div>
       <div class="mg-nodes">${l.map((m) => `<div class="mg-node"><span class="mg-ico">${modIcon(m.desc)}</span><div>
         <p>${esc(m.desc)}</p><div class="mg-bar"><i style="width:${Math.max(4, Math.round(((m.perMap || 0) / max) * 100))}%"></i></div>
-        <span class="muted">${esc(t('mgPerMap', { n: nf1.format(m.perMap || 0) }))}${m.share != null ? ' · ' + esc(t('mgShare', { p: Math.round(m.share * 100) + ' %' })) : ''}</span></div></div>`).join('')}</div>
+        <span class="muted">${esc(t('mgPerMap', { n: nf1.format(m.perMap || 0) }))}${m.share != null ? ', ' + esc(t('mgShare', { p: Math.round(m.share * 100) + ' %' })) : ''}</span></div></div>`).join('')}</div>
     </div>`).join('')}</div>`;
 }
 
@@ -952,7 +952,7 @@ async function hydrateVoidCharts(root) {
       const lines = c.links.map(([a, b]) => { const A = c.byId.get(a), B = c.byId.get(b); if (!A || !B) return ''; const hot = on.has(a) && on.has(b);
         return `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" class="${hot ? 'vc-hot' : ''}"/>`; }).join('');
       const nodes = c.nodes.map((n) => { const v = on.get(n.id); const m = v && v !== 'path' ? v : null; const path = v === 'path';
-        const tip = [n.name, ...n.effects].concat(path ? [t('vcPath')] : []).concat(m && m.perMap != null ? [t('mgPerMap', { n: nf1.format(m.perMap || 0) }) + (m.share != null ? ' · ' + t('mgShare', { p: Math.round(m.share * 100) + ' %' }) : '')] : []).join('\n');
+        const tip = [n.name, ...n.effects].concat(path ? [t('vcPath')] : []).concat(m && m.perMap != null ? [t('mgPerMap', { n: nf1.format(m.perMap || 0) }) + (m.share != null ? ', ' + t('mgShare', { p: Math.round(m.share * 100) + ' %' }) : '')] : []).join('\n');
         // Les icônes de talents ne sont plus servies : on dessine des ronds (taille = type de nœud).
         const big = n.r >= 45, mid = n.r >= 38;
         return `<g class="vc-n${m ? ' on' : path ? ' path' : ''}${big ? ' big' : mid ? ' mid' : ''}"><title>${esc(tip)}</title>${m ? `<circle class="vc-glow" cx="${n.x}" cy="${n.y}" r="${n.r + 14}"/>` : ''}<circle class="vc-dot" cx="${n.x}" cy="${n.y}" r="${Math.max(16, n.r * 0.7)}"/></g>`; }).join('');
@@ -982,7 +982,7 @@ function pactTile(meta, p, share) {
   const img = m.icons[p.name] ? m.icons[p.name].replace(/^https:\/\/tlicompanion\.com/, '') : null;
   const rar = String(m.rarity[p.name] || '').toLowerCase();
   const lv = p.level ? t('lpLevel', { n: p.level }) : '';
-  const tip = [p.name, lv, share != null ? `${Math.round(share * 100)} %` : ''].filter(Boolean).join(' · ');
+  const tip = [p.name, lv, share != null ? `${Math.round(share * 100)} %` : ''].filter(Boolean).join(', ');
   return `<span class="lp-tile ${esc(rar)}" title="${esc(tip)}" data-pact="${esc(p.name)}" data-level="${p.level || ''}">
     <span class="lp-ic">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : `<span class="lp-ph">${esc(p.name.slice(0, 1))}</span>`}${p.level ? `<b class="lp-lv">${p.level}</b>` : ''}</span>
     <span class="lp-tx"><span class="lp-nm">${esc(p.name)}</span>${share != null
@@ -1005,14 +1005,14 @@ function routeFlags(runs, realMs, profit, loot) {
 function routeBadges(short, lucky, withText = false) {
   const out = [];
   const luckTip = lucky ? t('tagLuckyTip', { item: lucky.name || '?', pct: `${Math.round(lucky.share * 100)} %` }) : '';
-  if (lucky) out.push(`<span class="rt-flag lucky" title="${esc(luckTip)}">🍀 ${esc(t('tagLucky'))}</span>`);
-  if (short) out.push(`<span class="rt-flag short" title="${esc(t('tagShortTip'))}">⏱ ${esc(t('tagShort'))}</span>`);
+  if (lucky) out.push(`<span class="rt-flag lucky" title="${esc(luckTip)}">${esc(t('tagLucky'))}</span>`);
+  if (short) out.push(`<span class="rt-flag short" title="${esc(t('tagShortTip'))}">${esc(t('tagShort'))}</span>`);
   if (!out.length) return '';
   const text = withText ? [lucky ? luckTip : '', short ? t('tagShortTip') : ''].filter(Boolean).map((x) => `<div>${esc(x)}</div>`).join('') : '';
   return `<span class="rt-flags">${out.join('')}</span>${text ? `<div class="rt-why muted small">${text}</div>` : ''}`;
 }
 
-// Badges de fin de saison (top 3 de chaque ligue terminée, voir server/league.js) : « 🏆 SS14 #1 ».
+// Badges de fin de saison (top 3 de chaque ligue terminée, voir server/league.js) : « SS14 #1 ».
 const AWARD_TIP = {
   en: 'Top {rank} of the {league} league (FE/h without big drops): a proven farmer',
   fr: 'Top {rank} de la ligue {league} (FE/h sans les gros drops) : un farmeur qui a fait ses preuves',
@@ -1020,10 +1020,10 @@ const AWARD_TIP = {
   zh: '{league} 联赛第 {rank} 名（不含大额掉落的 FE/h）：公认的刷图高手',
 };
 function awardBadges(awards) {
-  return (awards || []).map((a) => `<span class="aw-badge aw-r${a.rank}" title="${esc((AWARD_TIP[LANG] || AWARD_TIP.en).replace('{rank}', a.rank).replace('{league}', a.name))}">🏆 SS${a.season}${a.hc ? ' HC' : ''} #${a.rank}</span>`).join('');
+  return (awards || []).map((a) => `<span class="aw-badge aw-r${a.rank}" title="${esc((AWARD_TIP[LANG] || AWARD_TIP.en).replace('{rank}', a.rank).replace('{league}', a.name))}">SS${a.season}${a.hc ? ' HC' : ''} #${a.rank}</span>`).join('');
 }
 
-// Top 3 en direct de la saison (badge 🥇🥈🥉 sur les pseudos des autres pages) : { userId -> rank }, chargé une fois.
+// Top 3 en direct de la saison (badge « #1 » à « #3 » sur les pseudos des autres pages) : { userId -> rank }, chargé une fois.
 let liveTopP = null;
 function liveTop() {
   return (liveTopP ??= api('/api/league/live').then((d) => ({ ...d, byUser: Object.fromEntries((d.top || []).map((x) => [x.userId, x.rank])) })).catch(() => ({ byUser: {} })));
@@ -1037,5 +1037,5 @@ const LIVE_TIP = {
 function liveBadge(live, userId) {
   const rank = live && live.byUser && live.byUser[userId];
   if (!rank) return '';
-  return `<a class="aw-badge aw-live aw-r${rank}" href="/league" title="${esc((LIVE_TIP[LANG] || LIVE_TIP.en).replace('{rank}', rank).replace('{league}', live.name || ''))}">${['🥇', '🥈', '🥉'][rank - 1]} #${rank}</a>`;
+  return `<a class="aw-badge aw-live aw-r${rank}" href="/league" title="${esc((LIVE_TIP[LANG] || LIVE_TIP.en).replace('{rank}', rank).replace('{league}', live.name || ''))}">#${rank}</a>`;
 }

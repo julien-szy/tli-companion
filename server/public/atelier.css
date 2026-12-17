@@ -1,2 +1,0 @@
-/* Vidé au lot 0 de la refonte (docs/design/audit.md, section 7) : l'habillage commun vit dans style.css (jetons, base,
-   composants). Les pages qui lient encore ce fichier le retirent à leur lot ; le fichier sera supprimé au lot 6. */
