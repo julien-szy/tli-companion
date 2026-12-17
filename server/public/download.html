@@ -6,69 +6,79 @@
 <title>TLI Companion — Download</title>
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="stylesheet" href="/style.css">
-<link rel="stylesheet" href="/atelier.css?v=2" data-dark-only>
+<link rel="stylesheet" href="/download.css?v=2">
 </head>
 <body>
 <header class="site" data-page="download"></header>
-<main>
-  <section class="hero" style="padding-top:30px">
+<main class="dl">
+  <header class="d-head">
     <div>
       <h1 data-i18n="dlTitle"></h1>
-      <p class="lead" data-i18n="dlSub"></p>
-      <div class="ctas"><a class="btn primary big" id="dl" href="/download/latest"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg><span data-i18n="dlButton"></span></a></div>
-      <p class="small" id="ver"></p>
-      <p class="small" id="sha" style="word-break:break-all"></p>
+      <p data-i18n="dlSub"></p>
     </div>
-    <img class="shot" src="/img/home.webp?v=20261205" alt="">
-  </section>
-  <section class="section">
-    <h2 data-i18n="reqTitle"></h2>
-    <div class="req" style="margin-top:14px">
-      <div><b data-i18n="req1t"></b><span class="muted" data-i18n="req1p"></span></div>
-      <div><b data-i18n="req2t"></b><span class="muted" data-i18n="req2p"></span></div>
-      <div><b data-i18n="req3t"></b><span class="muted" data-i18n="req3p"></span></div>
+    <div class="d-get">
+      <a class="btn primary big" id="dl" href="/download/latest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg><span data-i18n="dlButton"></span></a>
+      <p class="d-ver" id="ver"></p>
     </div>
-  </section>
-  <section class="section">
-    <h2 data-i18n="howTitle"></h2>
-    <div class="steps3" style="margin-top:14px">
-      <div><h3 data-i18n="s1t"></h3><p data-i18n="s1p"></p></div>
-      <div><h3 data-i18n="s2t"></h3><p data-i18n="s2p"></p></div>
-      <div><h3 data-i18n="s3t"></h3><p data-i18n="s3p"></p></div>
-    </div>
-  </section>
-  <section class="section">
-    <div class="card" id="log-help"><h2 data-i18n="logHelpTitle"></h2>
-      <ol class="muted" style="margin:6px 0 0 20px;line-height:1.9">
+  </header>
+
+  <div class="d-top">
+    <section aria-labelledby="hInstall">
+      <h2 id="hInstall" data-i18n="dlInstallTitle"></h2>
+      <ol class="d-steps">
+        <li><b data-i18n="s1t"></b><span data-i18n="s1p"></span></li>
+        <li><b data-i18n="s2t"></b><span data-i18n="s2p"></span></li>
+        <li><b data-i18n="s3t"></b><span data-i18n="s3p"></span></li>
+      </ol>
+      <h3 data-i18n="reqTitle"></h3>
+      <table class="d-req">
+        <tbody>
+          <tr><th scope="row" data-i18n="req1t"></th><td data-i18n="req1p"></td></tr>
+          <tr><th scope="row" data-i18n="req2t"></th><td data-i18n="req2p"></td></tr>
+          <tr><th scope="row" data-i18n="req3t"></th><td data-i18n="req3p"></td></tr>
+        </tbody>
+      </table>
+      <p class="d-sha" id="sha" hidden><span data-i18n="sha"></span> <code id="shaVal"></code></p>
+    </section>
+
+    <section id="patch-notes" aria-labelledby="hPn">
+      <h2 id="hPn" data-i18n="pnTitle"></h2>
+      <div id="pnList" class="d-pn"></div>
+    </section>
+  </div>
+
+  <section class="d-row" id="log-help" aria-labelledby="hTrouble">
+    <h2 id="hTrouble" data-i18n="dlTroubleTitle"></h2>
+    <div>
+      <h3 data-i18n="logHelpTitle"></h3>
+      <ol class="d-help">
         <li data-i18n="logHelp1"></li><li data-i18n="logHelp2"></li><li data-i18n="logHelp3"></li><li data-i18n="logHelp4"></li>
       </ol>
-      <p class="muted" style="margin-top:10px" data-i18n="logHelpPath"></p>
-      <div style="display:flex;gap:8px;align-items:center;margin-top:6px">
-        <code id="logDir" style="flex:1;min-width:0;background:var(--panel2);padding:8px 10px;border-radius:8px;font-size:13px;word-break:break-all;user-select:all">C:\Program Files (x86)\Steam\steamapps\common\Torchlight Infinite\UE_game\TorchLight\Saved\Logs</code>
-        <button class="btn" type="button" onclick="navigator.clipboard.writeText(document.getElementById('logDir').textContent).then(()=>{this.textContent='\u2713'},()=>{})" data-i18n="copyBtn"></button>
+      <p class="d-soft" data-i18n="logHelpPath"></p>
+      <div class="d-path">
+        <code id="logDir">C:\Program Files (x86)\Steam\steamapps\common\Torchlight Infinite\UE_game\TorchLight\Saved\Logs</code>
+        <button class="btn sm" type="button" id="copyDir" data-i18n="copyBtn"></button>
       </div>
-      <p class="muted" style="margin-top:10px" data-i18n="logHelpOther"></p>
+      <p class="d-soft" data-i18n="logHelpOther"></p>
+      <h3 data-i18n="smartTitle"></h3>
+      <p class="d-soft" data-i18n="smartText"></p>
     </div>
-    <div class="card"><h2 data-i18n="smartTitle"></h2><p class="muted" data-i18n="smartText"></p></div>
+  </section>
 
-  </section>
-  <section class="section" id="faq">
-    <h2 data-i18n="faqTitle"></h2>
-    <div class="faq" style="margin-top:14px">
-      <details class="card" open><summary data-i18n="faq1q"></summary><p class="muted" data-i18n="faq1a"></p></details>
-      <details class="card" open><summary data-i18n="faq2q"></summary><p class="muted" data-i18n="faq2a"></p></details>
-      <details class="card"><summary data-i18n="faq3q"></summary><p class="muted" data-i18n="faq3a"></p></details>
-      <details class="card"><summary data-i18n="faq4q"></summary><p class="muted" data-i18n="faq4a"></p></details>
+  <section class="d-row" id="faq" aria-labelledby="hFaq">
+    <h2 id="hFaq" data-i18n="faqTitle"></h2>
+    <div class="d-faq">
+      <details open><summary data-i18n="faq1q"></summary><p data-i18n="faq1a"></p></details>
+      <details><summary data-i18n="faq2q"></summary><p data-i18n="faq2a"></p></details>
+      <details><summary data-i18n="faq3q"></summary><p data-i18n="faq3a"></p></details>
+      <details><summary data-i18n="faq4q"></summary><p data-i18n="faq4a"></p></details>
     </div>
-  </section>
-  <section class="section" id="patch-notes">
-    <h2 data-i18n="pnTitle"></h2>
-    <div id="pnList" class="pn"></div>
   </section>
 </main>
 <footer class="site"></footer>
 <script src="/layout.js"></script>
+<script src="/home-str.js?v=1"></script>
 <script src="/common.js"></script>
-<script src="/download.js"></script>
+<script src="/download.js?v=3"></script>
 </body>
 </html>
