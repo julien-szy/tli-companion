@@ -31,10 +31,11 @@
 html.light {
   --bg: #f3f4f6; --surface: #ffffff; --raised: #eceef2; --rule: #d6dae1; --rule-soft: #e6e9ee;
   --text: #171b21; --soft: #3c4450; --muted: #5f6977;
-  --fe: #a8740f; --fe-ink: #ffffff; --fe-hover: #8f620b;
-  --gain: #1d8a4b; --loss: #c43c37; --warn: #8a5d06;
+  /* FE et gain plus foncés que la maquette (#a8740f : 4,1:1, #1d8a4b : 4,4:1 sur blanc) pour passer 4,5:1. */
+  --fe: #8f620b; --fe-ink: #ffffff; --fe-hover: #7a5309;
+  --gain: #187a42; --loss: #c43c37; --warn: #8a5d06;
   --fire: #c94a12; --cold: #0f7fb5; --lightning: #8f7100; --erosion: #7a3fc4; --physical: #6b6455;
-  --acc-rgb: 168,116,15; --accent-bg: rgba(168,116,15,.10);
+  --acc-rgb: 143,98,11; --accent-bg: rgba(143,98,11,.10);
   color-scheme: light;
 }
 
@@ -151,7 +152,7 @@ html.light .modal-bg, html.light .cfm-bg { background: rgba(23,27,33,.45); }
 .btn.coffee:hover { background: var(--raised); }
 .sess-curve .ln { stroke: var(--gain); }
 .sess-curve .area { fill: rgba(91,212,138,.08); }
-html.light .sess-curve .area { fill: rgba(29,138,75,.08); }
+html.light .sess-curve .area { fill: rgba(24,122,66,.08); }
 .sess-curve circle { fill: var(--gain); stroke: var(--surface); }
 .sess-curve .zero { stroke: var(--rule); }
 
@@ -251,9 +252,8 @@ tr.new td { animation: none; }
 .tier.tB, .fa-tbadge.tB, .tier.tC, .fa-tbadge.tC, .tier.tD { color: var(--muted); background: transparent; }
 
 /* ================= Sac ================= */
-.bag-kpis { gap: 0; border: 1px solid var(--rule); border-radius: var(--r-2); background: var(--surface); }
-.bag-kpis .kpi { background: none; border: 0; border-left: 1px solid var(--rule-soft); border-radius: 0; padding: var(--s-2) var(--s-4); }
-.bag-kpis .kpi:first-child { border-left: 0; }
+.bag-kpis { gap: 0; border: 1px solid var(--rule); border-radius: var(--r-2); background: var(--surface); overflow: hidden; }
+.bag-kpis .kpi { background: none; border: 0; border-left: 1px solid var(--rule-soft); border-top: 1px solid var(--rule-soft); margin: -1px 0 0 -1px; border-radius: 0; padding: var(--s-2) var(--s-4); }
 .bag-kpis .kpi .v { font-size: var(--t-xl); font-weight: 600; }
 .bag-warn { background: var(--surface); border: 1px solid var(--rule); border-left: 3px solid var(--warn); border-radius: var(--r-2); padding: var(--s-3) var(--s-4); box-shadow: none; }
 .bag-warn b { color: var(--text); font-size: var(--t-num); font-weight: 600; }
@@ -291,9 +291,9 @@ main td input.price, main td input { height: 26px; }
 .hello h1 { font-size: 26px; }
 
 /* Groupes de chiffres (Stats, sac, prix d'un objet) : une bande coupée de filets, pas une rangée de tuiles. */
-.st-tiles { gap: 0; border: 1px solid var(--rule); border-radius: var(--r-2); background: var(--surface); }
-.st-tile { background: none; border: 0; border-left: 1px solid var(--rule-soft); border-radius: 0; padding: var(--s-2) var(--s-4); }
-.st-tile:first-child { border-left: 0; }
+/* La grille peut passer à la ligne : chaque case a un filet à gauche et en haut, ceux du bord sont cachés. */
+.st-tiles { gap: 0; border: 1px solid var(--rule); border-radius: var(--r-2); background: var(--surface); overflow: hidden; }
+.st-tile { background: none; border: 0; border-left: 1px solid var(--rule-soft); border-top: 1px solid var(--rule-soft); margin: -1px 0 0 -1px; border-radius: 0; padding: var(--s-2) var(--s-4); }
 .st-tile small { font-size: var(--t-xs); }
 .st-tile b { font-family: var(--f-num); font-size: var(--t-xl); font-weight: 600; }
 .card .st-tiles { background: var(--bg); }
@@ -315,3 +315,7 @@ main td input.price, main td input { height: 26px; }
 .card.fa-tier { margin-bottom: var(--s-2); }
 .btn.discord { background: transparent; color: var(--text); border-color: var(--rule); }
 .btn.discord:hover { background: var(--raised); }
+.st-periods button { border-radius: var(--r-1); background: transparent; border: 1px solid var(--rule); color: var(--soft); font-size: var(--t-sm); }
+.st-periods button.on { background: transparent; border-color: var(--fe); color: var(--text); }
+.ho-row { border-radius: var(--r-1); border-color: var(--rule); background: var(--surface); }
+.ho-b { border-radius: var(--r-1); color: var(--text); border-color: var(--rule); background: transparent; }

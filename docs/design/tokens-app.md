@@ -20,10 +20,10 @@ dessous pour les règles d'`app.css` que Registre ne reprend pas.
 | `--text` | `#dce1e8` | `#171b21` | texte |
 | `--soft` | `#b0b8c4` | `#3c4450` | texte secondaire |
 | `--muted` | `#8a94a3` | `#5f6977` | libellés, en-têtes de colonnes |
-| `--fe` | `#e9b44c` | `#a8740f` | **seule couleur de marque** (Flame Elementium) : bouton principal, onglet actif, sélection, focus |
+| `--fe` | `#e9b44c` | `#8f620b` ⚠ | **seule couleur de marque** (Flame Elementium) : bouton principal, onglet actif, sélection, focus |
 | `--fe-ink` | `#2a1d05` | `#ffffff` | texte sur fond FE |
-| `--fe-hover` | `#f0c262` | `#8f620b` | survol du bouton principal *(ajout app, absent de la maquette)* |
-| `--gain` / `--loss` | `#5bd48a` / `#f2706b` | `#1d8a4b` / `#c43c37` | montants positifs / négatifs, états OK / erreur |
+| `--fe-hover` | `#f0c262` | `#7a5309` | survol du bouton principal *(ajout app, absent de la maquette)* |
+| `--gain` / `--loss` | `#5bd48a` / `#f2706b` | `#187a42` ⚠ / `#c43c37` | montants positifs / négatifs, états OK / erreur |
 | `--warn` | `#e9b44c` | `#8a5d06` | filet des avertissements *(ajout app)* |
 | `--fire` `--cold` `--lightning` `--erosion` `--physical` | `#ff8f5a` `#6fd0ff` `#ffd84a` `#c69bff` `#cfc6b4` | `#c94a12` `#0f7fb5` `#8f7100` `#7a3fc4` `#6b6455` | éléments du jeu, données seulement |
 
@@ -51,7 +51,7 @@ Polices : auto-hébergées dans `src/ui/fonts/` (OFL), chargées par `fonts/font
 | `--line`, `--line2` | `--rule`, `--rule-soft` |
 | `--side` | `--bg` |
 | `--tile`, `--tile2` | `--raised`, `--rule` |
-| `--accent`, `--accent2`, `--acc-rgb`, `--accent-bg` | `--fe`, `--fe-hover`, `233,180,76` (clair `168,116,15`), FE à 12 % |
+| `--accent`, `--accent2`, `--acc-rgb`, `--accent-bg` | `--fe`, `--fe-hover`, `233,180,76` (clair `143,98,11`), FE à 12 % |
 | `--pos`, `--neg` | `--gain`, `--loss` |
 | `--radius` | `--r-2` |
 
@@ -61,6 +61,8 @@ Polices : auto-hébergées dans `src/ui/fonts/` (OFL), chargées par `fonts/font
 `#9aa3b0` pour garder 4,5:1 sur une scène claire du jeu, contrôlé par `npm run check:skins`).
 
 ## À réconcilier avec le site (lot 0)
+
+- ⚠ **Contraste en clair** : les valeurs de la maquette ne passent pas 4,5:1 pour du texte normal. `--fe` `#a8740f` = 4,06:1 sur blanc et 3,69:1 sur `--bg` ; `--gain` `#1d8a4b` = 4,38:1 sur blanc. L'app utilise `#8f620b` (5,36:1 sur blanc, 4,87:1 sur `--bg`) et `#187a42` (5,38:1). À reprendre côté site, ou à arbitrer.
 
 - Ajouts propres à l'app : `--fe-hover`, `--warn`, l'échelle `--t-*`. À reprendre côté site ou à renommer selon `tokens.md`.
 - Base typographique : 14 px dans l'app (fenêtre dense) contre 15 px sur le site : volontaire.
