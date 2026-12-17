@@ -99,7 +99,7 @@ const Home = (() => {
       <div style="flex:1;min-width:240px"><b>${esc(t('h.helpTob'))}</b><div class="muted">${esc(t('h.helpTobText'))}</div></div>
       <button class="btn primary" data-go="sbeta">${esc(t('h.helpTobBtn'))}</button></div>` : '';
     // Testeur ou contributeur : aucune fiche de stats envoyée alors qu'un perso est connecté.
-    const sheetTip = s.beta && s.beta.needSheet ? `<div class="card" style="margin:12px 0"><b>💡 ${esc(t('h.sheetTip'))}</b></div>` : '';
+    const sheetTip = s.beta && s.beta.needSheet ? `<div class="card" style="margin:12px 0"><b>${esc(t('h.sheetTip'))}</b></div>` : '';
     root().innerHTML = `
       <div class="hello">
         ${portrait(key, 46)}
@@ -151,7 +151,7 @@ const Home = (() => {
         </div>
       </div>
       ${s.buildRecap ? recapHtml(s.buildRecap) : ''}
-      <div class="support-strip"><span>☕ ${esc(t('sup.text'))}</span><button class="btn coffee" id="hSupport">${esc(t('sup.cta'))}</button></div>`;
+      <div class="support-strip"><span>${esc(t('sup.text'))}</span><button class="btn coffee" id="hSupport">${esc(t('sup.cta'))}</button></div>`;
     root().querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => showTab(b.dataset.go)));
     root().querySelectorAll('[data-build]').forEach((b) => (b.onclick = () => { Build.focus(b.dataset.build); showTab('bfollow'); }));
     if ($('hPickLog')) $('hPickLog').onclick = () => tli.action('pickLog');

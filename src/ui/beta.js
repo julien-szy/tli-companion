@@ -187,7 +187,7 @@ const Beta = (() => {
     sig = key;
     const msgHtml = msg ? `<div class="card" style="margin-bottom:10px">${esc(msg)}</div>` : '';
     const discordCard = `<div class="card" style="margin:12px 0;max-width:760px"><b>${esc(bt('dTitle'))}</b><div class="help">${esc(bt('dHelp'))}</div>
-      <button class="btn" id="bDiscord" style="margin-top:6px;background:#5865f2;color:#fff;border-color:#5865f2">${esc(bt('discordJoin'))}</button></div>`;
+      <button class="btn discord" id="bDiscord" style="margin-top:6px">${esc(bt('discordJoin'))}</button></div>`;
     const wireDiscord = () => { if ($('bDiscord')) $('bDiscord').onclick = () => tli.openDiscord(); };
     if (!st.account && !st.anon) {
       root.innerHTML = `${msgHtml}<div class="card" style="margin:10px 0;max-width:760px"><b>${esc(bt('anonTitle'))}</b><p>${esc(bt('anonText'))}</p>
@@ -226,7 +226,7 @@ const Beta = (() => {
         <div>${esc(bt('updates'))}</div><div><label><input type="checkbox" id="bUpd" ${st.updates ? 'checked' : ''}> ${esc(st.channel === 'beta' ? bt('channelBeta') : bt('channelLatest'))}</label></div>
         <div class="help">${esc(bt('updatesHelp'))}</div>
       </div>`}
-      ${st.needSheet ? `<p><b>💡 ${esc(bt('sheetTip'))}</b></p>` : ''}
+      ${st.needSheet ? `<p><b>${esc(bt('sheetTip'))}</b></p>` : ''}
       <p class="muted">${esc(bt('sent', { c: sent.char || 0, s: sent.sheet || 0, d: sent.dummy || 0, r: sent.run || 0 }))}${st.error ? ' · ' + esc(bt('error', { e: st.error })) : ''}</p>
       ${st.recent && st.recent.length ? `<div class="muted small">${esc(bt('last'))} : ${st.recent.slice(0, 5).map((x) => `${esc(bt('kind_' + x.kind))} #${x.id}`).join(' · ')}</div>` : ''}
       <h3 style="margin-top:16px">${esc(bt('protocols'))}</h3>
@@ -307,7 +307,7 @@ const Beta = (() => {
       if (!b) return;
       const on = !!(s && !s.beta && s.pending);
       b.hidden = !on;
-      if (on) { b.textContent = '🔔 ' + bt('banner'); b.onclick = (e) => { e.preventDefault(); showTab('sbeta'); }; }
+      if (on) { b.textContent = bt('banner'); b.onclick = (e) => { e.preventDefault(); showTab('sbeta'); }; }
     },
     update(s) {
       if (!s) return;

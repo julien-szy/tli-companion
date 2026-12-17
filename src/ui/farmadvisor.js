@@ -236,10 +236,10 @@ const FarmAdvisor = (() => {
     try { [lg, ch] = await Promise.all([get('/api/league'), get('/api/league/challenge')]); } catch { return failed(root); }
     const c = ch.challenge;
     root.innerHTML = `<div class="card fa-head"><h2>${esc(t('lg.title'))}</h2><p class="muted">${esc(t('lg.help'))}</p></div>
-      <div class="card"><h2>🏆 ${esc(t('lg.challenge'))}</h2>${c ? `<p>${esc(t('lg.challengeOn', { map: place({ region: c.region, timemark: c.timemark, depth: c.depth }) }))}</p>
+      <div class="card"><h2>${esc(t('lg.challenge'))}</h2>${c ? `<p>${esc(t('lg.challengeOn', { map: place({ region: c.region, timemark: c.timemark, depth: c.depth }) }))}</p>
         <ol class="fa-tips">${(ch.podium || []).map((x) => `<li><b>${esc(x.name)}</b> · ${esc(x.hero || '')} · <b>${num(x.perHour)} FE/h</b></li>`).join('')}</ol>` : `<p class="muted">${esc(t('lg.noChallenge'))}</p>`}</div>
       <div class="card">${lg.top.length ? `<table><thead><tr><th>#</th><th>${esc(t('lg.player'))}</th><th>${esc(t('col.class'))}</th><th>${esc(t('col.map'))}</th><th class="r">FE/h</th><th class="r">${esc(t('lg.maps'))}</th></tr></thead><tbody>
-        ${lg.top.map((x) => `<tr><td>${x.rank <= 3 ? ['🥇', '🥈', '🥉'][x.rank - 1] : x.rank}</td><td><b>${esc(x.name)}</b></td><td class="muted">${esc(x.hero || '–')}</td><td>${esc(place(x))}</td><td class="r"><b>${num(x.perHour)}</b></td><td class="r">${x.runs}</td></tr>`).join('')}
+        ${lg.top.map((x) => `<tr><td class="r${x.rank <= 3 ? ' podium' : ''}">${x.rank}</td><td><b>${esc(x.name)}</b></td><td class="muted">${esc(x.hero || '–')}</td><td>${esc(place(x))}</td><td class="r"><b>${num(x.perHour)}</b></td><td class="r">${x.runs}</td></tr>`).join('')}
       </tbody></table>` : `<p class="muted">${esc(t('lg.none'))}</p>`}</div>
       <p class="muted fa-note">${esc(t('lg.join'))}</p>`;
   }
