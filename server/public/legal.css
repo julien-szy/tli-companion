@@ -1,0 +1,48 @@
+/* Pages de texte long : /privacy, /terms, /api (lot 5, direction A « Registre »). Jetons : docs/design/tokens.md. */
+[data-l] { display: none; }
+.legal { max-width: 860px; font-size: var(--fs-15); line-height: var(--lh-text); }
+.legal h1 { font: 700 var(--fs-30)/var(--lh-tight) var(--f-num); margin-bottom: var(--s-1); }
+.legal h2 { font-size: var(--fs-17); font-weight: 600; margin: var(--s-5) 0 var(--s-2); }
+.legal h2.sec { font: 700 var(--fs-22)/var(--lh-tight) var(--f-num); margin-top: var(--s-6); padding-top: var(--s-5); border-top: var(--bw) solid var(--rule); }
+.legal h2.sec.first { margin-top: var(--s-5); padding-top: 0; border-top: 0; }
+.legal h3 { font-size: var(--fs-15); font-weight: 600; margin: var(--s-4) 0 var(--s-2); }
+.legal p, .legal li { color: var(--soft); max-width: 75ch; }
+.legal p + p { margin-top: var(--s-2); }
+.legal b, .legal strong { color: var(--text); }
+.legal ul { margin: var(--s-2) 0 0 22px; }
+.legal li + li { margin-top: var(--s-1); }
+.legal .upd { color: var(--muted); font-size: var(--fs-14); margin-bottom: var(--s-5); }
+
+/* Code et tables (API) */
+.legal pre { background: var(--surface); border: var(--bw) solid var(--rule); border-radius: var(--r-2); padding: var(--s-3) var(--s-4); overflow-x: auto; font-size: var(--fs-13); line-height: 1.5; margin: var(--s-2) 0 var(--s-3); color: var(--text); }
+.legal code { font-family: var(--f-code); font-size: var(--fs-13); }
+.legal p code, .legal li code, .legal td code { background: var(--raised); padding: 0 5px; border-radius: var(--r-1); color: var(--text); }
+.legal .tbl { overflow-x: auto; margin: var(--s-2) 0 var(--s-4); }
+.legal table { font-size: var(--fs-14); }
+.legal th, .legal td { vertical-align: top; }
+.legal td { color: var(--soft); }
+.legal .credit { border-left: var(--bw-active) solid var(--fe); padding: var(--s-2) var(--s-3); background: var(--fe-bg); border-radius: 0 var(--r-2) var(--r-2) 0; color: var(--text); }
+
+/* Menu des API, collé sous l'en-tête */
+.legal .toc { position: sticky; top: var(--hdr, var(--h-header)); z-index: 40; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1); margin: var(--s-2) 0 var(--s-1); padding: var(--s-2) 0; background: var(--bg); border-bottom: var(--bw) solid var(--rule); }
+.legal .toc b { color: var(--muted); font-weight: 600; font-size: var(--fs-14); margin-right: var(--s-2); }
+.legal .toc a { padding: 4px var(--s-2); border-radius: var(--r-1); color: var(--soft); text-decoration: none; font-size: var(--fs-14); white-space: nowrap; border-bottom: var(--bw-active) solid transparent; }
+.legal .toc a:hover { color: var(--text); background: var(--raised); }
+.legal .toc a.on { color: var(--text); border-bottom-color: var(--fe); border-radius: var(--r-1) var(--r-1) 0 0; }
+.legal [id], #keyform { scroll-margin-top: calc(var(--hdr, var(--h-header)) + 64px); }
+/* Téléphone : menu normal sur une ligne qui défile, pour ne pas cacher le texte. */
+@media (max-width: 760px) {
+  .legal .toc { position: static; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .legal [id], #keyform { scroll-margin-top: var(--s-3); }
+}
+
+/* Demande de clé (api-page.js) */
+.legal #apiKeys { margin-top: var(--s-6); padding: var(--s-1) var(--s-4) var(--s-4); background: var(--surface); border: var(--bw) solid var(--rule); border-radius: var(--r-2); }
+.legal #apiKeys h3 { margin-top: var(--s-3); }
+.ak-form { display: flex; flex-direction: column; gap: var(--s-3); margin-top: var(--s-3); max-width: 560px; }
+.ak-form label { display: flex; flex-direction: column; gap: var(--s-1); color: var(--muted); font-size: var(--fs-13); }
+.ak-form input, .ak-form textarea { color: var(--text); }
+.ak-scope { border: var(--bw) solid var(--rule); border-radius: var(--r-2); padding: 6px var(--s-3) var(--s-2); display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.ak-scope legend { color: var(--muted); font-size: var(--fs-13); padding: 0 var(--s-1); }
+.ak-scope label { flex-direction: row; align-items: center; gap: 6px; color: var(--text); font-size: var(--fs-14); }
+.ak-key code { user-select: all; word-break: break-all; }

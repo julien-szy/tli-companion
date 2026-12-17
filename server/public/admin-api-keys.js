@@ -54,9 +54,9 @@ function table(keys) {
     ${keys.map((k) => `<tr>
       <td><b>${esc(k.tool)}</b><div><a href="${esc(k.url)}" target="_blank" rel="noopener noreferrer">${esc(k.url)}</a></div><div class="muted">${esc(at('contact'))} : ${esc(k.contact)}</div></td>
       <td>${esc(k.user || '–')}<div class="muted">${esc(dt(k.createdAt))}</div></td>
-      <td style="max-width:320px"><div class="ak-rights"><b>${esc(at('rights'))} :</b> ${RIGHTS.map((r) => `<label style="white-space:nowrap;margin-right:10px"><input type="checkbox" data-right="${esc(r)}" data-key="${k.id}"${k.rights.includes(r) ? ' checked' : ''}> ${esc(rtt(r))}</label>`).join('')}<div class="muted">${esc(at('rightsHelp'))}</div></div>${esc(k.sends)}</td>
+      <td class="ak-sends"><div class="ak-rights"><b>${esc(at('rights'))} :</b> ${RIGHTS.map((r) => `<label class="ak-right"><input type="checkbox" data-right="${esc(r)}" data-key="${k.id}"${k.rights.includes(r) ? ' checked' : ''}> ${esc(rtt(r))}</label>`).join('')}<div class="muted">${esc(at('rightsHelp'))}</div></div>${esc(k.sends)}</td>
       <td><b>${esc(k.status)}</b>${k.ignored ? `<div class="neg">${esc(at('ignored'))}</div>` : ''}${k.keyHint ? `<div class="muted">${esc(at('key'))} : <code>${esc(k.keyHint)}…</code></div>` : ''}<div class="muted">${esc(at('lastUsed'))} : ${esc(dt(k.lastUsed))}</div></td>
-      <td>${k.rights.includes('prices') && k.status !== 'pending' && k.status !== 'refused' ? `<div class="ak-w"><b>${esc(at('weight'))} : ${k.weight === 0 ? esc(at('unlimited')) : k.weight}</b> <input type="number" min="0" max="10" step="1" value="${k.weight}" data-w="${k.id}" style="width:56px"> <button class="btn" data-id="${k.id}" data-act="weight">${esc(at('setWeight'))}</button><div class="muted">${esc(at('weightHelp'))}</div></div>` : ''}${['counted', 'stored', 'outlier'].map((s) => `${k.observations[s] || 0} ${esc(at(s))}`).join('<br>')}${k.dataRequests ? `<div class="muted">${esc(at('dataReq'))} : ${k.dataRequests} · ${esc(at('dataUsed'))} ${esc(dt(k.dataUsed))}</div>` : ''}</td>
+      <td>${k.rights.includes('prices') && k.status !== 'pending' && k.status !== 'refused' ? `<div class="ak-w"><b>${esc(at('weight'))} : ${k.weight === 0 ? esc(at('unlimited')) : k.weight}</b> <input type="number" min="0" max="10" step="1" value="${k.weight}" data-w="${k.id}"> <button class="btn" data-id="${k.id}" data-act="weight">${esc(at('setWeight'))}</button><div class="muted">${esc(at('weightHelp'))}</div></div>` : ''}${['counted', 'stored', 'outlier'].map((s) => `${k.observations[s] || 0} ${esc(at(s))}`).join('<br>')}${k.dataRequests ? `<div class="muted">${esc(at('dataReq'))} : ${k.dataRequests}, ${esc(at('dataUsed'))} ${esc(dt(k.dataUsed))}</div>` : ''}</td>
       <td>${k.status === 'pending' ? btn(k, 'accept') + ' ' + btn(k, 'refuse', 'danger') : ''}${k.status === 'active' ? btn(k, 'revoke', 'danger') : ''}
         ${k.status !== 'pending' && k.status !== 'refused' && (k.rights.includes('prices') || k.ignored || Object.keys(k.observations).length) ? (k.ignored ? btn(k, 'unignore') : btn(k, 'ignore', 'danger')) : ''}</td></tr>`).join('')}</table></div>`;
 }
@@ -67,9 +67,9 @@ async function load() {
   const pending = d.keys.filter((k) => k.status === 'pending');
   const others = d.keys.filter((k) => k.status !== 'pending');
   $('content').innerHTML = `<div class="pagehead"><h1>${esc(at('title'))}</h1></div>
-    <div class="card"><p class="muted">${esc(at('help'))}</p></div>
-    <div class="card"><h2>${esc(at('pending'))} (${pending.length})</h2>${table(pending)}</div>
-    <div class="card"><h2>${esc(at('others'))} (${others.length})</h2>${table(others)}</div>`;
+    <div class="panel"><p class="muted">${esc(at('help'))}</p></div>
+    <div class="panel"><h2>${esc(at('pending'))} (${pending.length})</h2>${table(pending)}</div>
+    <div class="panel"><h2>${esc(at('others'))} (${others.length})</h2>${table(others)}</div>`;
   for (const b of document.querySelectorAll('[data-act]')) b.onclick = async () => {
     const act = b.dataset.act;
     if (act === 'revoke' && !confirm(at('revokeConfirm', { n: b.dataset.n }))) return;

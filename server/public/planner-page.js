@@ -120,17 +120,17 @@ async function viewer(id) {
   const steps = (b.steps || []).filter((s) => s.items && s.items.length);
   $('content').innerHTML = `
     <div class="pl-head">${portrait(hero, 56)}<div class="grow"><div class="title">${esc(b.title)} <span class="tag beta">BETA</span></div>
-      <div class="muted">${esc(heroLabel(hero))} · ${esc(t('by'))} <b>${esc(author)}</b> · ${new Date(updatedAt).toLocaleDateString(LOCALE)}</div></div>
+      <div class="muted">${esc(heroLabel(hero))}, ${esc(t('by'))} <b>${esc(author)}</b>, ${new Date(updatedAt).toLocaleDateString(LOCALE)}</div></div>
       <span id="pVotes"></span><button class="btn primary" id="pCode">${esc(t('code.get'))}</button><button class="btn" id="pCopyEdit">${esc(t('code.editCopy'))}</button></div>
-    ${b.description ? `<div class="card notes">${esc(b.description)}</div>` : ''}
+    ${b.description ? `<div class="panel notes">${esc(b.description)}</div>` : ''}
     ${plannerHtml(b, true)}
     ${steps.length ? Planner.section('items', t('pl.items'), `<div class="pl-steps">${steps.map((s, i) => `<div class="pl-step"><h3>${i + 1}. ${esc(s.title || '')}</h3>
       <div class="fchips">${s.items.map((it) => `<span class="chip">${icon(it.img)}${esc(it.name || '#' + it.id)}${it.qty > 1 ? ' ×' + it.qty : ''}</span>`).join('')}</div></div>`).join('')}</div>`) : ''}
-    <p class="muted small" style="margin-top:12px">${esc(t('code.viewHelp'))}</p>`;
+    <p class="muted small pl-help">${esc(t('code.viewHelp'))}</p>`;
   $('pCode').onclick = () => showCode(b);
   const signIn = () => { location.href = `/login?next=${encodeURIComponent(location.pathname)}`; };
   Social.mountVotes($('pVotes'), 'build', id, { likes, dislikes, myVote }, { signIn });
-  $('content').insertAdjacentHTML('beforeend', '<div class="card soc-card" id="pComments"></div>');
+  $('content').insertAdjacentHTML('beforeend', '<div class="panel soc-card" id="pComments"></div>');
   Social.mountComments($('pComments'), 'build', id, { signIn, avatar: (k) => (k ? portrait(heroOf(k), 22) : '') });
 
   $('pCopyEdit').onclick = () => {

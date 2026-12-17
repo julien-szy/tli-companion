@@ -1,0 +1,10 @@
+/* Page « Pourquoi TLI Companion » (lot 5, direction A « Registre »). Une liste, pas une grille de cartes. */
+.why-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s-6); max-width: 1040px; }
+.why-list li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: var(--s-3); padding: var(--s-5) 0; border-top: var(--bw) solid var(--rule); }
+.why-list .why-ico { color: var(--soft); padding-top: 2px; font-size: inherit; }
+.why-list .why-ico svg { width: 20px; height: 20px; display: block; }
+.why-list h2 { font-size: var(--fs-17); font-weight: 600; margin-bottom: var(--s-1); }
+.why-list p { color: var(--soft); max-width: 60ch; }
+.why-cta { margin-top: var(--s-5); padding-top: var(--s-5); border-top: var(--bw) solid var(--rule); display: flex; gap: var(--s-2); flex-wrap: wrap; }
+@media (max-width: 760px) { .why-list { grid-template-columns: 1fr; } .why-list li { padding: var(--s-4) 0; } }
+.why-cta { max-width: 1040px; }

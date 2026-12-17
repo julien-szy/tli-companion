@@ -125,19 +125,27 @@ const DC = {
 };
 const dt2 = (k, v) => String((DC[LANG] || DC.en)[k] || DC.en[k]).replace('{p}', v || '');
 
+// Icônes de l'interface (trait 1,8 px, voir docs/design/tokens.md).
+const ACC_IC = {
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+  heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/></svg>',
+};
+
 function signedOut(msg) {
   $('content').innerHTML = `<div class="pagehead"><h1>${esc(tt('title'))}</h1></div>
-    ${msg ? `<div class="card acc-msg">${esc(msg)}</div>` : ''}
-    <div class="card acc-in"><p>${esc(tt('intro'))}</p>
+    ${msg ? `<div class="panel acc-msg">${esc(msg)}</div>` : ''}
+    <div class="panel acc-in"><p>${esc(tt('intro'))}</p>
       <ul><li>${esc(tt('li1'))}</li><li>${esc(tt('li2'))}</li><li>${esc(tt('li3'))}</li></ul>
-      <a class="btn primary big gbtn" href="/auth/google?next=/account"><span class="g">G</span>${esc(tt('signIn'))}</a>
-      <a class="btn big dbtn" href="/auth/discord?next=/account" style="margin-top:8px">${esc(dt2('signIn'))}</a>
-      <a class="btn big sbtn" href="/auth/steam?next=/account" style="margin-top:8px">${esc(dt2('steamIn'))}</a>
-      <p class="muted small" style="margin-top:12px"><a href="/privacy">${esc(tt('privacy'))}</a></p></div>`;
+      <div class="acc-signin">
+        <a class="btn primary big gbtn" href="/auth/google?next=/account"><span class="g">G</span>${esc(tt('signIn'))}</a>
+        <a class="btn big dbtn" href="/auth/discord?next=/account">${esc(dt2('signIn'))}</a>
+        <a class="btn big sbtn" href="/auth/steam?next=/account">${esc(dt2('steamIn'))}</a>
+      </div>
+      <p class="muted small"><a href="/privacy">${esc(tt('privacy'))}</a></p></div>`;
 }
 
 function list(rows, href, sub) {
-  return rows.length ? `<div class="acc-list">${rows.map((r) => `<a href="${href(r)}"><b>${esc(r.title || '—')}</b><span class="muted">${esc(sub(r))}</span><span class="muted">♥ ${r.likes || 0}</span></a>`).join('')}</div>`
+  return rows.length ? `<div class="acc-list">${rows.map((r) => `<a href="${href(r)}"><b>${esc(r.title || '—')}</b><span class="muted">${esc(sub(r))}</span><span class="muted acc-likes">${ACC_IC.heart}${r.likes || 0}</span></a>`).join('')}</div>`
     : `<p class="muted">${esc(tt('none'))}</p>`;
 }
 
@@ -145,31 +153,35 @@ async function signedIn(me, msg) {
   const [content, hs] = await Promise.all([call('GET', '/api/me/content'), heroes()]);
   const hero = hs.find((h) => h.key === me.avatar);
   const date = (ts) => new Date(ts).toLocaleDateString(LOCALE);
+  const login = (on, label, btn) => (on ? `<li>${ACC_IC.check}<span>${label}</span></li>` : `<li>${btn}</li>`);
+  const box = (title, body, extra = '') => `<section class="panel"><div class="acc-h"><h2>${esc(title)}</h2>${extra}</div>${body}</section>`;
   $('content').innerHTML = `<div class="pagehead"><h1>${esc(tt('title'))}</h1></div>
-    ${msg ? `<div class="card acc-msg">${esc(msg)}</div>` : ''}
-    ${!me.named ? `<div class="card acc-msg">${esc(tt('welcome'))}</div>` : ''}
-    <div class="card acc-prof">
-      <div class="acc-top">${hero ? portrait(hero, 64) : '<span class="acc-noav">?</span>'}<div><div class="title">${esc(me.name)}</div>
-        <div class="muted">${esc(tt('since', { d: date(me.createdAt) }))}${me.google ? ' · ' + esc(tt('google2')) : ''}</div></div></div>
+    ${msg ? `<div class="panel acc-msg">${esc(msg)}</div>` : ''}
+    ${!me.named ? `<div class="panel acc-msg">${esc(tt('welcome'))}</div>` : ''}
+    <section class="panel acc-prof">
+      <div class="acc-top">${hero ? portrait(hero, 64) : '<span class="acc-noav" aria-hidden="true">?</span>'}<div><div class="title">${esc(me.name)}</div>
+        <div class="muted">${esc(tt('since', { d: date(me.createdAt) }))}</div></div></div>
       <h2>${esc(dt2('logins'))}</h2>
-      <div class="acc-row">${me.google ? `<span>✓ Google · ${esc(dt2('linked'))}</span>` : `<a class="btn gbtn" href="/auth/google?next=/account"><span class="g">G</span>${esc(dt2('link', 'Google'))}</a>`}
-        ${me.discord ? `<span>✓ Discord · ${esc(me.discordName || dt2('linked'))}</span>` : `<a class="btn dbtn" href="/auth/discord?next=/account">${esc(dt2('link', 'Discord'))}</a>`}
-        ${me.steam ? `<span>✓ Steam · ${esc(dt2('linked'))}</span>` : `<a class="btn sbtn" href="/auth/steam?next=/account">${esc(dt2('link', 'Steam'))}</a>`}</div>
+      <ul class="acc-logins">
+        ${login(me.google, `Google <span class="muted">${esc(dt2('linked'))}</span>`, `<a class="btn gbtn" href="/auth/google?next=/account"><span class="g">G</span>${esc(dt2('link', 'Google'))}</a>`)}
+        ${login(me.discord, `Discord <span class="muted">${esc(me.discordName || dt2('linked'))}</span>`, `<a class="btn dbtn" href="/auth/discord?next=/account">${esc(dt2('link', 'Discord'))}</a>`)}
+        ${login(me.steam, `Steam <span class="muted">${esc(dt2('linked'))}</span>`, `<a class="btn sbtn" href="/auth/steam?next=/account">${esc(dt2('link', 'Steam'))}</a>`)}
+      </ul>
       ${me.google && me.discord && me.steam ? '' : `<p class="muted small">${esc(dt2('linkHelp'))}</p>`}
       <h2>${esc(tt('profile'))}</h2>
       <label>${esc(tt('pseudo'))}<input id="aName" maxlength="24" value="${esc(me.name)}"></label>
       <label>${esc(tt('avatar'))}<select id="aAvatar"><option value="">${esc(tt('avatarNone'))}</option>${hs.map((h) => `<option value="${esc(h.key)}" ${h.key === me.avatar ? 'selected' : ''}>${esc(heroLabel(h))}</option>`).join('')}</select></label>
       <label>${esc(tt('bio'))}<textarea id="aBio" maxlength="300" placeholder="${esc(tt('bioPh'))}">${esc(me.bio)}</textarea></label>
-      <div class="acc-row"><button class="btn primary" id="aSave">${esc(tt('save'))}</button><span id="aMsg" class="muted"></span></div>
+      <div class="acc-row"><button class="btn primary" id="aSave">${esc(tt('save'))}</button><span id="aMsg" class="muted" role="status"></span></div>
+    </section>
+    <div class="acc-lists">
+      ${box(tt('myBuilds'), list(content.builds, (r) => '/b/' + r.id, (r) => date(r.updated_at)), `<a class="btn sm" href="/planner">${esc(tt('create'))}</a>`)}
+      ${box(tt('myRoutes'), list(content.reports, (r) => '/s/' + r.id, (r) => r.main_map || ''))}
+      ${box(tt('likedBuilds'), list(content.likedBuilds, (r) => '/b/' + r.id, (r) => r.author))}
+      ${box(tt('likedRoutes'), list(content.likedReports, (r) => '/s/' + r.id, (r) => r.author))}
     </div>
-    <div class="cards">
-      <div class="card"><h2>${esc(tt('myBuilds'))} <a class="btn" href="/planner" style="float:right;padding:4px 10px">${esc(tt('create'))}</a></h2>${list(content.builds, (r) => '/b/' + r.id, (r) => date(r.updated_at))}</div>
-      <div class="card"><h2>${esc(tt('myRoutes'))}</h2>${list(content.reports, (r) => '/s/' + r.id, (r) => r.main_map || '')}</div>
-      <div class="card"><h2>${esc(tt('likedBuilds'))}</h2>${list(content.likedBuilds, (r) => '/b/' + r.id, (r) => r.author)}</div>
-      <div class="card"><h2>${esc(tt('likedRoutes'))}</h2>${list(content.likedReports, (r) => '/s/' + r.id, (r) => r.author)}</div>
-    </div>
-    ${me.admin ? '<div class="acc-row" style="margin-top:8px"><a class="btn" href="/admin/stats">Admin stats</a> <a class="btn" href="/admin/api-keys">Admin API</a></div>' : ''}
-    <div class="acc-row" style="margin-top:8px"><button class="btn" id="aOut">${esc(tt('logout'))}</button><button class="btn danger" id="aDel">${esc(tt('del'))}</button></div>`;
+    ${me.admin ? '<div class="acc-row acc-end"><a class="btn quiet" href="/admin/stats">Admin stats</a><a class="btn quiet" href="/admin/api-keys">Admin API</a></div>' : ''}
+    <div class="acc-row acc-end"><button class="btn" id="aOut">${esc(tt('logout'))}</button><button class="btn danger" id="aDel">${esc(tt('del'))}</button></div>`;
   $('aSave').onclick = async () => {
     try { await call('PATCH', '/api/me', { name: $('aName').value, bio: $('aBio').value, avatar: $('aAvatar').value }); $('aMsg').textContent = tt('saved'); setTimeout(load, 600); }
     catch (e) { $('aMsg').textContent = e.message; }

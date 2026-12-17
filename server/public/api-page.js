@@ -46,9 +46,9 @@ function akRender(box, requests, flash) {
   const day = (ts) => (ts ? new Date(ts).toLocaleDateString(LOCALE) : ak('never'));
   const sc = ak('sc');
   box.innerHTML = `<h2>${esc(ak('title'))}</h2>
-    ${requests.length ? `<h3 style="margin-top:10px">${esc(ak('mine'))}</h3><div class="tbl"><table>${requests.map((r) => `<tr>
+    ${requests.length ? `<h3>${esc(ak('mine'))}</h3><div class="tbl"><table>${requests.map((r) => `<tr>
       <td><b>${esc(r.tool)}</b><div class="muted">${esc(r.url)}</div><div class="muted">${esc((r.rights || []).map((x) => sc[x] || x).join(' + '))}</div></td>
-      <td>${esc(ak('st')[r.status] || r.status)}${r.hasKey ? `<div class="muted">${esc(ak('current'))} : <code>${esc(r.keyHint)}…</code> · ${esc(ak('lastUsed'))} : ${esc(day(r.lastUsed))}</div>` : ''}</td>
+      <td>${esc(ak('st')[r.status] || r.status)}${r.hasKey ? `<div class="muted">${esc(ak('current'))} : <code>${esc(r.keyHint)}…</code></div><div class="muted">${esc(ak('lastUsed'))} : ${esc(day(r.lastUsed))}</div>` : ''}</td>
       <td>${r.status === 'active' ? `<button class="btn" data-gen="${r.id}" data-has="${r.hasKey ? 1 : 0}">${esc(r.hasKey ? ak('regen') : ak('gen'))}</button>` : ''}</td></tr>`).join('')}</table></div>` : ''}
     <div id="akKey"></div>
     <form id="akForm" class="ak-form">
@@ -59,7 +59,7 @@ function akRender(box, requests, flash) {
         ${['prices', 'data', 'both'].map((s) => `<label><input type="radio" name="scope" value="${s}"${s === 'both' ? ' checked' : ''}> ${esc(sc[s])}</label>`).join('')}
       </fieldset>
       <label>${esc(ak('sends'))}<textarea name="sends" maxlength="1000" rows="3" required></textarea></label>
-      <div><button class="btn" type="submit">${esc(ak('send'))}</button> <span id="akMsg" class="muted">${esc(flash || '')}</span></div>
+      <div><button class="btn primary" type="submit">${esc(ak('send'))}</button> <span id="akMsg" class="muted">${esc(flash || '')}</span></div>
     </form>`;
   box.querySelector('#akForm').onsubmit = async (e) => {
     e.preventDefault();
@@ -75,7 +75,7 @@ function akRender(box, requests, flash) {
       const { key } = await akCall('POST', `/api/apikeys/${b.dataset.gen}/key`);
       const d = await akCall('GET', '/api/apikeys');
       akRender(box, d.requests);
-      box.querySelector('#akKey').innerHTML = `<p class="credit">${esc(ak('once'))}<br><code style="user-select:all;word-break:break-all">${esc(key)}</code></p>`;
+      box.querySelector('#akKey').innerHTML = `<p class="credit ak-key">${esc(ak('once'))}<br><code>${esc(key)}</code></p>`;
     } catch (err) { alert(err.message); }
   };
 }

@@ -1,0 +1,85 @@
+/* Compte, connexion, profil public, bêta, pages admin (lot 5, direction A « Registre »). Jetons : docs/design/tokens.md.
+   Les règles .acc-* de base (style.css, section 6) restent ; celles-ci les complètent ou les remplacent. */
+main.w-560 { max-width: 560px; }
+main.w-980 { max-width: 980px; }
+main.w-1200 { max-width: 1200px; }
+
+/* Panneaux et titres */
+.panel > h2:not(:first-child), .acc-prof h2 { margin-top: var(--s-5); }
+.acc-prof > h2:first-of-type { margin-top: 0; }
+.acc-h { min-height: 28px; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-3); }
+.acc-h h2 { margin: 0; font-size: var(--fs-17); font-weight: 600; }
+.acc-msg { color: var(--text); }
+.acc-msg p { margin-top: var(--s-1); color: var(--soft); }
+
+/* Boutons de connexion (Google, Discord, Steam), en colonne */
+.acc-signin { display: flex; flex-direction: column; align-items: stretch; gap: var(--s-2); margin: var(--s-4) 0; max-width: 360px; }
+.acc-signin .btn { justify-content: center; }
+.acc-in > p { color: var(--soft); }
+.acc-in ul { line-height: var(--lh-text); }
+.acc-in li + li { margin-top: var(--s-1); }
+
+/* Profil */
+.acc-top { margin-bottom: var(--s-5); }
+.acc-top .title { font: 700 var(--fs-22)/var(--lh-tight) var(--f-num); }
+.acc-prof label { font-size: var(--fs-13); max-width: 520px; margin-bottom: var(--s-3); }
+.acc-prof input, .acc-prof select, .acc-prof textarea { color: var(--text); width: 100%; box-sizing: border-box; }
+.acc-prof textarea { min-height: 80px; resize: vertical; }
+.acc-logins { list-style: none; padding: 0; margin: 0 0 var(--s-2); display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); align-items: center; }
+.acc-logins li { display: inline-flex; align-items: center; gap: 6px; min-height: var(--h-btn); }
+.acc-logins li > svg { width: 16px; height: 16px; color: var(--gain); flex: none; }
+.acc-logins .muted { margin-left: 2px; }
+.acc-row { gap: var(--s-2); }
+.acc-end { margin-top: var(--s-2); }
+.acc-end + .acc-end { margin-top: var(--s-3); }
+
+/* Listes (mes builds, routes, aimés) : 2 colonnes sur bureau */
+.acc-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s-4); }
+@media (max-width: 760px) { .acc-lists { grid-template-columns: 1fr; } }
+.acc-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; }
+.acc-list a { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--s-3); padding: 6px var(--s-2); margin: 0 calc(-1 * var(--s-2)); min-height: var(--h-row); border-radius: var(--r-1); color: var(--text); text-decoration: none; border-bottom: var(--bw) solid var(--rule-soft); }
+.acc-list li:last-child a, .acc-list > a:last-child { border-bottom: 0; }
+.acc-list a b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc-list a:hover b { color: var(--fe); }
+.acc-likes { display: inline-flex; align-items: center; gap: 4px; font-family: var(--f-num); font-variant-numeric: tabular-nums; }
+.acc-likes svg { width: 14px; height: 14px; }
+
+/* Profil public */
+.pf-stats { margin: 0 0 var(--s-5); padding: var(--s-3) 0; border-top: var(--bw) solid var(--rule); border-bottom: var(--bw) solid var(--rule); }
+.pf-stats .k { margin-top: 2px; }
+.pf-hero { margin-left: var(--s-2); font-size: var(--fs-13); }
+.tbl { overflow-x: auto; }
+
+/* Bêta */
+.bt-form label { display: flex; flex-direction: column; gap: var(--s-1); margin: 0 0 var(--s-3); font-size: var(--fs-13); color: var(--muted); }
+.bt-form textarea, .bt-form input[type=text], .bt-form select { width: 100%; box-sizing: border-box; color: var(--text); }
+.bt-form textarea { resize: vertical; }
+.bt-form label.bt-consent { flex-direction: row; align-items: flex-start; gap: var(--s-2); font-size: var(--fs-14); color: var(--text); }
+.bt-form details { margin-top: var(--s-4); }
+.bt-form summary { cursor: pointer; }
+.bt-list { list-style: none; padding: 0; margin: var(--s-2) 0; }
+.bt-list li { display: flex; gap: var(--s-3); align-items: baseline; flex-wrap: wrap; padding: var(--s-2) 0; border-bottom: var(--bw) solid var(--rule-soft); }
+.bt-list li:last-child { border-bottom: 0; }
+.bt-list li .grow { flex: 1; min-width: 180px; }
+.bt-list li > svg { width: 16px; height: 16px; flex: none; align-self: center; }
+.bt-send li > svg, .bt-ok svg { color: var(--gain); }
+.bt-never li > svg { color: var(--loss); }
+.bt-ok { display: flex; align-items: center; gap: var(--s-2); }
+.bt-ok svg { width: 16px; height: 16px; flex: none; }
+.bt-tag { font-size: var(--fs-12); line-height: 1.5; padding: 0 6px; border-radius: var(--r-1); background: var(--raised); color: var(--soft); white-space: nowrap; }
+.bt-reply { margin: var(--s-2) 0 0; padding: var(--s-1) var(--s-3); border-left: var(--bw-active) solid var(--rule-strong); color: var(--soft); }
+pre.bt-json, pre.ab-json { max-height: 340px; overflow: auto; font-size: var(--fs-12); white-space: pre-wrap; word-break: break-all; background: var(--bg); border: var(--bw) solid var(--rule); border-radius: var(--r-2); padding: var(--s-2) var(--s-3); margin-top: var(--s-2); }
+
+/* Admin (bêta, clés API) */
+.ab-wrap { overflow-x: auto; }
+.ab-t th, .ab-t td { vertical-align: top; }
+.ab-t td { padding-top: var(--s-2); padding-bottom: var(--s-2); }
+.ab-codes { font-family: var(--f-code); font-size: var(--fs-14); white-space: pre-wrap; user-select: all; }
+.ab-out:not(:empty) { margin-top: var(--s-2); padding: var(--s-2) var(--s-3); background: var(--bg); border: var(--bw) solid var(--rule); border-radius: var(--r-2); }
+.ab-row { display: flex; gap: var(--s-2); flex-wrap: wrap; align-items: end; }
+.ab-row label { display: flex; flex-direction: column; gap: 2px; }
+.ab-fb textarea { width: 100%; box-sizing: border-box; min-height: 56px; margin: var(--s-1) 0; color: var(--text); }
+.ak-sends { max-width: 320px; }
+.ak-rights { margin-bottom: var(--s-2); }
+.ak-right { white-space: nowrap; margin-right: var(--s-3); }
+.ak-w input[type=number] { width: 64px; }
