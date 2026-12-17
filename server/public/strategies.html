@@ -6,13 +6,12 @@
 <title>TLI Companion — Farming strategies</title>
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="stylesheet" href="/style.css">
-<link rel="stylesheet" href="/atelier.css?v=2" data-dark-only>
+<link rel="stylesheet" href="/strategies.css">
 </head>
 <body>
 <header class="site" data-page="strategies"></header>
 <main>
-  <h1 class="page-title" data-i18n="pageTitle"></h1>
-  <p class="muted" data-i18n="stratTagline" style="margin:-6px 0 16px"></p>
+  <div class="pagehead"><h1 data-i18n="pageTitle"></h1><p data-i18n="stratTagline"></p></div>
   <div class="filters">
     <label class="flt"><span data-i18n="fClass"></span><select id="hero"><option value="" data-i18n="allClasses"></option></select></label>
     <label class="flt"><span data-i18n="fMap"></span><select id="region"><option value="" data-i18n="allMaps"></option></select></label>
@@ -26,14 +25,14 @@
       <option value="250">≥ 250 FE</option><option value="500">≥ 500 FE</option><option value="1000">≥ 1000 FE</option></select></label>
     <button class="btn" id="reset" hidden data-i18n="resetFilters"></button>
   </div>
-  <h2 class="section-title" data-i18n="bestTitle"></h2>
-  <p class="muted" data-i18n="bestSub" style="margin:-4px 0 10px"></p>
-  <table class="best">
-    <thead><tr><th class="r">#</th><th data-i18n="colStrategy"></th><th class="hide-sm" data-i18n="colItems"></th><th class="r hide-sm" data-i18n="colSessions"></th><th class="r hide-sm" data-i18n="colHours"></th><th class="r" data-i18n="colPerHourNow"></th><th class="r hide-sm" data-i18n="colPerHourThen"></th></tr></thead>
+  <h2 class="st-h2" data-i18n="bestTitle"></h2>
+  <p class="muted st-sub" data-i18n="bestSub"></p>
+  <div class="st-wrap"><table class="best">
+    <thead><tr><th class="n">#</th><th data-i18n="colStrategy"></th><th class="hide-sm" data-i18n="colItems"></th><th class="n hide-sm" data-i18n="colSessions"></th><th class="n hide-sm" data-i18n="colHours"></th><th class="n" data-i18n="colPerHourNow"></th><th class="n hide-sm" data-i18n="colPerHourThen"></th></tr></thead>
     <tbody id="best"></tbody>
-  </table>
-  <div class="filters" style="margin-top:34px" id="allTitle">
-    <h2 class="section-title" style="margin:0;flex:1" data-i18n="allTitle"></h2>
+  </table></div>
+  <div class="filters st-allhead" id="allTitle">
+    <h2 class="st-h2" data-i18n="allTitle"></h2>
     <label class="flt"><span data-i18n="fPacts"></span><select id="pactView">
       <option value="icons" data-i18n="pvIcons"></option>
       <option value="tiles" data-i18n="pvTiles"></option>
@@ -48,11 +47,11 @@
       <option value="oldest" data-i18n="sortOldest"></option>
     </select></label>
   </div>
-  <p class="muted" id="totals" style="margin:-6px 0 10px"></p>
-  <table>
-    <thead><tr><th data-i18n="colStrategy"></th><th data-i18n="colClass"></th><th class="hide-sm" data-i18n="colPlayer"></th><th class="r" data-i18n="colMaps"></th><th class="r hide-sm" data-i18n="colDuration"></th><th class="r" data-i18n="colProfit"></th><th class="r" data-i18n="colPerHour"></th><th class="r hide-sm">♥</th><th class="r" data-i18n="colPublished"></th></tr></thead>
+  <p class="muted small st-totals" id="totals"></p>
+  <div class="st-wrap"><table class="st-routes">
+    <thead><tr><th data-i18n="colStrategy"></th><th data-i18n="colClass"></th><th class="hide-sm" data-i18n="colPlayer"></th><th class="n" data-i18n="colMaps"></th><th class="n hide-sm" data-i18n="colDuration"></th><th class="n" data-i18n="colProfit"></th><th class="n" data-i18n="colPerHour"></th><th class="n hide-sm"><span id="likesH"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span></th><th class="n" data-i18n="colPublished"></th></tr></thead>
     <tbody id="rows"></tbody>
-  </table>
+  </table></div>
 </main>
 <footer class="site"></footer>
 <script src="/layout.js"></script>

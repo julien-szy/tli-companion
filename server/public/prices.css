@@ -1,0 +1,70 @@
+/* Pages Prix (/prices, /prices/<id>, /prices?view=movers) : lot 4, direction A « Registre ».
+   Complète les règles .pr-*, .pi-*, .mv-* encore dans style.css (section 6) ; jetons seulement, rien en dur. */
+
+/* Bascule « Tous les prix » / « Ce qui bouge » : groupe exclusif (.seg) fait de liens. */
+.seg a { display: inline-flex; align-items: center; min-height: 30px; padding: 0 var(--s-3); font-size: var(--fs-13); color: var(--soft); text-decoration: none; border-right: var(--bw) solid var(--rule); white-space: nowrap; }
+.seg a:last-child { border-right: 0; }
+.seg a:hover { color: var(--text); background: var(--raised); }
+.seg a.on { background: var(--fe-bg); color: var(--text); font-weight: 600; box-shadow: inset 0 calc(-1 * var(--bw-active)) 0 var(--fe); }
+.pr-views { display: inline-flex; margin-bottom: var(--s-4); flex-wrap: nowrap; gap: 0; }
+
+/* Liste : table dense dans un cadre, en-tête collant sous l'en-tête du site. */
+.pr-tools { gap: var(--s-3); margin-bottom: var(--s-3); }
+.pr-tools #count { font-size: var(--fs-13); }
+.pr-card { background: var(--surface); border: var(--bw) solid var(--rule); border-radius: var(--r-2); overflow: visible; }
+.pr-table { border-collapse: separate; border-spacing: 0; }
+.pr-table thead th { position: sticky; top: var(--h-header); z-index: 2; background: var(--surface); }
+.pr-table thead th:first-child { border-top-left-radius: var(--r-2); }
+.pr-table thead th:last-child { border-top-right-radius: var(--r-2); }
+.pr-table th[data-sort] { cursor: pointer; }
+.pr-table th[data-sort]:hover, .pr-table th.sorted { color: var(--text); }
+.pr-table th.sorted::after { content: ""; display: inline-block; width: 0; height: 0; margin-left: var(--s-1); vertical-align: middle; border: 4px solid transparent; border-top-color: currentColor; border-bottom: 0; }
+.pr-table th[aria-sort="ascending"]::after { border-top: 0; border-bottom: 4px solid currentColor; }
+.pr-table td { height: var(--h-row); }
+.pr-table td.n b { font-weight: 700; }
+.pr-row:hover td { background: var(--raised); }
+.pr-name img, .pr-noimg { width: 24px; height: 24px; }
+.pr-noimg { display: inline-block; }
+.pr-stale small { font-family: var(--f-ui); }
+.pr-how { margin-top: var(--s-3); max-width: 90ch; }
+
+/* Catégories : colonne de gauche, ligne active marquée d'un filet or. */
+.pr-cats button b { font-family: var(--f-num); font-variant-numeric: tabular-nums; font-size: var(--fs-13); }
+
+/* Page d'un objet. */
+.pr-crumb { margin: 0 0 var(--s-3); font-size: var(--fs-14); }
+.pr-crumb a { color: var(--soft); text-decoration: none; }
+.pr-crumb a:hover { color: var(--text); text-decoration: underline; }
+.pi-card { padding: var(--s-5); }
+.pi-id .pr-noimg { width: 56px; height: 56px; }
+.pi-price b small { font-family: var(--f-ui); }
+.pi-ch { display: flex; gap: var(--s-4); justify-content: flex-end; margin-top: var(--s-1); }
+.pi-ch b { font-size: var(--fs-15); }
+.pi-range { display: inline-flex; margin: var(--s-4) 0 var(--s-2); }
+.pi-range button { border-radius: 0; }
+.pi-svg text { font-family: var(--f-num); font-size: var(--fs-13); }
+.pi-strip { padding: 0; }
+.pi-strip b { font-size: var(--fs-17); }
+
+/* Ce qui bouge. */
+.mv-tools { gap: var(--s-3); margin: var(--s-3) 0 var(--s-4); }
+.mv-sort { margin-left: auto; }
+.mv-sum { line-height: var(--lh-text); }
+.mv-sum b { font-weight: 600; }
+.mv-cols .panel { min-width: 0; overflow-x: auto; }
+.mv-h { display: flex; align-items: center; gap: var(--s-2); }
+.mv-h.up svg { color: var(--gain); } .mv-h.down svg { color: var(--loss); }
+.mv-table { font-size: var(--fs-14); }
+.mv-table td { padding: var(--s-1) var(--s-2); }
+.mv-table th { padding: var(--s-1) var(--s-2); }
+.mv-table tr[data-id] { cursor: pointer; }
+
+@media (max-width: 760px) {
+  .pi-ch { justify-content: flex-start; }
+  .pi-card { padding: var(--s-4); }
+  .pr-table thead th { top: 0; position: static; }
+}
+@media (max-width: 640px) { .mv-sort { margin-left: 0; } .pr-views { display: flex; } .pr-views a { flex: 1; justify-content: center; } }
+.mv-table td.n { white-space: nowrap; }
+.pi-range button, .pi-range button.on { border: 0; border-right: var(--bw) solid var(--rule); border-radius: 0; min-height: 30px; padding: 0 var(--s-3); }
+.pi-range button:last-child { border-right: 0; }

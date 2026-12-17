@@ -28,16 +28,19 @@ function render() {
   });
   $('count').textContent = t('prItems', { n: list.length.toLocaleString(LOCALE) });
   $('rows').innerHTML = list.slice(0, 600).map((i, n) => `<tr class="pr-row${openId === i.id ? ' open' : ''}" data-id="${i.id}">
-      <td class="r muted">${n + 1}</td>
+      <td class="n muted">${n + 1}</td>
       <td><span class="pr-name">${i.img ? `<img src="${esc(i.img)}" alt="" loading="lazy">` : '<span class="pr-noimg"></span>'}<span>${esc(i.name)}</span></span></td>
       <td class="hide-sm muted">${esc(t('cat.' + i.cat))}</td>
-      <td class="r">${i.stale ? `<span class="pr-stale" title="${esc(t('prStale', { n: staleDays(i) }))}"><b>${nfP(i.price)}</b> <small>${esc(t('prOld'))}</small></span>` : `<b>${nfP(i.price)}</b>`}</td>
+      <td class="n">${i.stale ? `<span class="pr-stale" title="${esc(t('prStale', { n: staleDays(i) }))}"><b>${nfP(i.price)}</b> <small>${esc(t('prOld'))}</small></span>` : `<b>${nfP(i.price)}</b>`}</td>
       <td class="hide-sm">${spark(i.trend)}</td>
-      <td class="r">${pctCell(i.d1)}</td><td class="r hide-sm">${pctCell(i.d7)}</td>
-      <td class="r hide-sm ${i.players <= 1 ? 'muted' : ''}" ${i.stale ? '' : i.players <= 1 ? `title="${esc(t('prFew'))}"` : ''}>${i.stale ? '–' : i.players}</td></tr>
+      <td class="n">${pctCell(i.d1)}</td><td class="n hide-sm">${pctCell(i.d7)}</td>
+      <td class="n hide-sm ${i.players <= 1 ? 'muted' : ''}" ${i.stale ? '' : i.players <= 1 ? `title="${esc(t('prFew'))}"` : ''}>${i.stale ? '–' : i.players}</td></tr>
 `).join('')
     || `<tr><td colspan="8" class="empty">${esc(t('prNone'))}</td></tr>`;
-  document.querySelectorAll('th[data-sort]').forEach((th) => th.classList.toggle('sorted', th.dataset.sort === k));
+  document.querySelectorAll('th[data-sort]').forEach((th) => {
+    th.classList.toggle('sorted', th.dataset.sort === k);
+    if (th.dataset.sort === k) th.setAttribute('aria-sort', sort.dir > 0 ? 'ascending' : 'descending'); else th.removeAttribute('aria-sort');
+  });
   const counts = {}; for (const i of ITEMS) counts[i.cat] = (counts[i.cat] || 0) + 1;
   const used = CATS.filter((c) => counts[c]);
   $('cats').innerHTML = [`<button class="${!cat ? 'on' : ''}" data-cat=""><span>${esc(t('prAll'))}</span><b>${ITEMS.length}</b></button>`]
@@ -79,7 +82,7 @@ async function detail(item) {
       <div><span>${esc(t('prPrice'))}</span><b>${nfP(item.price)}</b></div>
       <div><span>${esc(t('prLow', { n: openDays }))}</span><b>${lo != null ? nfP(lo) : '–'}</b></div>
       <div><span>${esc(t('prHigh', { n: openDays }))}</span><b>${hi != null ? nfP(hi) : '–'}</b></div>
-      <div><span>${esc(t('prD1'))} / ${esc(t('prD7'))}</span><b>${pctCell(item.d1)} · ${pctCell(item.d7)}</b></div>
+      <div><span>${esc(t('prD1'))} / ${esc(t('prD7'))}</span><b>${pctCell(item.d1)}, ${pctCell(item.d7)}</b></div>
       <div><span>${esc(t('prPlayers'))}</span><b>${item.stale ? '–' : item.players}</b></div>
       <div><span>${esc(t('prLastSeen'))}</span><b>${item.ts ? esc(ago(item.ts)) : '–'}</b></div>
     </div>
@@ -93,6 +96,7 @@ async function detail(item) {
 }
 $('q').oninput = (e) => { q = e.target.value; render(); };
 $('catSel').onchange = (e) => { cat = e.target.value; render(); };
+document.querySelectorAll('th[data-sort]').forEach((th) => (th.tabIndex = 0, th.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); th.click(); } }));
 document.querySelectorAll('th[data-sort]').forEach((th) => (th.onclick = () => {
   const k = th.dataset.sort;
   sort = sort.key === k ? { key: k, dir: -sort.dir } : { key: k, dir: k === 'name' || k === 'cat' ? 1 : -1 };
@@ -101,6 +105,8 @@ document.querySelectorAll('th[data-sort]').forEach((th) => (th.onclick = () => {
 $('rows').innerHTML = `<tr><td colspan="8" class="empty">${esc(t('prLoading'))}</td></tr>`;
 $('how').textContent = t('prHow');
 $('q').placeholder = t('prSearch');
+$('q').setAttribute('aria-label', t('prSearch'));
+$('catSel').setAttribute('aria-label', t('prCat'));
 api('/api/prices/table').then((d) => {
   ITEMS = d.items || [];
   $('how').textContent = `${t('prHow')} ${t('prUpdated', { t: new Date(d.updatedAt).toLocaleString(LOCALE, { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }) })}`;

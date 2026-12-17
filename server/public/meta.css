@@ -1,0 +1,53 @@
+/* Page Méta (lot 4, direction A « Registre ») : jetons et composants de style.css, rien en dur. */
+.meta-src { margin: calc(-1 * var(--s-2)) 0 var(--s-4); }
+.meta-help { margin-bottom: var(--s-2); }
+
+/* Table des classes : ligne qui se déplie, chiffres à droite en condensé. */
+.meta-table > tbody > tr[data-hero] { cursor: pointer; }
+.meta-table > tbody > tr[data-hero]:hover > td, .meta-table > tbody > tr[data-hero].open > td { background: var(--raised); }
+.meta-table > tbody > tr[data-hero].open > td:first-child { box-shadow: inset var(--bw-active) 0 0 var(--fe); }
+.meta-table > tbody > tr[data-hero]:focus-visible { outline-offset: -2px; }
+.meta-cls { display: inline-flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+.meta-cls .portrait { margin-right: 0; }
+
+/* Part : barre fine et pourcentage, à la place du fond coloré. */
+th.meta-share { width: 24%; }
+td.meta-share { white-space: nowrap; }
+.meta-bar { display: inline-block; width: calc(100% - 48px); max-width: 220px; height: 6px; margin-right: var(--s-2); vertical-align: middle; border-radius: var(--r-1); background: var(--rule-soft); overflow: hidden; }
+.meta-bar i { display: block; height: 100%; background: var(--fe-line); }
+td.meta-share .num { display: inline-block; min-width: 36px; text-align: right; font-size: var(--fs-15); }
+
+/* Lien vers les builds publics : petite étiquette dans la table, bouton dans le détail. */
+.meta-pb { display: inline-block; font-size: var(--fs-12); font-weight: 500; padding: 0 var(--s-2); line-height: 1.6; border-radius: var(--r-1); border: var(--bw) solid var(--rule); color: var(--muted); text-decoration: none; white-space: nowrap; }
+.meta-pb:hover { color: var(--text); border-color: var(--rule-strong); }
+.meta-pb.none { opacity: .75; }
+.meta-pbrow { margin: 0 0 var(--s-4); }
+
+/* Détail d'une classe : deux panneaux côte à côte, puis les meilleurs joueurs. */
+.meta-detail > td { padding: var(--s-4) var(--s-4) var(--s-5); background: var(--bg); }
+.meta-detail > td > p.small:first-child { margin-bottom: var(--s-3); }
+.meta-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: var(--s-4); }
+.meta-cols .panel { margin-bottom: var(--s-4); }
+.meta-sub td { padding: var(--s-1) var(--s-2); }
+.meta-sub td:first-child { width: 55%; }
+.meta-h2b { margin-top: var(--s-4); }
+.meta-h2 { font: 700 var(--fs-22)/var(--lh-tight) var(--f-num); margin: var(--s-2) 0 var(--s-3); }
+.meta-players { background: var(--surface); border: var(--bw) solid var(--rule); border-radius: var(--r-2); border-collapse: separate; border-spacing: 0; margin-bottom: var(--s-3); }
+.meta-players tr.click:focus-visible { outline-offset: -2px; }
+.meta-players tr.open > td { background: var(--raised); }
+.meta-players .ico { margin-right: 2px; }
+
+/* Fiche d'un joueur : sections à plat, séparées par des filets. */
+.meta-pd > td { padding: 0 var(--s-3) var(--s-3); background: var(--raised); }
+.meta-pd .profile { display: block; padding: 0; }
+.meta-pd .pcard { background: transparent; border: 0; border-top: var(--bw) solid var(--rule); border-radius: 0; padding: var(--s-3) 0 0; }
+.meta-pd .pcard:first-child { border-top: 0; }
+.meta-pd .pcard h3 { font-size: var(--fs-13); color: var(--muted); font-weight: 600; }
+.meta-pd .pskill, .meta-pd .prow { padding: var(--s-2) 0; }
+
+@media (max-width: 700px) {
+  th.meta-share { width: auto; }
+  .meta-bar { display: none; }
+  .meta-detail > td { padding: var(--s-3) var(--s-2) var(--s-4); }
+  .meta-players { display: block; overflow-x: auto; }
+}

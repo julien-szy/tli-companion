@@ -71,7 +71,8 @@ const lt = (k, v) => String(LL[k] ?? LG.en[k] ?? k).replace(/\{(\w+)\}/g, (m, n)
 document.title = `TLI Companion — ${lt('title')}`;
 const f = { period: 'season', region: '', tier: '', depth: '' };
 const DEPTHS = { '8-0': 'T8-0', '8-1': 'T8-1', '8-2': 'T8-2', profound: 'Profound', deep: 'Deep Space' };
-const mapName = (x) => `${x.region || x.map || '?'}${x.timemark ? ' · T' + x.timemark : ''}${x.depth && DEPTHS[x.depth] ? ' · ' + DEPTHS[x.depth] : ''}`;
+const mapName = (x) => [x.region || x.map || '?', x.timemark ? 'T' + x.timemark : '', x.depth && DEPTHS[x.depth] ? DEPTHS[x.depth] : ''].filter(Boolean).join(', ');
+const ARROW = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 
 async function load() {
   const p = new URLSearchParams();
@@ -80,20 +81,20 @@ async function load() {
   const opt = (v, label, cur) => `<option value="${esc(v)}" ${String(v) === String(cur) ? 'selected' : ''}>${esc(label)}</option>`;
   const c = ch.challenge;
   document.getElementById('content').innerHTML = `
-    <section class="pagehead"><h1>${esc(lt('title'))}</h1><p class="muted">${esc(lt('sub'))}</p></section>
-    <div class="card"><h2>🏆 ${esc(lt('challenge'))}</h2>
-      ${c ? `<p>${esc(lt('challengeOn', { map: mapName(c) }))}</p><ol class="lg-podium">${(ch.podium || []).map((x) => `<li><a href="/u/${encodeURIComponent(x.name)}"><b>${esc(x.name)}</b></a>${awardBadges(x.awards)} · ${esc(x.hero || '')} · <b>${fe(x.perHour)} FE/h</b> · <a href="/s/${x.id}">→</a></li>`).join('')}</ol>` : `<p class="muted">${esc(lt('noChallenge'))}</p>`}</div>
-    <div class="filters">
-      <div class="seg">${['season', 'week'].map((k) => `<button class="${f.period === k ? 'on' : ''}" data-p="${k}">${esc(lt(k))}</button>`).join('')}</div>
-      <div class="seg">${LEAGUES.map((l) => `<button class="${curLeague().id === l.id ? 'on' : ''}" data-lg="${esc(l.id)}">${esc(l.name)}</button>`).join('')}</div>
-      <select data-f="region">${opt('', lt('allMaps'), f.region)}${(st.regions || []).map((r) => opt(r.region, r.region, f.region)).join('')}</select>
-      <select data-f="tier">${opt('', lt('allTiers'), f.tier)}${(st.tiers || []).map((r) => opt(r.timemark, 'T' + r.timemark, f.tier)).join('')}</select>
-      <select data-f="depth">${opt('', lt('allDepths'), f.depth)}${Object.entries(DEPTHS).map(([k, v]) => opt(k, v, f.depth)).join('')}</select>
+    <section class="pagehead"><h1>${esc(lt('title'))}</h1><p>${esc(lt('sub'))}</p></section>
+    <section class="panel lg-challenge"><h2>${esc(lt('challenge'))}</h2>
+      ${c ? `<p class="soft">${esc(lt('challengeOn', { map: mapName(c) }))}</p>${(ch.podium || []).length ? `<table class="lg-pod"><tbody>${(ch.podium || []).map((x, i) => `<tr><td class="n lg-rank">${i + 1}</td><td><a href="/u/${encodeURIComponent(x.name)}"><b>${esc(x.name)}</b></a>${awardBadges(x.awards)}</td><td class="muted hide-sm">${esc(x.hero || '')}</td><td class="n"><b>${fe(x.perHour)}</b> <span class="muted">FE/h</span></td><td class="lg-go"><a href="/s/${x.id}" aria-label="${esc(mapName(c))}, ${esc(x.name)}">${ARROW}</a></td></tr>`).join('')}</tbody></table>` : ''}` : `<p class="muted">${esc(lt('noChallenge'))}</p>`}</section>
+    <div class="filters lg-filters">
+      <div class="seg" role="group">${['season', 'week'].map((k) => `<button type="button" class="${f.period === k ? 'on' : ''}" aria-pressed="${f.period === k}" data-p="${k}">${esc(lt(k))}</button>`).join('')}</div>
+      <div class="seg" role="group">${LEAGUES.map((l) => `<button type="button" class="${curLeague().id === l.id ? 'on' : ''}" aria-pressed="${curLeague().id === l.id}" data-lg="${esc(l.id)}">${esc(l.name)}</button>`).join('')}</div>
+      <select data-f="region" aria-label="${esc(lt('map'))}">${opt('', lt('allMaps'), f.region)}${(st.regions || []).map((r) => opt(r.region, r.region, f.region)).join('')}</select>
+      <select data-f="tier" aria-label="Timemark">${opt('', lt('allTiers'), f.tier)}${(st.tiers || []).map((r) => opt(r.timemark, 'T' + r.timemark, f.tier)).join('')}</select>
+      <select data-f="depth" aria-label="${esc(lt('allDepths'))}">${opt('', lt('allDepths'), f.depth)}${Object.entries(DEPTHS).map(([k, v]) => opt(k, v, f.depth)).join('')}</select>
     </div>
-    <div class="card">${lg.top.length ? `<table><thead><tr><th>${esc(lt('rank'))}</th><th>${esc(lt('player'))}</th><th>${esc(lt('cls'))}</th><th>${esc(lt('map'))}</th><th class="r">${esc(lt('feh'))}</th><th class="r">${esc(lt('maps'))}</th><th class="r">${esc(lt('hours'))}</th></tr></thead><tbody>
-      ${lg.top.map((x) => `<tr><td>${x.rank <= 3 ? ['🥇', '🥈', '🥉'][x.rank - 1] : x.rank}</td><td><a href="/u/${encodeURIComponent(x.name)}">${esc(x.name)}</a>${awardBadges(x.awards)}</td><td class="muted">${esc(x.hero || '–')}</td><td><a href="/s/${x.id}">${esc(mapName(x))}</a></td><td class="r"${x.bigRemoved > 0 ? ` title="${esc(lt('withBig', { feh: fe(x.rawPerHour), fe: fe(x.bigRemoved) }))}"` : ''}><b>${fe(x.perHour)}</b>${x.bigRemoved > 0 ? ' <span class="muted" style="cursor:help">*</span>' : ''}</td><td class="r">${x.runs}</td><td class="r muted">${x.hours}</td></tr>`).join('')}
-      </tbody></table>` : `<p class="muted">${esc(lt('none'))}</p>`}</div>
-    <p class="muted">${esc(lt('join'))}</p>`;
+    <div class="lg-wrap">${lg.top.length ? `<table class="lg-table"><thead><tr><th class="n">${esc(lt('rank'))}</th><th>${esc(lt('player'))}</th><th class="hide-sm">${esc(lt('cls'))}</th><th>${esc(lt('map'))}</th><th class="n">${esc(lt('feh'))}</th><th class="n hide-sm">${esc(lt('maps'))}</th><th class="n hide-sm">${esc(lt('hours'))}</th></tr></thead><tbody>
+      ${lg.top.map((x) => `<tr class="${x.rank <= 3 ? 'lg-top' : ''}"><td class="n lg-rank">${x.rank}</td><td><a href="/u/${encodeURIComponent(x.name)}">${esc(x.name)}</a>${awardBadges(x.awards)}</td><td class="muted hide-sm">${esc(x.hero || '–')}</td><td><a href="/s/${x.id}">${esc(mapName(x))}</a></td><td class="n"${x.bigRemoved > 0 ? ` title="${esc(lt('withBig', { feh: fe(x.rawPerHour), fe: fe(x.bigRemoved) }))}"` : ''}><b>${fe(x.perHour)}</b>${x.bigRemoved > 0 ? '<span class="muted lg-star">*</span>' : ''}</td><td class="n hide-sm">${x.runs}</td><td class="n muted hide-sm">${x.hours}</td></tr>`).join('')}
+      </tbody></table>` : `<p class="empty">${esc(lt('none'))}</p>`}</div>
+    <p class="muted small">${esc(lt('join'))}</p>`;
   document.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => { f.period = b.dataset.p; load(); }));
   document.querySelectorAll('[data-lg]').forEach((b) => (b.onclick = () => setLeague(b.dataset.lg)));
   document.querySelectorAll('[data-f]').forEach((s) => (s.onchange = () => { f[s.dataset.f] = s.value; load(); }));
