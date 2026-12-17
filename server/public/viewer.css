@@ -145,6 +145,7 @@
 .bv-tpage .thead { display: flex; gap: 10px; align-items: center; margin-bottom: var(--s-2); }
 .bv-tpage .cores { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: var(--s-2); }
 .bv-tpage .core { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 3px; border-radius: var(--r-1); border: var(--bw) solid var(--fe-line); background: var(--fe-bg); font-size: var(--fs-13); font-weight: 600; cursor: help; }
+.bv-tpage .core .dxl { color: var(--soft); }
 .bv-tpage .core img { width: 22px; height: 22px; border-radius: var(--r-round); }
 .bv-tpage .core .cpr { margin-left: -2px; font-size: 11px; color: var(--vorax); }
 .bv .tgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--s-1); }
@@ -223,8 +224,9 @@
 .bv-item .isec .lines { margin-top: var(--s-1); }
 
 /* Équipement façon jeu : objets placés comme dans l'inventaire, fiche au survol. Case teintée de la rareté, à plat. */
-.bv-eq { display: grid; grid-template-columns: auto minmax(240px, 1fr); gap: var(--s-5); align-items: start; }
-.bv-eqmain { display: flex; flex-direction: column; align-items: center; }
+/* Résumé à côté de l'équipement s'il y a la place, sinon dessous : dépend de la colonne, pas de la fenêtre (colonne DPS). */
+.bv-eq { display: flex; flex-wrap: wrap; gap: var(--s-5); align-items: flex-start; }
+.bv-eqmain { flex: 1 0 auto; max-width: 100%; display: flex; flex-direction: column; align-items: center; }
 .bv-doll { --u: 54px; display: grid; grid-template-columns: repeat(8, var(--u)); grid-template-rows: repeat(6, var(--u)); gap: 6px; padding: 6px; }
 .bv-slot { --rc: var(--rule); position: relative; display: flex; align-items: center; justify-content: center; padding: var(--s-1); border-radius: var(--r-2); cursor: pointer; font: inherit;
   background: var(--well); border: var(--bw) solid var(--rc); color: var(--muted); transition: border-color .12s, background .12s; }
@@ -247,7 +249,7 @@
 .bv-tip { position: fixed; z-index: 60; width: 340px; max-height: calc(100vh - 16px); overflow: auto; pointer-events: none; }
 .bv-tip .bv-item { background: var(--surface); border-color: var(--rule-strong); border-top-color: var(--rc); box-shadow: var(--shadow-pop); }
 .bv-tip .bv-item:not([class*=" r-"]) { border-top-color: var(--rule-strong); }
-.bv-sum { background: var(--well); border: var(--bw) solid var(--rule); border-radius: var(--r-2); padding: var(--s-3) var(--s-4); }
+.bv-sum { flex: 999 1 240px; min-width: 0; background: var(--well); border: var(--bw) solid var(--rule); border-radius: var(--r-2); padding: var(--s-3) var(--s-4); }
 .bv-sum h3 { margin: 0 0 var(--s-2); }
 .bv-sum .sr { display: flex; justify-content: space-between; gap: var(--s-3); padding: var(--s-1) 0; font-size: var(--fs-14); border-bottom: var(--bw) solid var(--rule-soft); }
 .bv-sum .sr span { color: var(--muted); }
@@ -255,7 +257,6 @@
 .bv-sum .sr.col { flex-direction: column; border-bottom: 0; }
 .bv-sum .sr.col ul { list-style: none; margin: var(--s-1) 0 0; display: flex; flex-direction: column; gap: 2px; }
 .bv-sum .sr.col li { color: var(--leg); font-weight: 600; font-size: var(--fs-13); }
-@media (max-width: 900px) { .bv-eq { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .bv-doll { --u: 34px; gap: var(--s-1); } .bv-slot > span { font-size: 8px; } }
 
 /* Compétences façon pobb : grande icône, puis la compétence et ses soutiens en lignes, niveau à droite. */
@@ -292,7 +293,10 @@
 
 /* Compétences : liste à gauche, compétence choisie dans un hexagone entouré de ses 5 emplacements de soutien.
    L'hexagone est la forme du jeu (une donnée), pas un ornement : trait plat, sans dégradé. */
-.bv-sk2 { display: grid; grid-template-columns: minmax(220px, 290px) minmax(0, 1fr); gap: var(--s-4); align-items: start; }
+/* Liste au-dessus de l'hexagone quand la colonne est trop étroite pour les deux (comme .bv-eq). */
+.bv-sk2 { display: flex; flex-wrap: wrap; gap: var(--s-4); align-items: flex-start; }
+.sk2-list { flex: 1 1 220px; }
+.sk2-pane { flex: 4 1 470px; }
 .sk2-list { display: flex; flex-direction: column; gap: 2px; background: var(--well); border: var(--bw) solid var(--rule); border-radius: var(--r-2); padding: var(--s-2); }
 .sk2-h { font-size: var(--fs-12); font-weight: 600; color: var(--muted); padding: var(--s-2) var(--s-2) var(--s-1); }
 .sk2-h:first-child { padding-top: 2px; }
@@ -363,7 +367,7 @@ button.sk2-slot:hover .sk2-hx, .sk2-slot.on .sk2-hx { background: var(--fe); }
 .sk2-db p { margin: 0; }
 .sk2-note { margin-top: 6px; font-size: var(--fs-12); }
 @media (max-width: 720px) {
-  .bv-sk2 { grid-template-columns: minmax(0, 1fr); }
+  .sk2-list, .sk2-pane { flex: 1 1 100%; }
   .sk2-pane { padding: 14px var(--s-2) var(--s-3); }
   .sk2-hexes { --hx: 48px; gap: var(--s-2) var(--s-1); }
   .sk2-slot { width: calc(var(--hx) + 30px); }
@@ -412,7 +416,7 @@ button.sk2-slot:hover .sk2-hx, .sk2-slot.on .sk2-hx { background: var(--fe); }
 .bv { --c-life: color-mix(in srgb, #e5484d 80%, var(--text)); --c-mana: color-mix(in srgb, #3e8ef7 80%, var(--text)); --c-es: color-mix(in srgb, #22c3dd 80%, var(--text));
   --c-fire: var(--fire); --c-cold: var(--cold); --c-lightning: var(--lightning); --c-erosion: var(--erosion); --c-physical: var(--physical);
   --c-str: color-mix(in srgb, #e05a4a 80%, var(--text)); --c-dex: color-mix(in srgb, #3fb860 80%, var(--text)); --c-int: color-mix(in srgb, #4a8ff0 80%, var(--text)); --c-eva: color-mix(in srgb, #3fb860 70%, var(--text)); }
-html.light .bv { --c-es: color-mix(in srgb, #0e9bb3 85%, var(--text)); }
+html.light .bv { --c-es: color-mix(in srgb, #0e9bb3 74%, var(--text)); --c-dex: color-mix(in srgb, #3fb860 58%, var(--text)); --c-eva: color-mix(in srgb, #3fb860 58%, var(--text)); --c-int: color-mix(in srgb, #4a8ff0 70%, var(--text)); }
 .bv-stats { grid-area: stats; position: sticky; top: calc(var(--h-header) + var(--s-2)); max-height: calc(100vh - var(--h-header) - var(--s-4)); overflow-y: auto;
   background: var(--surface); border: var(--bw) solid var(--rule); border-radius: var(--r-2); padding: var(--s-3) var(--s-4); font-size: var(--fs-13); margin-bottom: var(--s-5); scrollbar-width: thin; }
 .bv-stats .st-dps { padding-bottom: 10px; }

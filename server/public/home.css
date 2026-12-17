@@ -15,7 +15,7 @@
 .ledger-rate { text-align: right; align-items: flex-end; }
 .ledger-rate b { font-size: var(--fs-22); color: var(--text); }
 .ledger table { width: 100%; }
-.ledger td { white-space: nowrap; }
+.ledger td.n { white-space: nowrap; }
 .ledger th:first-child, .ledger td:first-child { padding-left: var(--s-4); }
 .ledger th:last-child, .ledger td:last-child { padding-right: var(--s-4); }
 .ledger tbody tr:last-child td { border-bottom: 0; }
@@ -63,7 +63,6 @@
   .h-list > div { grid-template-columns: 1fr; }
   .ledger th:first-child, .ledger td:first-child { padding-left: var(--s-3); }
   .ledger th:last-child, .ledger td:last-child { padding-right: var(--s-3); }
-  .ledger td { white-space: normal; }
   .h-end .btn { width: 100%; justify-content: center; }
   .h-shot { width: 760px; max-width: none; } /* lisible : on fait défiler la capture plutôt que de la réduire */
 }

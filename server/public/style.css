@@ -399,7 +399,7 @@ table.best td b.pos { font-size: var(--fs-15); }
 .gcode-row input { flex: 1; min-width: 0; font-family: var(--f-code); font-size: var(--fs-13); }
 
 /* Page Prix. */
-.pr-layout { display: grid; grid-template-columns: 210px 1fr; gap: var(--s-4); align-items: start; }
+.pr-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: var(--s-4); align-items: start; }
 .pr-cats { display: flex; flex-direction: column; gap: 2px; position: sticky; top: calc(var(--h-header) + var(--s-4)); }
 .pr-cats button { display: flex; justify-content: space-between; align-items: center; gap: var(--s-2); text-align: left; padding: 6px 10px; border-radius: var(--r-1); border: 0; background: transparent; color: var(--soft); cursor: pointer; font: inherit; font-size: var(--fs-14); }
 .pr-cats button:hover { background: var(--raised); color: var(--text); }
@@ -419,7 +419,7 @@ table.best td b.pos { font-size: var(--fs-15); }
 .pr-name img, .pr-noimg { width: 26px; height: 26px; object-fit: contain; flex: none; }
 .pr-spark polyline { fill: none; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
 .pr-spark.up polyline { stroke: var(--gain); } .pr-spark.down polyline { stroke: var(--loss); }
-@media (max-width: 760px) { .pr-layout { grid-template-columns: 1fr; } .pr-cats { display: none; } .pr-catsel { display: block; } }
+@media (max-width: 980px) { .pr-layout { grid-template-columns: minmax(0, 1fr); } .pr-cats { display: none; } .pr-catsel { display: block; } }
 .pr-stale b { color: var(--muted); font-weight: 600; }
 .pr-stale small { font-size: var(--fs-12); padding: 0 5px; border: var(--bw) solid var(--rule); border-radius: var(--r-1); color: var(--muted); }
 .pr-stale-note { color: var(--muted); font-size: var(--fs-13); margin: 0 0 var(--s-2); }
