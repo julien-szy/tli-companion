@@ -31,7 +31,7 @@ body.obs .lp-c{background:var(--bg)}.pos{color:var(--pos)}.neg{color:var(--neg)}
 .lp-title{font-size:16px;margin:0 0 10px;color:var(--accent)}.lp-drops{list-style:none;margin:0;padding:0}.lp-drops li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}
 .lp-alert{background:rgba(255,138,61,.14);border:1px solid rgba(255,138,61,.45);border-radius:8px;padding:8px 10px;margin-top:6px;font-size:14px}
 .lp-sec{margin-top:12px}
-</style><link rel="stylesheet" id="skinCss"><link rel="stylesheet" href="skins/a11y.css"></head><body class="lp"><h1 class="lp-title hide-obs">🔥 TLI Companion</h1>
+</style><link rel="stylesheet" id="skinCss"><link rel="stylesheet" href="skins/a11y.css"></head><body class="lp"><h1 class="lp-title hide-obs">TLI Companion</h1>
 <div class="lp-grid"><div class="lp-c"><div class="lp-k" id="lProfitK"></div><div class="lp-v" id="lProfit">–</div></div><div class="lp-c"><div class="lp-k">FE/h</div><div class="lp-v" id="lPh">–</div></div>
 <div class="lp-c"><div class="lp-k" id="lMapsK"></div><div class="lp-v" id="lMaps">–</div></div><div class="lp-c"><div class="lp-k" id="lTimeK"></div><div class="lp-v" id="lTime">–</div></div></div>
 <section class="lp-c lp-sec"><div class="lp-k" id="lCurK"></div><div id="lCur">–</div></section>
@@ -43,7 +43,7 @@ const LG=document.documentElement.lang;const LS={fr:{p:'Profit de la session',m:
 for(const[id,k]of[['lProfitK','p'],['lMapsK','m'],['lTimeK','t'],['lCurK','c'],['lAlertsK','a'],['lDropsK','d']])document.getElementById(id).textContent=L[k];
 const f=(v,s)=>(v==null?'–':(s&&v>0?'+':'')+(Math.abs(v)<100?(+v).toLocaleString(LOC,{minimumFractionDigits:1,maximumFractionDigits:1}):Math.round(v).toLocaleString(LOC)));const d=(ms)=>{const m=Math.floor(ms/60000);return Math.floor(m/60)+'h'+String(m%60).padStart(2,'0')};
 const e=(s)=>String(s??'').replace(/[&<>"]/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const SKINS=['graphite','reliquaire','atelier','hud','terminal','minimal'];
+const SKINS=['registre','graphite','reliquaire','atelier','hud','terminal','minimal'];
 function look(l){if(!l)return;const sk=SKINS.includes(l.skin)?'skins/'+l.skin+'.css':null;const ln=document.getElementById('skinCss');
 if(ln.getAttribute('href')!==sk){if(sk)ln.setAttribute('href',sk);else ln.removeAttribute('href');}
 const b=document.body.classList;b.toggle('outline',!!l.outline);b.toggle('hc',!!l.hc);b.toggle('plain',!!(l.outline||l.hc));

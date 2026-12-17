@@ -71,7 +71,7 @@ function renderSubTabs(g, name) {
   const bar = $('subTabs');
   const tabs = GROUPS[g];
   bar.hidden = tabs.length < 2;
-  bar.innerHTML = tabs.length < 2 ? '' : tabs.map((x) => `<button data-tab="${x}" class="${x === name ? 'on' : ''}">${esc(t('tab.' + x))}${x === 'bag' ? ' <span class="tag beta">NEW</span>' : ''}${GROUPS.builds.includes(x) ? ' <span class="tag beta">BETA</span>' : ''}</button>`).join('');
+  bar.innerHTML = tabs.length < 2 ? '' : tabs.map((x) => `<button data-tab="${x}" class="${x === name ? 'on' : ''}">${esc(t('tab.' + x))}${x === 'bag' ? ` <span class="tag beta">${esc(t('tag.new'))}</span>` : ''}${GROUPS.builds.includes(x) ? ` <span class="tag beta">${esc(t('tag.beta'))}</span>` : ''}</button>`).join('');
   bar.querySelectorAll('button').forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
 }
 // Un nom de page passe avant un nom de famille : « settings » est les deux, et le sous-onglet Réglages
@@ -507,7 +507,7 @@ async function loadCompare(id) {
     const q = new URLSearchParams({ view: 'movers', ...(c.region ? { region: c.region } : {}), ...(c.tier ? { tier: c.tier } : {}) });
     const b = document.createElement('p');
     b.style.marginTop = '8px';
-    b.innerHTML = `<a href="#" id="cmpMovers">📈 ${esc(t('cmp.movers'))}</a>`;
+    b.innerHTML = `<a href="#" id="cmpMovers">${esc(t('cmp.movers'))}</a>`;
     box.appendChild(b);
     $('cmpMovers').onclick = (e) => { e.preventDefault(); tli.openSite('/prices?' + q.toString()); };
   };
@@ -849,7 +849,7 @@ function renderAccount(srv) {
   box.dataset.k = key;
   box.innerHTML = srv.google
     ? `<span class="chip ok">${esc(t('acc.connected', { name: srv.name || '?' }))}</span> <a href="#" id="accSite">${esc(t('acc.openSite'))}</a> · <a href="#" id="accOut">${esc(t('acc.logout'))}</a>`
-    : `<button class="btn primary" id="accIn" ${accBusy ? 'disabled' : ''}>${esc(t(accBusy ? 'acc.waiting' : 'acc.signIn'))}</button> ${accBusy ? '' : `<button class="btn" id="accInD" style="background:#5865f2;color:#fff;border-color:#5865f2">${esc(t('acc.signInDiscord'))}</button>`} <span class="muted">${esc(t(srv.registered ? 'acc.helpLink' : 'acc.help'))}</span> <span id="accMsg"></span>`;
+    : `<button class="btn primary" id="accIn" ${accBusy ? 'disabled' : ''}>${esc(t(accBusy ? 'acc.waiting' : 'acc.signIn'))}</button> ${accBusy ? '' : `<button class="btn discord" id="accInD">${esc(t('acc.signInDiscord'))}</button>`} <span class="muted">${esc(t(srv.registered ? 'acc.helpLink' : 'acc.help'))}</span> <span id="accMsg"></span>`;
   if ($('accSite')) $('accSite').onclick = (e) => { e.preventDefault(); tli.openSite('/account'); };
   if ($('accOut')) $('accOut').onclick = async (e) => { e.preventDefault(); if (await askConfirm(t('acc.confirmLogout'), { ok: t('cf.logout') })) await tli.accountLogout(); };
   const signIn = async (provider) => {
@@ -886,14 +886,19 @@ async function whatsNewModal() {
 const TIPS_V = 1;
 let tipsOpen = false;
 const TIPS = [
-  { icon: '👋', k: 1 }, { icon: '🧩', k: 2 }, { icon: '⚙️', k: 3 }, { icon: '⌨️', k: 4 }, { icon: '🌍', k: 5 },
+  // Icônes au trait (pas d'emoji) : bienvenue, blocs du widget, réglages, clavier, langues.
+  { icon: '<path d="M5 12l4 4L19 6"/>', k: 1 },
+  { icon: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>', k: 2 },
+  { icon: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>', k: 3 },
+  { icon: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>', k: 4 },
+  { icon: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>', k: 5 },
 ];
 function tipsModal(step = 0) {
   tipsOpen = true;
   const s = TIPS[step];
   const lines = t('tour.b' + s.k).split('\n');
   modal(`<div class="tour"><div class="steps">${TIPS.map((_, i) => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</div>
-    <div class="tour-ico">${s.icon}</div><h1>${esc(t('tour.t' + s.k))}</h1>
+    <div class="tour-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${s.icon}</svg></div><h1>${esc(t('tour.t' + s.k))}</h1>
     <ul class="tour-list">${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
     <div class="foot"><button class="btn" id="tourSkip">${esc(t(step ? 'tour.back' : 'tour.skip'))}</button>
       <span class="muted">${step + 1} / ${TIPS.length}</span>
@@ -950,7 +955,8 @@ $('scReset').onclick = () => { scErr(''); tli.action('resetShortcuts'); };
 tli.onState((s) => {
   last = s;
   // Bêta coupée (main.js BETA_OFF) : plus de bandeau ni d'onglet.
-  // Thèmes (Réglages) : Reliquaire (défaut 2.0) ou Atelier, par-dessus app.css ; Classique (app.css seul) ; Clair.
+  // Thèmes (Réglages) : Registre (défaut), Graphite, Atelier ou Reliquaire par-dessus app.css ; Classique (app.css seul) ;
+  // Clair = app.light.css + Registre en clair.
   const light = s.settings.theme === 'light';
   if ($('lightCss').disabled === light) $('lightCss').disabled = !light;
   const reliq = s.settings.theme === 'reliquaire';
@@ -959,6 +965,10 @@ tli.onState((s) => {
   if ($('atelierCss').disabled === atelier) $('atelierCss').disabled = !atelier;
   const graphite = s.settings.theme === 'graphite';
   if ($('graphiteCss').disabled === graphite) $('graphiteCss').disabled = !graphite;
+  // Registre (défaut depuis 2.5.0) : sombre, ou clair avec les mêmes jetons (html.light).
+  const registre = s.settings.theme === 'registre' || light;
+  if ($('registreCss').disabled === registre) $('registreCss').disabled = !registre;
+  document.documentElement.classList.toggle('light', light);
   // Après ce passage (la langue choisie est appliquée plus bas) : sinon les fenêtres s'affichent en anglais.
   if (!whatsNewChecked && s.settings.onboarded) { whatsNewChecked = true; setTimeout(whatsNewModal, 0); }
   // Session de farm qui démarre sans réponse : on demande (la question disparaît si le widget a répondu).
@@ -1009,7 +1019,7 @@ tli.onState((s) => {
     $('sModeTime').checked = s.settings.countModeTime !== false;
     renderShortcuts(s);
     $('sLang').value = LANG;
-    $('sTheme').value = s.settings.theme || 'graphite';
+    $('sTheme').value = s.settings.theme || 'registre';
     if (!fontOtherFor) renderFontPick(s.settings.font);
     $('sShareMeta').checked = s.settings.shareMeta !== false;
     $('sStock').checked = s.settings.stockAlerts !== false;
@@ -1038,7 +1048,7 @@ tli.onState((s) => {
     $('sCompact').checked = !!s.settings.overlay.compact;
     $('sOutline').checked = !!s.settings.overlay.outline;
     $('sHc').checked = !!s.settings.overlay.hc;
-    document.querySelectorAll('#skinPick [data-skin]').forEach((b) => b.classList.toggle('on', b.dataset.skin === (s.settings.overlay.skin || 'graphite')));
+    document.querySelectorAll('#skinPick [data-skin]').forEach((b) => b.classList.toggle('on', b.dataset.skin === (s.settings.overlay.skin || 'registre')));
     $('sRate').value = ['min', 'day'].includes(s.settings.overlay.rateUnit) ? s.settings.overlay.rateUnit : 'hour';
     $('sPopup').checked = !!(s.settings.popup && s.settings.popup.enabled);
     $('popPlace').textContent = t(s.popupPlacing ? 'pop.placeDone' : 'pop.place');
@@ -1482,7 +1492,7 @@ const Bag = (() => {
           <td class="r"><b class="${r.verdict === 'sell' ? 'pos' : ''}">${r.unit && r.verdict !== 'variable' ? fe(r.value) : '–'}</b></td>
           <td class="muted" style="font-size:12px">${r.unit ? `${esc(srcLabel(r.source))}${r.players ? ' · ' + esc(t('prices.players', { n: r.players })) : ''}${r.ts ? ` · <span class="${r.stale ? 'neg' : ''}">${esc(ago(r.ts))}</span>` : ''}` : ''}</td>
           <td><span class="tag ${VERDICT[r.verdict]}">${esc(t('bag.v.' + r.verdict))}</span>${((ch) => (ch == null || Math.abs(ch) < 0.1 ? '' : ` <span class="tag ${ch < 0 ? 'cost' : 'loot'}" title="${esc(t(ch < 0 ? 'mk.sellFastTip' : 'mk.risingTip'))}">${ch < 0 ? '↓' : '↑'} ${Math.round(Math.abs(ch) * 100)} % ${esc(t('mk.d3'))}${ch < 0 && r.verdict === 'sell' ? ' · ' + esc(t('mk.sellFast')) : ''}</span>`))(trend.get(r.id))}</td>
-          <td class="r nowrap">${r.where.length ? `<button class="btn sm" data-where="${r.id}" title="${esc(t('bag.whereTip'))}">📍 ${esc(t('bag.where'))}</button> ` : ''}<button class="btn sm bag-keep${r.kept ? ' on' : ''}" data-keep="${r.id}" title="${esc(t(r.kept ? 'bag.unkeepTip' : 'bag.keepTip'))}">${esc(t(r.kept ? 'bag.unkeep' : 'bag.keep'))}</button></td></tr>`).join('')
+          <td class="r nowrap">${r.where.length ? `<button class="btn sm" data-where="${r.id}" title="${esc(t('bag.whereTip'))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>${esc(t('bag.where'))}</button> ` : ''}<button class="btn sm bag-keep${r.kept ? ' on' : ''}" data-keep="${r.id}" title="${esc(t(r.kept ? 'bag.unkeepTip' : 'bag.keepTip'))}">${esc(t(r.kept ? 'bag.unkeep' : 'bag.keep'))}</button></td></tr>`).join('')
         || `<tr><td colspan="7" class="muted">${esc(t('bag.none'))}</td></tr>`}
       </tbody></table>
       ${d.counts.variable ? `<p class="muted" style="margin-top:10px;font-size:12px">${esc(t('bag.varNote', { n: d.counts.variable }))}</p>` : ''}

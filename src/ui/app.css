@@ -929,10 +929,13 @@ tr.hdet > td { background: rgba(255,255,255,.02); padding: 8px 12px 12px; }
 /* Sac : objets gardés (jamais suggérés à la vente) */
 .tag.keep { background: rgba(160,130,255,.14); color: #c3b2ff; }
 .btn.sm { padding: 3px 9px; font-size: 12px; border-radius: 7px; }
+.btn.sm svg { width: 13px; height: 13px; }
 .bag-keep.on { border-color: rgba(160,130,255,.6); color: #c3b2ff; }
 
 /* Tutoriel « astuces » */
-.tour .tour-ico { font-size: 34px; line-height: 1; margin: 2px 0 8px; }
+.tour .tour-ico { font-size: 34px; line-height: 1; margin: 2px 0 8px; color: var(--accent); }
+.tour .tour-ico svg { width: 32px; height: 32px; display: block; }
+td.podium { font-weight: 700; color: var(--text); }
 .tour h1 { margin-bottom: 10px; }
 .tour-list { margin: 0 0 4px 18px; line-height: 1.6; min-height: 150px; }
 .tour-list li { margin-bottom: 6px; }
@@ -1064,6 +1067,7 @@ tr.hdet > td { background: rgba(255,255,255,.02); padding: 8px 12px 12px; }
 .lp-login { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(var(--acc-rgb, 255,138,61), .45); background: rgba(var(--acc-rgb, 255,138,61), .07); font-size: 12.5px; }
 /* Bouton Discord de la barre latérale. */
 aside.side .util.discord svg { color: #7983f5; }
+.btn.discord { background: #5865f2; color: #fff; border-color: #5865f2; }
 
 /* Prix d'un drop : modifiable au clic (session en cours ou enregistrée), loot ajouté à la main. */
 .loot-head .btn + .btn { margin-left: 0; }

@@ -85,7 +85,7 @@ const MetaTab = (() => {
   };
   const dimLabel = {
     src: (v) => t(v === 'r' ? 'm.groupCommunity' : 'm.groupMine'),
-    server: (v) => (v === 'global' ? '🌐 ' + t('m.globalShort') : v === '?' ? t('m.serverUnknown') : v),
+    server: (v) => (v === 'global' ? t('m.globalShort') : v === '?' ? t('m.serverUnknown') : v),
     season: (v) => t('m.seasonN', { n: v }),
     // Le n° de classement ne parle à personne : on affiche la date de capture.
     board: (v, pool) => fmtDate(boardAt(v, pool)),
