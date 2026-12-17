@@ -70,25 +70,25 @@ async function load() {
   let d;
   try { d = await acall('GET', '/api/admin/beta'); } catch (e) { $('content').innerHTML = `<div class="empty">${esc(e.status === 403 || e.status === 401 ? at('denied') : e.message)}</div>`; return; }
   $('content').innerHTML = `<div class="pagehead"><h1>${esc(at('title'))}</h1></div>
-    <div class="card"><h2>${esc(at('open'))}</h2><p class="muted">${esc(at('openHelp'))}</p>
-      <p class="muted">${esc(at('applyLink'))} : <b class="ab-codes">${esc(location.origin)}/beta</b> · ${esc(d.settings.webhook ? at('hookOn') : at('hookOff'))}</p></div>
-    <div class="card"><h2>${esc(at('testers'))} (${d.testers.length})</h2>${d.testers.length ? `<div class="ab-wrap"><table class="ab-t"><tr><th>${esc(at('name'))}</th><th>${esc(at('discord'))}</th><th>${esc(at('since'))}</th><th>${esc(at('app'))}</th><th>${esc(at('chars'))}</th><th>${esc(at('lastCap'))}</th><th>${esc(at('caps'))}</th><th>${esc(at('fb'))}</th><th></th></tr>
+    <div class="panel"><h2>${esc(at('open'))}</h2><p class="muted">${esc(at('openHelp'))}</p>
+      <p class="muted">${esc(at('applyLink'))} : <b class="ab-codes">${esc(location.origin)}/beta</b>. ${esc(d.settings.webhook ? at('hookOn') : at('hookOff'))}</p></div>
+    <div class="panel"><h2>${esc(at('testers'))} (${d.testers.length})</h2>${d.testers.length ? `<div class="ab-wrap"><table class="ab-t"><tr><th>${esc(at('name'))}</th><th>${esc(at('discord'))}</th><th>${esc(at('since'))}</th><th>${esc(at('app'))}</th><th>${esc(at('chars'))}</th><th>${esc(at('lastCap'))}</th><th>${esc(at('caps'))}</th><th>${esc(at('fb'))}</th><th></th></tr>
       ${d.testers.map((x) => `<tr><td>${esc(x.name)}</td><td>${esc(x.discord || '–')}</td><td>${esc(dt(x.since))}</td><td><b>${esc(x.appLinked ? at('yes') : at('no'))}</b></td><td title="${esc(at('charsHelp'))}">${x.chars || 0}${x.lastChar ? ` <span class="muted">(${esc(dt(x.lastChar))})</span>` : ''}</td><td>${esc(dt(x.lastCapture))}</td><td>${x.captures}</td><td>${x.feedback}</td>
         <td><button class="btn danger" data-rm="${esc(x.id)}" data-n="${esc(x.name)}">${esc(at('remove'))}</button></td></tr>`).join('')}</table></div>` : `<p class="muted">${esc(at('none'))}</p>`}</div>
-    <div class="card"><h2>${esc(at('pending'))} (${(d.pending || []).length})</h2><p class="muted">${esc(at('pendingHelp'))}</p>${(d.pending || []).length ? `<div class="ab-wrap"><table class="ab-t"><tr><th>${esc(at('name'))}</th><th>${esc(at('signedUp'))}</th><th>${esc(at('discord'))}</th><th>${esc(at('app'))}</th><th></th></tr>
+    <div class="panel"><h2>${esc(at('pending'))} (${(d.pending || []).length})</h2><p class="muted">${esc(at('pendingHelp'))}</p>${(d.pending || []).length ? `<div class="ab-wrap"><table class="ab-t"><tr><th>${esc(at('name'))}</th><th>${esc(at('signedUp'))}</th><th>${esc(at('discord'))}</th><th>${esc(at('app'))}</th><th></th></tr>
       ${d.pending.map((x) => `<tr><td>${esc(x.name)}</td><td>${esc(dt(x.since))}</td><td>${esc(x.discordLinked ? `${at('linked')} (${x.discord || '?'})` : at('notLinked'))}</td><td><b>${esc(x.appLinked ? at('yes') : at('no'))}</b></td>
         <td><button class="btn danger" data-rm="${esc(x.id)}" data-n="${esc(x.name)}">${esc(at('remove'))}</button></td></tr>`).join('')}</table></div>` : `<p class="muted">${esc(at('none'))}</p>`}</div>
-    <div class="card"><h2>${esc(at('anon'))} (${d.anon.count})</h2><p class="muted">${esc(at('anonHelp'))}</p>
-      <p>${esc(at('caps'))} : <b>${d.anon.captures}</b> · ${esc(at('lastCap'))} : <b>${esc(dt(d.anon.lastCapture))}</b></p>
+    <div class="panel"><h2>${esc(at('anon'))} (${d.anon.count})</h2><p class="muted">${esc(at('anonHelp'))}</p>
+      <p>${esc(at('caps'))} : <b>${d.anon.captures}</b>, ${esc(at('lastCap'))} : <b>${esc(dt(d.anon.lastCapture))}</b></p>
       ${d.anon.list.length ? `<div class="ab-wrap"><table class="ab-t"><tr><th>${esc(at('anonId'))}</th><th>${esc(at('since'))}</th><th>${esc(at('chars'))}</th><th>${esc(at('lastCap'))}</th><th>${esc(at('caps'))}</th><th>App</th></tr>
       ${d.anon.list.map((x) => `<tr><td><code>${esc(x.id)}</code></td><td>${esc(dt(x.since))}</td><td title="${esc(at('charsHelp'))}">${x.chars || 0}${x.lastChar ? ` <span class="muted">(${esc(dt(x.lastChar))})</span>` : ''}</td><td>${esc(dt(x.lastCapture))}</td><td>${x.captures}</td><td>${esc(x.appVersion ? 'v' + x.appVersion : '')}</td></tr>`).join('')}</table></div>` : ''}</div>
-    <div class="card ab-fb"><h2>${esc(at('feedback'))} (${d.feedback.length})</h2>${d.feedback.length ? `<div class="ab-wrap"><table class="ab-t">${d.feedback.map((f) => `<tr data-fb="${f.id}">
-      <td>${esc(dt(f.createdAt))}<div class="muted">${esc(f.user)}${f.char ? ' · ' + esc(f.char) : ''}${f.appVersion ? ' · v' + esc(f.appVersion) : ''}</div></td>
-      <td><b>${esc(f.kind)}</b>${f.captureId ? ` · <a href="#" data-cap="${f.captureId}">#${f.captureId}</a>` : ''}${f.buildId ? ` · <a href="/builds/?share=${esc(f.buildId)}">${esc(f.buildId)}</a>` : ''}<div>${esc(f.message)}</div><pre class="ab-json" hidden></pre></td>
+    <div class="panel ab-fb"><h2>${esc(at('feedback'))} (${d.feedback.length})</h2>${d.feedback.length ? `<div class="ab-wrap"><table class="ab-t">${d.feedback.map((f) => `<tr data-fb="${f.id}">
+      <td>${esc(dt(f.createdAt))}<div class="muted">${esc(f.user)}${f.char ? ', ' + esc(f.char) : ''}${f.appVersion ? ', v' + esc(f.appVersion) : ''}</div></td>
+      <td><b>${esc(f.kind)}</b>${f.captureId ? ` <a href="#" data-cap="${f.captureId}">#${f.captureId}</a>` : ''}${f.buildId ? ` <a href="/builds/?share=${esc(f.buildId)}">${esc(f.buildId)}</a>` : ''}<div>${esc(f.message)}</div><pre class="ab-json" hidden></pre></td>
       <td><select data-st>${STATUSES.map((s) => `<option ${s === f.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
         <textarea data-reply rows="2" placeholder="${esc(at('reply'))}">${esc(f.reply || '')}</textarea><button class="btn" data-save>${esc(at('save'))}</button></td></tr>`).join('')}</table></div>` : `<p class="muted">${esc(at('none'))}</p>`}</div>
-    <div class="card"><h2>${esc(at('keyTitle'))}</h2><p class="muted">${esc(at('keyHelp'))}</p><button class="btn" id="kGo">${esc(at('keyNew'))}</button><div id="kOut" class="ab-codes" style="margin-top:8px"></div></div>
-    <div class="card"><h2>${esc(at('captures'))} <a class="btn" style="float:right" href="/api/admin/beta/export?since=0&chars=0" target="_blank">${esc(at('export'))}</a></h2>${d.captures.length ? `<div class="ab-wrap"><table class="ab-t">${d.captures.map((c) => `<tr>
+    <div class="panel"><h2>${esc(at('keyTitle'))}</h2><p class="muted">${esc(at('keyHelp'))}</p><button class="btn" id="kGo">${esc(at('keyNew'))}</button><div id="kOut" class="ab-codes ab-out"></div></div>
+    <div class="panel"><div class="acc-h"><h2>${esc(at('captures'))}</h2><a class="btn sm" href="/api/admin/beta/export?since=0&chars=0" target="_blank">${esc(at('export'))}</a></div>${d.captures.length ? `<div class="ab-wrap"><table class="ab-t">${d.captures.map((c) => `<tr>
       <td>#${c.id}</td><td>${esc(dt(c.at))}</td><td>${esc(c.user)}</td><td>${esc(c.kind)}</td><td>${esc(c.char || '')}</td><td>${esc(c.protocolId || '')}</td>
       <td><a href="#" data-cap="${c.id}">${esc(at('view'))}</a><pre class="ab-json" hidden></pre></td></tr>`).join('')}</table></div>` : `<p class="muted">${esc(at('none'))}</p>`}</div>`;
 

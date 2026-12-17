@@ -47,13 +47,14 @@ const pft = (k, v) => String(PL[k] ?? PF.en[k] ?? k).replace(/\{(\w+)\}/g, (m, n
   try { p = await api('/api/profile/' + encodeURIComponent(name)); } catch { root.innerHTML = `<p class="muted">${esc(pft('notFound'))}</p>`; return; }
   document.title = `TLI Companion — ${p.name}`;
   const date = (ts) => new Date(ts).toLocaleDateString(LOCALE);
-  const kpi = (k, v) => `<div class="kpi"><div class="k">${esc(pft(k))}</div><div class="v">${esc(String(v))}</div></div>`;
+  const kpi = (k, v) => `<div><div class="v">${esc(String(v))}</div><div class="k">${esc(pft(k))}</div></div>`;
+  const heart = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/></svg>';
   root.innerHTML = `
     <section class="pagehead"><h1>${esc(p.name)}${awardBadges(p.awards)}</h1><p class="muted">${esc(pft('since', { d: date(p.since) }))}</p>
       ${p.best ? `<p>${esc(pft('best', { feh: fe(p.best.perHour), map: p.best.map || '?' }))}</p>` : ''}</section>
-    <div class="kpis">${kpi('routes', p.totals.routes)}${kpi('builds', p.totals.builds)}${kpi('hours', p.totals.hours)}${kpi('likes', p.totals.likes)}</div>
-    <div class="card"><h2>${esc(pft('routes'))}</h2>${p.routes.length ? `<table><thead><tr><th>${esc(pft('map'))}</th><th class="r">${esc(pft('feh'))}</th><th class="r">${esc(pft('maps'))}</th><th class="r">${esc(pft('date'))}</th></tr></thead><tbody>
-      ${p.routes.map((r) => `<tr><td><a href="/s/${r.id}">${esc(r.title || r.map || '?')}</a>${r.hero ? ` <span class="muted">· ${esc(r.hero)}</span>` : ''}</td><td class="r"><b>${fe(r.perHour)}</b></td><td class="r">${r.runs}</td><td class="r muted">${date(r.at)}</td></tr>`).join('')}
-      </tbody></table>` : `<p class="muted">${esc(pft('none'))}</p>`}</div>
-    <div class="card"><h2>${esc(pft('builds'))}</h2>${p.builds.length ? `<ul>${p.builds.map((b) => `<li><a href="/b/${b.id}">${esc(b.title)}</a> <span class="muted">· ♥ ${b.likes}</span></li>`).join('')}</ul>` : `<p class="muted">${esc(pft('none'))}</p>`}</div>`;
+    <div class="stats pf-stats">${kpi('routes', p.totals.routes)}${kpi('builds', p.totals.builds)}${kpi('hours', p.totals.hours)}${kpi('likes', p.totals.likes)}</div>
+    <section class="panel"><h2>${esc(pft('routes'))}</h2>${p.routes.length ? `<div class="tbl"><table><thead><tr><th>${esc(pft('map'))}</th><th class="n">${esc(pft('feh'))}</th><th class="n">${esc(pft('maps'))}</th><th class="n">${esc(pft('date'))}</th></tr></thead><tbody>
+      ${p.routes.map((r) => `<tr><td><a href="/s/${r.id}">${esc(r.title || r.map || '?')}</a>${r.hero ? ` <span class="muted pf-hero">${esc(r.hero)}</span>` : ''}</td><td class="n"><b>${fe(r.perHour)}</b></td><td class="n">${r.runs}</td><td class="n muted">${date(r.at)}</td></tr>`).join('')}
+      </tbody></table></div>` : `<p class="muted">${esc(pft('none'))}</p>`}</section>
+    <section class="panel"><h2>${esc(pft('builds'))}</h2>${p.builds.length ? `<ul class="acc-list">${p.builds.map((b) => `<li><a href="/b/${b.id}"><b>${esc(b.title)}</b><span class="muted acc-likes">${heart}${b.likes}</span></a></li>`).join('')}</ul>` : `<p class="muted">${esc(pft('none'))}</p>`}</section>`;
 })();

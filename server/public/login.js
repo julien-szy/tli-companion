@@ -14,8 +14,8 @@ const lt = (k) => (LG[LANG] || LG.en)[k] || LG.en[k];
 document.title = `TLI Companion — ${lt('title')}`;
 const next = (() => { const n = new URLSearchParams(location.search).get('next') || '/account'; return /^\/[\w\-/?=&.%]*$/.test(n) && !n.startsWith('//') ? n : '/account'; })();
 $('content').innerHTML = `<div class="pagehead"><h1>${esc(lt('title'))}</h1></div>
-  <div class="card acc-in"><p>${esc(lt('intro'))}</p>
-    <div style="display:flex;flex-direction:column;gap:10px;margin:14px 0">
+  <div class="panel acc-in"><p>${esc(lt('intro'))}</p>
+    <div class="acc-signin">
       <a class="btn primary big gbtn" href="/auth/google?next=${encodeURIComponent(next)}"><span class="g">G</span>${esc(lt('google'))}</a>
       <a class="btn big dbtn" href="/auth/discord?next=${encodeURIComponent(next)}">${esc(lt('discord'))}</a>
       <a class="btn big sbtn" href="/auth/steam?next=${encodeURIComponent(next)}">${esc(lt('steam'))}</a>

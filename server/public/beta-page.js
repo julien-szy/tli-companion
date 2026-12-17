@@ -28,7 +28,7 @@ const B = {
     fbBuild: 'TOB build link or id (optional)', fbSend: 'Send', fbSent: 'Thanks! We read every message.',
     myFb: 'My feedback', fbNone: 'No feedback yet.', st_new: 'New', st_seen: 'Read', st_fixed: 'Fixed', st_wontfix: 'Not planned', reply: 'Reply',
     leave: 'Leave the beta and delete my data', leaveConfirm: 'Leave the beta? Your measurements and feedback are deleted and you lose access to TOB. Type LEAVE to confirm.',
-    left: 'You left the beta. Your beta data has been deleted.', privacy: 'Privacy policy', counts: '{s} sheets · {d} dummy sessions · {r} tests',
+    left: 'You left the beta. Your beta data has been deleted.', privacy: 'Privacy policy', counts: '{s} sheets, {d} dummy sessions, {r} tests',
   },
   fr: {
     title: 'Programme bêta', intro: 'La bêta est ouverte à tous : tu as le planificateur de builds (TOB) et les guides avant tout le monde, et en échange ton app envoie tes mesures pour qu\'on cale le TOB sur le jeu.',
@@ -56,7 +56,7 @@ const B = {
     fbBuild: 'Lien ou id du build TOB (facultatif)', fbSend: 'Envoyer', fbSent: 'Merci ! On lit chaque message.',
     myFb: 'Mes retours', fbNone: 'Pas encore de retour.', st_new: 'Nouveau', st_seen: 'Lu', st_fixed: 'Corrigé', st_wontfix: 'Pas prévu', reply: 'Réponse',
     leave: 'Quitter la bêta et supprimer mes données', leaveConfirm: 'Quitter la bêta ? Tes mesures et tes retours sont effacés et tu perds l\'accès au TOB. Tape LEAVE pour confirmer.',
-    left: 'Tu as quitté la bêta. Tes données bêta ont été effacées.', privacy: 'Règles de confidentialité', counts: '{s} fiches · {d} séances au mannequin · {r} tests',
+    left: 'Tu as quitté la bêta. Tes données bêta ont été effacées.', privacy: 'Règles de confidentialité', counts: '{s} fiches, {d} séances au mannequin, {r} tests',
   },
   // Русский (à faire relire par des joueurs natifs)
   ru: {
@@ -85,7 +85,7 @@ const B = {
     fbBuild: 'Ссылка или id билда TOB (необязательно)', fbSend: 'Отправить', fbSent: 'Спасибо! Мы читаем каждое сообщение.',
     myFb: 'Мои отзывы', fbNone: 'Пока нет отзывов.', st_new: 'Новый', st_seen: 'Прочитан', st_fixed: 'Исправлено', st_wontfix: 'Не планируется', reply: 'Ответ',
     leave: 'Выйти из беты и удалить мои данные', leaveConfirm: 'Выйти из беты? Твои замеры и отзывы будут удалены, доступ к TOB пропадёт. Введи LEAVE для подтверждения.',
-    left: 'Ты вышел из беты. Твои бета-данные удалены.', privacy: 'Политика конфиденциальности', counts: '{s} листов · {d} сессий у манекена · {r} тестов',
+    left: 'Ты вышел из беты. Твои бета-данные удалены.', privacy: 'Политика конфиденциальности', counts: '{s} листов, {d} сессий у манекена, {r} тестов',
   },
   // 简体中文 (à faire relire par des joueurs natifs)
   zh: {
@@ -114,7 +114,7 @@ const B = {
     fbBuild: 'TOB 构筑链接或 id（可选）', fbSend: '发送', fbSent: '谢谢！每条消息我们都会阅读。',
     myFb: '我的反馈', fbNone: '暂无反馈。', st_new: '新', st_seen: '已读', st_fixed: '已修复', st_wontfix: '暂不处理', reply: '回复',
     leave: '退出测试并删除我的数据', leaveConfirm: '退出测试？你的数据和反馈将被删除，并失去 TOB 访问权限。输入 LEAVE 确认。',
-    left: '你已退出测试，测试数据已删除。', privacy: '隐私政策', counts: '{s} 份属性面板 · {d} 次木桩记录 · {r} 次测试',
+    left: '你已退出测试，测试数据已删除。', privacy: '隐私政策', counts: '{s} 份属性面板，{d} 次木桩记录，{r} 次测试',
   },
 };
 const INVITE = 'https://discord.gg/QCX2XN6BCp';
@@ -125,28 +125,33 @@ const bcall = async (method, url, body) => {
   if (!r.ok) throw Object.assign(new Error(j.error || r.status), { status: r.status });
   return j;
 };
+// Icônes de l'interface (trait 1,8 px, voir docs/design/tokens.md).
+const BT_IC = {
+  yes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+  no: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',
+};
 document.title = `TLI Companion — ${bt('title')}`;
-const head = (msg) => `<div class="pagehead"><h1>${esc(bt('title'))} <span class="soon">BETA</span></h1></div>${msg ? `<div class="card acc-msg">${esc(msg)}</div>` : ''}`;
-const whatSent = () => `<h2>${esc(bt('sends'))}</h2><ul class="bt-list bt-send">${['s1', 's2', 's3', 's4'].map((k) => `<li><span class="grow">${esc(bt(k))}</span></li>`).join('')}</ul>
-  <h2>${esc(bt('never'))}</h2><ul class="bt-list bt-never"><li><span class="grow">${esc(bt('n1'))}</span></li></ul>
+const head = (msg) => `<div class="pagehead"><h1>${esc(bt('title'))} <span class="soon">BETA</span></h1></div>${msg ? `<div class="panel acc-msg" role="status">${esc(msg)}</div>` : ''}`;
+const whatSent = () => `<h2>${esc(bt('sends'))}</h2><ul class="bt-list bt-send">${['s1', 's2', 's3', 's4'].map((k) => `<li>${BT_IC.yes}<span class="grow">${esc(bt(k))}</span></li>`).join('')}</ul>
+  <h2>${esc(bt('never'))}</h2><ul class="bt-list bt-never"><li>${BT_IC.no}<span class="grow">${esc(bt('n1'))}</span></li></ul>
   <p class="muted">${esc(bt('who'))} <a href="/privacy">${esc(bt('privacy'))}</a></p>`;
 
-const discordCard = () => `<div class="card"><h2>${esc(bt('dTitle'))}</h2><p class="muted">${esc(bt('dHelp'))}</p>
+const discordCard = () => `<div class="panel"><h2>${esc(bt('dTitle'))}</h2><p class="muted">${esc(bt('dHelp'))}</p>
   <a class="btn dbtn" href="${INVITE}" target="_blank" rel="noopener">${esc(bt('dJoin'))}</a></div>`;
 
 function signedOut() {
-  $('content').innerHTML = `${head()}<div class="card"><p>${esc(bt('intro'))}</p>
-    <p>${esc(bt('signIn'))}</p><a class="btn primary big gbtn" href="/auth/google?next=/beta"><span class="g">G</span>${esc(bt('signInBtn'))}</a>
-    <a class="btn big dbtn" href="/auth/discord?next=/beta" style="margin-top:8px">${esc(bt('dSignIn'))}</a>
-    <a class="btn big sbtn" href="/auth/steam?next=/beta" style="margin-top:8px">${esc(bt('sSignIn'))}</a></div>${discordCard()}
-    <div class="card">${whatSent()}</div>`;
+  $('content').innerHTML = `${head()}<div class="panel"><p>${esc(bt('intro'))}</p>
+    <p>${esc(bt('signIn'))}</p><div class="acc-signin"><a class="btn primary big gbtn" href="/auth/google?next=/beta"><span class="g">G</span>${esc(bt('signInBtn'))}</a>
+    <a class="btn big dbtn" href="/auth/discord?next=/beta">${esc(bt('dSignIn'))}</a>
+    <a class="btn big sbtn" href="/auth/steam?next=/beta">${esc(bt('sSignIn'))}</a></div></div>${discordCard()}
+    <div class="panel">${whatSent()}</div>`;
 }
 
 // Pas encore testeur (ou inscrit sans accord) : une case obligatoire et « Rejoindre et aider ».
 function notBeta(state, msg) {
   const pending = !!state.pending;
-  $('content').innerHTML = `${head(msg)}${pending ? `<div class="card acc-msg"><b>${esc(bt('pendingTitle'))}</b><p>${esc(bt('pendingText'))}</p></div>` : `<div class="card"><p>${esc(bt('intro'))}</p></div>`}
-    <div class="card bt-form"><p>${esc(bt('joinText'))}</p>
+  $('content').innerHTML = `${head(msg)}${pending ? `<div class="panel acc-msg"><b>${esc(bt('pendingTitle'))}</b><p>${esc(bt('pendingText'))}</p></div>` : `<div class="panel"><p>${esc(bt('intro'))}</p></div>`}
+    <div class="panel bt-form"><p>${esc(bt('joinText'))}</p>
       <label class="bt-consent"><input type="checkbox" id="cOk"><span><b>${esc(bt('consent'))}</b></span></label>
       <div class="acc-row"><button class="btn primary big" id="bJoin">${esc(bt('join'))}</button>${pending ? `<button class="btn" id="bDecline">${esc(bt('decline'))}</button>` : ''}<span id="bMsg" class="muted"></span></div>
       <details><summary class="muted">${esc(bt('sends'))}</summary>${whatSent()}</details></div>${discordCard()}`;
@@ -158,30 +163,30 @@ function notBeta(state, msg) {
 }
 
 // Sans l'app, rien ne peut partir : encart bien visible tant qu'aucune app n'est reliée au compte.
-const appCard = (state) => (state.appLinked ? `<div class="card"><p>✓ ${esc(bt('appOk'))}</p></div>`
-  : `<div class="card acc-msg"><h2>${esc(bt('appTitle'))}</h2><p>${esc(bt('appText'))}</p><a class="btn primary big" href="/download">${esc(bt('appBtn'))}</a></div>`);
+const appCard = (state) => (state.appLinked ? `<div class="panel"><p class="bt-ok">${BT_IC.yes}${esc(bt('appOk'))}</p></div>`
+  : `<div class="panel acc-msg"><h2>${esc(bt('appTitle'))}</h2><p>${esc(bt('appText'))}</p><a class="btn primary big" href="/download">${esc(bt('appBtn'))}</a></div>`);
 
 async function tester(state, msg) {
   const date = (ts) => new Date(ts).toLocaleString(LOCALE);
   const c = state.counts || {};
-  const capLabel = (x) => `${bt('kind_' + x.kind)}${x.char ? ' · ' + x.char : ''}${x.protocolId ? ' · ' + x.protocolId : ''}`;
+  const capLabel = (x) => `${bt('kind_' + x.kind)}${x.char ? ', ' + x.char : ''}${x.protocolId ? ', ' + x.protocolId : ''}`;
   $('content').innerHTML = `${head(msg)}${state.appLinked ? '' : appCard(state)}
-    <div class="card"><p>${esc(bt('status', { d: new Date(state.since).toLocaleDateString(LOCALE) }))}</p><p class="muted">${esc(bt('appHow'))}</p>
-      ${typeof PAGES_OFF !== 'undefined' && PAGES_OFF ? '' : `<div class="acc-row"><a class="btn primary" href="/builds/">${esc(bt('tob'))}</a><a class="btn" href="/guides">${esc(bt('guides'))}</a></div>`}</div>
+    <div class="panel"><p>${esc(bt('status', { d: new Date(state.since).toLocaleDateString(LOCALE) }))}</p><p class="muted">${esc(bt('appHow'))}</p>
+      ${typeof PAGES_OFF !== 'undefined' && PAGES_OFF ? '' : `<div class="acc-row"><a class="btn" href="/builds/">${esc(bt('tob'))}</a><a class="btn" href="/guides">${esc(bt('guides'))}</a></div>`}</div>
     ${state.appLinked ? appCard(state) : ''}${discordCard()}
-    <div class="card bt-form"><h2>${esc(bt('feedback'))}</h2>
+    <div class="panel bt-form"><h2>${esc(bt('feedback'))}</h2>
       <label>${esc(bt('fbKind'))}<select id="fKind">${['gap', 'bug', 'idea'].map((k) => `<option value="${k}">${esc(bt('fb_' + k))}</option>`).join('')}</select></label>
       <label>${esc(bt('fbCap'))}<select id="fCap"><option value="">${esc(bt('fbCapNone'))}</option>${state.captures.map((x) => `<option value="${x.id}">${esc(date(x.at))} — ${esc(capLabel(x))}</option>`).join('')}</select></label>
       <label>${esc(bt('fbBuild'))}<input type="text" id="fBuild" maxlength="200"></label>
       <label>${esc(bt('fbMsg'))}<textarea id="fMsg" maxlength="4000" rows="5"></textarea></label>
       <div class="acc-row"><button class="btn primary" id="fSend">${esc(bt('fbSend'))}</button><span id="fOut" class="muted"></span></div></div>
-    <div class="card"><h2>${esc(bt('myFb'))}</h2>${state.feedback.length ? `<ul class="bt-list">${state.feedback.map((f) => `<li><span class="bt-tag">${esc(bt('fb_' + f.kind))}</span>
+    <div class="panel"><h2>${esc(bt('myFb'))}</h2>${state.feedback.length ? `<ul class="bt-list">${state.feedback.map((f) => `<li><span class="bt-tag">${esc(bt('fb_' + f.kind))}</span>
       <span class="grow">${esc(f.message)}${f.reply ? `<div class="bt-reply"><b>${esc(bt('reply'))} :</b> ${esc(f.reply)}</div>` : ''}</span>
       <span class="bt-tag">${esc(bt('st_' + f.status))}</span><span class="muted">${esc(date(f.createdAt))}</span></li>`).join('')}</ul>` : `<p class="muted">${esc(bt('fbNone'))}</p>`}</div>
-    <div class="card"><h2>${esc(bt('captures'))}</h2><p class="muted">${esc(bt('counts', { s: c.sheet || 0, d: c.dummy || 0, r: c.run || 0 }))}</p>
-      ${state.captures.length ? `<ul class="bt-list">${state.captures.map((x) => `<li data-id="${x.id}"><span class="grow">${esc(capLabel(x))}<div class="muted">${esc(date(x.at))}${x.appVersion ? ' · v' + esc(x.appVersion) : ''}</div><pre class="bt-json" hidden></pre></span>
+    <div class="panel"><h2>${esc(bt('captures'))}</h2><p class="muted">${esc(bt('counts', { s: c.sheet || 0, d: c.dummy || 0, r: c.run || 0 }))}</p>
+      ${state.captures.length ? `<ul class="bt-list">${state.captures.map((x) => `<li data-id="${x.id}"><span class="grow">${esc(capLabel(x))}<div class="muted">${esc(date(x.at))}${x.appVersion ? ', v' + esc(x.appVersion) : ''}</div><pre class="bt-json" hidden></pre></span>
         <button class="btn" data-view="${x.id}">${esc(bt('view'))}</button><button class="btn danger" data-del="${x.id}">${esc(bt('del'))}</button></li>`).join('')}</ul>` : `<p class="muted">${esc(bt('capNone'))}</p>`}</div>
-    <div class="card">${whatSent()}<button class="btn danger" id="bLeave">${esc(bt('leave'))}</button></div>`;
+    <div class="panel">${whatSent()}<button class="btn danger" id="bLeave">${esc(bt('leave'))}</button></div>`;
   $('fSend').onclick = async () => {
     const build = ($('fBuild').value.match(/[\w-]{6,64}$/) || [''])[0];
     try {

@@ -7,39 +7,7 @@
 <meta name="description" content="Free public APIs for Torchlight: Infinite: Auction House prices (read without a key, send with a key) and open game data (skills, affixes, talents… CC0 values), CORS open.">
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="stylesheet" href="/style.css">
-<link rel="stylesheet" href="/atelier.css?v=2" data-dark-only>
-<style>
-  .legal { max-width: 860px; line-height: 1.65; }
-  .legal h1 { font-size: 26px; margin-bottom: 4px; }
-  .legal h2 { font-size: 17px; margin: 28px 0 8px; }
-  .legal h3 { font-size: 15px; margin: 18px 0 6px; }
-  .legal p, .legal li, .legal td { color: var(--text); opacity: .92; }
-  .legal ul { margin: 6px 0 0 22px; }
-  .legal .upd { color: var(--muted); margin-bottom: 18px; }
-  .legal pre { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; overflow-x: auto; font-size: 13px; line-height: 1.5; margin: 6px 0 10px; }
-  .legal code { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
-  .legal p code, .legal li code, .legal td code { background: var(--panel); border: 1px solid var(--line); padding: 0 5px; border-radius: 4px; }
-  .legal table { border-collapse: collapse; width: 100%; margin-top: 6px; font-size: 14px; }
-  .legal th, .legal td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  .legal .tbl { overflow-x: auto; margin-bottom: 14px; }
-  .legal .credit { border-left: 3px solid var(--accent); padding: 8px 12px; background: var(--panel); border-radius: 0 8px 8px 0; }
-  .legal #apiKeys { margin-top: 28px; padding: 4px 16px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
-  .ak-form { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; max-width: 560px; }
-  .ak-form label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 13px; }
-  .ak-scope { border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px 8px; display: flex; flex-wrap: wrap; gap: 6px 18px; }
-  .ak-scope legend { color: var(--muted); font-size: 13px; padding: 0 4px; }
-  .ak-scope label { flex-direction: row; align-items: center; gap: 6px; color: var(--text); font-size: 14px; }
-  .legal .toc { position: sticky; top: var(--hdr, 60px); z-index: 40; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 4px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); box-shadow: 0 6px 16px rgba(0,0,0,.25); }
-  .legal .toc b { color: var(--muted); font-weight: 600; margin-right: 4px; }
-  .legal .toc a { padding: 3px 10px; border-radius: 999px; border: 1px solid transparent; text-decoration: none; white-space: nowrap; }
-  .legal .toc a:hover { border-color: var(--line); }
-  .legal .toc a.on { border-color: var(--accent); color: var(--accent); }
-  /* Téléphone : l'en-tête du site est haut, un menu collant cacherait le texte : menu normal, sur une ligne qui défile. */
-  @media (max-width: 760px) { .legal .toc { position: static; flex-wrap: nowrap; overflow-x: auto; box-shadow: none; -webkit-overflow-scrolling: touch; } .legal [id], #keyform { scroll-margin-top: 12px; } }
-  .ak-form textarea { background: var(--bg); border: 1px solid var(--line); color: var(--text); border-radius: 6px; padding: 7px 10px; font: inherit; }
-  .legal [id], #keyform { scroll-margin-top: calc(var(--hdr, 60px) + 64px); }
-  [data-l] { display: none; }
-</style>
+<link rel="stylesheet" href="/legal.css?v=1">
 </head>
 <body>
 <header class="site" data-page="api"></header>
@@ -50,7 +18,7 @@
   <p class="upd">Free · open to every website (CORS) · reading needs no key</p>
   <nav class="toc"><b>APIs:</b> <a href="#prices">Price API</a><a href="#send">Send prices</a><a href="#data">Game data API</a><a href="#data-send">Send corrections</a><a href="#builds">Build links</a><a href="#keys">Keys</a><a href="#keyform">Request a key</a></nav>
 
-  <h2 id="prices" style="font-size:21px">Price API</h2>
+  <h2 id="prices" class="sec first">Price API</h2>
   <p>Auction House prices seen in game by TLI Companion players and by approved tools, for your site, bot or tool. Reading is open to every website (CORS), updated every 10 minutes. Tools can also <a href="#send">send prices</a> with a key.</p>
   <ul>
     <li><b>Where prices come from</b>: Auction House searches captured by TLI Companion players, plus prices sent by approved tools (with a limited weight, see <a href="#rules">the rules</a>). Each item says how many of each in <code>sources</code>.</li>
@@ -184,7 +152,7 @@ const { accepted, rejected } = await r.json();</code></pre>
   </ul>
   <p>Prices you send are shown with the same attribution: please keep “Prices: tlicompanion.com” where you display the shared prices.</p>
 
-  <h2 id="data" style="font-size:21px;margin-top:40px">Game data API</h2>
+  <h2 id="data" class="sec">Game data API</h2>
   <p>The numbers of Torchlight: Infinite (skill damage by level, skills and supports, affixes and their tiers, talents, item bases, legendaries, pactspirits…) as open data, for your build planner, calculator, bot or wiki. It is the same data as the <a href="/data">game data hub</a>: every value has a stable id (table + row + path), a kind (<code>measured</code>, <code>estimate</code>, <code>game-file</code>), a source and a history. <b>No prices and no player data here</b>: prices are only in the price API above.</p>
   <ul>
     <li><b>Read without a key</b>, from any website (CORS). A <a href="#keys">key</a> is optional: it gives a higher rate limit and tells us who uses the data.</li>
@@ -373,7 +341,7 @@ curl -H "Authorization: Bearer $TLIC_KEY" "https://tlicompanion.com/api/data/v1/
 const { results } = await r.json(); // keep results[i].id to follow each one</code></pre>
   <p>Errors: <code>401</code> no key, wrong or revoked key; <code>403</code> a key without game data; <code>400</code> a whole request that is not JSON or has no item; <code>413</code> more than 200 items; <code>429</code> more than 60 sending requests per hour per key (reading your proposals counts like other reads). A rejected item does not stop the others.</p>
 
-  <h2 id="builds" style="font-size:21px;margin-top:40px">Build links (TOB1)</h2>
+  <h2 id="builds" class="sec">Build links (TOB1)</h2>
   <p>Builds shared on the <a href="/v">build viewer</a> or from the TOB planner get a short link <code>https://tlicompanion.com/b/&lt;id&gt;</code>. Add <code>.tob1</code> to get only the build's TOB1 share code, as plain text, so any tool can offer "Import from link". No key needed. Tools can also <a href="#builds-create">create a link</a>, <a href="#builds-open">open the viewer directly</a>, <a href="#builds-remove">remove a link</a> and <a href="#builds-list">list the public builds</a>.</p>
   <ul>
     <li><code>GET https://tlicompanion.com/b/&lt;id&gt;.tob1</code> (alias <code>GET /api/public/v1/builds/&lt;id&gt;/tob1</code>)</li>
@@ -466,7 +434,7 @@ openUrl(link.url);</code></pre>
 }</code></pre>
   <p>Get a build's code with <code>https://tlicompanion.com/b/&lt;id&gt;.tob1</code>.</p>
 
-  <h2 id="keys" style="font-size:21px;margin-top:40px">One key for both APIs</h2>
+  <h2 id="keys" class="sec">One key for both APIs</h2>
   <p>Request one key below (signed in) and choose what your tool needs:</p>
   <ul>
     <li><b>Send prices</b>: required to <a href="#send">send prices</a> to the price API.</li>
@@ -485,7 +453,7 @@ openUrl(link.url);</code></pre>
   <p class="upd">Gratuites · ouvertes à tous les sites (CORS) · lecture sans clé</p>
   <nav class="toc"><b>API :</b> <a href="#prices-fr">API des prix</a><a href="#send-fr">Envoyer des prix</a><a href="#data-fr">API des données</a><a href="#data-send-fr">Envoyer des corrections</a><a href="#builds-fr">Liens de builds</a><a href="#keys-fr">Clés</a><a href="#keyform">Demander une clé</a></nav>
 
-  <h2 id="prices-fr" style="font-size:21px">API des prix</h2>
+  <h2 id="prices-fr" class="sec first">API des prix</h2>
   <p>Les prix de l'hôtel des ventes vus en jeu par les joueurs de TLI Companion et par des outils acceptés, pour ton site, ton bot ou ton outil. La lecture est ouverte à tous les sites (CORS), mise à jour toutes les 10 minutes. Les outils peuvent aussi <a href="#send-fr">envoyer des prix</a> avec une clé.</p>
   <ul>
     <li><b>D'où viennent les prix</b> : les recherches à l'hôtel des ventes captées par les joueurs de TLI Companion, plus les prix envoyés par des outils acceptés (avec un poids limité, voir <a href="#rules-fr">les règles</a>). Chaque objet indique combien de chaque dans <code>sources</code>.</li>
@@ -575,7 +543,7 @@ Content-Type: application/json
   </ul>
   <p>Les prix envoyés sont montrés avec la même attribution : garde « Prices: tlicompanion.com » là où tu affiches les prix communs.</p>
 
-  <h2 id="data-fr" style="font-size:21px;margin-top:40px">API des données du jeu</h2>
+  <h2 id="data-fr" class="sec">API des données du jeu</h2>
   <p>Les valeurs de Torchlight: Infinite (dégâts des compétences par niveau, compétences et supports, affixes et leurs paliers, talents, bases d'objets, légendaires, pactes…) en données ouvertes, pour ton planner de builds, ton calculateur, ton bot ou ton wiki. Ce sont les mêmes données que la <a href="/data">base ouverte des données du jeu</a> : chaque valeur a un identifiant stable (table + ligne + chemin), une nature (<code>measured</code>, <code>estimate</code>, <code>game-file</code>), une source et un historique. <b>Pas de prix ni de données de joueurs ici</b> : les prix sont seulement dans l'API des prix au-dessus.</p>
   <ul>
     <li><b>Lecture sans clé</b>, depuis n'importe quel site (CORS). Une <a href="#keys">clé</a> est facultative : elle donne une limite plus haute et nous dit qui utilise les données.</li>
@@ -740,7 +708,7 @@ curl -H "Authorization: Bearer $TLIC_KEY" "https://tlicompanion.com/api/data/v1/
 const { results } = await r.json(); // garde results[i].id pour suivre chacune</code></pre>
   <p>Erreurs : <code>401</code> pas de clé, clé fausse ou révoquée ; <code>403</code> une clé sans les données du jeu ; <code>400</code> une requête entière qui n'est pas du JSON ou sans élément ; <code>413</code> plus de 200 éléments ; <code>429</code> plus de 60 envois par heure et par clé (lire tes propositions compte comme les autres lectures). Un élément refusé n'arrête pas les autres.</p>
 
-  <h2 id="builds-fr" style="font-size:21px;margin-top:40px">Liens de builds (TOB1)</h2>
+  <h2 id="builds-fr" class="sec">Liens de builds (TOB1)</h2>
   <p>Les builds partagés sur la <a href="/v">visionneuse</a> ou depuis le TOB ont un lien court <code>https://tlicompanion.com/b/&lt;id&gt;</code>. Ajoute <code>.tob1</code> pour obtenir seulement le code TOB1 du build, en texte brut : n'importe quel outil peut proposer « Importer depuis un lien ». Pas besoin de clé. Les outils peuvent aussi <a href="#builds-create-fr">créer un lien</a>, <a href="#builds-open-fr">ouvrir la visionneuse directement</a>, <a href="#builds-remove-fr">retirer un lien</a> et <a href="#builds-list-fr">lister les builds publics</a>.</p>
   <ul>
     <li><code>GET https://tlicompanion.com/b/&lt;id&gt;.tob1</code> (alias <code>GET /api/public/v1/builds/&lt;id&gt;/tob1</code>)</li>
@@ -823,7 +791,7 @@ openUrl(link.url);</code></pre>
   <pre><code>curl "https://tlicompanion.com/api/public/v1/builds?tree=Wind_Stalker&amp;sort=dps&amp;limit=2"</code></pre>
   <p>La réponse a la même forme qu'en anglais ci-dessus (<code>total</code>, <code>facets</code>, <code>facetTotals</code>, <code>builds</code>). Le code d'un build : <code>https://tlicompanion.com/b/&lt;id&gt;.tob1</code>.</p>
 
-  <h2 id="keys-fr" style="font-size:21px;margin-top:40px">Une seule clé pour les deux API</h2>
+  <h2 id="keys-fr" class="sec">Une seule clé pour les deux API</h2>
   <p>Demande une clé ci-dessous (connecté) et choisis ce dont ton outil a besoin :</p>
   <ul>
     <li><b>Envoyer des prix</b> : obligatoire pour <a href="#send">envoyer des prix</a> à l'API des prix.</li>
