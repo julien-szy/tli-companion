@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en" class="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction C · Codex (clean editorial)</title>
+<style>
+/* Direction C — « Codex » : un ouvrage de référence, clair d'abord. Spectral pour la lecture, Barlow pour l'interface. */
+@font-face { font-family: Spectral; font-weight: 500; src: url(../../server/public/fonts/spectral-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: Spectral; font-weight: 600; src: url(../../server/public/fonts/spectral-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: Barlow; font-weight: 400; src: url(../../server/public/fonts/barlow-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Barlow; font-weight: 500; src: url(../../server/public/fonts/barlow-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: Barlow; font-weight: 600; src: url(../../server/public/fonts/barlow-latin-600-normal.woff2) format("woff2"); }
+
+:root {
+  --page: #f5f6f8; --sheet: #ffffff; --tint: #eef1f5; --rule: #dde1e7; --rule-strong: #c4cad3;
+  --ink: #1b2230; --body: #374152; --grey: #5b6474;
+  --link: #2d5bd8; --fe: #a8740f; --gain: #1d8a4b; --loss: #c43c37;
+  --fire: #c94a12; --cold: #0f7fb5; --lightning: #8f7100; --erosion: #7a3fc4; --physical: #6b6455;
+  --f-read: Spectral, Georgia, serif; --f-ui: Barlow, "Segoe UI", system-ui, sans-serif;
+}
+html.dark { --page: #13161b; --sheet: #191d23; --tint: #20252d; --rule: #2a3039; --rule-strong: #3a414c; --ink: #eceff3; --body: #c3c9d2; --grey: #8d96a3; --link: #8fb0ff; --fe: #e9b44c; --gain: #5bd48a; --loss: #f2706b; --fire: #ff8f5a; --cold: #6fd0ff; --lightning: #ffd84a; --erosion: #c69bff; --physical: #d6cfbf; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--page); color: var(--body); font: 16px/1.6 var(--f-ui); }
+a { color: var(--link); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.mock { background: #000; color: #9aa; font: 12px/1.4 var(--f-ui); padding: 6px 16px; display: flex; gap: 16px; align-items: center; }
+.mock b { color: #fff; }
+.mock button { margin-left: auto; font: inherit; background: #222; color: #fff; border: 1px solid #444; border-radius: 3px; padding: 2px 8px; cursor: pointer; }
+
+.top { display: flex; align-items: center; gap: 32px; max-width: 1180px; margin: 0 auto; padding: 18px 32px; }
+.brand { font: 600 20px var(--f-read); color: var(--ink); text-decoration: none; }
+.top nav { display: flex; gap: 22px; font-weight: 500; }
+.top nav a { color: var(--grey); text-decoration: none; }
+.top nav a[aria-current] { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 8px; }
+.top .q { margin-left: auto; padding: 7px 14px; border-radius: 6px; background: var(--sheet); border: 1px solid var(--rule); color: var(--grey); font-size: 14px; min-width: 240px; }
+
+.btn { display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 20px; border-radius: 6px; font: 600 15px var(--f-ui); text-decoration: none; border: 1px solid var(--rule-strong); color: var(--ink); background: var(--sheet); }
+.btn.primary { background: var(--ink); color: var(--page); border-color: var(--ink); }
+.btn svg { width: 18px; height: 18px; }
+
+.article { max-width: 1180px; margin: 0 auto; padding: 48px 32px 80px; display: grid; grid-template-columns: minmax(0, 680px) 1fr; gap: 64px; }
+.article h1 { font: 600 48px/1.1 var(--f-read); color: var(--ink); letter-spacing: -.01em; }
+.lede { font: 500 21px/1.55 var(--f-read); color: var(--body); margin: 20px 0 28px; }
+.ctas { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.ctas .fine { color: var(--grey); font-size: 14px; }
+figure { margin: 44px 0; }
+figure img { width: 100%; display: block; border-radius: 8px; border: 1px solid var(--rule); }
+figcaption { font-size: 14px; color: var(--grey); margin-top: 10px; }
+.article h2 { font: 600 28px/1.2 var(--f-read); color: var(--ink); margin: 48px 0 12px; }
+.article p { max-width: 64ch; margin-bottom: 14px; }
+dl { display: grid; grid-template-columns: 160px 1fr; gap: 14px 24px; margin-top: 18px; }
+dt { font-weight: 600; color: var(--ink); }
+dd { color: var(--body); }
+aside { position: sticky; top: 24px; align-self: start; font-size: 15px; }
+aside .box { background: var(--sheet); border: 1px solid var(--rule); border-radius: 8px; padding: 20px; margin-bottom: 16px; }
+aside h3 { font: 600 17px var(--f-read); color: var(--ink); margin-bottom: 10px; }
+aside .figure { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--rule); }
+aside .figure:last-child { border-bottom: 0; }
+aside .figure b { color: var(--ink); font-variant-numeric: tabular-nums; }
+aside ol { padding-left: 20px; }
+aside li { margin: 4px 0; }
+
+/* ---------- /data ---------- */
+.ref { max-width: 1180px; margin: 0 auto; padding: 40px 32px 80px; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; }
+.index { font-size: 15px; position: sticky; top: 24px; align-self: start; }
+.index h4 { font: 600 14px var(--f-ui); color: var(--grey); margin: 18px 0 6px; }
+.index a { display: block; padding: 3px 0; color: var(--body); text-decoration: none; }
+.index a[aria-current] { color: var(--ink); font-weight: 600; border-left: 2px solid var(--ink); padding-left: 10px; margin-left: -12px; }
+.ref h1 { font: 600 40px/1.1 var(--f-read); color: var(--ink); }
+.ref .lede { font-size: 19px; margin: 12px 0 8px; }
+.ref .src { font-size: 14px; color: var(--grey); }
+.ref .src a { margin-left: 12px; }
+.find { display: flex; gap: 10px; margin: 28px 0 0; flex-wrap: wrap; }
+.find input { flex: 1; min-width: 240px; height: 42px; padding: 0 14px; border: 1px solid var(--rule-strong); border-radius: 6px; font: inherit; background: var(--sheet); color: var(--ink); }
+.find select { height: 42px; padding: 0 10px; border: 1px solid var(--rule-strong); border-radius: 6px; font: inherit; background: var(--sheet); color: var(--ink); }
+table { width: 100%; border-collapse: collapse; margin-top: 18px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+caption { text-align: left; font-size: 14px; color: var(--grey); padding: 0 0 8px; caption-side: top; }
+th { text-align: left; font: 600 14px var(--f-ui); color: var(--ink); padding: 12px 16px; border-bottom: 2px solid var(--rule-strong); background: var(--tint); }
+td { padding: 12px 16px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td .nm { font: 600 18px/1.3 var(--f-read); color: var(--ink); text-decoration: none; }
+td .nm:hover { text-decoration: underline; }
+td .ty { display: block; font-size: 14px; color: var(--grey); }
+td .el { color: var(--c); font-weight: 600; }
+.alpha { display: flex; gap: 2px; margin-top: 18px; font-size: 14px; flex-wrap: wrap; }
+.alpha a { width: 28px; text-align: center; padding: 3px 0; border-radius: 4px; text-decoration: none; color: var(--grey); }
+.alpha a[aria-current] { background: var(--ink); color: var(--page); }
+footer { max-width: 1180px; margin: 0 auto; padding: 28px 32px 48px; border-top: 1px solid var(--rule); color: var(--grey); font-size: 14px; display: flex; gap: 24px; flex-wrap: wrap; }
+footer a { color: var(--grey); }
+.sep { border-top: 6px solid #000; }
+
+@media (max-width: 900px) {
+  .top { padding: 14px 16px; gap: 16px; } .top nav { display: none; } .top .q { min-width: 0; flex: 1; }
+  .article, .ref { grid-template-columns: 1fr; padding: 28px 16px 56px; gap: 28px; }
+  .article h1 { font-size: 36px; } aside { position: static; } .index { position: static; display: none; }
+  dl { grid-template-columns: 1fr; gap: 4px; } dd { margin-bottom: 10px; }
+  .hide-sm { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="mock"><b>Direction C · Codex</b> ouvrage de référence, clair d'abord · Spectral + Barlow · colonne de lecture et index<button onclick="document.documentElement.classList.toggle('dark')">Thème clair / sombre</button></div>
+
+<header class="top"><a class="brand" href="#">TLI Companion</a><nav><a href="#" aria-current="page">Tracker</a><a href="#">Meta</a><a href="#">Builds</a><a href="#">Prices</a><a href="#">Game data</a></nav><span class="q">Search the site</span></header>
+
+<main class="article">
+  <div>
+    <h1>A profit tracker for Torchlight: Infinite</h1>
+    <p class="lede">TLI Companion is a free Windows app. It reads the game log while you farm, prices each drop at the auction house rate and tells you what every map really paid, after beacons and compasses.</p>
+    <div class="ctas"><a class="btn primary" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>Download for Windows</a><span class="fine">Version 2.4.8, 172 MB</span></div>
+    <figure><img src="../../server/public/img/home.webp" alt="The app during a farm session"><figcaption>A 72-minute session on SS14 Tartarus: 31 maps, +84.7 FE, 70 FE per hour.</figcaption></figure>
+    <h2>What it records</h2>
+    <p>Start a session before your first map and stop it when you are done. The app keeps the rest.</p>
+    <dl>
+      <dt>Profit widget</dt><dd>FE per hour, what the current map made and every drop with its price, on top of the game.</dd>
+      <dt>Farm sessions</dt><dd>Each map with its Void Chart zone, Netherrealm talents, cost and best drops.</dd>
+      <dt>Bag value</dt><dd>Your whole bag priced at once, so you know what to list and what to salvage.</dd>
+      <dt>Class meta</dt><dd>What the top players run, per server or worldwide, from the in-game Hero Ranking.</dd>
+    </dl>
+    <h2>Is it safe?</h2>
+    <p>The app does not inject code or read the game's memory. It reads <code>UE_game.log</code>, a file the game already writes when you turn on Enable Log.</p>
+  </div>
+  <aside>
+    <div class="box"><h3>This season so far</h3><div class="figure"><span>Maps logged</span><b>583,388</b></div><div class="figure"><span>Ranked players read</span><b>194,800</b></div><div class="figure"><span>Prices checked today</span><b>2,296</b></div></div>
+    <div class="box"><h3>Set up in two minutes</h3><ol><li>Run the installer.</li><li>In game, open Settings, Other and turn on Enable Log.</li><li>Pick your character and start a session.</li></ol></div>
+  </aside>
+</main>
+
+<div class="sep"></div>
+<div class="mock"><b>Même direction, page /data</b> index latéral, tableau de référence aéré, noms en Spectral</div>
+
+<main class="ref">
+  <nav class="index" aria-label="Game data index">
+    <h4>Skills</h4><a href="#">All skills</a><a href="#" aria-current="page">Damage by level</a><a href="#">Supports</a><a href="#">Attack coefficients</a>
+    <h4>Gear</h4><a href="#">Legendaries</a><a href="#">Item bases</a><a href="#">Affixes</a>
+    <h4>Heroes</h4><a href="#">Hero traits</a><a href="#">Talents</a><a href="#">Pactspirits</a>
+    <h4>Maps</h4><a href="#">Probes</a><a href="#">Compasses</a>
+  </nav>
+  <div>
+    <h1>Skill damage by level</h1>
+    <p class="lede">The base damage of each active skill. Values were measured in game; open a skill to read all twenty levels.</p>
+    <p class="src">Source: measured in game by SheF1k, patch SS14. Free to reuse (CC0).<a href="#">Download JSON</a><a href="#">Use the API</a></p>
+    <div class="find"><input type="search" placeholder="Find a skill by name or tag" aria-label="Find a skill"><select aria-label="Element"><option>Every element</option><option>Fire</option><option>Cold</option><option>Lightning</option><option>Erosion</option><option>Physical</option></select></div>
+    <div class="alpha"><a href="#" aria-current="true">All</a><a href="#">A</a><a href="#">B</a><a href="#">C</a><a href="#">D</a><a href="#">E</a><a href="#">F</a><a href="#">G</a><a href="#">H</a><a href="#">I</a><a href="#">L</a><a href="#">M</a><a href="#">P</a><a href="#">R</a><a href="#">S</a><a href="#">T</a><a href="#">W</a></div>
+    <table>
+      <caption>239 active skills, sorted by name</caption>
+      <thead><tr><th>Skill</th><th class="hide-sm">Element and tags</th><th class="n">Level 20</th></tr></thead>
+      <tbody>
+        <tr style="--c:var(--erosion)"><td><a class="nm" href="#">Black Hole</a><span class="ty">Active, ID 1850</span></td><td class="hide-sm"><span class="el">Erosion</span>, spell, area, persistent</td><td class="n">249–249</td></tr>
+        <tr style="--c:var(--fire)"><td><a class="nm" href="#">Blazing Meteor</a><span class="ty">Active, ID 2992</span></td><td class="hide-sm"><span class="el">Fire</span>, spell, projectile, area</td><td class="n">322–483</td></tr>
+        <tr style="--c:var(--physical)"><td><a class="nm" href="#">Blink Arrow</a><span class="ty">Active, ID 2170</span></td><td class="hide-sm"><span class="el">Physical</span>, attack, ranged, mobility</td><td class="n">248%</td></tr>
+        <tr style="--c:var(--cold)"><td><a class="nm" href="#">Blizzard</a><span class="ty">Active, ID 1280</span></td><td class="hide-sm"><span class="el">Cold</span>, spell, area, barrage</td><td class="n">203–303</td></tr>
+        <tr style="--c:var(--fire)"><td><a class="nm" href="#">Bombard</a><span class="ty">Active, ID 1190</span></td><td class="hide-sm"><span class="el">Fire</span>, attack, projectile, area</td><td class="n">41%</td></tr>
+        <tr style="--c:var(--lightning)"><td><a class="nm" href="#">Chain Lightning</a><span class="ty">Active, ID 1370</span></td><td class="hide-sm"><span class="el">Lightning</span>, spell, chain</td><td class="n">73–1,393</td></tr>
+        <tr style="--c:var(--lightning)"><td><a class="nm" href="#">Charged Pummel</a><span class="ty">Active, ID 1360</span></td><td class="hide-sm"><span class="el">Lightning</span>, attack, melee, channeled</td><td class="n">438%</td></tr>
+        <tr style="--c:var(--physical)"><td><a class="nm" href="#">Chromatic Shot</a><span class="ty">Active, ID 1120</span></td><td class="hide-sm"><span class="el">Physical</span>, spell, projectile, area</td><td class="n">498–831</td></tr>
+        <tr style="--c:var(--erosion)"><td><a class="nm" href="#">Corrosive Shot</a><span class="ty">Active, ID 1470</span></td><td class="hide-sm"><span class="el">Erosion</span>, attack, ranged, projectile</td><td class="n">57–57</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+<footer><span>TLI Companion is a free fan-made tool, not affiliated with XD Inc.</span><a href="#">Discord</a><a href="#">Support the project</a><a href="#">API</a><a href="#">Privacy</a></footer>
+</body>
+</html>

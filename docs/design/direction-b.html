@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction B · Forge (game-flavored)</title>
+<style>
+/* Direction B — « Forge » : l'habillage d'un menu de jeu, sans or en dégradé ni filigrane.
+   Spectral pour les titres, Barlow pour l'interface (déjà dans le repo, OFL). */
+@font-face { font-family: Spectral; font-weight: 500; src: url(../../server/public/fonts/spectral-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: Spectral; font-weight: 600; src: url(../../server/public/fonts/spectral-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: Barlow; font-weight: 400; src: url(../../server/public/fonts/barlow-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Barlow; font-weight: 500; src: url(../../server/public/fonts/barlow-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: Barlow; font-weight: 600; src: url(../../server/public/fonts/barlow-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url(../../server/public/fonts/barlow-condensed-latin-600-normal.woff2) format("woff2"); }
+
+:root {
+  --soot: #14110e; --iron: #1e1a16; --iron2: #28221c; --seam: #3d3328; --seam-soft: #2a241d;
+  --parch: #ece3d3; --ash: #b3a58f; --dim: #8c7f6c;
+  --ember: #ff7a2f; --ember-ink: #1c0c02; --brass: #c9a15b;
+  /* raretés du jeu : la seule vraie couleur des listes */
+  --normal: #d9d2c4; --magic: #6aa7ff; --rare: #f2d04f; --legend: #ff8d3a; --set: #6fe07a;
+  --fire: #ff8f5a; --cold: #6fd0ff; --lightning: #ffd84a; --erosion: #c69bff; --physical: #d6cfbf;
+  --gain: #7fdc8f; --loss: #ff7b6b;
+  --notch: 10px;
+  --f-title: Spectral, Georgia, serif; --f-ui: Barlow, "Segoe UI", system-ui, sans-serif; --f-num: "Barlow Condensed", "Arial Narrow", sans-serif;
+}
+html.light { --soot: #efe9df; --iron: #faf6ef; --iron2: #f1ebe1; --seam: #cdbfa9; --seam-soft: #e2d8c8; --parch: #231c14; --ash: #5b4f40; --dim: #7a6d5b; --ember: #c4520f; --ember-ink: #fff; --brass: #8a6420; --magic: #2459c4; --rare: #8f6f00; --legend: #b4510c; --fire: #c94a12; --cold: #0f7fb5; --lightning: #8f7100; --erosion: #7a3fc4; --physical: #6b6455; --gain: #237a3c; --loss: #b8352b; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--soot); color: var(--parch); font: 15px/1.55 var(--f-ui); }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
+.mock { background: #000; color: #9aa; font: 12px/1.4 var(--f-ui); padding: 6px 16px; display: flex; gap: 16px; align-items: center; }
+.mock b { color: #fff; }
+.mock button { margin-left: auto; font: inherit; background: #222; color: #fff; border: 1px solid #444; border-radius: 3px; padding: 2px 8px; cursor: pointer; }
+
+/* l'ornement unique du système : le coin coupé des fenêtres du jeu */
+.frame { position: relative; background: var(--iron); border: 1px solid var(--seam); clip-path: polygon(var(--notch) 0, 100% 0, 100% calc(100% - var(--notch)), calc(100% - var(--notch)) 100%, 0 100%, 0 var(--notch)); }
+
+.top { display: flex; align-items: center; gap: 28px; padding: 0 28px; height: 56px; border-bottom: 1px solid var(--seam); background: var(--soot); }
+.brand { font: 600 19px var(--f-title); text-decoration: none; display: flex; gap: 10px; align-items: center; }
+.brand svg { width: 22px; height: 22px; color: var(--ember); }
+.top nav { display: flex; gap: 4px; }
+.top nav a { padding: 6px 12px; text-decoration: none; color: var(--ash); font-weight: 500; }
+.top nav a[aria-current] { color: var(--parch); background: var(--iron2); box-shadow: inset 0 -2px 0 var(--ember); }
+.top .right { margin-left: auto; display: flex; gap: 10px; align-items: center; color: var(--ash); font-size: 14px; }
+.top .field { padding: 6px 12px; border: 1px solid var(--seam); background: var(--iron); min-width: 240px; color: var(--dim); }
+.top .pill { padding: 6px 10px; border: 1px solid var(--seam); }
+
+.btn { display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 22px; font: 600 15px var(--f-ui); text-decoration: none; border: 1px solid var(--seam); color: var(--parch); background: var(--iron2); clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+.btn.primary { background: var(--ember); color: var(--ember-ink); border-color: var(--ember); }
+.btn svg { width: 18px; height: 18px; }
+
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 28px; }
+.hero { display: grid; grid-template-columns: 1fr 1.25fr; gap: 56px; align-items: center; padding: 72px 0 56px; }
+.hero h1 { font: 600 54px/1.05 var(--f-title); letter-spacing: -.01em; }
+.hero p { color: var(--ash); font-size: 18px; margin: 18px 0 28px; max-width: 44ch; }
+.hero .fine { color: var(--dim); font-size: 13px; margin-top: 14px; }
+.window { padding: 0; }
+.window .bar { display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-bottom: 1px solid var(--seam); font: 600 13px var(--f-ui); color: var(--ash); background: var(--iron2); }
+.window .bar b { color: var(--gain); font-family: var(--f-num); font-size: 16px; margin-left: auto; }
+.window img { display: block; width: 100%; }
+
+/* infobulle d'objet, reprise des fiches du jeu */
+.tip { width: 300px; position: absolute; right: -24px; bottom: -36px; padding: 0; }
+.tip h4 { font: 600 17px var(--f-title); color: var(--legend); padding: 10px 14px 6px; border-bottom: 1px solid var(--seam); }
+.tip h4 small { display: block; font: 500 12px var(--f-ui); color: var(--dim); }
+.tip ul { list-style: none; padding: 8px 14px; font-size: 14px; color: var(--magic); }
+.tip .price { display: flex; justify-content: space-between; padding: 8px 14px; border-top: 1px solid var(--seam); font-size: 13px; color: var(--ash); }
+.tip .price b { color: var(--brass); font-family: var(--f-num); font-size: 16px; }
+.shotbox { position: relative; }
+
+.ledger { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--seam); border-bottom: 1px solid var(--seam); }
+.ledger div { padding: 22px 0; }
+.ledger div + div { border-left: 1px solid var(--seam-soft); padding-left: 28px; }
+.ledger b { display: block; font: 600 34px/1 var(--f-num); color: var(--parch); }
+.ledger span { color: var(--dim); font-size: 14px; }
+
+.chapter { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; padding: 72px 0; border-bottom: 1px solid var(--seam-soft); align-items: center; }
+.chapter h2 { font: 600 34px/1.15 var(--f-title); margin-bottom: 14px; }
+.chapter p { color: var(--ash); max-width: 52ch; }
+.chapter ul { margin-top: 16px; list-style: none; color: var(--parch); }
+.chapter li { padding: 6px 0 6px 22px; position: relative; }
+.chapter li::before { content: ""; position: absolute; left: 0; top: 14px; width: 8px; height: 8px; background: var(--ember); transform: rotate(45deg); }
+.drops { padding: 6px 0; }
+.drops div { display: flex; align-items: center; gap: 12px; padding: 9px 18px; border-bottom: 1px solid var(--seam-soft); font-size: 15px; }
+.drops div:last-child { border-bottom: 0; }
+.drops i { width: 26px; height: 26px; flex: none; border: 1px solid currentColor; background: color-mix(in srgb, currentColor 18%, transparent); transform: rotate(45deg) scale(.75); }
+.drops em { font-style: normal; margin-left: auto; font-family: var(--f-num); font-size: 17px; color: var(--gain); }
+
+/* ---------- /data ---------- */
+.page { padding: 32px 0 72px; }
+.crumbs { color: var(--dim); font-size: 13px; }
+.page h1 { font: 600 40px/1.1 var(--f-title); margin: 6px 0 8px; }
+.page .lede { color: var(--ash); max-width: 70ch; }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 24px 0 14px; align-items: center; }
+.filters input { height: 38px; min-width: 280px; padding: 0 14px; background: var(--iron); border: 1px solid var(--seam); color: var(--parch); font: inherit; }
+.tab { height: 38px; padding: 0 14px; border: 1px solid var(--seam); background: transparent; color: var(--ash); font: 500 14px var(--f-ui); }
+.tab[aria-pressed=true] { color: var(--parch); border-color: var(--ember); background: var(--iron2); }
+.rows { padding: 0; }
+.row { display: grid; grid-template-columns: 44px minmax(180px, 1.4fr) 2fr 130px 70px; gap: 16px; align-items: center; padding: 10px 18px; border-bottom: 1px solid var(--seam-soft); }
+.row.head { font: 600 12px var(--f-ui); color: var(--dim); padding-top: 12px; padding-bottom: 12px; background: var(--iron2); }
+.row:not(.head):hover { background: var(--iron2); }
+.gem { width: 36px; height: 36px; border: 1px solid var(--c); background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--c) 70%, transparent), color-mix(in srgb, var(--c) 10%, transparent) 70%); clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+.row .nm { font: 600 17px var(--f-title); }
+.row .nm small { display: block; font: 500 12px var(--f-ui); color: var(--dim); }
+.stamps { display: flex; gap: 6px; flex-wrap: wrap; }
+.stamps span { font-size: 12px; padding: 1px 8px; border: 1px solid var(--seam); color: var(--ash); }
+.stamps span.el { color: var(--c); border-color: color-mix(in srgb, var(--c) 50%, transparent); }
+.dmg { text-align: right; font: 600 18px var(--f-num); font-variant-numeric: tabular-nums; }
+.id { text-align: right; font: 13px var(--f-num); color: var(--dim); }
+footer { padding: 28px; border-top: 1px solid var(--seam); color: var(--dim); font-size: 13px; display: flex; gap: 22px; flex-wrap: wrap; }
+.sep { border-top: 6px solid #000; }
+
+@media (max-width: 900px) {
+  .top nav, .top .pill, .top .field { display: none; }
+  .hero, .chapter { grid-template-columns: 1fr; gap: 32px; padding: 40px 0; }
+  .hero h1 { font-size: 40px; }
+  .tip { position: static; width: auto; margin-top: 16px; }
+  .ledger { grid-template-columns: 1fr; } .ledger div + div { border-left: 0; padding-left: 0; border-top: 1px solid var(--seam-soft); }
+  .row { grid-template-columns: 40px 1fr 90px; } .row .stamps, .row .id { display: none; }
+  .wrap { padding: 0 16px; }
+}
+</style>
+</head>
+<body>
+<div class="mock"><b>Direction B · Forge</b> habillage « menu de jeu » · Spectral + Barlow · coins coupés, raretés et éléments du jeu (infobulle et drops : contenu d'exemple)<button onclick="document.documentElement.classList.toggle('light')">Thème clair / sombre</button></div>
+
+<header class="top">
+  <a class="brand" href="#"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 4 5 5.5 5 11a5 5 0 0 1-10 0c0-2.4 1-3.8 2.2-5 .2 1.6.9 2.7 2 3.2C10.6 8 11.4 5 12 2z"/></svg>TLI Companion</a>
+  <nav><a href="#" aria-current="page">Tracker</a><a href="#">Meta</a><a href="#">Builds</a><a href="#">Prices</a><a href="#">Game data</a></nav>
+  <div class="right"><span class="field">Search…</span><span class="pill">SS14 Tartarus</span><span class="pill">EN</span></div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <h1>Every map you run, priced to the last ember</h1>
+      <p>The widget sits over the game, values each drop at the auction house rate and subtracts your beacons and compasses. It only reads the game log.</p>
+      <a class="btn primary" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>Download for Windows</a>
+      <p class="fine">Version 2.4.8, 172 MB, Windows 10 and 11. Free.</p>
+    </div>
+    <div class="shotbox">
+      <div class="frame window"><div class="bar">Session in progress, 31 maps <b>+84.7 FE</b></div><img src="../../server/public/img/home.webp" alt="The TLI Companion home screen during a farm session"></div>
+      <div class="frame tip"><h4>Lone Walker's Boots<small>Legendary boots, level 80</small></h4><ul><li>+38% Movement Speed</li><li>+24% Evasion</li><li>Gains a Blur stack every 2 s</li></ul><div class="price">Market price <b>142 FE</b></div></div>
+    </div>
+  </section>
+
+  <div class="ledger"><div><b>583,388</b><span>maps logged by app users this season</span></div><div><b>194,800</b><span>ranked players behind the class meta</span></div><div><b>2,296</b><span>prices checked at the auction house today</span></div></div>
+
+  <section class="chapter">
+    <div><h2>Know what each map is worth</h2><p>Each pickup is valued at the market rate, minus what the map cost you. Bad maps stand out at once.</p><ul><li>FE per hour, per map and per session</li><li>Maps, bosses, oases and Tartarus</li><li>Pauses itself when you go AFK</li></ul></div>
+    <div class="frame drops">
+      <div style="color:var(--rare)"><i></i>Flame Elementium ×2<em>+2.0</em></div>
+      <div style="color:var(--magic)"><i></i>Transcendence Wedge ×4<em>+0.4</em></div>
+      <div style="color:var(--legend)"><i></i>Divinity Stone ×3<em>+0.3</em></div>
+      <div style="color:var(--normal)"><i></i>Elixir of Oblivion<em>+0.2</em></div>
+      <div style="color:var(--set)"><i></i>Netherrealm Resonance<em>+0.1</em></div>
+    </div>
+  </section>
+</main>
+
+<div class="sep"></div>
+<div class="mock"><b>Même direction, page /data</b> une liste façon inventaire, tags tamponnés, noms en Spectral</div>
+
+<main class="wrap page">
+  <div class="crumbs">Game data › Skills</div>
+  <h1>Skill damage by level</h1>
+  <p class="lede">The base damage of each skill at level 20, measured in game. Open a skill to see every level.</p>
+  <div class="filters"><input type="search" placeholder="Find a skill" aria-label="Find a skill"><button class="tab" aria-pressed="true">Active</button><button class="tab">Support</button><button class="tab">Passive</button><button class="tab">Fire</button><button class="tab">Cold</button><button class="tab">Lightning</button><button class="tab">Erosion</button></div>
+  <div class="frame rows">
+    <div class="row head"><span></span><span>Skill</span><span>Tags</span><span style="text-align:right">Damage, level 20</span><span style="text-align:right">ID</span></div>
+    <div class="row" style="--c:var(--lightning)"><span class="gem"></span><span class="nm">Chain Lightning<small>Active skill</small></span><span class="stamps"><span class="el">Lightning</span><span>Spell</span><span>Chain</span></span><span class="dmg">73–1,393</span><span class="id">1370</span></div>
+    <div class="row" style="--c:var(--physical)"><span class="gem"></span><span class="nm">Chromatic Shot<small>Active skill</small></span><span class="stamps"><span class="el">Physical</span><span>Spell</span><span>Projectile</span><span>Area</span></span><span class="dmg">498–831</span><span class="id">1120</span></div>
+    <div class="row" style="--c:var(--fire)"><span class="gem"></span><span class="nm">Blazing Meteor<small>Active skill</small></span><span class="stamps"><span class="el">Fire</span><span>Spell</span><span>Projectile</span><span>Area</span></span><span class="dmg">322–483</span><span class="id">2992</span></div>
+    <div class="row" style="--c:var(--erosion)"><span class="gem"></span><span class="nm">Black Hole<small>Active skill</small></span><span class="stamps"><span class="el">Erosion</span><span>Spell</span><span>Area</span><span>Persistent</span></span><span class="dmg">249–249</span><span class="id">1850</span></div>
+    <div class="row" style="--c:var(--cold)"><span class="gem"></span><span class="nm">Blizzard<small>Active skill</small></span><span class="stamps"><span class="el">Cold</span><span>Spell</span><span>Area</span><span>Barrage</span></span><span class="dmg">203–303</span><span class="id">1280</span></div>
+    <div class="row" style="--c:var(--erosion)"><span class="gem"></span><span class="nm">Corrosive Shot<small>Active skill</small></span><span class="stamps"><span class="el">Erosion</span><span>Attack</span><span>Ranged</span><span>Projectile</span></span><span class="dmg">57–57</span><span class="id">1470</span></div>
+    <div class="row" style="--c:var(--lightning)"><span class="gem"></span><span class="nm">Charged Pummel<small>Active skill</small></span><span class="stamps"><span class="el">Lightning</span><span>Attack</span><span>Melee</span><span>Channeled</span></span><span class="dmg">438%</span><span class="id">1360</span></div>
+    <div class="row" style="--c:var(--physical)"><span class="gem"></span><span class="nm">Blink Arrow<small>Active skill</small></span><span class="stamps"><span class="el">Physical</span><span>Attack</span><span>Ranged</span><span>Mobility</span></span><span class="dmg">248%</span><span class="id">2170</span></div>
+    <div class="row" style="--c:var(--fire)"><span class="gem"></span><span class="nm">Blazing Bullet<small>Active skill</small></span><span class="stamps"><span class="el">Fire</span><span>Attack</span><span>Ranged</span><span>Area</span></span><span class="dmg">121%</span><span class="id">2270</span></div>
+  </div>
+</main>
+<footer><span>TLI Companion is a free fan-made tool, not affiliated with XD Inc.</span><a href="#">Discord</a><a href="#">Support the project</a><a href="#">API</a><a href="#">Privacy</a></footer>
+</body>
+</html>
