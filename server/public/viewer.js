@@ -15,6 +15,15 @@ const TOB_OPEN = true;
 const TOB_OPEN_MIN = '0.11.0';
 // Où télécharger TorchOfBuilding (le planificateur de build de Gdefiled, gratuit, Windows) pour faire son build.
 const TOB_DL = 'https://github.com/tlidpscalc/TorchOfBuilding/releases';
+// Icônes de l'interface : SVG en trait de 1,8 px (docs/design/tokens.md, règle 7), pas d'emoji.
+const BI_PATHS = {
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+};
+const bi = (k) => `<svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${BI_PATHS[k]}</svg>`;
 
 const VS = {
   en: {
@@ -99,28 +108,28 @@ Object.entries({
 }).forEach(([l, o]) => { if (VS[l]) Object.assign(VS[l], o); });
 // Notes du build (notes) et panneau de stats (reported) des codes TorchOfBuilding 0.11.2+ / 0.12.0+.
 Object.entries({
-  en: { bnotes: 'Build notes', bnotesBtn: '📝 Build notes', ntab: { hero: 'Hero', talents: 'Talents', slates: 'Divinity Slates', pactspirits: 'Pactspirits', follower: 'Follower', skills: 'Skills', gear: 'Gear', config: 'Config', summary: 'Summary' },
+  en: { bnotes: 'Build notes', bnotesBtn: 'Build notes', ntab: { hero: 'Hero', talents: 'Talents', slates: 'Divinity Slates', pactspirits: 'Pactspirits', follower: 'Follower', skills: 'Skills', gear: 'Gear', config: 'Config', summary: 'Summary' },
     stats: 'Stats', stDps: 'DPS (TorchOfBuilding {v})', stSnap: "Snapshot declared by the code's author, not recalculated here.", stMainDps: 'main skill alone',
     stChar: 'Character', stDef: 'Defence', stRes: 'Resistances', stHit: 'Max hit', stRec: 'Recovery', stOff: 'Offence', stSkills: 'Skills',
     stLevel: 'Level', stStr: 'Strength', stDex: 'Dexterity', stInt: 'Intelligence', stMove: 'Movement speed', stLife: 'Life', stMana: 'Mana', stEs: 'Energy shield', stUnsealed: 'unsealed',
     stArmor: 'Armor', stArmorRed: 'phys. hit taken off', stEva: 'Evasion', stEvade: 'evade chance', stAvoid: 'Avoid damage', stAtkBlock: 'Attack block', stSpBlock: 'Spell block', stBlockRatio: 'Block ratio', stEhp: 'EHP pool',
     stFire: 'Fire', stCold: 'Cold', stLight: 'Lightning', stEro: 'Erosion', stPhys: 'Physical', stOver: 'total {t}% (cap {m}%)',
     stLifeRegen: 'Life regen / s', stLifeRegain: 'Life regain', stEsRegain: 'ES regain', stUps: 'Uses / s', stAvgHit: 'Average hit', stCrit: 'Crit chance', stCritDmg: 'Crit damage' },
-  fr: { bnotes: 'Notes du build', bnotesBtn: '📝 Notes du build', ntab: { hero: 'Héros', talents: 'Talents', slates: 'Tablettes de Divinité', pactspirits: 'Pactes', follower: 'Suivant', skills: 'Compétences', gear: 'Équipement', config: 'Configuration', summary: 'Résumé' },
+  fr: { bnotes: 'Notes du build', bnotesBtn: 'Notes du build', ntab: { hero: 'Héros', talents: 'Talents', slates: 'Tablettes de Divinité', pactspirits: 'Pactes', follower: 'Suivant', skills: 'Compétences', gear: 'Équipement', config: 'Configuration', summary: 'Résumé' },
     stats: 'Stats', stDps: 'DPS (TorchOfBuilding {v})', stSnap: "Instantané déclaré par l'auteur du code, pas recalculé ici.", stMainDps: 'compétence principale seule',
     stChar: 'Personnage', stDef: 'Défense', stRes: 'Résistances', stHit: 'Coups max', stRec: 'Récupération', stOff: 'Attaque', stSkills: 'Compétences',
     stLevel: 'Niveau', stStr: 'Force', stDex: 'Dextérité', stInt: 'Intelligence', stMove: 'Vitesse de déplacement', stLife: 'Vie', stMana: 'Mana', stEs: "Bouclier d'énergie", stUnsealed: 'non scellée',
     stArmor: 'Armure', stArmorRed: 'réduction des coups phys.', stEva: 'Évasion', stEvade: "chance d'esquive", stAvoid: 'Éviter les dégâts', stAtkBlock: 'Blocage des attaques', stSpBlock: 'Blocage des sorts', stBlockRatio: 'Ratio de blocage', stEhp: 'Réserve EHP',
     stFire: 'Feu', stCold: 'Froid', stLight: 'Foudre', stEro: 'Érosion', stPhys: 'Physique', stOver: 'total {t} % (max {m} %)',
     stLifeRegen: 'Régén. de vie / s', stLifeRegain: 'Regain de vie', stEsRegain: 'Regain de BE', stUps: 'Utilisations / s', stAvgHit: 'Coup moyen', stCrit: 'Chance de critique', stCritDmg: 'Dégâts critiques' },
-  ru: { bnotes: 'Заметки к билду', bnotesBtn: '📝 Заметки к билду', ntab: { hero: 'Герой', talents: 'Таланты', slates: 'Скрижали Божественности', pactspirits: 'Духи пакта', follower: 'Последователь', skills: 'Умения', gear: 'Снаряжение', config: 'Настройки', summary: 'Сводка' },
+  ru: { bnotes: 'Заметки к билду', bnotesBtn: 'Заметки к билду', ntab: { hero: 'Герой', talents: 'Таланты', slates: 'Скрижали Божественности', pactspirits: 'Духи пакта', follower: 'Последователь', skills: 'Умения', gear: 'Снаряжение', config: 'Настройки', summary: 'Сводка' },
     stats: 'Статы', stDps: 'DPS (TorchOfBuilding {v})', stSnap: 'Снимок, заявленный автором кода; здесь не пересчитывается.', stMainDps: 'только основное умение',
     stChar: 'Персонаж', stDef: 'Защита', stRes: 'Сопротивления', stHit: 'Макс. удар', stRec: 'Восстановление', stOff: 'Атака', stSkills: 'Умения',
     stLevel: 'Уровень', stStr: 'Сила', stDex: 'Ловкость', stInt: 'Интеллект', stMove: 'Скорость передвижения', stLife: 'Здоровье', stMana: 'Мана', stEs: 'Энергощит', stUnsealed: 'незапечатано',
     stArmor: 'Броня', stArmorRed: 'снижение физ. удара', stEva: 'Уклонение', stEvade: 'шанс уклонения', stAvoid: 'Избежание урона', stAtkBlock: 'Блок атак', stSpBlock: 'Блок чар', stBlockRatio: 'Доля блока', stEhp: 'Запас EHP',
     stFire: 'Огонь', stCold: 'Холод', stLight: 'Молния', stEro: 'Эрозия', stPhys: 'Физический', stOver: 'всего {t}% (макс. {m}%)',
     stLifeRegen: 'Реген. здоровья / с', stLifeRegain: 'Возврат здоровья', stEsRegain: 'Возврат ЭЩ', stUps: 'Применений / с', stAvgHit: 'Средний удар', stCrit: 'Шанс крита', stCritDmg: 'Урон крита' },
-  zh: { bnotes: '构筑备注', bnotesBtn: '📝 构筑备注', ntab: { hero: '英雄', talents: '天赋', slates: '神格石板', pactspirits: '契灵', follower: '追随者', skills: '技能', gear: '装备', config: '配置', summary: '概要' },
+  zh: { bnotes: '构筑备注', bnotesBtn: '构筑备注', ntab: { hero: '英雄', talents: '天赋', slates: '神格石板', pactspirits: '契灵', follower: '追随者', skills: '技能', gear: '装备', config: '配置', summary: '概要' },
     stats: '属性', stDps: 'DPS（TorchOfBuilding {v}）', stSnap: '由代码作者提供的快照，本站未重新计算。', stMainDps: '仅主技能',
     stChar: '角色', stDef: '防御', stRes: '抗性', stHit: '最大承受伤害', stRec: '恢复', stOff: '进攻', stSkills: '技能',
     stLevel: '等级', stStr: '力量', stDex: '敏捷', stInt: '智慧', stMove: '移动速度', stLife: '生命', stMana: '魔力', stEs: '护盾', stUnsealed: '未封印',
@@ -650,7 +659,7 @@ function gearHtml(v, b) {
   const equippedIds = new Set(Object.values(v.equipped || {}).map(String));
   const spare = (Array.isArray(b.inventory) ? b.inventory : []).filter((i) => i && !worn.has(String(i.id)) && !equippedIds.has(String(i.id)));
   const anyCorr = [...items, ...spare].some((i) => corrodedLines(i).size);
-  const toggle = `<button type="button" class="chip bv-view" data-view="${gearView === 'game' ? 'list' : 'game'}">${esc(vs(gearView === 'game' ? 'viewList' : 'viewGame'))}</button>`;
+  const toggle = `<button type="button" class="btn sm bv-view" data-view="${gearView === 'game' ? 'list' : 'game'}">${esc(vs(gearView === 'game' ? 'viewList' : 'viewGame'))}</button>`;
   const note = anyCorr ? `<p class="muted small bv-corr-note"><span class="corr-mark">◆</span> ${esc(vs('corrLegend'))}</p>` : '';
   const spareHtml = spare.length ? `<details class="bv-fold"><summary>${esc(vs('spare', { n: spare.length }))}</summary><div class="bv-gear">${spare.map((i) => itemCard(i, i.slot)).join('')}</div></details>` : '';
   if (gearView !== 'game') {
@@ -761,7 +770,7 @@ function skillPane() {
   // Emplacements 1 à 5 : rempli, vide (null dans le code TOB) ou verrouillé (absent du code).
   const slot = (i) => {
     const area = ` style="grid-area:s${i + 1}"`;
-    if (i >= raw.length) return `<div class="sk2-slot lock"${area}><span class="sk2-hx"><i aria-hidden="true">🔒</i></span><span class="sk2-sn muted">${esc(vs('locked'))}</span></div>`;
+    if (i >= raw.length) return `<div class="sk2-slot lock"${area}><span class="sk2-hx"><i>${bi('lock')}</i></span><span class="sk2-sn muted">${esc(vs('locked'))}</span></div>`;
     const x = supObj(raw[i]);
     if (!x || !x.name) return `<div class="sk2-slot empty"${area}><span class="sk2-hx"></span><span class="sk2-sn muted">${esc(vs('empty'))}</span></div>`;
     const kind = /\(Magnificent\)/i.test(x.name) ? ' mag' : /\(Noble\)/i.test(x.name) ? ' nob' : /^Activation Medium/i.test(x.name) ? ' am' : '';
@@ -1419,10 +1428,11 @@ async function copyText(text, btn) {
   }
   // Confirmation visible sur le bouton (« ✓ Copié ! » en vert), puis retour au texte d'origine.
   if (btn) {
-    if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+    const lab = btn.querySelector('span') || btn;
+    if (!btn.dataset.label) btn.dataset.label = lab.textContent;
     clearTimeout(btn._copyT);
-    btn.textContent = `✓ ${vs('copied')}`; btn.classList.add('copied');
-    btn._copyT = setTimeout(() => { btn.textContent = btn.dataset.label; btn.classList.remove('copied'); }, 1800);
+    lab.textContent = `✓ ${vs('copied')}`; btn.classList.add('copied');
+    btn._copyT = setTimeout(() => { lab.textContent = btn.dataset.label; btn.classList.remove('copied'); }, 1800);
   }
 }
 
@@ -1433,7 +1443,7 @@ function pastePage(err) {
     <textarea id="bvCode" spellcheck="false" autocomplete="off" placeholder="${esc(vs('pastePh'))}"></textarea>
     <div class="row"><button class="btn primary" id="bvGo">${esc(vs('view'))}</button><span id="bvErr" class="neg">${err ? esc(err) : ''}</span></div>
     <div class="bv-tob"><div><b>${esc(vs('tobTitle'))}</b><p class="muted">${esc(vs('tobText'))}</p></div>
-      <a class="btn primary" href="${TOB_DL}" target="_blank" rel="noopener">⬇ ${esc(vs('tobDl'))}</a></div></div>`;
+      <a class="btn primary" href="${TOB_DL}" target="_blank" rel="noopener">${bi('download')}${esc(vs('tobDl'))}</a></div></div>`;
   const ta = document.getElementById('bvCode');
   const go = async () => {
     // Un lien court collé (…/b/<id>, avec ou sans .tob1) : on l'ouvre.
@@ -1520,13 +1530,13 @@ function headerHtml(v) {
       ${L.length > 1 ? `<div class="bv-lo" role="tablist"><span class="muted small">${esc(vs('loadout'))}</span>${L.map((l, i) => `<button class="chip${i === st.lo ? ' on' : ''}" data-lo="${i}" role="tab" aria-selected="${i === st.lo}">${esc(l.name)}</button>`).join('')}</div>` : ''}
     </div></div>
     <div class="bv-code">
-      <div class="actions"><button class="btn primary bv-copybtn" id="bvCopy" aria-live="polite">📋 ${esc(vs('copyCode'))}</button>${TOB_OPEN && st.share && st.share.id ? `<a class="btn" href="torchofbuilding://import/${esc(st.share.id)}" title="${esc(vs('openTobTip'))}">${esc(vs('openTob'))}</a>` : ''}</div>
+      <div class="actions"><button class="btn primary bv-copybtn" id="bvCopy" aria-live="polite">${bi('copy')}<span>${esc(vs('copyCode'))}</span></button>${TOB_OPEN && st.share && st.share.id ? `<a class="btn" href="torchofbuilding://import/${esc(st.share.id)}" title="${esc(vs('openTobTip'))}">${esc(vs('openTob'))}</a>` : ''}</div>
       <div class="muted small right">${esc(vs('codeHint'))}</div>
       ${st.strict ? '' : `<div class="warn small">${esc(vs('warnLen'))}</div>`}
       <details class="bv-codefold"><summary>${esc(vs('showCode'))}</summary><pre class="codefull" tabindex="0">${esc(st.code)}</pre></details>
       ${TOB_OPEN && TOB_OPEN_MIN && st.share && st.share.id ? `<div class="muted small right">${esc(vs('openTobMin', { v: TOB_OPEN_MIN }))}</div>` : ''}
       ${st.share && st.share.id && st.share.source === 'view' ? pubHtml() : ''}
-      ${st.share && st.share.id ? '' : `<div class="row"><button class="btn" id="bvShare">🔗 ${esc(vs('share'))}</button>${shareId ? '' : `<button class="btn" id="bvNew">${esc(vs('newBuild'))}</button>`}</div>
+      ${st.share && st.share.id ? '' : `<div class="row"><button class="btn" id="bvShare">${bi('link')}${esc(vs('share'))}</button>${shareId ? '' : `<button class="btn" id="bvNew">${esc(vs('newBuild'))}</button>`}</div>
       <div id="bvShareBox"></div>`}
     </div></div>`;
 }
@@ -1536,12 +1546,12 @@ function headerHtml(v) {
 function pubHtml() {
   const s = st.share;
   if (s.public) {
-    return `<div class="bv-pub on"><div class="pubstate"><span class="pubtag">🌐 ${esc(vs('isPublic'))}</span><a href="/b">${esc(vs('seeList'))}</a></div>
+    return `<div class="bv-pub on"><div class="pubstate"><span class="pubtag">${bi('globe')}${esc(vs('isPublic'))}</span><a href="/b">${esc(vs('seeList'))}</a></div>
       ${s.canUnpublish ? `<button class="linkbtn small" id="bvUnpub">${esc(vs('unpublish'))}</button>` : ''}<div id="bvPubErr" class="neg small"></div></div>`;
   }
   // Bouton seulement pour qui peut publier : le compte qui a créé le lien (ou un admin), ou le navigateur qui garde sa
   // clé de retrait. Les autres : une mention discrète. Partage du TOB : rien (il ne peut pas être public).
-  if (s.canPublish || keys()[s.id]) return `<div class="bv-pub"><button class="btn pubbtn" id="bvPub">🌐 ${esc(vs('publish'))}</button><div id="bvPubBox"></div></div>`;
+  if (s.canPublish || keys()[s.id]) return `<div class="bv-pub"><button class="btn pubbtn" id="bvPub">${bi('globe')}${esc(vs('publish'))}</button><div id="bvPubBox"></div></div>`;
   return s.source === 'view' ? `<div class="bv-pub"><p class="muted small pubonly">${esc(vs('pubOnlyAuthor'))}</p></div>` : '';
 }
 
