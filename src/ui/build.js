@@ -50,8 +50,8 @@ const Build = (() => {
     const list = all.filter((b) => (kind === 'followed' ? b.source || b.guide || b.active : !b.source));
     const names = await Promise.all(list.map((b) => Talents.treeNames(b.trees)));
     root().innerHTML = `<div class="tools">
-        ${kind === 'followed' ? `<button class="btn primary" id="bFind">${esc(t('b.findOne'))}</button><span class="muted">${esc(t('b.followHelp'))}</span>`
-          : `<button class="btn primary" id="bNew">${esc(t('b.new'))}</button><button class="btn" id="bFromChar" title="${esc(t('bf.help'))}">${esc(t('bf.button'))}</button><button class="btn" id="bCode">${esc(t('code.import'))}</button><span class="muted">${esc(t('b.help'))}</span>`}
+        ${kind === 'followed' ? `<button class="btn primary" id="bFind">${esc(t('b.findOne'))}</button>`
+          : `<button class="btn primary" id="bNew">${esc(t('b.new'))}</button><button class="btn" id="bFromChar" title="${esc(t('bf.help'))}">${esc(t('bf.button'))}</button><button class="btn" id="bCode">${esc(t('code.import'))}</button>`}
       </div>
       ${kind === 'mine' ? '<div id="bAcct"></div>' : ''}
       <table><thead><tr><th>${esc(t('b.colBuild'))}</th><th>${esc(t('col.class'))}</th><th>${esc(t('b.colTrees'))}</th><th class="r">${esc(t('b.colPoints'))}</th><th>${esc(t('b.colStatus'))}</th></tr></thead><tbody>
@@ -178,8 +178,7 @@ const Build = (() => {
         <button class="btn primary" id="bNew">${esc(t('b.new'))}</button>
       </div>
       <table><thead><tr><th>${esc(t('b.colBuild'))}</th><th>${esc(t('col.class'))}</th><th>${esc(t('b.colTrees'))}</th><th class="r">${esc(t('b.colPoints'))}</th><th>${esc(t('b.colAuthor'))}</th><th class="r">♥</th><th class="r">${esc(t('b.colUpdated'))}</th></tr></thead>
-      <tbody id="bComm"><tr><td colspan="7" class="muted">${esc(t('b.loading'))}</td></tr></tbody></table>
-      <p class="muted small">${esc(t('b.communityHelp'))}</p>`;
+      <tbody id="bComm"><tr><td colspan="7" class="muted">${esc(t('b.loading'))}</td></tr></tbody></table>`;
     $('bNew').onclick = newBuild;
     let timer;
     $('bQ').oninput = (e) => { clearTimeout(timer); timer = setTimeout(() => { filters.q = e.target.value.trim(); loadCommunity(); }, 300); };

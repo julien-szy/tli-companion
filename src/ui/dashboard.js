@@ -1472,7 +1472,7 @@ const Bag = (() => {
     const focus = document.activeElement && document.activeElement.id === 'bagMin';
     v.innerHTML = `
       <div class="bag-head">
-        <div><h2>${esc(t('bag.title'))}</h2><p class="muted">${esc(t('bag.intro'))}</p><p class="muted" style="font-size:12px;margin-top:2px">${esc(t('bag.tip'))}</p></div>
+        <div><h2>${esc(t('bag.title'))}</h2><p class="muted" style="font-size:12px;margin-top:2px">${esc(t('bag.tip'))}</p></div>
         <button class="btn ghost" id="bagRefresh">${esc(t('btn.refresh'))}</button>
       </div>
       <div class="bag-warn"><span class="bw-ico">!</span><div><b>${esc(t('bag.warnTitle'))}</b><p>${esc(d.staleSell ? t(d.staleSell === 1 ? 'bag.warnStale1' : 'bag.warnStale', { n: d.staleSell }) : t('bag.warnText'))}</p></div></div>

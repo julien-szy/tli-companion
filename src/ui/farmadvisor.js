@@ -48,7 +48,7 @@ const FarmAdvisor = (() => {
     const heroId = last && last.hero ? last.hero.id : '';
     const depth = (s && s.farmDepth) || '8-1';
     const known = heroes.filter((h) => h.gameId);
-    const head = `<div class="card fa-head"><h2>${esc(t('fa.forMeTitle'))}</h2><p class="muted">${esc(t('fa.forMeHelp'))}</p>
+    const head = `<div class="card fa-head"><h2>${esc(t('fa.forMeTitle'))}</h2>
       <div class="tools">
         <label>${esc(t('fa.myClass'))} <select id="faHero"><option value="">${esc(t('fa.anyClass'))}</option>${known.map((h) => `<option value="${h.gameId}" ${String(h.gameId) === String(heroId) ? 'selected' : ''}>${esc(h.hero + ' — ' + h.trait)}</option>`).join('')}</select></label>
         <label>${esc(t('fa.myDepth'))} <select id="faDepth">${DEPTHS.map((d) => `<option value="${d}" ${d === depth ? 'selected' : ''}>${esc(t('st.depth_' + d))}</option>`).join('')}</select></label>
@@ -141,7 +141,7 @@ const FarmAdvisor = (() => {
       <span class="muted">${esc(t('fa.range', { lo: num(s.p25), hi: num(s.p75) }))}</span>
       <span>${esc(t('fa.simLine', { perMap: num(s.perMap, 1), cost: num(s.costPerMap, 1), min: num(s.mapMin, 1) }))}</span>
       <span class="muted">${esc(t('fa.basis', { players: s.players, sessions: s.sessions }))}</span></div>` : `<div class="fa-sim"><small class="muted">${esc(label)}</small><span class="muted">${esc(t('fa.simNotEnough'))}</span></div>`);
-    root.innerHTML = `<div class="card fa-head"><h2>${esc(t('fa.simTitle'))}</h2><p class="muted">${esc(t('fa.simHelp'))}</p>${filtersHtml()}
+    root.innerHTML = `<div class="card fa-head"><h2>${esc(t('fa.simTitle'))}</h2>${filtersHtml()}
       <div class="fchips fa-items">${r.available.map((a) => `<button class="fchip ${simItems.includes(a.id) ? 'on' : ''}" data-it="${a.id}">${icon(a.img)}${esc(a.name || '#' + a.id)} <small class="muted">${a.sessions}</small></button>`).join('') || `<span class="muted">${esc(t('fa.noItems'))}</span>`}</div></div>
       <div class="card fa-sims">${res(r.sim, simItems.length ? t('fa.simWith', { n: r.matched }) : t('fa.simAll'))}${simItems.length ? res(r.all, t('fa.simAll')) : ''}</div>
       <p class="muted fa-note">${esc(t('fa.correlation'))}</p>`;

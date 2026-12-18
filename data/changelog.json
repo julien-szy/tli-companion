@@ -1,7 +1,11 @@
 {
   "unreleased": {
-    "en": [],
-    "fr": []
+    "en": [
+      "Less text: the lines that only described the screen are gone from the bag, sessions, builds, farm advisor and settings."
+    ],
+    "fr": [
+      "Moins de texte : les phrases qui décrivaient juste l'écran sont parties du sac, des sessions, des builds, du conseiller de farm et des réglages."
+    ]
   },
   "releases": [
     {
