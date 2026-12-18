@@ -1,13 +1,23 @@
 {
   "unreleased": {
-    "en": [
-      "Less text: the lines that only described the screen are gone from the bag, sessions, builds, farm advisor and settings."
-    ],
-    "fr": [
-      "Moins de texte : les phrases qui décrivaient juste l'écran sont parties du sac, des sessions, des builds, du conseiller de farm et des réglages."
-    ]
+    "en": [],
+    "fr": []
   },
   "releases": [
+    {
+      "version": "2.5.1",
+      "date": "2026-12-17",
+      "en": [
+        "Shorter texts in the bag, sessions, builds, farm advisor and settings. Lines that only described the screen are gone.",
+        "The help texts are rewritten in plainer words.",
+        "The first launch guide no longer says the app is safe for your account. XD didn't make or approve it, so I can't promise that."
+      ],
+      "fr": [
+        "Textes plus courts dans le sac, les sessions, les builds, le conseiller de farm et les réglages. Les phrases qui décrivaient juste l'écran sont parties.",
+        "Les textes d'aide sont réécrits plus simplement.",
+        "Le guide du premier lancement ne dit plus que l'app est sans risque pour ton compte. XD ne l'a ni faite ni approuvée, donc je ne peux pas le promettre."
+      ]
+    },
     {
       "version": "2.5.0",
       "date": "2026-12-17",
