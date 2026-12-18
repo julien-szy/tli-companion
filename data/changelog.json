@@ -5,6 +5,22 @@
   },
   "releases": [
     {
+      "version": "2.5.0",
+      "date": "2026-12-17",
+      "en": [
+        "New look: « Ledger » is the new default theme, dark and light, matching the redesigned tlicompanion.com. Denser tables, aligned numbers, flat panels. If you were on the previous default theme, you switch to it automatically; every other theme is still in Settings.",
+        "Widget: a matching « Ledger » style, compact and on one line, also used by the OBS page. The other widget styles are still there.",
+        "Home, Bag, Stats and Recap: the number tiles are now a single strip of figures. Strategies are a ranked list.",
+        "Interface icons replace the emoji, and texts are shorter."
+      ],
+      "fr": [
+        "Nouveau look : « Registre » est le nouveau thème par défaut, en sombre et en clair, assorti au nouveau tlicompanion.com. Tableaux plus denses, chiffres alignés, panneaux plats. Si tu étais sur l'ancien thème par défaut, tu y passes automatiquement ; tous les autres thèmes restent dans les réglages.",
+        "Widget : un style « Registre » assorti, compact et sur une ligne, utilisé aussi par la page OBS. Les autres styles du widget sont toujours là.",
+        "Accueil, Sac, Stats et Récap : les tuiles de chiffres deviennent une seule bande. Les stratégies sont une liste classée.",
+        "Des icônes remplacent les emoji de l'interface, et les textes sont plus courts."
+      ]
+    },
+    {
       "version": "2.4.8",
       "date": "2026-12-13",
       "en": [
