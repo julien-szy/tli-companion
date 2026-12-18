@@ -307,7 +307,7 @@ let ME = { user: null, validator: false, admin: false };
 const DX = {
   en: {
     colName: 'Name', colKind: 'Category', colType: 'Type', colEntries: 'Entries', colAbout: 'What it holds', colRows: 'Rows', colTable: 'Table', colSource: 'Source', colValue: 'Value', homeFacts: '{n} entries in {k} categories, patch {p}. Free to reuse (CC0).', sortLoaded: 'Sorted among the {n} rows loaded.', sortPage: 'Sorting applies to this page.',
-    statEntries: 'Entries', statKinds: 'Categories', statPatch: 'Game patch', statLicence: 'Licence', browse: 'Browse the data', heroTitle: 'Torchlight: Infinite game data', heroSub: 'Every skill, legendary, item base, talent and pactspirit with its real numbers, level by level. Checked by players, free to reuse, open to developers.',
+    statEntries: 'Entries', statKinds: 'Categories', statPatch: 'Game patch', statLicence: 'Licence', browse: 'Browse the data', heroTitle: 'Torchlight: Infinite game data',
     searchPh: 'Search a skill, a legendary, a talent… e.g. Chain Lightning', tryL: 'Try', entries: '{n} entries', patch: 'Patch {p}', cc0: 'Values free to reuse (CC0)',
     results: '{n} results', noResults: 'Nothing found for “{q}”.', loadMore: 'Show more', all: 'All', tags: 'Tags', moreTags: 'More tags', lessTags: 'Fewer tags',
     catAll: 'All categories', catPick: 'Pick a category, or search every item above.', catN: '{n} items', catPickAffix: 'Pick a category, or search every affix above. Prefix / suffix filters combine with a category.', catNAffix: '{n} affixes', posAll: 'Prefix & suffix', shown: '{a} of {n}', sysMore: 'Show {n} more', sysNone: 'Nothing matches.', sysLoading: 'Loading the tables…', filterIn: 'Search in {t}…', backBuild: '← Back to the build', home: 'Game data', level: 'Level', atLevel: 'Level {n}', details: 'Details', description: 'Description',
@@ -330,7 +330,7 @@ const DX = {
   },
   fr: {
     colName: 'Nom', colKind: 'Catégorie', colType: 'Type', colEntries: 'Entrées', colAbout: 'Ce qu\'on y trouve', colRows: 'Lignes', colTable: 'Table', colSource: 'Source', colValue: 'Valeur', homeFacts: '{n} entrées dans {k} catégories, patch {p}. Libres de réutilisation (CC0).', sortLoaded: 'Tri sur les {n} lignes chargées.', sortPage: 'Le tri porte sur cette page.',
-    statEntries: 'Entrées', statKinds: 'Catégories', statPatch: 'Patch du jeu', statLicence: 'Licence', browse: 'Parcourir les données', heroTitle: 'Données du jeu Torchlight: Infinite', heroSub: 'Chaque compétence, légendaire, base d’objet, talent et pacte avec ses vrais chiffres, niveau par niveau. Vérifié par des joueurs, libre de réutilisation, ouvert aux développeurs.',
+    statEntries: 'Entrées', statKinds: 'Catégories', statPatch: 'Patch du jeu', statLicence: 'Licence', browse: 'Parcourir les données', heroTitle: 'Données du jeu Torchlight: Infinite',
     searchPh: 'Cherche une compétence, un légendaire, un talent… ex. Chain Lightning', tryL: 'Essaie', entries: '{n} entrées', patch: 'Patch {p}', cc0: 'Valeurs libres de réutilisation (CC0)',
     results: '{n} résultats', noResults: 'Rien trouvé pour « {q} ».', loadMore: 'Afficher plus', all: 'Tout', tags: 'Tags', moreTags: 'Plus de tags', lessTags: 'Moins de tags',
     catAll: 'Toutes les catégories', catPick: 'Choisis une catégorie, ou cherche dans tous les objets ci-dessus.', catN: '{n} objets', catPickAffix: 'Choisis une catégorie, ou cherche dans tous les affixes ci-dessus. Le filtre préfixe / suffixe se combine avec une catégorie.', catNAffix: '{n} affixes', posAll: 'Préfixe et suffixe', shown: '{a} sur {n}', sysMore: 'En montrer {n} de plus', sysNone: 'Rien ne correspond.', sysLoading: 'Chargement des tables…', filterIn: 'Chercher dans {t}…', backBuild: '← Revenir au build', home: 'Données du jeu', level: 'Niveau', atLevel: 'Niveau {n}', details: 'Détails', description: 'Description',
@@ -352,7 +352,7 @@ const DX = {
   },
   ru: {
     colName: 'Название', colKind: 'Категория', colType: 'Тип', colEntries: 'Записей', colAbout: 'Что внутри', colRows: 'Строк', colTable: 'Таблица', colSource: 'Источник', colValue: 'Значение', homeFacts: '{n} записей в {k} категориях, патч {p}. Можно свободно использовать (CC0).', sortLoaded: 'Сортировка по {n} загруженным строкам.', sortPage: 'Сортировка в пределах страницы.',
-    statEntries: 'Записей', statKinds: 'Категорий', statPatch: 'Патч игры', statLicence: 'Лицензия', browse: 'Разделы', heroTitle: 'Игровые данные Torchlight: Infinite', heroSub: 'Каждое умение, легендарный предмет, базовый предмет, талант и дух договора с реальными цифрами по уровням. Проверено игроками, свободно для использования, открыто для разработчиков.',
+    statEntries: 'Записей', statKinds: 'Категорий', statPatch: 'Патч игры', statLicence: 'Лицензия', browse: 'Разделы', heroTitle: 'Игровые данные Torchlight: Infinite',
     searchPh: 'Найти умение, легендарку, талант… например Chain Lightning', tryL: 'Попробуйте', entries: '{n} записей', patch: 'Патч {p}', cc0: 'Значения свободны (CC0)',
     results: '{n} результатов', noResults: 'Ничего не найдено по «{q}».', loadMore: 'Показать ещё', all: 'Все', tags: 'Теги', moreTags: 'Больше тегов', lessTags: 'Меньше тегов',
     catAll: 'Все категории', catPick: 'Выберите категорию или ищите по всем предметам выше.', catN: '{n} предм.', catPickAffix: 'Выберите категорию или ищите по всем аффиксам выше. Фильтр префикс / суффикс сочетается с категорией.', catNAffix: '{n} аффикс.', posAll: 'Префикс и суффикс', shown: '{a} из {n}', sysMore: 'Показать ещё {n}', sysNone: 'Ничего не найдено.', sysLoading: 'Загрузка таблиц…', filterIn: 'Поиск: {t}…', backBuild: '← Вернуться к билду', home: 'Игровые данные', level: 'Уровень', atLevel: 'Уровень {n}', details: 'Подробности', description: 'Описание',
@@ -373,7 +373,7 @@ const DX = {
   },
   zh: {
     colName: '名称', colKind: '类别', colType: '类型', colEntries: '条目', colAbout: '内容', colRows: '行数', colTable: '表', colSource: '来源', colValue: '数值', homeFacts: '{k} 个类别共 {n} 条，补丁 {p}。可自由使用（CC0）。', sortLoaded: '仅对已加载的 {n} 行排序。', sortPage: '排序仅限本页。',
-    statEntries: '条目', statKinds: '分类', statPatch: '游戏版本', statLicence: '许可', browse: '浏览数据', heroTitle: '火炬之光：无限 游戏数据', heroSub: '每个技能、传奇、装备基底、天赋和契灵的真实数值，逐级展示。由玩家核对，可自由使用，向开发者开放。',
+    statEntries: '条目', statKinds: '分类', statPatch: '游戏版本', statLicence: '许可', browse: '浏览数据', heroTitle: '火炬之光：无限 游戏数据',
     searchPh: '搜索技能、传奇、天赋…… 例如 Chain Lightning', tryL: '试试', entries: '{n} 条', patch: '版本 {p}', cc0: '数值可自由使用（CC0）',
     results: '{n} 个结果', noResults: '没有找到“{q}”。', loadMore: '显示更多', all: '全部', tags: '标签', moreTags: '更多标签', lessTags: '收起标签',
     catAll: '全部分类', catPick: '选择一个分类，或在上方搜索全部道具。', catN: '{n} 个道具', catPickAffix: '选择一个分类，或在上方搜索全部词缀。前缀 / 后缀筛选可与分类组合。', catNAffix: '{n} 个词缀', posAll: '前缀与后缀', shown: '{a} / {n}', sysMore: '再显示 {n} 条', sysNone: '没有匹配项。', sysLoading: '正在加载数据表…', filterIn: '在{t}中搜索…', backBuild: '← 返回构筑', home: '游戏数据', level: '等级', atLevel: '{n} 级', details: '详情', description: '描述',
@@ -561,7 +561,7 @@ async function pageHome() {
   const grpRow = (g) => `<tr class="grp"><td colspan="4">${esc(g.title)}</td></tr>`;
   root.innerHTML = `
     <section class="dx-home">
-      <h1>${esc(xt('heroTitle'))}</h1><p class="dx-lead">${esc(xt('heroSub'))}</p>
+      <h1>${esc(xt('heroTitle'))}</h1>
       <p class="dx-facts">${facts}</p>
       ${searchBox(`id="dxQ" placeholder="${esc(xt('searchPh'))}" aria-label="${esc(xt('searchPh'))}"`)}
       <p class="dx-try">${esc(xt('tryL'))} ${tries.map((x) => `<a href="/data?q=${encodeURIComponent(x)}" data-try="${esc(x)}">${esc(x)}</a>`).join('')}</p>
@@ -645,7 +645,7 @@ async function pageBrowse(kind, append = false) {
   history.replaceState(null, '', `/data?${url}`);
   if (!$('dxList')) {
     root.innerHTML = `<div id="dxCrumbs"></div>
-      <section class="pagehead dx-listhead"><h1>${esc(r.title)}</h1><p>${esc(r.description || '')}</p></section>
+      <section class="pagehead dx-listhead"><h1>${esc(r.title)}</h1></section>
       <div class="dx-toolbar">${searchBox(`id="dxQ" value="${esc(bst.q)}" placeholder="${esc(xt('filterIn', { t: r.title.toLowerCase() }))}" aria-label="${esc(xt('filterIn', { t: r.title.toLowerCase() }))}"`, true)}<div id="dxPos" class="dx-pills"></div><div id="dxMiss" class="dx-pills"></div></div>
       <div id="dxCats"></div><div id="dxTypes" class="dx-pills dx-subtypes"></div>
       <div id="dxMissBar" class="dx-missbar"></div><div id="dxTags" class="dx-tagbar"></div><p class="dx-foot" id="dxCount"></p><div id="dxList"></div><div class="dx-more" id="dxMore"></div>`;
@@ -699,7 +699,7 @@ async function pageHeroes(q0 = '') {
   const title = kindInfo('hero-trait').title;
   const variants = heroes.flatMap((h) => h.trees.map((t) => ({ h, t, desc: TREE_DESC.get(treeRoot(t).id) || '' })));
   root.innerHTML = `${crumbs([{ label: title }])}
-    <section class="pagehead dx-listhead"><h1>${esc(title)}</h1><p>${esc(hx('sub'))}</p></section>
+    <section class="pagehead dx-listhead"><h1>${esc(title)}</h1></section>
     <div class="dx-toolbar"><label class="dx-search small"><span class="dx-search-ic">${ICO.search}</span><input id="dxQ" type="search" value="${esc(q0)}" placeholder="${esc(hx('search'))}" autocomplete="off"></label><a class="dx-pill dx-misspill" href="/data?k=hero-trait&missing=1">${ICO.flag} ${esc(xt('missingBtn'))}</a></div>
     <div class="hx-vgrid" id="hxGrid"></div>`;
   const norm = (x) => String(x || '').toLowerCase();
@@ -795,7 +795,7 @@ async function pageTalents(q0 = '') {
   const trees = await talentTrees();
   const title = kindInfo('talent').title;
   root.innerHTML = `${crumbs([{ label: title }])}
-    <section class="pagehead dx-listhead"><h1>${esc(title)}</h1><p>${esc(tx2('sub'))}</p></section>
+    <section class="pagehead dx-listhead"><h1>${esc(title)}</h1></section>
     <div class="dx-toolbar"><label class="dx-search small"><span class="dx-search-ic">${ICO.search}</span><input id="dxQ" type="search" value="${esc(q0)}" placeholder="${esc(tx2('search'))}" autocomplete="off"></label>
       <a class="btn small" href="/data?k=talent&all=1">${esc(tx2('allNodes'))}</a><a class="dx-pill dx-misspill" href="/data?k=talent&missing=1">${ICO.flag} ${esc(xt('missingBtn'))}</a></div>
     <div id="txList"></div>`;

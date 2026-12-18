@@ -1,7 +1,7 @@
 // Page « Pourquoi TLI Companion » : ce qui nous distingue (fiabilité du log, vie privée, vraies données, communauté).
 const WY = {
   en: {
-    title: 'Why TLI Companion?', sub: 'A free Torchlight: Infinite companion, built with its players.',
+    title: 'Why TLI Companion?',
     cards: [
       ['log', 'Reliable by design', 'TLI Companion reads the game’s own log file. No screen reading: it works at any resolution, in any game language, in fullscreen or windowed, and never misses a drop because a window was in the way.'],
       ['lock', 'Private by default', 'Nothing about you or your runs leaves your PC unless you turn it on. No screenshots, ever. No memory reading, no injection, no automation: every move is still yours.'],
@@ -13,7 +13,7 @@ const WY = {
     cta: 'Download for Windows', discord: 'Join the Discord',
   },
   fr: {
-    title: 'Pourquoi TLI Companion ?', sub: 'Un compagnon gratuit pour Torchlight: Infinite, construit avec ses joueurs.',
+    title: 'Pourquoi TLI Companion ?',
     cards: [
       ['log', 'Fiable par conception', 'TLI Companion lit le fichier journal du jeu lui-même. Pas de lecture d’écran : il marche à toutes les résolutions, dans toutes les langues du jeu, en plein écran ou fenêtré, et ne rate jamais un drop parce qu’une fenêtre gênait.'],
       ['lock', 'Privé par défaut', 'Rien sur toi ou tes parties ne quitte ton PC sans ton accord. Jamais de capture d’écran. Pas de lecture de la mémoire, pas d’injection, pas d’automatisation : chaque action reste la tienne.'],
@@ -27,7 +27,6 @@ const WY = {
   // Русский (à faire relire par des joueurs natifs)
   ru: {
     title: "Почему TLI Companion?",
-    sub: "Бесплатный помощник для Torchlight: Infinite, созданный вместе с игроками.",
     cards: [["log","Надёжно по своей сути","TLI Companion читает собственный лог-файл игры. Никакого распознавания экрана: работает в любом разрешении, на любом языке игры, в полноэкранном и оконном режиме и никогда не пропустит дроп из-за того, что что-то перекрыло окно."],["lock","Приватно по умолчанию","Ничего о тебе и твоих забегах не покидает твой ПК, пока ты сам это не включишь. Никаких скриншотов — вообще. Никакого чтения памяти, инъекций и автоматизации: каждое действие по-прежнему твоё."],["chart","Советы на основе реальных игр","Стратегии фарма, тир-листы, шансы дропа и ценность каждого компаса — на основе сотен тысяч карт от сотен игроков, по сегодняшним ценам."],["price","Цены, которым можно доверять","Цены, которые игроки видели на аукционе, отдельно для хардкора, а твои собственные проверки всегда в приоритете."],["bolt","Создаётся вместе с тобой","Идеи и баги из Discord часто исправляются в тот же день, а игроков, которые помогают, благодарят в списке изменений."],["free","Бесплатно","Аккаунт не нужен, в приложении нет рекламы. Если нравится — можешь поддержать."]],
     cta: "Скачать для Windows",
     discord: "Присоединиться к Discord",
@@ -35,7 +34,6 @@ const WY = {
   // 简体中文 (à faire relire par des joueurs natifs)
   zh: {
     title: "为什么选 TLI Companion？",
-    sub: "一款免费的火炬之光：无限助手，与玩家共同打造。",
     cards: [["log","可靠的设计","TLI Companion 读取游戏自身的日志文件。不识别屏幕：任何分辨率、任何游戏语言、全屏或窗口模式都能使用，也不会因为窗口遮挡而漏记掉落。"],["lock","默认保护隐私","除非你主动开启，关于你和你刷图的任何数据都不会离开你的电脑。从不截图。不读内存、不注入、不做自动化：每一步操作仍由你亲手完成。"],["chart","建议来自真实对局","刷图攻略、梯队榜、掉落概率和每种罗盘的价值，均来自数百名玩家分享的数十万张地图，并按今日价格计算。"],["price","值得信赖的价格","价格来自玩家在拍卖行所见，专家模式单独统计，且你自己查到的价格始终优先。"],["bolt","与你共同打造","在 Discord 上反馈的想法和 Bug 常常当天修复，提供帮助的玩家会在更新日志中被致谢。"],["free","免费","无需账号，应用内无广告。如果喜欢，欢迎支持。"]],
     cta: "下载 Windows 版",
     discord: "加入 Discord",
@@ -54,6 +52,6 @@ const WICO = {
   free: svg('<path d="M20 12v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-8M2 8h20v4H2zM12 21V8"/><path d="M12 8H8a2.5 2.5 0 1 1 0-5c2.5 0 4 5 4 5zM12 8h4a2.5 2.5 0 1 0 0-5c-2.5 0-4 5-4 5z"/>'),
 };
 document.getElementById('content').innerHTML = `
-  <section class="pagehead"><h1>${esc(W.title)}</h1><p>${esc(W.sub)}</p></section>
+  <section class="pagehead"><h1>${esc(W.title)}</h1></section>
   <ul class="why-list">${W.cards.map(([ico, h, p]) => `<li><span class="why-ico">${WICO[ico] || ''}</span><div><h2>${esc(h)}</h2><p>${esc(p)}</p></div></li>`).join('')}</ul>
   <p class="why-cta"><a class="btn primary big" href="/download">${esc(W.cta)}</a> <a class="btn big" href="https://discord.gg/QCX2XN6BCp" target="_blank" rel="noopener">${esc(W.discord)}</a></p>`;

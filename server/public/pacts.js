@@ -4,7 +4,7 @@
 // sur le compte à la première connexion.
 const P = {
   en: {
-    title: 'Pactspirits', sub: 'Every pactspirit in the game (combat and loot), the loot pactspirits farm routes use the most, and your collection.',
+    title: 'Pactspirits',
     loginT: 'Save your collection to your account', loginP: 'Signed in, TLI Companion fills in your loot pactspirits for you when you share a farm route. Without an account, your collection stays in this browser.',
     signIn: 'Sign in with Google', saved: 'Saved to your account', savedLocal: 'Saved in this browser', saving: 'Saving…',
     search: 'Search a pactspirit', all: 'All', drop: 'Drop pacts', mine: 'My collection', used: 'Used in routes',
@@ -19,7 +19,7 @@ const P = {
     dropTag: 'Drop', r: { Legendary: 'Legendary', Rare: 'Rare', Magic: 'Magic' },
   },
   fr: {
-    title: 'Pactes', sub: 'Tous les pactes du jeu (combat et loot), les pactes de loot les plus utilisés par les routes de farm, et ta collection.',
+    title: 'Pactes',
     loginT: 'Garde ta collection sur ton compte', loginP: 'Connecté, TLI Companion remplit tes pactes de loot à ta place quand tu partages une route de farm. Sans compte, ta collection reste dans ce navigateur.',
     signIn: 'Se connecter avec Google', saved: 'Enregistré sur ton compte', savedLocal: 'Enregistré dans ce navigateur', saving: 'Enregistrement…',
     search: 'Chercher un pacte', all: 'Tous', drop: 'Pactes de loot', mine: 'Ma collection', used: 'Utilisés dans des routes',
@@ -36,7 +36,6 @@ const P = {
   // Русский (à faire relire par des joueurs natifs)
   ru: {
     title: "Pactspirits",
-    sub: "Все pactspirits игры (боевые и на лут), pactspirits на лут, которые чаще всего используют в маршрутах фарма, и твоя коллекция.",
     loginT: "Сохрани коллекцию в аккаунте",
     loginP: "Если ты вошёл, TLI Companion сам подставит твои pactspirits на лут, когда ты делишься маршрутом фарма. Без аккаунта коллекция хранится в этом браузере.",
     signIn: "Войти через Google",
@@ -72,7 +71,6 @@ const P = {
   // 简体中文 (à faire relire par des joueurs natifs)
   zh: {
     title: "契灵",
-    sub: "游戏中的所有契灵（战斗和掉落）、刷图路线最常用的掉落契灵，以及你的收藏。",
     loginT: "将收藏保存到账号",
     loginP: "登录后，分享刷图路线时 TLI Companion 会自动填写你的掉落契灵。未登录时，收藏仅保存在此浏览器中。",
     signIn: "使用 Google 登录",
@@ -181,7 +179,7 @@ function render() {
 }
 
 function frame() {
-  $('content').innerHTML = `<div class="pagehead"><h1>${esc(pt('title'))}</h1><p>${esc(pt('sub'))}</p></div>
+  $('content').innerHTML = `<div class="pagehead"><h1>${esc(pt('title'))}</h1></div>
     ${signed ? '' : `<div class="card pk-login"><div><b>${esc(pt('loginT'))}</b><p class="muted">${esc(pt('loginP'))}</p></div>
       <div class="pk-auth"><a class="btn primary gbtn" href="/auth/google?next=/pacts"><span class="g">G</span>${esc(pt('signIn'))}</a><a class="btn dbtn" href="/auth/discord?next=/pacts">Discord</a><a class="btn sbtn" href="/auth/steam?next=/pacts">Steam</a></div></div>`}
     <div class="pk-tools">

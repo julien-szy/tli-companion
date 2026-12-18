@@ -4,7 +4,7 @@
 // dans le jeu : elle reste valable quand on régénère les données.
 const G = {
   en: {
-    title: 'Path of Progression', sub: 'The in-game Progress goals, track by track and stage by stage. Tick what is done: the guide shows what comes next.',
+    title: 'Path of Progression',
     next: 'Next task', allDone: 'Every stage of this track is done. Well played!', done: 'Done',
     stage: 'Stage {n}', stagesDone: '{d} / {n} stages', tasks: '{d} / {n}', chest: 'Stage reward', doStage: 'Tick the whole stage', undoStage: 'Untick the stage',
     reset: 'Untick this track', resetQ: 'Untick every task of {t}?', open: 'Open',
@@ -13,7 +13,7 @@ const G = {
     rTalent: '+1 talent point', rStar: 'Star Talent', rBuff: 'Path of Progression buff',
   },
   fr: {
-    title: 'Path of Progression', sub: 'Les objectifs « Progress » du jeu, parcours par parcours et palier par palier. Coche ce qui est fait : le guide te montre la suite.',
+    title: 'Path of Progression',
     next: 'Prochaine tâche', allDone: 'Tous les paliers de ce parcours sont faits. Bien joué !', done: "C'est fait",
     stage: 'Palier {n}', stagesDone: '{d} / {n} paliers', tasks: '{d} / {n}', chest: 'Récompense du palier', doStage: 'Cocher tout le palier', undoStage: 'Décocher le palier',
     reset: 'Décocher ce parcours', resetQ: 'Décocher toutes les tâches de {t} ?', open: 'Ouvrir',
@@ -24,7 +24,6 @@ const G = {
   // Русский (à faire relire par des joueurs natifs)
   ru: {
     title: "Path of Progression",
-    sub: "Цели прогресса из игры — по веткам и этапам. Отмечай выполненное: гайд покажет, что дальше.",
     next: "Следующее задание",
     allDone: "Все этапы этой ветки пройдены. Отличная игра!",
     done: "Готово",
@@ -50,7 +49,6 @@ const G = {
   // 简体中文 (à faire relire par des joueurs natifs)
   zh: {
     title: "Path of Progression",
-    sub: "游戏内的进度目标，按路线和阶段逐一列出。勾选已完成的任务：指南会显示下一步。",
     next: "下一个任务",
     allDone: "这条路线的所有阶段都已完成。干得漂亮！",
     done: "已完成",
@@ -121,7 +119,7 @@ function render() {
   const sd = track.stages.filter(stageDone).length;
   const nTasks = tasks.length, dTasks = tasks.filter((x) => done[x.id]).length;
 
-  $('content').innerHTML = `<div class="pagehead"><h1>${esc(gt('title'))}</h1><p>${esc(gt('sub'))}</p></div>
+  $('content').innerHTML = `<div class="pagehead"><h1>${esc(gt('title'))}</h1></div>
     <nav class="gd-tracks">${PROGRESSION.map((x) => {
       const n = x.stages.length, d = x.stages.filter(stageDone).length;
       return `<button class="gd-track${x.key === tab ? ' on' : ''}${d === n ? ' full' : ''}" data-tab="${x.key}"><span>${esc(x.name)}</span><b>${d}/${n}</b></button>`;

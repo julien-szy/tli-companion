@@ -1671,7 +1671,7 @@ ${(e.links || []).map((l) => `<section class="dx-linkgroup"><h2>${h(l.title)}</h
         ? `<p class="dx-foot">Pick a category, or search every ${k === 'affix' ? 'affix' : 'item'} above.</p>${tableA('dx-index dx-catindex', [['Category', '', (g) => nameA(self(`&cat=${encodeURIComponent(g.id)}`), g.icon, g.label)], ['Entries', 'n', (g) => num(g.count)]], C)}`
         : `${C ? `<div class="dx-pills dx-catpills">${pillA(self(''), 'All categories', null, !cur)}${C.filter((g) => g.count || g === cur).map((g) => pillA(self(`&cat=${encodeURIComponent(g.id)}`), g.label, g.count, g === cur)).join('')}</div>` : ''}${types.length > 1 && (!C || cur) ? `<div class="dx-pills dx-subtypes">${pillA(self(catQ), 'All', null, !type)}${types.map((t) => pillA(self(`${catQ}&type=${encodeURIComponent(t.id)}`), t.label, t.count, t.id === type)).join('')}</div>` : ''}${(r.tags || []).length ? `<div class="dx-tagbar"><span class="muted small">Tags</span> ${r.tags.slice(0, 14).map((t) => `<a class="dx-tag${EL.has(t.key) ? ` el-${t.key} tg tg-${t.key}` : ''}" href="${h(self(`&tag=${encodeURIComponent(t.id)}`))}">${h(t.name)} <span>${num(t.count)}</span></a>`).join('')}</div>` : ''}<p class="dx-foot"><span class="num">${num(r.items.length)} of ${num(r.total)}</span></p>${entTable(r.items)}`;
       const html = `${home} <span aria-hidden="true">/</span> ${cur ? `<a href="${h(dataHref(k))}">${h(r.title)}</a> <span aria-hidden="true">/</span> <span class="dx-here">${h(cur.label)}</span>` : `<span class="dx-here">${h(r.title)}</span>`}</nav>
-<section class="pagehead dx-listhead"><h1>${h(r.title)}</h1><p>${h(r.description || '')}</p></section>
+<section class="pagehead dx-listhead"><h1>${h(r.title)}</h1></section>
 <div class="dx-toolbar">${searchA(`Search in ${r.title.toLowerCase()}…`, true)}</div>
 ${body}`;
       return { title, desc: cut(`${r.description || r.title} ${r.total} entries, free API.`, 158), html, canon: dataHref(k) + (cur ? `&cat=${encodeURIComponent(cur.id)}` : '') };
@@ -1679,7 +1679,7 @@ ${body}`;
     if (!k) {
       const K = Entities.kinds(lang).kinds;
       const n = (v) => `<span class="num">${h(v)}</span>`;
-      const html = `<section class="dx-home"><h1>Torchlight: Infinite game data</h1><p class="dx-lead">Every skill, legendary, item base, talent and pactspirit with its real numbers, level by level. Checked by players, free to reuse, open to developers.</p>
+      const html = `<section class="dx-home"><h1>Torchlight: Infinite game data</h1>
 <p class="dx-facts">${n(num(K.reduce((a, x) => a + x.count, 0)))} entries in ${n(K.length)} categories, patch ${n(patch())}. Free to reuse (CC0).</p>
 ${searchA('Search a skill, a legendary, a talent… e.g. Chain Lightning')}
 <p class="dx-try">Try ${['Chain Lightning', 'Hammer of Ash', 'Frost Nova', 'Ring'].map((x) => `<a href="/data?q=${encodeURIComponent(x)}">${h(x)}</a>`).join('')}</p></section>

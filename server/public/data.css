@@ -99,9 +99,9 @@ th[aria-sort="descending"] .dx-sortbtn::after { content: '↓'; }
 /* ================= 3. Accueil /data : titre, recherche, index ================= */
 .dx-home { margin-bottom: var(--s-5); }
 .dx-home h1 { font: 700 var(--fs-30)/var(--lh-tight) var(--f-num); }
-.dx-home .dx-lead { color: var(--soft); max-width: 70ch; margin-top: var(--s-2); }
 .dx-facts { margin-top: var(--s-2); font-size: var(--fs-13); color: var(--muted); }
 .dx-facts .num { font-size: var(--fs-15); font-weight: 600; color: var(--text); }
+.dx-revlink, #rvJump { margin-top: var(--s-3); }
 .dx-search { position: relative; display: block; margin: var(--s-4) 0 var(--s-2); max-width: 720px; }
 .dx-search input { width: 100%; min-height: var(--h-btn-big); padding: 0 48px 0 40px; font-size: var(--fs-15); background: var(--surface); }
 .dx-search-ic { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; display: flex; }

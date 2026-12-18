@@ -8,7 +8,7 @@
 
 const PS = {
   en: {
-    title: 'Public builds', sub: 'Builds that players made public from the build viewer. Pick a hero, a skill or an item to narrow the list, then open a build to copy its TOB1 code.',
+    title: 'Public builds',
     found: 'Found {n} builds', foundOne: 'Found 1 build', of: 'of {n}', search: 'Search a build, an author, a skill, an item…', searchF: 'Search filters…',
     fSkill: 'Main skill', fItem: 'Items', fTrait: 'Traits', showAll: 'Show all ({n})', showLess: 'Show less', reset: 'Reset filters',
     cBuild: 'Build', cHero: 'Hero', cLevel: 'Level', cSkill: 'Main skill', cDps: 'DPS', cItems: 'Key items', cDate: 'Published',
@@ -19,7 +19,7 @@ const PS = {
     cViews: 'Views', oldSeason: 'Old season', oldSeasonT: 'Made before the current season (SS{s}): it may not match the game anymore.', seasonT: 'Made during season {s}', lv: 'Lv {n}', noSkill: 'No main skill',
   },
   fr: {
-    title: 'Builds publics', sub: 'Les builds que les joueurs ont rendus publics depuis la visionneuse. Choisis un héros, une compétence ou un objet pour affiner la liste, puis ouvre un build pour copier son code TOB1.',
+    title: 'Builds publics',
     found: '{n} builds trouvés', foundOne: '1 build trouvé', of: 'sur {n}', search: 'Chercher un build, un auteur, une compétence, un objet…', searchF: 'Chercher un filtre…',
     fSkill: 'Compétence principale', fItem: 'Objets', fTrait: 'Traits', showAll: 'Tout voir ({n})', showLess: 'Voir moins', reset: 'Effacer les filtres',
     cBuild: 'Build', cHero: 'Héros', cLevel: 'Niveau', cSkill: 'Compétence', cDps: 'DPS', cItems: 'Objets clés', cDate: 'Publié',
@@ -30,7 +30,7 @@ const PS = {
     cViews: 'Vues', oldSeason: 'Ancienne saison', oldSeasonT: 'Créé avant la saison en cours (SS{s}) : il peut ne plus correspondre au jeu.', seasonT: 'Créé pendant la saison {s}', lv: 'Niv. {n}', noSkill: 'Pas de compétence principale',
   },
   ru: {
-    title: 'Публичные билды', sub: 'Билды, которые игроки сделали публичными в просмотрщике. Выберите героя, умение или предмет, чтобы сузить список, и откройте билд, чтобы скопировать его код TOB1.',
+    title: 'Публичные билды',
     found: 'Найдено билдов: {n}', foundOne: 'Найден 1 билд', of: 'из {n}', search: 'Поиск билда, автора, умения, предмета…', searchF: 'Поиск фильтров…',
     fSkill: 'Основное умение', fItem: 'Предметы', fTrait: 'Черты', showAll: 'Показать все ({n})', showLess: 'Свернуть', reset: 'Сбросить фильтры',
     cBuild: 'Билд', cHero: 'Герой', cLevel: 'Уровень', cSkill: 'Умение', cDps: 'DPS', cItems: 'Ключевые предметы', cDate: 'Опубликован',
@@ -41,7 +41,7 @@ const PS = {
     cViews: 'Просмотры', oldSeason: 'Прошлый сезон', oldSeasonT: 'Создан до текущего сезона (SS{s}): может уже не соответствовать игре.', seasonT: 'Создан в сезоне {s}', lv: 'Ур. {n}', noSkill: 'Нет основного умения',
   },
   zh: {
-    title: '公开构筑', sub: '玩家在构筑查看器中公开的构筑。选择英雄、技能或装备来筛选列表，然后打开构筑复制其 TOB1 代码。',
+    title: '公开构筑',
     found: '找到 {n} 个构筑', foundOne: '找到 1 个构筑', of: '共 {n} 个', search: '搜索构筑、作者、技能、装备…', searchF: '搜索筛选项…',
     fSkill: '主技能', fItem: '装备', fTrait: '特性', showAll: '显示全部（{n}）', showLess: '收起', reset: '清除筛选',
     cBuild: '构筑', cHero: '英雄', cLevel: '等级', cSkill: '主技能', cDps: 'DPS', cItems: '关键装备', cDate: '发布时间',
@@ -160,7 +160,7 @@ const NARROW = matchMedia('(max-width: 900px)');
 function shell() {
   document.title = `${ps('title')} — TLI Companion`;
   main.innerHTML = `
-    <div class="pb-head"><div><h1>${esc(ps('title'))}</h1><p class="muted">${esc(ps('sub'))}</p></div><a class="btn primary" href="/v">${esc(ps('viewer'))}</a></div>
+    <div class="pb-head"><div><h1>${esc(ps('title'))}</h1></div><a class="btn primary" href="/v">${esc(ps('viewer'))}</a></div>
     <div class="pb-heroes" id="pbHeroes"></div>
     <div class="pb-body">
       <aside class="pb-side" id="pbSide">

@@ -2,14 +2,14 @@
 // la semaine, et le défi de la semaine (stratégie la plus jouée, podium).
 const LG = {
   en: {
-    withBig: 'With big drops: {feh} FE/h ({fe} FE of big drops not counted)', title: 'Season league', sub: 'The best FE/h of shared farm routes, one route per player (at least 10 maps and 20 minutes). Big drops (items worth 100 FE or more each) are not counted: luck doesn’t decide the ranking. Share a route from the app to enter.',
+    withBig: 'With big drops: {feh} FE/h ({fe} FE of big drops not counted)', title: 'Season league', sub: "One route per player, at least 10 maps and 20 minutes. Items worth 100 FE or more each don’t count.",
     season: 'This season', week: 'This week', normal: 'Normal', hc: 'Hardcore', allMaps: 'All maps', allTiers: 'All Timemarks', allDepths: 'All depths',
     challenge: 'Challenge of the week', challengeOn: 'Most played strategy this week: {map}. Best FE/h until Sunday wins the podium!', noChallenge: 'No route shared this week yet: be the first!',
     rank: '#', player: 'Player', cls: 'Class', map: 'Map', feh: 'FE/h', maps: 'Maps', hours: 'Hours', none: 'No route matches these filters yet.',
     join: 'How to enter: in TLI Companion, finish a farm session, then « Share with the community ».',
   },
   fr: {
-    withBig: 'Avec les gros drops : {feh} FE/h ({fe} FE de gros drops non comptés)', title: 'Ligue saisonnière', sub: 'Les meilleurs FE/h des routes de farm partagées, une route par joueur (au moins 10 cartes et 20 minutes). Les gros drops (objets à 100 FE ou plus l’unité) ne comptent pas : la chance ne fait pas le classement. Partage une route depuis l’app pour participer.',
+    withBig: 'Avec les gros drops : {feh} FE/h ({fe} FE de gros drops non comptés)', title: 'Ligue saisonnière', sub: "Une route par joueur, au moins 10 cartes et 20 minutes. Les objets à 100 FE ou plus l’unité ne comptent pas.",
     season: 'Cette saison', week: 'Cette semaine', normal: 'Normal', hc: 'Hardcore', allMaps: 'Toutes les cartes', allTiers: 'Tous les Timemarks', allDepths: 'Toutes les profondeurs',
     challenge: 'Défi de la semaine', challengeOn: 'Stratégie la plus jouée cette semaine : {map}. Le meilleur FE/h jusqu’à dimanche monte sur le podium !', noChallenge: 'Aucune route partagée cette semaine : sois le premier !',
     rank: 'n°', player: 'Joueur', cls: 'Classe', map: 'Carte', feh: 'FE/h', maps: 'Cartes', hours: 'Heures', none: 'Aucune route pour ces filtres pour le moment.',
@@ -19,7 +19,7 @@ const LG = {
   ru: {
     withBig: "С крупным дропом: {feh} FE/h ({fe} FE крупного дропа не учтено)",
     title: "Лига сезона",
-    sub: "Лучший FE/h среди опубликованных маршрутов фарма, один маршрут на игрока (минимум 10 карт и 20 минут). Крупный дроп (предметы от 100 FE за штуку) не учитывается: рейтинг решает не удача. Поделись маршрутом из приложения, чтобы участвовать.",
+    sub: "Один маршрут на игрока, минимум 10 карт и 20 минут. Предметы от 100 FE за штуку не учитываются.",
     season: "Этот сезон",
     week: "Эта неделя",
     normal: "Обычный",
@@ -44,7 +44,7 @@ const LG = {
   zh: {
     withBig: "含大额掉落：{feh} FE/h（未计入 {fe} FE 大额掉落）",
     title: "赛季联赛",
-    sub: "分享的刷图路线中最高的 FE/h，每位玩家取一条路线（至少 10 张地图、20 分钟）。大额掉落（单价 100 FE 及以上的物品）不计入：排名不靠运气。在应用中分享路线即可参赛。",
+    sub: "每位玩家取一条路线，至少 10 张地图、20 分钟。单价 100 FE 及以上的物品不计入。",
     season: "本赛季",
     week: "本周",
     normal: "普通",
