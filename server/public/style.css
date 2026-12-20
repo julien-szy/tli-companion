@@ -201,7 +201,7 @@ tr.click:hover td { background: var(--raised); }
 /* ============================== 5. En-tête, pied de page, recherche ============================== */
 header.site { position: sticky; top: 0; z-index: 50; height: var(--h-header); display: flex; align-items: center; gap: var(--s-4); padding: 0 var(--s-5); background: var(--bg); border-bottom: var(--bw) solid var(--rule); }
 header.site .brand { display: flex; align-items: center; gap: var(--s-2); font-weight: 600; font-size: var(--fs-15); text-decoration: none; white-space: nowrap; color: var(--text); }
-header.site .logo { width: 22px; height: 22px; }
+header.site .logo { width: 32px; height: 32px; filter: drop-shadow(0 0 8px rgba(255,138,61,.35)); }
 header.site .site-menu { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--s-4); height: 100%; }
 header.site nav { display: flex; height: 100%; align-items: stretch; }
 header.site nav > a, header.site nav .devnav > summary { display: flex; align-items: center; gap: var(--s-1); padding: 0 10px; color: var(--muted); text-decoration: none; font-weight: 500; font-size: var(--fs-14); white-space: nowrap; border-bottom: var(--bw-active) solid transparent; border-top: var(--bw-active) solid transparent; }

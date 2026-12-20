@@ -441,7 +441,6 @@ const ICON = {
   close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   chev: '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
   // Marque : la flamme du Flame Elementium, à plat dans la couleur de marque.
-  flame: '<svg class="logo" viewBox="0 0 24 24" fill="var(--fe)" aria-hidden="true"><path d="M12 2c1 4 5 5.5 5 11a5 5 0 0 1-10 0c0-2.4 1-3.8 2.2-5 .2 1.6.9 2.7 2 3.2C10.6 8 11.4 5 12 2z"/></svg>',
 };
 function setTheme(light) {
   light = !!light;
@@ -474,7 +473,7 @@ function renderLayout() {
     const on = (yes) => (yes ? ' class="on"' : '');
     const rankOn = ['strategies', 'strategy', 'league'].includes(page) || /^\/(strategies|league|s\/)/.test(location.pathname);
     header.innerHTML = `
-      <a class="brand" href="/" aria-label="TLI Companion">${ICON.flame}<span>TLI Companion</span></a>
+      <a class="brand" href="/" aria-label="TLI Companion"><img class="logo" src="/logo.svg" width="32" height="32" alt=""><span>TLI Companion</span></a>
       <div class="site-menu" id="siteMenu">
       <nav aria-label="Main">${link('/meta', 'navMeta', 'meta')}${link('/b', 'navPublicBuilds', 'pbuilds')}<span id="tobNav" hidden>${link('/builds/', 'navBuilds', 'builds')}${link('/guides', 'navGuides', 'guides')}</span><details id="rankNav" class="devnav"><summary${on(rankOn)}>${esc(t('navRank'))}${ICON.chev}</summary><div class="devmenu">${link('/league', 'navRankLeague', 'league')}${link('/strategies', 'navStrategies', 'strategies')}</div></details>${link('/prices', 'navPrices', 'prices')}${link('/pacts', 'navPacts', 'pacts')}<span id="guideNav"${PAGES_OFF ? ' hidden' : ''}>${link('/guide', 'navGuide', 'guide')}</span>${link('/download', 'navDownload', 'download')}<details id="devNav" class="devnav"><summary${on(/^\/(api|data)(\/|$)/.test(location.pathname))}>${esc(t('navDev'))}${ICON.chev}</summary><div class="devmenu"><a href="/data">${esc(t('navDevData'))}</a><a href="/data/review" id="devNavReview" hidden>${esc(t('navDevReview'))}</a><a href="/api">${esc(t('navApi'))}</a></div></details><details id="adminNav" class="devnav" hidden><summary${on(/^\/admin(\/|$)/.test(location.pathname))}>${esc(t('navAdmin'))}${ICON.chev}</summary><div class="devmenu"><a href="/admin/api-keys">${esc(t('navAdminKeys'))}</a><a href="/data/review#rvAdmin">${esc(t('navAdminData'))}</a><a href="/admin/stats">${esc(t('navAdminStats'))}</a></div></details></nav>
       <div class="right"><button type="button" class="gs-btn" id="gsBtn" aria-haspopup="dialog" aria-label="${esc(t('srchLabel'))}" title="${esc(t('srchLabel'))} (/ or Ctrl+K)">${SEARCH_SVG}<span class="gs-ph">${esc(t('srchBtn'))}</span><kbd>/</kbd></button><select class="lang" id="leagueSwitch" aria-label="League"></select><select class="lang" id="langSwitch" aria-label="Language"></select><button type="button" class="icon-btn" id="themeSwitch"></button><a class="acc-btn${page === 'account' ? ' on' : ''}" id="accBtn" href="/account" aria-label="${esc(t('navAccount'))}">${ICON.user}<span>${esc(t('navAccount'))}</span></a></div>
