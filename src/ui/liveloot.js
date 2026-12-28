@@ -8,6 +8,8 @@ const LiveLoot = (() => {
 
   // Étiquette et boutons d'une ligne ajoutée (flux Live et onglet Objets).
   function tools(i) {
+    // Ardoise : son prix à elle, dans la fenêtre de prix de l'objet.
+    if (i.copy) return `${i.own ? ` <span class="tag">${esc(t('loot.edited'))}</span>` : ''} <button class="btn mini" data-ll="copy" data-key="${esc(i.key)}" data-id="${i.id}">${esc(t('pe.copy'))}</button>`;
     if (!i.added || !i.key) return '';
     lines.set(i.key, i);
     return ` <span class="tag">${esc(t('loot.added'))}</span>`
@@ -71,6 +73,7 @@ const LiveLoot = (() => {
     if (!b) return;
     const op = b.dataset.ll, key = b.dataset.key;
     if (op === 'more') { showAll = true; render(view); return; }
+    if (op === 'copy') { openPriceChart(+b.dataset.id, { kind: 'live', sp: null, key }); return; }
     if (op === 'edit') { const l = lines.get(key); if (l) editModal(l, async (v) => { await tli.liveLoot('edit', { key, ...v }); refresh(true); }); return; }
     b.disabled = true;
     await tli.liveLoot(op, { key, id: +b.dataset.id || undefined });

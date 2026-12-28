@@ -38,6 +38,8 @@ contextBridge.exposeInMainWorld('tli', {
   reportAddLoot: (id, it) => ipcRenderer.invoke('reportAddLoot', id, it),
   reportRemoveLoot: (id, key) => ipcRenderer.invoke('reportRemoveLoot', id, key),
   reportEditLoot: (id, key, patch) => ipcRenderer.invoke('reportEditLoot', id, key, patch),
+  slateCopies: (itemId, reportId) => ipcRenderer.invoke('slateCopies', itemId, reportId),
+  reportCopyPrice: (id, key, price) => ipcRenderer.invoke('reportCopyPrice', id, key, price),
   liveLoot: (op, arg) => ipcRenderer.invoke('liveLoot', op, arg),
   sessionPrice: (itemId, price) => ipcRenderer.invoke('sessionPrice', itemId, price),
   unpricedLoot: () => ipcRenderer.invoke('unpricedLoot'),

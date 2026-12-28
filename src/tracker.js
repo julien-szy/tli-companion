@@ -93,6 +93,8 @@ class Tracker extends EventEmitter {
     this.equipped = new Map(); // emplacement -> { base, gold }
     this.equipHints = new Map(); // base -> { gold, ts }
     this.slots = new Map();
+    this.uidAt = new Map();      // emplacement -> { base, uid } des ardoises (écrit avant la ligne du sac)
+    this.slatesOut = new Set();  // ardoises sorties du sac : leur retour n'est pas un nouveau drop
     this.snapshotReady = false;
     this.lastInitTs = 0;
     this.initPages = new Set();
@@ -145,6 +147,7 @@ class Tracker extends EventEmitter {
     else if (s.pauseAuto) { s.pausedMs = (s.pausedMs || 0) + Math.max(0, now - s.pausedAt); s.pausedAt = null; s.pauseAuto = false; }
     s.lastActivity = now;
     this.session = s;
+    this._fillCopies();
     const run = s.currentRun;
     // Chrono de la zone en cours : le temps app fermée n'y compte pas.
     if (run && run.segs && run.segSince != null) { this._segClock(run, Math.max(run.segSince, savedAt)); run.segSince = now; }
@@ -227,7 +230,9 @@ class Tracker extends EventEmitter {
   // Valeur totale du sac au prix actuel.
   netWorth() {
     let v = 0;
-    for (const { id, num } of this.slots.values()) if (this.visible(id)) v += num * this.sellPrice(id);
+    const own = new Map(); // ardoises avec leur propre prix
+    for (const c of this.copies()) if (c.price != null && c.uid) own.set(c.uid, c);
+    for (const { id, num, uid } of this.slots.values()) if (this.visible(id)) v += uid && own.has(uid) ? this.copyItem(own.get(uid)).unit : num * this.sellPrice(id);
     return v;
   }
 
@@ -332,6 +337,7 @@ class Tracker extends EventEmitter {
       if (ev.ts > s.lastActivity) s.lastActivity = ev.ts;
     }
     switch (ev.type) {
+      case 'slateUid': if (ev.op === 'set') this.uidAt.set(`${ev.page}:${ev.slot}`, { base: ev.base, uid: ev.uid }); return;
       case 'bagInit': return this._onInit(ev);
       case 'bagModify': return this._onModify(ev);
       case 'bagRemove': return this._onRemove(ev);
@@ -417,7 +423,9 @@ class Tracker extends EventEmitter {
         return;
       // Prix vu avec des affixes cochés : prix de ce drop pour la session (si l'objet est dans le loot).
       case 'priceFiltered': {
-        if (this.replay || !this.session.recording || !(this.session.loot[ev.id] > 0 || this.addedLines().some((e) => e.id === ev.id && e.price == null)) || !this.visible(ev.id)) return;
+        if (this.replay || !this.session.recording) return;
+        if (this.isSlate(ev.id)) return this._slateFiltered(ev);
+        if (!(this.session.loot[ev.id] > 0 || this.addedLines().some((e) => e.id === ev.id && e.price == null)) || !this.visible(ev.id)) return;
         const sorted = [...ev.prices].sort((a, b) => a - b);
         const p = sorted[Math.floor(0.1 * (sorted.length - 1))];
         if (p > 0) { this.setSessionPrice(ev.id, p); this.emit('filteredPrice', { id: ev.id, price: p }); }
@@ -443,7 +451,7 @@ class Tracker extends EventEmitter {
         if (key.startsWith(ev.page + ':')) this.slots.delete(key);
       }
     }
-    this.slots.set(`${ev.page}:${ev.slot}`, { id: ev.id, num: ev.num });
+    this.slots.set(`${ev.page}:${ev.slot}`, this._slot(ev));
     if (!this.snapshotReady) {
       this.snapshotReady = true;
       this.emit('changed');
@@ -453,19 +461,20 @@ class Tracker extends EventEmitter {
   _onModify(ev) {
     const key = `${ev.page}:${ev.slot}`;
     const old = this.slots.get(key);
-    this.slots.set(key, { id: ev.id, num: ev.num });
+    const cur = this._slot(ev);
+    this.slots.set(key, cur);
     // Sans instantané, on ne connaît pas l'ancienne valeur d'un emplacement inconnu.
     if (!old && !this.snapshotReady) return;
     if (this.proto && PICK_PROTOS.has(this.proto)) {
       if (old && old.id === ev.id) { if (ev.num > old.num) this._delta(ev.id, ev.num - old.num, ev.ts); }
-      else this._delta(ev.id, ev.num, ev.ts);
+      else this._delta(ev.id, ev.num, ev.ts, cur.uid);
       return;
     }
-    if (old && old.id === ev.id) {
+    if (old && old.id === ev.id && (!old.uid || !cur.uid || old.uid === cur.uid)) {
       this._delta(ev.id, ev.num - old.num, ev.ts);
     } else {
-      if (old) this._delta(old.id, -old.num, ev.ts);
-      this._delta(ev.id, ev.num, ev.ts);
+      if (old) this._delta(old.id, -old.num, ev.ts, old.uid);
+      this._delta(ev.id, ev.num, ev.ts, cur.uid);
     }
   }
 
@@ -473,16 +482,24 @@ class Tracker extends EventEmitter {
     const key = `${ev.page}:${ev.slot}`;
     const old = this.slots.get(key);
     this.slots.delete(key);
-    if (old) this._delta(old.id, -old.num, ev.ts);
+    if (old) this._delta(old.id, -old.num, ev.ts, old.uid);
+  }
+  _slot(ev) {
+    const u = this.uidAt.get(`${ev.page}:${ev.slot}`);
+    return { id: ev.id, num: ev.num, ...(u && u.base === ev.id ? { uid: u.uid } : {}) };
   }
 
-  _delta(id, delta, ts) {
+  _delta(id, delta, ts, uid) {
     if (this.replay || !delta) return;
     if (this.proto && IGNORED_PROTOS.has(this.proto)) return;
     // Équipement : seul un vrai ramassage au sol peut être un drop de légendaire. Un équipement retiré (changement
     // de stuff en carte) revient au sac par Push2 : ce n'est pas un drop.
     const picked = !!(this.proto && PICK_PROTOS.has(this.proto));
-    if (picked) id = this._legendSlate(id);
+    // Ardoise qui sort du sac (vendue, posée, rangée) : pas une perte de loot. Si elle revient, pas un nouveau drop.
+    const back = delta > 0 && !!uid && (this.slatesOut.has(uid) || this.copies().some((c) => c.uid === uid));
+    if (picked || back || (delta < 0 && uid)) id = this._legendSlate(id);
+    const moved = this.isSlate(id) && (delta < 0 || back);
+    if (uid) { if (delta < 0) this.slatesOut.add(uid); else this.slatesOut.delete(uid); }
     // Balise utilisée (même hors session) : sert à relier les Star Shards à une région et au rappel « déjà à 80 ».
     if (delta < 0) {
       const it = this.items.get(+id);
@@ -504,7 +521,7 @@ class Tracker extends EventEmitter {
       addQty(s.cost, id, delta);
       if (run) addQty(run.cost, id, delta);
       else addQty(s.pendingCost, id, delta);
-    } else if (this.proto && LOOT_PROTOS.has(this.proto) && !this.zone.hub && run) {
+    } else if (this.proto && LOOT_PROTOS.has(this.proto) && !this.zone.hub && run && !moved) {
       cat = 'loot';
       const seg = this._seg(run);
       addQty(s.loot, id, delta);
@@ -514,6 +531,10 @@ class Tracker extends EventEmitter {
       cat = 'other';
       addQty(s.other, id, delta);
     }
+    // Ardoise : un exemplaire par drop, avec son propre prix si le joueur en donne un.
+    let key = null, out = null;
+    if (cat === 'loot' && this.isSlate(id)) key = this._addCopies(run, run.seg || 0, +id, delta, ts, uid);
+    else if (moved && uid) for (const c of this.copies()) if (c.uid === uid) { c.out = delta < 0; out = c.key; }
     // Prisme ramassé en carte : le widget demande s'il est violet ou doré (seulement si les deux prix diffèrent).
     if (cat === 'loot' && delta > 0 && run && (this.items.get(+id) || {}).type === PRISM_TYPE && this.prismPrices(id)) {
       s.prismPicks = s.prismPicks || [];
@@ -532,7 +553,7 @@ class Tracker extends EventEmitter {
         s.gearPicks.splice(i, 1);
       }
     }
-    const entry = { ts, id, delta, cat, proto: this.proto || '-', zone: run ? run.name : 'hideout' };
+    const entry = { ts, id, delta, cat, proto: this.proto || '-', zone: run ? run.name : 'hideout', ...(key ? { key } : {}), ...(out ? { out } : {}) };
     s.feed.push(entry);
     if (s.feed.length > 5000) s.feed.splice(0, s.feed.length - 5000);
     this.emit('delta', entry);
@@ -547,6 +568,12 @@ class Tracker extends EventEmitter {
       for (const [, it] of this.items.items || []) if (it.base) this._legendBases.add(it.base);
     }
     return this._legendBases.has(+id);
+  }
+  // Toutes les ardoises (légendaires 1xxx, celles des dieux 26xxxx) : lignes aléatoires, donc un prix par exemplaire.
+  // Les bases d'équipement ont aussi des numéros en 1xxx : seul un légendaire connu compte.
+  isSlate(id) {
+    if (+id >= SLATE_BASE && +id < SLATE_BASE + 10000) return true;
+    return +id >= 1000 && +id < 10000 && (!this.items.known || this.items.known(+id)) && (this.items.get(+id) || {}).type === LEGEND_TYPE;
   }
   _legendSlate(id) {
     const n = +id - SLATE_BASE;
@@ -676,7 +703,7 @@ class Tracker extends EventEmitter {
     const s = this.session;
     if (!s.recording) return { wait: [], chosen: [], dismissed: 0 };
     const rows = new Map();
-    const place = (p) => { const run = this._runAt(p.run); const sg = run && run.segs && run.segs[p.seg]; return p.seg > 0 && sg ? sg.zone : run ? run.name : null; };
+    const place = (p) => this._place(this._runAt(p.run), p.seg);
     for (const p of (s.gearPicks || []).slice().reverse()) {
       if (p.gold != null || !p.key) continue;
       const k = `${p.base}|${p.run}|${p.seg}`;
@@ -699,6 +726,7 @@ class Tracker extends EventEmitter {
   // price : prix tapé pour cette ligne ; null = prix de l'objet (session, manuel, marché). pick : légendaire choisi
   // dans la liste des pièces à identifier. Ces lignes ne sont jamais mêlées à loot (id -> quantité, lu dans le log) :
   // c'est ce qui les garde hors des stats partagées.
+  _place(run, seg) { const sg = run && run.segs && run.segs[seg]; return seg > 0 && sg ? sg.zone : run ? run.name : null; }
   _runAt(startedAt) {
     const s = this.session;
     return s.currentRun && s.currentRun.startedAt === startedAt ? s.currentRun : s.runs.find((r) => r.startedAt === startedAt) || null;
@@ -761,6 +789,65 @@ class Tracker extends EventEmitter {
     return { id: e.id, name: it.name, img: it.img, qty: e.qty, unit, price: typed ? e.price : this.unitPrice(e.id),
       source: typed ? 'session' : this.priceSource(e.id), value: ignored ? 0 : e.qty * unit, ...(ignored ? { ignored: true } : {}),
       added: true, key: e.key, ts: e.ts, ...(e.pick ? { pick: true } : {}) };
+  }
+  // ---------- Exemplaires d'ardoise ----------
+  // run.copies = [{ key, id, ts, seg, uid, price, out }] : un par ardoise comptée dans run.loot (qui garde la quantité
+  // lue dans le log). price : prix de cet exemplaire seulement ; absent = prix normal de l'objet. out : sortie du sac.
+  copies(s = this.session) { return [].concat(...(s.runs || []).map((r) => r.copies || []), (s.currentRun && s.currentRun.copies) || []); }
+  _addCopies(run, seg, id, n, ts, uid) {
+    let key = null;
+    run.copies = run.copies || [];
+    for (let k = 0; k < Math.min(n, 100); k++) run.copies.push({ key: key = newKey(), id, ts, seg, ...(uid ? { uid } : {}) });
+    return key;
+  }
+  // Session d'une version d'avant : exemplaires recréés d'après le loot.
+  _fillCopies() {
+    const s = this.session;
+    for (const run of s.runs.concat(s.currentRun || [])) {
+      (run.segs || [{ loot: run.loot }]).forEach((sg, seg) => {
+        for (const id of Object.keys(sg.loot || {}).filter((k) => this.isSlate(k))) {
+          const n = sg.loot[id] - (run.copies || []).filter((c) => c.id === +id && c.seg === seg).length;
+          if (n > 0) this._addCopies(run, seg, +id, n, run.startedAt);
+        }
+      });
+    }
+  }
+  // Prix d'un seul exemplaire (null = retour au prix normal).
+  setCopyPrice(key, price) {
+    const c = this.copies().find((x) => x.key === key);
+    if (!c || !this.session.recording) return false;
+    const v = cleanLine(1, price).price;
+    if (v == null && price != null && price !== '') return false;
+    if (v == null) delete c.price; else c.price = v;
+    this._curve = null;
+    this.emit('changed');
+    return true;
+  }
+  // Prix cherché avec des affixes cochés : celui d'une ardoise précise. Retenu seulement s'il n'y a pas de doute.
+  _slateFiltered(ev) {
+    const id = this._legendSlate(ev.id), l = this.copies().filter((c) => c.id === +id && !c.out);
+    if (l.length !== 1) return;
+    const sorted = [...ev.prices].sort((a, b) => a - b), p = sorted[Math.floor(0.1 * (sorted.length - 1))];
+    if (p > 0 && this.setCopyPrice(l[0].key, p)) this.emit('filteredPrice', { id: +id, price: p });
+  }
+  copyItem(c) {
+    const it = this.items.get(c.id), own = c.price != null && !this.marketOnly;
+    const price = own ? c.price : this.unitPrice(c.id), unit = price * (1 - this.taxRate()), ignored = this.ignored(c.id, price);
+    return { id: c.id, name: it.name, img: it.img, qty: 1, unit, price, source: own ? 'session' : this.priceSource(c.id),
+      value: ignored ? 0 : unit, ...(ignored ? { ignored: true } : {}), copy: true, own, key: c.key, ts: c.ts,
+      ...((this.session.priceEdits || {})[c.id] != null ? { sp: this.session.priceEdits[c.id] } : {}) };
+  }
+  copyList() {
+    const s = this.session;
+    return [].concat(...[s.currentRun, ...s.runs].filter(Boolean).map((run) => (run.copies || []).filter((c) => this.visible(c.id)).map((c) => ({ ...this.copyItem(c), run: run.startedAt, zone: this._place(run, c.seg) }))))
+      .sort((a, b) => b.ts - a.ts);
+  }
+  // Ce que les prix à l'unité changent par rapport au prix normal.
+  copiesGap(copies) {
+    let v = 0;
+    if (this.marketOnly) return v;
+    for (const c of copies || []) if (c.price != null) v += this.copyItem(c).value - this.copyItem({ ...c, price: null }).value;
+    return v;
   }
   addedValue(lines) { let v = 0; for (const e of lines || []) v += this.addedItem(e).value; return v; }
 
@@ -892,6 +979,8 @@ class Tracker extends EventEmitter {
     const e = (this.session.priceEdits = this.session.priceEdits || {});
     if (price == null || price === '' || !Number.isFinite(+price) || +price < 0) delete e[+id];
     else e[+id] = +price;
+    // Ardoises : « Appliquer à toutes » remplace aussi les prix donnés un par un.
+    if (e[+id] != null) for (const c of this.copies()) if (c.id === +id) delete c.price;
     this._curve = null;
     this.emit('changed');
   }
@@ -901,6 +990,8 @@ class Tracker extends EventEmitter {
     if (!s.recording) return [];
     const ids = new Set(Object.keys(s.loot).filter((k) => s.loot[k] > 0).map(Number));
     for (const e of this.addedLines()) if (e.price == null) ids.add(e.id);
+    const copies = this.copies();
+    for (const id of [...ids]) if (this.isSlate(id) && copies.some((c) => c.id === id) && copies.every((c) => c.id !== id || c.price != null)) ids.delete(id);
     return [...ids].filter((k) => this.visible(k) && k !== FE
       && !NO_PROFIT_TYPES.has((this.items.get(k) || {}).type) && !/^Bound /i.test(this.items.get(k).name || '') // objets liés : invendables
       && !(this.unitPrice(k) > 0));
@@ -908,7 +999,8 @@ class Tracker extends EventEmitter {
   unpricedList() {
     const qty = Object.fromEntries(this.unpriced().map((id) => [id, this.session.loot[id] || 0]));
     for (const e of this.addedLines()) if (e.price == null && e.id in qty) qty[e.id] += e.qty;
-    return this.itemList(qty);
+    // Ardoises : une ligne par exemplaire.
+    return this.itemList(qty).filter((i) => !this.isSlate(i.id)).concat(this.copyList().filter((c) => c.id in qty && !c.own));
   }
 
   // Taxe de l'hôtel des ventes (réglage « valeurs après taxe ») : ce qu'on vend rapporte le prix moins la
@@ -938,11 +1030,10 @@ class Tracker extends EventEmitter {
 
   // Objet de loot hors des seuils choisis : « ignorer ce qui vaut moins de X FE » (petit loot) ou « plus de Y FE »
   // (gros loot rare, pour ne pas fausser le FE/h d'une stratégie avec un drop exceptionnel). Pas compté dans le profit.
-  ignored(id) {
+  ignored(id, unit = this.unitPrice(+id)) {
     if (+id === FE) return false;
     const min = +this.settings.minLootValue || 0, max = +this.settings.maxLootValue || 0;
     if (!(min > 0) && !(max > 0)) return false;
-    const unit = this.unitPrice(+id);
     return (min > 0 && unit < min) || (max > 0 && unit >= max);
   }
   lootValueOf(qtyMap) {
@@ -1017,32 +1108,40 @@ class Tracker extends EventEmitter {
   }
 
   runSummary(run, now = Date.now()) {
-    const added = run.added || [], inSeg = (i) => added.filter((e) => (e.seg || 0) === i);
-    const lootV = this.lootValueOf(run.loot) + this.addedValue(added);
+    const added = run.added || [], copies = run.copies || [];
+    const inSeg = (i) => added.filter((e) => (e.seg || 0) === i), copiesIn = (i) => copies.filter((c) => c.seg === i);
+    const lootV = this.lootValueOf(run.loot) + this.addedValue(added) + this.copiesGap(copies);
     const costV = this.valueOf(run.cost);
     const end = run.endedAt || now;
     const segs = run.segs || [];
     const cur = segs[run.seg || 0];
     return {
       // Sous-carte en cours (pendant la carte) et loot par zone (cartes avec au moins une sous-carte).
-      sub: !run.endedAt && run.seg > 0 && cur ? { zone: cur.zone, loot: this.lootValueOf(cur.loot) + this.addedValue(inSeg(run.seg)) } : null,
-      parts: segs.length > 1 ? segs.map((sg, i) => ({ zone: sg.zone, loot: this.lootValueOf(sg.loot) + this.addedValue(inSeg(i)),
-        items: this._withAdded(this.itemList(sg.loot), inSeg(i)).filter((i) => i.qty > 0 && i.value > 0).slice(0, 12) })) : null,
+      sub: !run.endedAt && run.seg > 0 && cur ? { zone: cur.zone, loot: this.lootValueOf(cur.loot) + this.addedValue(inSeg(run.seg)) + this.copiesGap(copiesIn(run.seg)) } : null,
+      parts: segs.length > 1 ? segs.map((sg, i) => ({ zone: sg.zone, loot: this.lootValueOf(sg.loot) + this.addedValue(inSeg(i)) + this.copiesGap(copiesIn(i)),
+        items: this._withAdded(this.itemList(sg.loot), inSeg(i), copiesIn(i)).filter((i) => i.qty > 0 && i.value > 0).slice(0, 12) })) : null,
       name: run.name, zones: run.zones, startedAt: run.startedAt, endedAt: run.endedAt,
       node: run.node || null, heroId: run.heroId ?? null,
       modifierCount: Object.values(run.modifiers || {}).reduce((a, b) => a + b, 0),
       durationMs: this.runMs(run, now),
       loot: lootV, cost: costV, profit: lootV + costV,
-      items: this._withAdded(this.itemList(run.loot), added).concat(this.itemList(run.cost)),
+      items: this._withAdded(this.itemList(run.loot), added, copies).concat(this.itemList(run.cost)),
     };
   }
 
   // Objets sans nom (« Item #1234 ») : masqués partout tant que le joueur ne leur a pas donné de nom.
   visible(id) { return !this.items.known || this.items.known(+id); }
 
-  // Liste d'objets avec les lignes ajoutées à la main, triée par valeur.
-  _withAdded(list, lines) {
-    return lines && lines.length ? list.concat(lines.map((e) => this.addedItem(e))).sort((a, b) => Math.abs(b.value) - Math.abs(a.value)) : list;
+  // Liste d'objets avec les lignes ajoutées à la main, et les ardoises qui ont leur propre prix sorties du lot commun,
+  // triée par valeur.
+  _withAdded(list, lines, copies) {
+    const own = this.marketOnly ? [] : (copies || []).filter((c) => c.price != null);
+    if (!own.length && !(lines && lines.length)) return list;
+    for (const c of own) {
+      const row = list.find((i) => i.id === c.id && !i.added && !i.copy && i.qty > 0);
+      if (row) { row.qty--; row.value = row.ignored ? 0 : row.qty * row.unit; }
+    }
+    return list.filter((i) => i.qty).concat((lines || []).map((e) => this.addedItem(e)), own.map((c) => this.copyItem(c))).sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
   }
 
   itemList(qtyMap) {
@@ -1061,10 +1160,11 @@ class Tracker extends EventEmitter {
     const now = Date.now();
     const s = this.session;
     const mode = this.settings.mode;
-    const added = this.addedLines();
-    const lootV = this.lootValueOf(s.loot) + this.addedValue(added);
+    const added = this.addedLines(), copies = this.copies();
+    const lootV = this.lootValueOf(s.loot) + this.addedValue(added) + this.copiesGap(copies);
     const costV = this.valueOf(s.cost);
-    const otherV = this.gainValueOf(s.other);
+    // Ardoise sortie du sac : elle part au prix qui lui a été donné, pas au prix normal.
+    const otherV = this.gainValueOf(s.other) - copies.reduce((v, c) => v + (c.out && c.price != null ? c.price - this.unitPrice(c.id) : 0), 0);
     const farmProfit = lootV + costV;
     const profit = mode === 'all' ? farmProfit + otherV : farmProfit;
 
@@ -1102,13 +1202,13 @@ class Tracker extends EventEmitter {
     for (const m of [s.loot].concat(mode === 'all' ? [s.other] : [])) {
       for (const id in m) if (m[id] > 0) addQty(gains, id, m[id]);
     }
-    const topDrops = this._withAdded(this.itemList(gains), added).filter((i) => i.value > 0).slice(0, 15);
+    const topDrops = this._withAdded(this.itemList(gains), added, copies).filter((i) => i.value > 0).slice(0, 15);
     // Même chose pour la carte en cours (ou la dernière carte au repaire).
     const mapRun = s.currentRun || s.runs[0];
     // Dans une sous-carte : seulement son loot (le total de la carte revient à la sortie).
     const inSub = s.currentRun && s.currentRun.seg > 0 && s.currentRun.segs;
     const mapAdded = mapRun ? (mapRun.added || []).filter((e) => !inSub || (e.seg || 0) === s.currentRun.seg) : [];
-    const mapDrops = mapRun ? this._withAdded(this.itemList(inSub ? s.currentRun.segs[s.currentRun.seg].loot : mapRun.loot), mapAdded)
+    const mapDrops = mapRun ? this._withAdded(this.itemList(inSub ? s.currentRun.segs[s.currentRun.seg].loot : mapRun.loot), mapAdded, mapRun ? (mapRun.copies || []).filter((c) => !inSub || c.seg === s.currentRun.seg) : [])
       .filter((i) => i.qty > 0 && i.value > 0).slice(0, 15) : [];
 
     return {
@@ -1166,7 +1266,11 @@ class Tracker extends EventEmitter {
     const it = this.items.get(e.id);
     const line = e.key ? this.addedLines().find((x) => x.key === e.key) : null;
     if (line) { const a = this.addedItem(line); return { ...e, name: it.name, img: it.img, unit: a.unit, source: a.source, value: a.value, added: true, qty: a.qty, price: a.price, pick: !!a.pick }; }
-    const unit = this.priceFor(e.id, e.delta);
+    const copy = e.key ? this.copies().find((x) => x.key === e.key) : null;
+    if (copy) { const c = this.copyItem(copy); return { ...e, name: it.name, img: it.img, unit: c.unit, source: c.source, value: c.value, copy: true, own: c.own, price: c.price }; }
+    // Ardoise vendue ou rangée : elle part au prix qui lui a été donné.
+    const gone = e.out ? this.copies().find((x) => x.key === e.out && x.price != null) : null;
+    const unit = gone ? gone.price : this.priceFor(e.id, e.delta);
     return { ...e, name: it.name, img: it.img, unit, source: this.priceSource(e.id), value: e.delta * unit };
   }
 
@@ -1179,7 +1283,8 @@ class Tracker extends EventEmitter {
     return {
       ...this.snapshot(),
       runs: s.runs.map((r) => this.runSummary(r)),
-      items: this._withAdded(this.itemList(merged), this.addedLines()),
+      items: this._withAdded(this.itemList(merged), this.addedLines(), this.copies().filter((c) => this.settings.mode !== 'all' || !c.out)),
+      copies: this.copyList(),
       gear: this.gearView(),
       feed: s.feed.filter((e) => this.visible(e.id)).slice(-1000).reverse().map((e) => this._feedEntry(e)),
     };

@@ -1080,6 +1080,9 @@ aside.side .util.discord svg { color: #7983f5; }
 .pe-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .pe-row input { width: 130px; }
 .pe-box p { font-size: 12px; margin: 0; }
+.pe-copies { display: flex; flex-direction: column; gap: 6px; max-height: 190px; overflow: auto; }
+.pe-copies .eu-row { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.pe-copies em { font-style: normal; }
 .al-res { display: flex; flex-direction: column; gap: 2px; max-height: 240px; overflow: auto; }
 .al-it { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; background: transparent; border: 1px solid transparent; color: var(--text); text-align: left; cursor: pointer; font: inherit; }
 .al-it:hover { background: rgba(0,0,0,.05); }
