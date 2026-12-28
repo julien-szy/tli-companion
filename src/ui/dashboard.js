@@ -138,6 +138,7 @@ $('feedbackBtn').onclick = () => {
 tli.onNavigate((nav) => {
   if (nav.startsWith('session:')) { showTab('sessions'); openSession(nav.slice(8)); }
   else if (nav === 'unpriced') { showTab('items'); unpricedModal(); }
+  else if (nav === 'identify') { showTab('live'); LiveLoot.open(); }
   else if (nav.startsWith('endsession:')) { const id = nav.slice(11); showTab('sessions'); openSession(id).then(() => endSessionModal(id)); }
   else showTab(nav);
 });
@@ -171,13 +172,13 @@ async function endSessionModal(id) {
   const summary = `<p class="muted">${esc(t('end.summary', { maps: r.totals.runs, profit: fe(r.totals.profit, true), hour: fe(r.totals.perHourReal), time: dur(r.totals.realMs) }))}</p>`;
   let tag = r.strategyTag || '';
   // Loot sans prix : le joueur peut leur en donner un (prix de cette session seulement).
-  const unpriced = (r.loot || []).filter((i) => i.qty > 0 && !i.added && !(i.unit > 0) && i.source !== 'fe' && !/^Bound /i.test(i.name || ''));
+  const unpriced = (r.loot || []).filter((i) => i.qty > 0 && !(i.unit > 0) && i.source !== 'fe' && !/^Bound /i.test(i.name || ''));
   const unpricedBox = () => (unpriced.length ? `<div class="end-unpriced"><p>${esc(t('end.unpriced', { n: unpriced.length }))}</p>
-    ${unpriced.slice(0, 12).map((i) => `<label class="eu-row">${icon(i.img)}<span>${esc(i.name)} <em class="muted">×${nf0.format(i.qty)}</em></span><input type="number" min="0" step="any" data-eu="${i.id}" placeholder="${esc(t('pe.ph'))}"></label>`).join('')}</div>` : '');
+    ${unpriced.slice(0, 12).map((i) => `<label class="eu-row">${icon(i.img)}<span>${esc(i.name)} <em class="muted">×${nf0.format(i.qty)}</em></span><input type="number" min="0" step="any" data-eu="${i.id}"${i.added ? ` data-ek="${esc(i.key)}"` : ''} placeholder="${esc(t('pe.ph'))}"></label>`).join('')}</div>` : '');
   const saveUnpriced = async () => {
     for (const inp of document.querySelectorAll('[data-eu]')) {
       const v = inp.value.trim().replace(',', '.');
-      if (v !== '' && +v >= 0) await tli.reportPrice(id, +inp.dataset.eu, +v);
+      if (v !== '' && +v >= 0) await (inp.dataset.ek ? tli.reportEditLoot(id, inp.dataset.ek, { price: +v }) : tli.reportPrice(id, +inp.dataset.eu, +v));
     }
   };
   const simple = () => {
@@ -466,7 +467,7 @@ function lootSection(r) {
       <ul class="loot-legend">${parts.map((p, k) => `<li data-k="${k}"><i style="background:${p.color}"></i><span>${esc(p.name)}</span><b>${fe(p.value)}</b><em>${pct(p.value)}</em></li>`).join('')}</ul>
     </div>
     <table class="loot-table"><thead><tr><th>${esc(t('col.item'))}</th><th class="r">${esc(t('col.qty'))}</th><th class="r">${esc(t('col.unit'))}</th><th class="r">${esc(t('col.value'))}</th><th class="r">%</th></tr></thead><tbody>
-      ${rows.map((i) => `<tr ${i.added ? '' : `data-item="${i.id}" data-report="${r.id}"${i.edited ? ` data-sp="${i.price}"` : ''}`} class="${i.ignored ? 'ignored' : ''}${i.added ? '' : ' editable'}" title="${esc(i.ignored ? t('items.ignored') : i.added ? '' : t('loot.editTip'))}"><td>${icon(i.img)}${esc(i.name)}${i.added ? ` <span class="tag">${esc(t('loot.added'))}</span> <button class="btn mini" data-unloot="${esc(i.key)}">${esc(t('loot.remove'))}</button>` : i.edited ? ` <span class="tag">${esc(t('loot.edited'))}</span>` : ''}</td><td class="r">${qty(i.qty)}</td><td class="r muted">${unit(i.unit)}</td><td class="r ${cls(i.value)}">${fe(i.value, true)}</td><td class="r muted">${pct(i.value)}</td></tr>`).join('')}
+      ${rows.map((i) => `<tr ${i.added ? '' : `data-item="${i.id}" data-report="${r.id}"${i.edited ? ` data-sp="${i.price}"` : ''}`} class="${i.ignored ? 'ignored' : ''}${i.added ? '' : ' editable'}" title="${esc(i.ignored ? t('items.ignored') : i.added ? '' : t('loot.editTip'))}"><td>${icon(i.img)}${esc(i.name)}${i.added ? ` <span class="tag">${esc(t('loot.added'))}</span> <button class="btn mini" data-edloot="${esc(i.key)}">${esc(t('loot.edit'))}</button> <button class="btn mini" data-unloot="${esc(i.key)}">${esc(t('loot.remove'))}</button>` : i.edited ? ` <span class="tag">${esc(t('loot.edited'))}</span>` : ''}</td><td class="r">${qty(i.qty)}</td><td class="r muted">${unit(i.unit)}</td><td class="r ${cls(i.value)}">${fe(i.value, true)}</td><td class="r muted">${pct(i.value)}</td></tr>`).join('')}
     </tbody></table>
     ${old ? `<p class="muted" style="margin-top:8px">${esc(t('loot.old'))}</p>` : ''}</div>`;
 }
@@ -475,6 +476,8 @@ function bindLootSection(r) {
   if (!box) return;
   $('lootAdd').onclick = () => addLootModal(r.id);
   box.querySelectorAll('[data-unloot]').forEach((b) => (b.onclick = async () => { await tli.reportRemoveLoot(r.id, b.dataset.unloot); openSession(r.id); }));
+  box.querySelectorAll('[data-edloot]').forEach((b) => (b.onclick = () => LiveLoot.editModal(r.loot.find((i) => i.key === b.dataset.edloot),
+    async (v) => { await tli.reportEditLoot(r.id, b.dataset.edloot, v); openSession(r.id); })));
   if (!$('lootCsv')) return;
   // Survol d'une part ou d'une ligne de la légende : les deux s'allument ensemble.
   const hl = (k) => box.querySelectorAll('[data-k]').forEach((el) => el.classList.toggle('dim', k != null && el.dataset.k !== k));
@@ -768,7 +771,7 @@ const WIDGET_GROUPS = [
   ['wc.g.map', ['now']],
   ['wc.g.stats', ['session', 'perHour', 'maps']],
   ['wc.g.line', ['avg', 'avgTime', 'cost', 'total']],
-  ['wc.g.other', ['tartarus', 'sandlord', 'sandgoods', 'drops']],
+  ['wc.g.other', ['tartarus', 'sandlord', 'sandgoods', 'drops', 'identify']],
 ];
 function renderWidgetCfg(s) {
   const box = $('wCfg');
@@ -1146,7 +1149,7 @@ async function refresh(force) {
     if (tab === 'history') renderHistory(await tli.getHistory());
     else {
       const d = await tli.getFull();
-      if (tab === 'live') renderFeed(d.feed);
+      if (tab === 'live') { LiveLoot.render(d); renderFeed(d.feed); }
       if (tab === 'runs') renderRuns(d.current, d.runs);
       if (tab === 'items') renderItems(d.items);
     }
@@ -1161,7 +1164,7 @@ function renderFeed(feed) {
   const html = rows.map((e) => {
     const k = `${e.ts}|${e.id}|${e.delta}`;
     const isNew = seenFeed && !seenFeed.has(k);
-    return `<tr class="${isNew ? 'new' : ''}"><td class="muted">${clock(e.ts)}</td><td>${icon(e.img)}${esc(e.name)}</td><td class="r">${qty(e.delta)}</td><td class="r muted">${unit(e.unit)}</td><td class="r ${cls(e.value)}">${fe(e.value, true)}</td><td><span class="tag ${e.cat}">${esc(t('type.' + e.cat))}</span></td><td class="muted">${esc(e.proto)}</td><td class="muted">${esc(zoneLabel(e.zone))}</td></tr>`;
+    return `<tr class="${isNew ? 'new' : ''}"><td class="muted">${clock(e.ts)}</td><td>${icon(e.img)}${esc(e.name)}${LiveLoot.tools(e)}</td><td class="r">${qty(e.delta)}</td><td class="r muted">${unit(e.unit)}</td><td class="r ${cls(e.value)}">${fe(e.value, true)}</td><td><span class="tag ${e.cat}">${esc(t('type.' + e.cat))}</span></td><td class="muted">${esc(e.proto)}</td><td class="muted">${esc(zoneLabel(e.zone))}</td></tr>`;
   }).join('') || `<tr><td colspan="8" class="muted">${esc(t('live.empty'))}</td></tr>`;
   if ($('feed').dataset.h !== html) { $('feed').innerHTML = html; $('feed').dataset.h = html; }
   seenFeed = now;
@@ -1186,7 +1189,7 @@ function renderRuns(current, runs) {
 }
 
 function renderItems(list) {
-  $('itemList').innerHTML = list.map((i) => `<tr data-item="${i.id}"${i.sp != null ? ` data-sp="${i.sp}"` : ''} class="${i.ignored ? 'ignored' : ''}" title="${i.ignored ? esc(t('items.ignored')) : ''}"><td>${icon(i.img)}${esc(i.name)}</td><td class="r">${qty(i.qty)}</td><td class="r muted">${unit(i.unit)}</td><td><span class="tag">${esc(srcLabel(i.source))}</span></td><td class="r ${cls(i.value)}">${fe(i.value, true)}</td></tr>`).join('')
+  $('itemList').innerHTML = list.map((i) => `<tr${i.added && !i.pick ? '' : ` data-item="${i.id}"`}${i.sp != null ? ` data-sp="${i.sp}"` : ''} class="${i.ignored ? 'ignored' : ''}" title="${i.ignored ? esc(t('items.ignored')) : ''}"><td>${icon(i.img)}${esc(i.name)}${LiveLoot.tools(i)}</td><td class="r">${qty(i.qty)}</td><td class="r muted">${unit(i.unit)}</td><td><span class="tag">${esc(srcLabel(i.source))}</span></td><td class="r ${cls(i.value)}">${fe(i.value, true)}</td></tr>`).join('')
     || `<tr><td colspan="5" class="muted">${esc(t('items.empty'))}</td></tr>`;
 }
 
@@ -1668,10 +1671,10 @@ async function unpricedModal() {
     modal(''); refresh(true);
   };
 }
-// Ajouter un loot à la main dans une session enregistrée (légendaire, objet que le log n'a pas vu).
+// Ajouter un loot à la main : dans une session enregistrée, ou dans la session en cours (reportId null).
 function addLootModal(reportId) {
   let picked = null;
-  modal(`<h1>${esc(t('loot.addTitle'))}</h1><p class="muted">${esc(t('loot.addHelp'))}</p>
+  modal(`<h1>${esc(t(reportId ? 'loot.addTitle' : 'loot.liveTitle'))}</h1><p class="muted">${esc(t(reportId ? 'loot.addHelp' : 'loot.liveHelp'))}</p>
     <div class="body end-form" style="min-height:0">
       <input id="alQ" placeholder="${esc(t('loot.search'))}" autocomplete="off">
       <div id="alRes" class="al-res"></div>
@@ -1701,6 +1704,7 @@ function addLootModal(reportId) {
     if (!picked) { $('alMsg').textContent = t('loot.pick'); return; }
     const price = +String($('alPrice').value).replace(',', '.');
     if ($('alPrice').value === '' || !(price >= 0)) { $('alMsg').textContent = t('pe.bad'); return; }
+    if (!reportId) { await tli.liveLoot('add', { id: picked.id, qty: +$('alQty').value || 1, price }); modal(''); refresh(true); return; }
     await tli.reportAddLoot(reportId, { id: picked.id, qty: +$('alQty').value || 1, price });
     modal(''); openSession(reportId);
   };

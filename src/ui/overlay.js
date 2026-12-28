@@ -132,6 +132,7 @@ let dropsSort = 'recent';
 $('dropsSwitch').onclick = () => tli.action('dropsSort', DROP_MODES[(DROP_MODES.indexOf(dropsSort) + 1) % DROP_MODES.length]);
 $('btnLock').onclick = () => tli.action('lock', true);
 $('unpriced').onclick = () => tli.action('dashboard', 'unpriced');
+$('gearWait').onclick = () => tli.action('dashboard', 'identify');
 let prismId = null;
 $('prismPurple').onclick = () => prismId && tli.action('prismRarity', { id: prismId, gold: false });
 $('prismGold').onclick = () => prismId && tli.action('prismRarity', { id: prismId, gold: true });
@@ -282,6 +283,9 @@ tli.onState((s) => {
   const np = recording ? s.unpriced || 0 : 0;
   $('unpriced').hidden = !np;
   if (np) { $('unpriced').textContent = t('ov.unpriced', { n: np }); $('unpriced').title = t('ov.unpricedTip'); }
+  const gw = recording ? s.gearWaiting || 0 : 0; // pièces de la carte à identifier
+  $('gearWait').hidden = !gw;
+  if (gw) { $('gearWait').textContent = t('ov.identify', { n: gw }); $('gearWait').title = t('ov.identifyTip'); }
   const hcView = !!(s.viewHc ?? s.hardcore); // ligue affichée (Réglages › Général › Ligue)
   $('hcNote').hidden = !hcView;
   if (hcView) { $('hcNote').textContent = t('hc.badge'); $('hcNote').title = t('hc.tip'); }

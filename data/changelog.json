@@ -1,7 +1,11 @@
 {
   "unreleased": {
-    "en": [],
-    "fr": []
+    "en": [
+      "Live tab: add an item by hand during a session. When a piece of gear drops, you can also pick which legendary it was from the list for its base. Both count in your profit and FE/h right away and stay out of the shared stats."
+    ],
+    "fr": [
+      "Onglet Live : ajoute un objet à la main pendant la session. Quand une pièce d'équipement tombe, tu peux aussi choisir quel légendaire c'était dans la liste de sa base. Les deux comptent tout de suite dans ton profit et ton FE/h, et restent hors des stats partagées."
+    ]
   },
   "releases": [
     {

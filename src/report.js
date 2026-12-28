@@ -2,13 +2,21 @@
 // c'est ce document qui est sauvegardé localement et, si le joueur accepte, partagé.
 // Il ne contient aucun identifiant de joueur.
 const crypto = require('crypto');
-const { isHardcoreSeason } = require('./tracker');
+const { isHardcoreSeason, cleanLine } = require('./tracker');
+const { FE_ID } = require('./parser');
 
 const REPORT_VERSION = 1;
 
-function buildReport(sess, tracker, { appVersion, title = '' } = {}) {
+// La session est déjà fermée dans le tracker : on la remet le temps du calcul, pour garder les prix choisis pour elle.
+function buildReport(sess, tracker, opts) {
+  const cur = tracker.session;
+  tracker.session = sess;
+  try { return makeReport(sess, tracker, opts); } finally { tracker.session = cur; }
+}
+function makeReport(sess, tracker, { appVersion, title = '' } = {}) {
   const runs = sess.runs.slice().reverse(); // ordre chronologique
-  const lootV = tracker.lootValueOf(sess.loot);
+  const added = tracker.addedLines(sess);
+  const lootV = tracker.lootValueOf(sess.loot) + tracker.addedValue(added);
   const costV = tracker.valueOf(sess.cost);
   const otherV = tracker.gainValueOf(sess.other);
   const profit = lootV + costV;
@@ -54,7 +62,8 @@ function buildReport(sess, tracker, { appVersion, title = '' } = {}) {
 
   const usedIds = new Set([...Object.keys(sess.loot), ...Object.keys(sess.cost)]);
   const prices = {};
-  for (const id of usedIds) prices[id] = tracker.unitPrice(+id);
+  // Envoyés avec une session publiée : prix du marché, jamais un prix tapé par le joueur.
+  tracker.withMarket(() => { for (const id of usedIds) prices[id] = tracker.unitPrice(+id); });
 
   // Mode de jeu : Hardcore si la plupart des cartes ont été jouées avec un perso de la saison Hardcore
   // (null = inconnu, sessions d'avant la 1.1.16 ou saison pas encore lue dans le log).
@@ -94,13 +103,13 @@ function buildReport(sess, tracker, { appVersion, title = '' } = {}) {
         .map((i) => ({ ...i, perMap: runs.length ? -i.qty / runs.length : 0 })),
       modifiers: modifiers.slice(0, 80),
     },
-    loot: marketLoot(tracker, sess.loot), // tout le loot (liste et export CSV de la fiche ; le site n'en garde que 120)
+    loot: marketLoot(tracker, sess.loot).concat(addedLoot(tracker, sess)).sort((a, b) => Math.abs(b.value) - Math.abs(a.value)), // tout le loot (liste et export CSV de la fiche ; le site n'en garde que 120)
     runs: runs.map((r) => {
       const s = tracker.runSummary(r);
       return {
         name: s.name, node: s.node, startedAt: s.startedAt, durationMs: s.durationMs,
         loot: s.loot, cost: s.cost, profit: s.profit,
-        top: s.items.filter((i) => i.qty > 0).slice(0, 5).map((i) => ({ id: i.id, qty: i.qty, value: i.value })),
+        top: s.items.filter((i) => i.qty > 0).slice(0, 5).map((i) => ({ id: i.id, qty: i.qty, value: i.value, ...(i.added ? { added: true } : {}) })),
         items: Object.fromEntries(Object.entries(r.loot).filter(([, q]) => q > 0)), // pour recalculer après un prix modifié
         modifiers: r.modifiers || {},
       };
@@ -125,9 +134,21 @@ function marketLoot(tracker, loot) {
   return list;
 }
 
+// Lignes ajoutées pendant la session (à la main, ou légendaire choisi par le joueur) : mêmes entrées « added » que
+// l'ajout après coup, avec la carte où elles comptent (run = heure de début de la carte).
+function addedLoot(tracker, sess) {
+  const line = (e, run) => {
+    const { id, name, img, qty, unit, price, value, ignored, key } = tracker.addedItem(e);
+    return { id, name, img, qty, unit, price, value, added: true, key, ...(ignored ? { ignored } : {}), ...(run ? { run: run.startedAt } : {}) };
+  };
+  return (sess.added || []).map((e) => line(e)).concat(...sess.runs.map((r) => (r.added || []).map((e) => line(e, r))));
+}
+
 // ---------- Modifications après coup (prix d'un drop, loot ajouté à la main) ----------
 // Le prix tapé est un prix de vente : la taxe de l'hôtel des ventes s'applique comme pour le reste du loot.
-const sellUnit = (r, price) => price * (1 - ((r.totals && r.totals.taxRate) || 0));
+const sellUnit = (r, price, id) => (+id === FE_ID ? price : price * (1 - ((r.totals && r.totals.taxRate) || 0)));
+// Ligne ajoutée pendant une carte : sa valeur est aussi dans cette carte.
+const inRun = (i, delta) => (i.run ? (run) => (run.startedAt === i.run ? delta : 0) : null);
 
 function applyDelta(r, delta, perRun) {
   const t = r.totals;
@@ -160,7 +181,7 @@ function setReportPrice(r, id, price) {
     if (i.oIgnored) i.ignored = true; else delete i.ignored;
     delete i.edited; delete i.oUnit; delete i.oValue; delete i.oIgnored;
   } else {
-    i.unit = sellUnit(r, +price); i.value = i.qty * i.unit; i.edited = true; i.price = +price;
+    i.unit = sellUnit(r, +price, i.id); i.value = i.qty * i.unit; i.edited = true; i.price = +price;
     delete i.ignored;
   }
   if (!i.edited) delete i.price;
@@ -174,7 +195,7 @@ function setReportPrice(r, id, price) {
 function addReportLoot(r, it) {
   const qty = Math.max(1, Math.round(+it.qty || 1));
   const price = Math.max(0, +it.price || 0);
-  const unit = sellUnit(r, price);
+  const unit = sellUnit(r, price, it.id);
   r.loot = r.loot || [];
   r.loot.push({ id: +it.id, name: it.name, img: it.img || null, qty, unit, price, value: qty * unit, added: true, key: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) });
   applyDelta(r, qty * unit);
@@ -184,7 +205,20 @@ function removeReportLoot(r, key) {
   const k = (r.loot || []).findIndex((x) => x.added && x.key === key);
   if (k < 0) return false;
   const [i] = r.loot.splice(k, 1);
-  applyDelta(r, -i.value);
+  applyDelta(r, -i.value, inRun(i, -i.value));
+  return true;
+}
+// Quantité et prix d'un loot ajouté à la main.
+function editReportLoot(r, key, patch = {}) {
+  const i = (r.loot || []).find((x) => x.added && x.key === key);
+  const v = cleanLine(patch.qty, patch.price);
+  if (!i || (v.qty == null && v.price == null)) return false;
+  const old = i.value;
+  if (v.qty != null) i.qty = v.qty;
+  if (v.price != null) { i.price = v.price; i.unit = sellUnit(r, v.price, i.id); delete i.ignored; }
+  i.value = i.ignored ? 0 : i.qty * i.unit;
+  applyDelta(r, i.value - old, inRun(i, i.value - old));
+  r.loot.sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
   return true;
 }
 
@@ -204,17 +238,20 @@ function sharedView(r) {
 // main), cartes et totaux recalculés en conséquence.
 function publicView(r) {
   const c = JSON.parse(JSON.stringify(r));
+  const unitOf = {}; // prix du marché des objets dont le joueur a changé le prix
   for (const i of c.loot || []) {
-    if (i.added) { applyDelta(c, -i.value); continue; }
+    if (i.added) { applyDelta(c, -i.value, inRun(i, -i.value)); continue; }
     if (i.mValue == null) continue;
     const oldUnit = i.ignored ? 0 : i.unit;
     const newUnit = i.mValue ? i.mUnit : 0;
     applyDelta(c, i.mValue - i.value, (run) => (run.items && run.items[i.id] ? run.items[i.id] * (newUnit - oldUnit) : 0));
+    unitOf[i.id] = newUnit;
     i.unit = i.mUnit; i.value = i.mValue;
     for (const k of ['mUnit', 'mValue', 'oUnit', 'oValue', 'oIgnored', 'edited', 'price']) delete i[k];
   }
+  for (const run of c.runs || []) if (run.top) run.top = run.top.filter((x) => !x.added).map((x) => (x.id in unitOf ? { ...x, value: x.qty * unitOf[x.id] } : x));
   c.loot = (c.loot || []).filter((i) => !i.added).sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
   return c;
 }
 
-module.exports = { buildReport, REPORT_VERSION, setReportPrice, addReportLoot, removeReportLoot, sharedView, publicView };
+module.exports = { buildReport, REPORT_VERSION, setReportPrice, addReportLoot, removeReportLoot, editReportLoot, sharedView, publicView };

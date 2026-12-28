@@ -35,6 +35,9 @@ const isHardcoreSeason = (id) => id != null && id % 100 === 31;
 // Quand le joueur regarde la pièce, le jeu calcule la comparaison et écrit « SetPlayerEquipment(BaseId, GoldId) » :
 // GoldId = le légendaire (0 pour une pièce rare). On relie les deux s'ils arrivent moins de 30 min après.
 const GEAR_HINT_MS = 30 * 60 * 1000;
+// Pièce rare regardée deux fois de suite : le jeu répète la même annonce, sans dire de quelle pièce il s'agit.
+const GEAR_REPEAT_MS = 10 * 1000;
+const GEAR_PICKS_MAX = 200;
 // Ardoises de divinité légendaires : base 26xxxx = 260000 + numéro du légendaire (261005 -> 1005).
 const SLATE_BASE = 260000;
 const { FE_ID: FE } = require('./parser'); // Flame Elementium : toujours compté, même sous le seuil
@@ -58,6 +61,15 @@ function modeOf(zone, sub = false) {
 function addQty(obj, id, delta) {
   obj[id] = (obj[id] || 0) + delta;
   if (Math.abs(obj[id]) < 1e-9) delete obj[id];
+}
+
+// Clé d'une pièce ou d'une ligne ajoutée : l'heure d'abord, pour que l'ordre des clés soit celui des actions.
+let keySeq = 0;
+const newKey = () => Date.now().toString(36).padStart(9, '0') + (keySeq = (keySeq + 1) % 46656).toString(36).padStart(3, '0') + Math.random().toString(36).slice(2, 6);
+// Quantité et prix tapés par le joueur (null = pas une valeur utilisable).
+function cleanLine(qty, price) {
+  const q = Math.round(+qty), p = price == null || price === '' ? NaN : +price;
+  return { qty: q >= 1 && q <= 1e9 ? q : null, price: Number.isFinite(p) && p >= 0 ? p : null };
 }
 
 class Tracker extends EventEmitter {
@@ -114,6 +126,7 @@ class Tracker extends EventEmitter {
       pauseAuto: false,   // pause mise automatiquement (AFK) : reprend dès la prochaine activité
       priceEdits: {},     // id -> prix choisi par le joueur pour les drops de cette session seulement
       gearPicks: [],      // équipement ramassé en carte, en attente de savoir si c'est un légendaire
+      added: [],          // lignes ajoutées à la main hors carte (celles d'une carte sont dans run.added), voir _addLine
       prismPicks: [],     // prismes ramassés : { id, ts, gold: null | true | false } (rareté choisie par le joueur)
     };
     if (recording && this.zone && !this.zone.hub) this._startRun(this.zone.path, Date.now());
@@ -127,7 +140,7 @@ class Tracker extends EventEmitter {
   // elle se termine à l'heure de la sauvegarde.
   restoreSession(saved, savedAt, now = Date.now()) {
     if (!saved || !saved.recording) return false;
-    const s = { ...saved, feed: saved.feed || [], pendingCost: saved.pendingCost || {}, priceEdits: saved.priceEdits || {}, gearPicks: saved.gearPicks || [], prismPicks: saved.prismPicks || [] };
+    const s = { ...saved, feed: saved.feed || [], pendingCost: saved.pendingCost || {}, priceEdits: saved.priceEdits || {}, gearPicks: saved.gearPicks || [], added: saved.added || [], prismPicks: saved.prismPicks || [] };
     if (!s.pausedAt) s.pausedMs = (s.pausedMs || 0) + Math.max(0, now - savedAt);
     else if (s.pauseAuto) { s.pausedMs = (s.pausedMs || 0) + Math.max(0, now - s.pausedAt); s.pausedAt = null; s.pauseAuto = false; }
     s.lastActivity = now;
@@ -404,7 +417,7 @@ class Tracker extends EventEmitter {
         return;
       // Prix vu avec des affixes cochés : prix de ce drop pour la session (si l'objet est dans le loot).
       case 'priceFiltered': {
-        if (this.replay || !this.session.recording || !(this.session.loot[ev.id] > 0) || !this.visible(ev.id)) return;
+        if (this.replay || !this.session.recording || !(this.session.loot[ev.id] > 0 || this.addedLines().some((e) => e.id === ev.id && e.price == null)) || !this.visible(ev.id)) return;
         const sorted = [...ev.prices].sort((a, b) => a - b);
         const p = sorted[Math.floor(0.1 * (sorted.length - 1))];
         if (p > 0) { this.setSessionPrice(ev.id, p); this.emit('filteredPrice', { id: ev.id, price: p }); }
@@ -510,8 +523,14 @@ class Tracker extends EventEmitter {
     // Pièce d'équipement (base inconnue de la base d'objets) ramassée en carte : peut-être un légendaire.
     if (cat === 'loot' && picked && delta > 0 && run && this._isGearBase(id)) {
       s.gearPicks = s.gearPicks || [];
-      s.gearPicks.push({ base: +id, ts, run: run.startedAt, seg: run.seg || 0 });
-      if (s.gearPicks.length > 200) s.gearPicks.splice(0, s.gearPicks.length - 200);
+      for (let k = 0; k < Math.min(delta, 10); k++) s.gearPicks.push({ base: +id, ts, run: run.startedAt, seg: run.seg || 0, key: newKey() });
+      // Trop de pièces : on oublie d'abord les rares, jamais un légendaire choisi par le joueur (il doit pouvoir l'annuler).
+      while (s.gearPicks.length > GEAR_PICKS_MAX) {
+        let i = s.gearPicks.findIndex((p) => p.gold === 0);
+        if (i < 0) i = s.gearPicks.findIndex((p) => !(p.gold > 0 && p.by === 'player'));
+        if (i < 0) break;
+        s.gearPicks.splice(i, 1);
+      }
     }
     const entry = { ts, id, delta, cat, proto: this.proto || '-', zone: run ? run.name : 'hideout' };
     s.feed.push(entry);
@@ -537,32 +556,213 @@ class Tracker extends EventEmitter {
   }
   // Le jeu dit quelle pièce le joueur regarde : si c'est une pièce ramassée il y a peu, on sait enfin si c'est
   // un légendaire. Le légendaire entre alors dans le loot (sans prix si personne ne l'a vu à l'hôtel des ventes).
+  // Le jeu ne donne que la base et le légendaire, pas l'identifiant de la pièce : on garde l'explication la plus
+  // simple (la pièce déjà connue, regardée à nouveau) avant d'ajouter ou de corriger quoi que ce soit.
   _gearHint(ev) {
     const s = this.session;
     if (!s || !s.recording || !s.gearPicks) return;
-    let pick = null;
-    for (let i = s.gearPicks.length - 1; i >= 0; i--) {
-      const p = s.gearPicks[i];
-      if (p.base === ev.base && p.gold == null && ev.ts >= p.ts && ev.ts - p.ts < GEAR_HINT_MS) { pick = p; break; }
+    const gold = ev.gold > 0 ? ev.gold : 0;
+    if (gold) {
+      const it = this.items.get(gold);
+      if (it.type !== LEGEND_TYPE || (it.base && it.base !== ev.base)) return;
     }
-    if (!pick) return;
-    if (!(ev.gold > 0)) { pick.gold = 0; return; } // pièce rare
-    const it = this.items.get(ev.gold);
-    if (it.type !== LEGEND_TYPE || (it.base && it.base !== ev.base)) return;
-    pick.gold = ev.gold;
-    addQty(s.loot, ev.gold, 1);
-    const run = s.currentRun && s.currentRun.startedAt === pick.run ? s.currentRun : s.runs.find((r) => r.startedAt === pick.run);
-    if (run) {
-      addQty(run.loot, ev.gold, 1);
-      const seg = run.segs && run.segs[pick.seg];
-      if (seg) addQty(seg.loot, ev.gold, 1);
+    const picks = s.gearPicks.filter((p) => p.base === ev.base && ev.ts >= p.ts).reverse(); // la plus récente d'abord
+    const recent = picks.filter((p) => ev.ts - p.ts < GEAR_HINT_MS);
+    const same = picks.filter((p) => p.gold === gold);
+    // Dernière fois que le jeu a annoncé la même chose : seule une pièce ramassée depuis peut être une autre pièce.
+    const seenAt = Math.max(0, ...same.filter((p) => p.by !== 'player').map((p) => p.at || p.ts));
+    if (gold) {
+      const mine = same.find((p) => p.by === 'player' && p.ts > seenAt); // le choix du joueur est confirmé
+      if (mine) return this._gearConfirm(mine, gold, ev.ts);
+      const next = recent.find((p) => p.gold == null && p.ts > seenAt);
+      if (next) return this._gearConfirm(next, gold, ev.ts);
+      if (same.length || this.equippedIds().has(gold)) return;
+      const wrong = recent.find((p) => p.by === 'player'); // le joueur avait choisi autre chose : le jeu gagne
+      if (wrong) this._gearConfirm(wrong, gold, ev.ts);
+      return;
     }
+    // Pièce rare.
+    const next = recent.find((p) => p.gold == null && (p.ts > seenAt || ev.ts - seenAt > GEAR_REPEAT_MS));
+    if (next) return this._gearConfirm(next, 0, ev.ts);
+    if (same.length || [...this.equipped.values()].some((e) => e.base === ev.base && !e.gold)) return;
+    const wrong = recent.find((p) => p.by === 'player');
+    if (wrong) this._gearConfirm(wrong, 0, ev.ts);
+  }
+  // Réponse du jeu pour une pièce : elle remplace le choix du joueur s'il y en avait un. Le légendaire est alors lu
+  // dans le log et compte comme un drop normal.
+  _gearConfirm(pick, gold, ts) {
+    const s = this.session;
+    const chosen = pick.gold > 0 && pick.by === 'player' ? this._dropLine(pick.key) : null;
+    pick.gold = gold; pick.by = 'game'; pick.at = ts;
+    delete pick.batch;
     this._curve = null;
-    const entry = { ts: ev.ts, id: ev.gold, delta: 1, cat: 'loot', proto: 'Legendary', zone: run ? run.name : 'hideout' };
+    if (!gold) return this.emit('changed');
+    addQty(s.loot, gold, 1);
+    const run = this._runAt(pick.run);
+    if (run) {
+      addQty(run.loot, gold, 1);
+      const seg = run.segs && run.segs[pick.seg];
+      if (seg) addQty(seg.loot, gold, 1);
+    }
+    const entry = { ts, id: gold, delta: 1, cat: 'loot', proto: 'Legendary', zone: run ? run.name : 'hideout' };
     s.feed.push(entry);
-    this.emit('delta', entry);
+    // Déjà compté par le joueur : pas annoncé une seconde fois.
+    if (!chosen || chosen.id !== gold) this.emit('delta', entry);
     this.emit('changed');
   }
+
+  // ---------- Pièces à identifier (le log ne dit pas si une pièce ramassée est légendaire) ----------
+  // Légendaires possibles d'une base, par nom (ordre fixe : un prix qui bouge ne déplace pas les boutons).
+  legendsOf(base) {
+    if (!this._legendsByBase) {
+      this._legendsByBase = new Map();
+      for (const [id, it] of this.items.items || []) {
+        if (!it.base || it.type !== LEGEND_TYPE) continue;
+        if (!this._legendsByBase.has(it.base)) this._legendsByBase.set(it.base, []);
+        this._legendsByBase.get(it.base).push(id);
+      }
+      for (const l of this._legendsByBase.values()) l.sort((a, b) => this.items.get(a).name.localeCompare(this.items.get(b).name));
+    }
+    return this._legendsByBase.get(+base) || [];
+  }
+  _pick(key) { return key ? (this.session.gearPicks || []).find((p) => p.key === key) : null; }
+  // Le joueur dit quel légendaire est tombé : compté dans la carte et la sous-zone du ramassage, à part du loot lu
+  // dans le log (hors stats partagées) tant que le jeu ne l'a pas confirmé.
+  chooseLegend(key, id) {
+    const pick = this._pick(key);
+    if (!this.session.recording || !pick || pick.by === 'game' || !this.legendsOf(pick.base).includes(+id)) return false;
+    this._dropLine(key);
+    pick.gold = +id; pick.by = 'player';
+    delete pick.batch;
+    this._addLine({ key, id: +id, qty: 1, price: null, ts: pick.ts, seg: pick.seg, pick: true }, this._runAt(pick.run));
+    return true;
+  }
+  // « Pas un légendaire » : une ligne de la liste (key), ou toutes les pièces en attente (sans key).
+  dismissGear(key) {
+    const one = key ? this._pick(key) : null;
+    const wait = (this.session.gearPicks || []).filter((p) => p.gold == null && p.key
+      && (!key || (one && p.base === one.base && p.run === one.run && p.seg === one.seg)));
+    if (!wait.length) return false;
+    const batch = newKey();
+    for (const p of wait) { p.gold = 0; p.by = 'player'; p.batch = batch; }
+    this.emit('changed');
+    return true;
+  }
+  // Annule un choix (key), ou le dernier « Pas un légendaire » : la pièce revient dans la liste.
+  undoGear(key) {
+    const s = this.session;
+    let list;
+    if (key) list = [this._pick(key)].filter((p) => p && p.by === 'player');
+    else {
+      const last = this._lastBatch();
+      list = last ? s.gearPicks.filter((p) => p.batch === last) : [];
+    }
+    if (!list.length) return false;
+    for (const p of list) { this._dropLine(p.key); delete p.gold; delete p.by; delete p.batch; }
+    this._curve = null;
+    this.emit('changed');
+    return true;
+  }
+  _lastBatch() { const l = (this.session.gearPicks || []).filter((p) => p.batch).map((p) => p.batch); return l.length ? l.reduce((a, b) => (b > a ? b : a)) : null; }
+  // Pièces en attente dans la carte en cours (ou la dernière, au repaire) : seul nombre montré par le widget, pour
+  // qu'il ne grossisse pas toute la session avec les pièces rares.
+  gearWaiting() {
+    const s = this.session, run = s.currentRun || s.runs[0];
+    if (!s.recording || !run) return 0;
+    return (s.gearPicks || []).filter((p) => p.gold == null && p.key && p.run === run.startedAt).length;
+  }
+  // Liste de l'onglet Live : une ligne par base, carte et sous-zone (les plus récentes d'abord) et les choix faits.
+  gearView() {
+    const s = this.session;
+    if (!s.recording) return { wait: [], chosen: [], dismissed: 0 };
+    const rows = new Map();
+    const place = (p) => { const run = this._runAt(p.run); const sg = run && run.segs && run.segs[p.seg]; return p.seg > 0 && sg ? sg.zone : run ? run.name : null; };
+    for (const p of (s.gearPicks || []).slice().reverse()) {
+      if (p.gold != null || !p.key) continue;
+      const k = `${p.base}|${p.run}|${p.seg}`;
+      if (rows.has(k)) { rows.get(k).n++; continue; }
+      rows.set(k, { key: p.key, ts: p.ts, n: 1, zone: place(p),
+        options: this.legendsOf(p.base).map((id) => { const it = this.items.get(id); return { id, name: it.name, img: it.img, price: this.unitPrice(id) }; }) });
+    }
+    const last = this._lastBatch();
+    const chosen = [];
+    for (const p of (s.gearPicks || []).slice().reverse()) {
+      if (!(p.gold > 0) || p.by !== 'player') continue;
+      const line = this.addedLines().find((e) => e.key === p.key);
+      if (line) chosen.push({ ...this.addedItem(line), zone: place(p) });
+    }
+    return { wait: [...rows.values()], chosen, dismissed: last ? s.gearPicks.filter((p) => p.batch === last).length : 0 };
+  }
+
+  // ---------- Loot qui ne vient pas du log ----------
+  // Une ligne = { key, id, qty, price, ts, seg, pick }, rangée dans sa carte (run.added) ou dans la session (s.added).
+  // price : prix tapé pour cette ligne ; null = prix de l'objet (session, manuel, marché). pick : légendaire choisi
+  // dans la liste des pièces à identifier. Ces lignes ne sont jamais mêlées à loot (id -> quantité, lu dans le log) :
+  // c'est ce qui les garde hors des stats partagées.
+  _runAt(startedAt) {
+    const s = this.session;
+    return s.currentRun && s.currentRun.startedAt === startedAt ? s.currentRun : s.runs.find((r) => r.startedAt === startedAt) || null;
+  }
+  addedLines(s = this.session) {
+    return (s.added || []).concat(...(s.runs || []).map((r) => r.added || []), (s.currentRun && s.currentRun.added) || []);
+  }
+  _addLine(line, run) {
+    const s = this.session, box = run || s;
+    (box.added = box.added || []).push(line);
+    s.feed.push({ ts: Date.now(), id: line.id, delta: line.qty, cat: 'loot', proto: 'Manual', zone: run ? run.name : 'hideout', key: line.key });
+    this._curve = null;
+    this.emit('changed');
+  }
+  _dropLine(key) {
+    const s = this.session;
+    for (const box of [s, s.currentRun, ...s.runs]) {
+      const i = box && box.added ? box.added.findIndex((e) => e.key === key) : -1;
+      if (i < 0) continue;
+      const [line] = box.added.splice(i, 1);
+      s.feed = s.feed.filter((e) => e.key !== key);
+      this._curve = null;
+      return line;
+    }
+    return null;
+  }
+  // « Ajouter un objet » pendant la session : compté tout de suite, dans la carte en cours s'il y en a une.
+  addLoot({ id, qty, price } = {}) {
+    const s = this.session;
+    const v = cleanLine(qty, price);
+    if (!s.recording || !this.items.get(+id) || !this.visible(+id) || v.qty == null || v.price == null) return null;
+    const run = s.currentRun, key = newKey();
+    this._addLine({ key, id: +id, qty: v.qty, price: v.price, ts: Date.now(), seg: run ? run.seg || 0 : 0 }, run);
+    return key;
+  }
+  editLoot(key, patch = {}) {
+    const line = this.addedLines().find((e) => e.key === key && !e.pick);
+    const v = cleanLine(patch.qty, patch.price);
+    if (!line) return false;
+    if (v.qty != null) line.qty = v.qty;
+    if (v.price != null) line.price = v.price;
+    for (const e of this.session.feed) if (e.key === key) e.delta = line.qty;
+    this._curve = null;
+    this.emit('changed');
+    return true;
+  }
+  removeLoot(key) {
+    const pick = this._pick(key);
+    if (pick) return pick.gold > 0 && this.undoGear(key);
+    if (!this._dropLine(key)) return false;
+    this.emit('changed');
+    return true;
+  }
+  // Ligne prête à afficher. Un prix tapé est un prix de vente (taxe déduite) et compte toujours ; un légendaire
+  // choisi suit les mêmes règles que le loot du log (seuils de valeur compris).
+  addedItem(e) {
+    const it = this.items.get(e.id), typed = e.price != null;
+    const unit = typed ? (e.id === FE ? e.price : e.price * (1 - this.taxRate())) : this.sellPrice(e.id);
+    const ignored = !typed && this.ignored(e.id);
+    return { id: e.id, name: it.name, img: it.img, qty: e.qty, unit, price: typed ? e.price : this.unitPrice(e.id),
+      source: typed ? 'session' : this.priceSource(e.id), value: ignored ? 0 : e.qty * unit, ...(ignored ? { ignored: true } : {}),
+      added: true, key: e.key, ts: e.ts, ...(e.pick ? { pick: true } : {}) };
+  }
+  addedValue(lines) { let v = 0; for (const e of lines || []) v += this.addedItem(e).value; return v; }
 
   _onEnterLevel(ev) {
     const path = this.pendingLevelPath || `level-${ev.levelId}`;
@@ -699,9 +899,16 @@ class Tracker extends EventEmitter {
   unpriced() {
     const s = this.session;
     if (!s.recording) return [];
-    return Object.keys(s.loot).filter((k) => s.loot[k] > 0 && this.visible(k) && +k !== FE
-      && !NO_PROFIT_TYPES.has((this.items.get(+k) || {}).type) && !/^Bound /i.test(this.items.get(+k).name || '') // objets liés : invendables
-      && !(this.unitPrice(+k) > 0)).map(Number);
+    const ids = new Set(Object.keys(s.loot).filter((k) => s.loot[k] > 0).map(Number));
+    for (const e of this.addedLines()) if (e.price == null) ids.add(e.id);
+    return [...ids].filter((k) => this.visible(k) && k !== FE
+      && !NO_PROFIT_TYPES.has((this.items.get(k) || {}).type) && !/^Bound /i.test(this.items.get(k).name || '') // objets liés : invendables
+      && !(this.unitPrice(k) > 0));
+  }
+  unpricedList() {
+    const qty = Object.fromEntries(this.unpriced().map((id) => [id, this.session.loot[id] || 0]));
+    for (const e of this.addedLines()) if (e.price == null && e.id in qty) qty[e.id] += e.qty;
+    return this.itemList(qty);
   }
 
   // Taxe de l'hôtel des ventes (réglage « valeurs après taxe ») : ce qu'on vend rapporte le prix moins la
@@ -810,27 +1017,33 @@ class Tracker extends EventEmitter {
   }
 
   runSummary(run, now = Date.now()) {
-    const lootV = this.lootValueOf(run.loot);
+    const added = run.added || [], inSeg = (i) => added.filter((e) => (e.seg || 0) === i);
+    const lootV = this.lootValueOf(run.loot) + this.addedValue(added);
     const costV = this.valueOf(run.cost);
     const end = run.endedAt || now;
     const segs = run.segs || [];
     const cur = segs[run.seg || 0];
     return {
       // Sous-carte en cours (pendant la carte) et loot par zone (cartes avec au moins une sous-carte).
-      sub: !run.endedAt && run.seg > 0 && cur ? { zone: cur.zone, loot: this.lootValueOf(cur.loot) } : null,
-      parts: segs.length > 1 ? segs.map((sg) => ({ zone: sg.zone, loot: this.lootValueOf(sg.loot),
-        items: this.itemList(sg.loot).filter((i) => i.qty > 0 && i.value > 0).slice(0, 12) })) : null,
+      sub: !run.endedAt && run.seg > 0 && cur ? { zone: cur.zone, loot: this.lootValueOf(cur.loot) + this.addedValue(inSeg(run.seg)) } : null,
+      parts: segs.length > 1 ? segs.map((sg, i) => ({ zone: sg.zone, loot: this.lootValueOf(sg.loot) + this.addedValue(inSeg(i)),
+        items: this._withAdded(this.itemList(sg.loot), inSeg(i)).filter((i) => i.qty > 0 && i.value > 0).slice(0, 12) })) : null,
       name: run.name, zones: run.zones, startedAt: run.startedAt, endedAt: run.endedAt,
       node: run.node || null, heroId: run.heroId ?? null,
       modifierCount: Object.values(run.modifiers || {}).reduce((a, b) => a + b, 0),
       durationMs: this.runMs(run, now),
       loot: lootV, cost: costV, profit: lootV + costV,
-      items: this.itemList(run.loot).concat(this.itemList(run.cost)),
+      items: this._withAdded(this.itemList(run.loot), added).concat(this.itemList(run.cost)),
     };
   }
 
   // Objets sans nom (« Item #1234 ») : masqués partout tant que le joueur ne leur a pas donné de nom.
   visible(id) { return !this.items.known || this.items.known(+id); }
+
+  // Liste d'objets avec les lignes ajoutées à la main, triée par valeur.
+  _withAdded(list, lines) {
+    return lines && lines.length ? list.concat(lines.map((e) => this.addedItem(e))).sort((a, b) => Math.abs(b.value) - Math.abs(a.value)) : list;
+  }
 
   itemList(qtyMap) {
     return Object.keys(qtyMap).filter((k) => this.visible(k)).map((k) => {
@@ -848,7 +1061,8 @@ class Tracker extends EventEmitter {
     const now = Date.now();
     const s = this.session;
     const mode = this.settings.mode;
-    const lootV = this.lootValueOf(s.loot);
+    const added = this.addedLines();
+    const lootV = this.lootValueOf(s.loot) + this.addedValue(added);
     const costV = this.valueOf(s.cost);
     const otherV = this.gainValueOf(s.other);
     const farmProfit = lootV + costV;
@@ -888,12 +1102,13 @@ class Tracker extends EventEmitter {
     for (const m of [s.loot].concat(mode === 'all' ? [s.other] : [])) {
       for (const id in m) if (m[id] > 0) addQty(gains, id, m[id]);
     }
-    const topDrops = this.itemList(gains).filter((i) => i.value > 0).slice(0, 15);
+    const topDrops = this._withAdded(this.itemList(gains), added).filter((i) => i.value > 0).slice(0, 15);
     // Même chose pour la carte en cours (ou la dernière carte au repaire).
     const mapRun = s.currentRun || s.runs[0];
     // Dans une sous-carte : seulement son loot (le total de la carte revient à la sortie).
     const inSub = s.currentRun && s.currentRun.seg > 0 && s.currentRun.segs;
-    const mapDrops = mapRun ? this.itemList(inSub ? s.currentRun.segs[s.currentRun.seg].loot : mapRun.loot)
+    const mapAdded = mapRun ? (mapRun.added || []).filter((e) => !inSub || (e.seg || 0) === s.currentRun.seg) : [];
+    const mapDrops = mapRun ? this._withAdded(this.itemList(inSub ? s.currentRun.segs[s.currentRun.seg].loot : mapRun.loot), mapAdded)
       .filter((i) => i.qty > 0 && i.value > 0).slice(0, 15) : [];
 
     return {
@@ -935,6 +1150,7 @@ class Tracker extends EventEmitter {
       topDrops,
       mapDrops,
       unpriced: this.unpriced().length,
+      gearWaiting: this.gearWaiting(),
       // Premier prisme ramassé dont la rareté n'est pas encore choisie (question du widget).
       prismAsk: (() => {
         const p = s.recording && (s.prismPicks || []).find((x) => x.gold == null);
@@ -948,6 +1164,8 @@ class Tracker extends EventEmitter {
 
   _feedEntry(e) {
     const it = this.items.get(e.id);
+    const line = e.key ? this.addedLines().find((x) => x.key === e.key) : null;
+    if (line) { const a = this.addedItem(line); return { ...e, name: it.name, img: it.img, unit: a.unit, source: a.source, value: a.value, added: true, qty: a.qty, price: a.price, pick: !!a.pick }; }
     const unit = this.priceFor(e.id, e.delta);
     return { ...e, name: it.name, img: it.img, unit, source: this.priceSource(e.id), value: e.delta * unit };
   }
@@ -961,7 +1179,8 @@ class Tracker extends EventEmitter {
     return {
       ...this.snapshot(),
       runs: s.runs.map((r) => this.runSummary(r)),
-      items: this.itemList(merged),
+      items: this._withAdded(this.itemList(merged), this.addedLines()),
+      gear: this.gearView(),
       feed: s.feed.filter((e) => this.visible(e.id)).slice(-1000).reverse().map((e) => this._feedEntry(e)),
     };
   }
@@ -997,4 +1216,4 @@ function shortName(path, levelId) {
   return zoneLabel(parts[parts.length - 1] || path, levelId);
 }
 
-module.exports = { Tracker, zoneLabel, shortName, modeOf, isHardcoreSeason, TARTARUS_ENTRY, TARTARUS_MAX, STAR_MAX };
+module.exports = { Tracker, cleanLine, zoneLabel, shortName, modeOf, isHardcoreSeason, TARTARUS_ENTRY, TARTARUS_MAX, STAR_MAX };
