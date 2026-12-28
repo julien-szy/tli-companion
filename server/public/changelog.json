@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "2.6.0",
+      "date": "2026-12-28",
+      "en": [
+        "When a piece of gear drops, the Live tab lists the legendaries it could be. Click one to count it, without identifying it first.",
+        "You can add an item by hand during a session, with its price.",
+        "Each Divinity slate can have its own price. \"Apply to all\" still sets the same price for all of them.",
+        "Gain popup: new option to keep the total on screen until the map ends.",
+        "The alert telling you to change strategy when your FE/h is low is gone.",
+        "Fixed: a price typed during a session was lost when the session ended.",
+        "Fixed: a session you publish now uses market prices, not the ones you typed."
+      ],
+      "fr": [
+        "Quand une pièce d'équipement tombe, l'onglet Direct liste les légendaires possibles. Clique sur le bon pour le compter, sans l'identifier avant.",
+        "Tu peux ajouter un objet à la main pendant une session, avec son prix.",
+        "Chaque Divinity slate peut avoir son propre prix. « Appliquer à toutes » met toujours le même prix à toutes.",
+        "Popup des gains : nouvelle option pour garder le total à l'écran jusqu'à la fin de la carte.",
+        "L'alerte qui te disait de changer de stratégie quand ton FE/h était bas est retirée.",
+        "Corrigé : un prix tapé pendant une session était perdu à la fin de la session.",
+        "Corrigé : une session que tu publies utilise les prix du marché, pas ceux que tu as tapés."
+      ]
+    },
+    {
       "version": "2.5.1",
       "date": "2026-12-17",
       "en": [

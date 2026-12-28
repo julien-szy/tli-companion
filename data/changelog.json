@@ -1,17 +1,31 @@
 {
   "unreleased": {
-    "en": [
-      "Live tab: add an item by hand during a session. When a piece of gear drops, you can also pick which legendary it was from the list for its base. Both count in your profit and FE/h right away and stay out of the shared stats.",
-      "Divinity slates: a price you type during a session now applies to that one slate. The others, picked up before or after, keep their normal price. Each slate can have its own, during the session and in the saved one. « Apply to all » still sets one price for all of them.",
-      "Gain popup: new option to keep the total on screen until the map ends. The alert about a low FE/h over the last 30 minutes is gone."
-    ],
-    "fr": [
-      "Onglet Live : ajoute un objet à la main pendant la session. Quand une pièce d'équipement tombe, tu peux aussi choisir quel légendaire c'était dans la liste de sa base. Les deux comptent tout de suite dans ton profit et ton FE/h, et restent hors des stats partagées.",
-      "Divinity slates : un prix tapé pendant la session vaut maintenant pour cette slate seulement. Les autres, ramassées avant ou après, gardent leur prix normal. Chacune peut avoir le sien, pendant la session et dans la fiche. « Appliquer à toutes » met toujours le même prix partout.",
-      "Popup des gains : nouvelle option pour garder le total à l'écran jusqu'à la fin de la carte. L'alerte sur un FE/h bas pendant les 30 dernières minutes est retirée."
-    ]
+    "en": [],
+    "fr": []
   },
   "releases": [
+    {
+      "version": "2.6.0",
+      "date": "2026-12-28",
+      "en": [
+        "When a piece of gear drops, the Live tab lists the legendaries it could be. Click one to count it, without identifying it first.",
+        "You can add an item by hand during a session, with its price.",
+        "Each Divinity slate can have its own price. \"Apply to all\" still sets the same price for all of them.",
+        "Gain popup: new option to keep the total on screen until the map ends.",
+        "The alert telling you to change strategy when your FE/h is low is gone.",
+        "Fixed: a price typed during a session was lost when the session ended.",
+        "Fixed: a session you publish now uses market prices, not the ones you typed."
+      ],
+      "fr": [
+        "Quand une pièce d'équipement tombe, l'onglet Direct liste les légendaires possibles. Clique sur le bon pour le compter, sans l'identifier avant.",
+        "Tu peux ajouter un objet à la main pendant une session, avec son prix.",
+        "Chaque Divinity slate peut avoir son propre prix. « Appliquer à toutes » met toujours le même prix à toutes.",
+        "Popup des gains : nouvelle option pour garder le total à l'écran jusqu'à la fin de la carte.",
+        "L'alerte qui te disait de changer de stratégie quand ton FE/h était bas est retirée.",
+        "Corrigé : un prix tapé pendant une session était perdu à la fin de la session.",
+        "Corrigé : une session que tu publies utilise les prix du marché, pas ceux que tu as tapés."
+      ]
+    },
     {
       "version": "2.5.1",
       "date": "2026-12-17",
