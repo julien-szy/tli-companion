@@ -1,9 +1,13 @@
 {
   "unreleased": {
     "en": [
+      "Live tab: add an item by hand during a session. When a piece of gear drops, you can also pick which legendary it was from the list for its base. Both count in your profit and FE/h right away and stay out of the shared stats.",
+      "Divinity slates: a price you type during a session now applies to that one slate. The others, picked up before or after, keep their normal price. Each slate can have its own, during the session and in the saved one. « Apply to all » still sets one price for all of them.",
       "Gain popup: new option to keep the total on screen until the map ends. The alert about a low FE/h over the last 30 minutes is gone."
     ],
     "fr": [
+      "Onglet Live : ajoute un objet à la main pendant la session. Quand une pièce d'équipement tombe, tu peux aussi choisir quel légendaire c'était dans la liste de sa base. Les deux comptent tout de suite dans ton profit et ton FE/h, et restent hors des stats partagées.",
+      "Divinity slates : un prix tapé pendant la session vaut maintenant pour cette slate seulement. Les autres, ramassées avant ou après, gardent leur prix normal. Chacune peut avoir le sien, pendant la session et dans la fiche. « Appliquer à toutes » met toujours le même prix partout.",
       "Popup des gains : nouvelle option pour garder le total à l'écran jusqu'à la fin de la carte. L'alerte sur un FE/h bas pendant les 30 dernières minutes est retirée."
     ]
   },

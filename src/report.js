@@ -2,13 +2,21 @@
 // c'est ce document qui est sauvegardé localement et, si le joueur accepte, partagé.
 // Il ne contient aucun identifiant de joueur.
 const crypto = require('crypto');
-const { isHardcoreSeason } = require('./tracker');
+const { isHardcoreSeason, cleanLine } = require('./tracker');
+const { FE_ID } = require('./parser');
 
 const REPORT_VERSION = 1;
 
-function buildReport(sess, tracker, { appVersion, title = '' } = {}) {
+// La session est déjà fermée dans le tracker : on la remet le temps du calcul, pour garder les prix choisis pour elle.
+function buildReport(sess, tracker, opts) {
+  const cur = tracker.session;
+  tracker.session = sess;
+  try { return makeReport(sess, tracker, opts); } finally { tracker.session = cur; }
+}
+function makeReport(sess, tracker, { appVersion, title = '' } = {}) {
   const runs = sess.runs.slice().reverse(); // ordre chronologique
-  const lootV = tracker.lootValueOf(sess.loot);
+  const added = tracker.addedLines(sess);
+  const lootV = tracker.lootValueOf(sess.loot) + tracker.addedValue(added) + tracker.copiesGap(tracker.copies(sess));
   const costV = tracker.valueOf(sess.cost);
   const otherV = tracker.gainValueOf(sess.other);
   const profit = lootV + costV;
@@ -54,7 +62,8 @@ function buildReport(sess, tracker, { appVersion, title = '' } = {}) {
 
   const usedIds = new Set([...Object.keys(sess.loot), ...Object.keys(sess.cost)]);
   const prices = {};
-  for (const id of usedIds) prices[id] = tracker.unitPrice(+id);
+  // Envoyés avec une session publiée : prix du marché, jamais un prix tapé par le joueur.
+  tracker.withMarket(() => { for (const id of usedIds) prices[id] = tracker.unitPrice(+id); });
 
   // Mode de jeu : Hardcore si la plupart des cartes ont été jouées avec un perso de la saison Hardcore
   // (null = inconnu, sessions d'avant la 1.1.16 ou saison pas encore lue dans le log).
@@ -94,17 +103,18 @@ function buildReport(sess, tracker, { appVersion, title = '' } = {}) {
         .map((i) => ({ ...i, perMap: runs.length ? -i.qty / runs.length : 0 })),
       modifiers: modifiers.slice(0, 80),
     },
-    loot: marketLoot(tracker, sess.loot), // tout le loot (liste et export CSV de la fiche ; le site n'en garde que 120)
+    loot: slateLoot(tracker, marketLoot(tracker, sess.loot)).concat(addedLoot(tracker, sess)).sort((a, b) => Math.abs(b.value) - Math.abs(a.value)), // tout le loot (liste et export CSV de la fiche ; le site n'en garde que 120)
     runs: runs.map((r) => {
       const s = tracker.runSummary(r);
       return {
         name: s.name, node: s.node, startedAt: s.startedAt, durationMs: s.durationMs,
         loot: s.loot, cost: s.cost, profit: s.profit,
-        top: s.items.filter((i) => i.qty > 0).slice(0, 5).map((i) => ({ id: i.id, qty: i.qty, value: i.value })),
+        top: s.items.filter((i) => i.qty > 0).slice(0, 5).map((i) => ({ id: i.id, qty: i.qty, value: i.value, ...(i.added ? { added: true } : {}), ...(i.copy ? { copy: true } : {}) })),
         items: Object.fromEntries(Object.entries(r.loot).filter(([, q]) => q > 0)), // pour recalculer après un prix modifié
         modifiers: r.modifiers || {},
       };
     }),
+    copies: tracker.copyList().map((c) => ({ key: c.key, id: c.id, ts: c.ts, run: c.run, zone: c.zone })),
     prices,
   };
 }
@@ -125,9 +135,51 @@ function marketLoot(tracker, loot) {
   return list;
 }
 
+// Ardoises qui ont leur propre prix : une ligne chacune (copy), sorties de la ligne commune. Celle-ci reste avec une
+// quantité 0 si elles en ont toutes un : elle garde le prix normal, pour pouvoir y revenir.
+function slateLoot(tracker, list) {
+  const own = tracker.copyList().filter((c) => c.own);
+  for (const c of own) {
+    const row = list.find((i) => i.id === c.id && !i.copy && i.qty > 0);
+    if (row) list.push(takeCopy(row, c, { price: c.price, unit: c.unit, value: c.value, ignored: c.ignored }));
+  }
+  return list;
+}
+// Valeur d'un exemplaire de la ligne commune, au prix de la fiche et au prix du marché.
+const eachOf = (i) => (i.ignored ? 0 : i.unit);
+const marketEach = (i) => (i.mValue == null ? eachOf(i) : i.qty > 0 ? i.mValue / i.qty : i.mEach || 0);
+function resize(i, d) {
+  const m = marketEach(i);
+  i.qty += d; i.value = i.qty * eachOf(i);
+  if (i.mValue != null) { i.mValue = i.qty * m; i.mEach = m; }
+  if (i.oValue != null) i.oValue = i.oIgnored ? 0 : i.qty * i.oUnit;
+}
+function takeCopy(row, c, v) {
+  const line = { id: row.id, name: row.name, img: row.img, qty: 1, copy: true, edited: true, key: c.key, run: c.run,
+    mUnit: row.mUnit != null ? row.mUnit : row.unit, mValue: marketEach(row), ...v };
+  if (!line.ignored) delete line.ignored;
+  resize(row, -1);
+  return line;
+}
+
+// Lignes ajoutées pendant la session (à la main, ou légendaire choisi par le joueur) : mêmes entrées « added » que
+// l'ajout après coup, avec la carte où elles comptent (run = heure de début de la carte).
+function addedLoot(tracker, sess) {
+  const line = (e, run) => {
+    const { id, name, img, qty, unit, price, value, ignored, key } = tracker.addedItem(e);
+    return { id, name, img, qty, unit, price, value, added: true, key, ...(ignored ? { ignored } : {}), ...(run ? { run: run.startedAt } : {}) };
+  };
+  return (sess.added || []).map((e) => line(e)).concat(...sess.runs.map((r) => (r.added || []).map((e) => line(e, r))));
+}
+
 // ---------- Modifications après coup (prix d'un drop, loot ajouté à la main) ----------
 // Le prix tapé est un prix de vente : la taxe de l'hôtel des ventes s'applique comme pour le reste du loot.
-const sellUnit = (r, price) => price * (1 - ((r.totals && r.totals.taxRate) || 0));
+const sellUnit = (r, price, id) => (+id === FE_ID ? price : price * (1 - ((r.totals && r.totals.taxRate) || 0)));
+// Ligne ajoutée pendant une carte : sa valeur est aussi dans cette carte.
+const inRun = (i, delta) => (i.run ? (run) => (run.startedAt === i.run ? delta : 0) : null);
+
+// Quantité de la ligne commune dans une carte (sans les ardoises qui ont leur propre prix).
+const commonIn = (r, run, id) => ((run.items && run.items[id]) || 0) - (r.loot || []).filter((x) => x.copy && x.id === +id && x.run === run.startedAt).length;
 
 function applyDelta(r, delta, perRun) {
   const t = r.totals;
@@ -148,24 +200,71 @@ function applyDelta(r, delta, perRun) {
 
 // Prix d'un objet du loot pour cette session seulement (null = prix d'origine).
 function setReportPrice(r, id, price) {
-  const i = (r.loot || []).find((x) => x.id === +id && !x.added && x.qty > 0);
+  const reset = price == null || price === '' || !Number.isFinite(+price) || +price < 0;
+  // « Appliquer à toutes » remplace aussi les prix donnés un par un.
+  if (!reset) for (const c of (r.loot || []).filter((x) => x.copy && x.id === +id)) setReportCopyPrice(r, c.key, null);
+  const i = commonRow(r, id);
   if (!i) return false;
   if (i.oUnit == null) {
     i.oUnit = i.unit; i.oValue = i.value; i.oIgnored = !!i.ignored;
-    if (i.mValue == null) { i.mUnit = i.unit; i.mValue = i.value; }
+    if (i.mValue == null) { i.mEach = eachOf(i); i.mUnit = i.unit; i.mValue = i.value; }
   }
   const oldUnit = i.ignored ? 0 : i.unit, oldValue = i.value;
-  if (price == null || price === '' || !Number.isFinite(+price) || +price < 0) {
+  if (reset) {
     i.unit = i.oUnit; i.value = i.oValue;
     if (i.oIgnored) i.ignored = true; else delete i.ignored;
     delete i.edited; delete i.oUnit; delete i.oValue; delete i.oIgnored;
   } else {
-    i.unit = sellUnit(r, +price); i.value = i.qty * i.unit; i.edited = true; i.price = +price;
+    i.unit = sellUnit(r, +price, i.id); i.value = i.qty * i.unit; i.edited = true; i.price = +price;
     delete i.ignored;
   }
   if (!i.edited) delete i.price;
   const newUnit = i.ignored ? 0 : i.unit;
-  applyDelta(r, i.value - oldValue, (run) => (run.items && run.items[i.id] ? run.items[i.id] * (newUnit - oldUnit) : 0));
+  applyDelta(r, i.value - oldValue, (run) => commonIn(r, run, i.id) * (newUnit - oldUnit));
+  r.loot.sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+  return true;
+}
+// Ligne d'un objet au prix commun (quantité 0 : toutes ses ardoises ont leur propre prix).
+function commonRow(r, id) {
+  const copies = (r.loot || []).some((x) => x.copy && x.id === +id);
+  return (r.loot || []).find((x) => x.id === +id && !x.added && !x.copy && (x.qty > 0 || (copies && x.qty === 0)));
+}
+
+// Ardoises d'une session enregistrée, avec le prix de chacune (null = prix commun). Fiche d'une version d'avant :
+// exemplaires retrouvés d'après le loot de chaque carte.
+function reportCopies(r, id) {
+  const row = commonRow(r, id);
+  if (!row || !isSlateRow(row)) return [];
+  let list = (r.copies || []).filter((c) => c.id === +id);
+  if (!r.copies) {
+    for (const run of r.runs || []) for (let k = 0; k < ((run.items && run.items[id]) || 0); k++) list.push({ key: `${run.startedAt}-${id}-${k}`, id: +id, ts: run.startedAt, run: run.startedAt, zone: run.name });
+  }
+  const own = new Map(r.loot.filter((x) => x.copy).map((x) => [x.key, x]));
+  return list.map((c) => ({ ...c, price: own.has(c.key) ? own.get(c.key).price : null })).sort((a, b) => b.ts - a.ts);
+}
+// Numéros des ardoises : 26xxxx, et les légendaires sans base d'équipement en 1xxx (les bases n'ont pas de nom, donc
+// jamais de ligne dans une fiche).
+const isSlateRow = (i) => (i.id >= 1000 && i.id < 2000) || (i.id >= 260000 && i.id < 270000);
+// Prix d'un seul exemplaire (null = retour au prix commun).
+function setReportCopyPrice(r, key, price) {
+  const cur = (r.loot || []).find((x) => x.copy && x.key === key);
+  const ids = new Set((r.loot || []).filter((x) => !x.added).map((x) => x.id));
+  const c = cur || [].concat(...[...ids].map((id) => reportCopies(r, id))).find((x) => x.key === key);
+  if (!c) return false;
+  const row = commonRow(r, c.id), none = price == null || price === '', p = none ? null : cleanLine(1, price).price;
+  if (!row || (!none && p == null) || (!cur && (none || row.qty < 1))) return none && !cur;
+  let delta;
+  if (none) {
+    r.loot.splice(r.loot.indexOf(cur), 1);
+    resize(row, 1);
+    delta = eachOf(row) - cur.value;
+  } else {
+    const unit = sellUnit(r, p, c.id);
+    delta = unit - (cur ? cur.value : eachOf(row));
+    if (cur) { Object.assign(cur, { price: p, unit, value: unit }); delete cur.ignored; }
+    else r.loot.push(takeCopy(row, c, { price: p, unit, value: unit }));
+  }
+  applyDelta(r, delta, inRun(c, delta));
   r.loot.sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
   return true;
 }
@@ -174,7 +273,7 @@ function setReportPrice(r, id, price) {
 function addReportLoot(r, it) {
   const qty = Math.max(1, Math.round(+it.qty || 1));
   const price = Math.max(0, +it.price || 0);
-  const unit = sellUnit(r, price);
+  const unit = sellUnit(r, price, it.id);
   r.loot = r.loot || [];
   r.loot.push({ id: +it.id, name: it.name, img: it.img || null, qty, unit, price, value: qty * unit, added: true, key: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) });
   applyDelta(r, qty * unit);
@@ -184,13 +283,38 @@ function removeReportLoot(r, key) {
   const k = (r.loot || []).findIndex((x) => x.added && x.key === key);
   if (k < 0) return false;
   const [i] = r.loot.splice(k, 1);
-  applyDelta(r, -i.value);
+  applyDelta(r, -i.value, inRun(i, -i.value));
   return true;
+}
+// Quantité et prix d'un loot ajouté à la main.
+function editReportLoot(r, key, patch = {}) {
+  const i = (r.loot || []).find((x) => x.added && x.key === key);
+  const v = cleanLine(patch.qty, patch.price);
+  if (!i || (v.qty == null && v.price == null)) return false;
+  const old = i.value;
+  if (v.qty != null) i.qty = v.qty;
+  if (v.price != null) { i.price = v.price; i.unit = sellUnit(r, v.price, i.id); delete i.ignored; }
+  i.value = i.ignored ? 0 : i.qty * i.unit;
+  applyDelta(r, i.value - old, inRun(i, i.value - old));
+  r.loot.sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+  return true;
+}
+
+// Ardoises qui ont leur propre prix, remises dans la ligne commune au prix du marché.
+function mergeCopies(loot) {
+  for (const c of loot.filter((x) => x.copy)) {
+    const row = loot.find((x) => x.id === c.id && !x.copy);
+    if (!row) { delete c.copy; continue; }
+    if (row.mValue == null) { row.mEach = eachOf(row); row.mUnit = row.unit; row.mValue = row.value; }
+    loot.splice(loot.indexOf(c), 1);
+    resize(row, 1);
+  }
+  return loot;
 }
 
 // Chiffres envoyés dans les stats partagées : prix du marché seulement, sans les loots ajoutés à la main.
 function sharedView(r) {
-  const loot = (r.loot || []).filter((i) => !i.added);
+  const loot = mergeCopies((r.loot || []).filter((i) => !i.added).map((i) => ({ ...i })));
   let diff = 0;
   for (const i of r.loot || []) diff += i.added ? i.value : (i.mValue != null ? i.value - i.mValue : 0);
   const profit = r.totals.profit - diff;
@@ -204,17 +328,37 @@ function sharedView(r) {
 // main), cartes et totaux recalculés en conséquence.
 function publicView(r) {
   const c = JSON.parse(JSON.stringify(r));
+  const slates = {}; // ardoises qui ont leur propre prix : id -> valeur au prix du marché
+  const unitOf = {}; // prix du marché des objets dont le joueur a changé le prix
   for (const i of c.loot || []) {
-    if (i.added) { applyDelta(c, -i.value); continue; }
+    if (i.added) { applyDelta(c, -i.value, inRun(i, -i.value)); continue; }
+    if (i.copy) { slates[i.id] = i.mValue; applyDelta(c, i.mValue - i.value, inRun(i, i.mValue - i.value)); continue; }
     if (i.mValue == null) continue;
-    const oldUnit = i.ignored ? 0 : i.unit;
-    const newUnit = i.mValue ? i.mUnit : 0;
-    applyDelta(c, i.mValue - i.value, (run) => (run.items && run.items[i.id] ? run.items[i.id] * (newUnit - oldUnit) : 0));
-    i.unit = i.mUnit; i.value = i.mValue;
-    for (const k of ['mUnit', 'mValue', 'oUnit', 'oValue', 'oIgnored', 'edited', 'price']) delete i[k];
+    const oldUnit = eachOf(i), newUnit = marketEach(i);
+    applyDelta(c, i.mValue - i.value, (run) => commonIn(c, run, i.id) * (newUnit - oldUnit));
+    unitOf[i.id] = newUnit;
   }
-  c.loot = (c.loot || []).filter((i) => !i.added).sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+  for (const run of c.runs || []) if (run.top) run.top = run.top.filter((x) => !x.added).map((x) => (x.id in unitOf ? { ...x, value: x.qty * unitOf[x.id] } : x));
+  // Meilleurs drops d'une carte : ses ardoises en une seule ligne, au prix du marché.
+  for (const run of c.runs || []) for (const x of run.top || []) {
+    const row = x.copy && !(x.id in slates) && commonRow(c, x.id);
+    if (row) slates[x.id] = marketEach(row);
+  }
+  for (const run of c.runs || []) for (const id in slates) {
+    if (!run.top || !run.top.some((x) => x.id === +id)) continue;
+    const qty = (run.items && run.items[id]) || 0;
+    run.top = run.top.filter((x) => x.id !== +id).concat({ id: +id, qty, value: qty * slates[id] }).sort((a, b) => b.value - a.value);
+  }
+  c.loot = mergeCopies((c.loot || []).filter((i) => !i.added));
+  for (const i of c.loot) {
+    if (i.mValue == null) continue;
+    i.unit = i.mUnit; i.value = i.mValue;
+    if (i.qty && !i.mValue && i.mUnit) i.ignored = true; else delete i.ignored;
+    for (const k of ['mUnit', 'mValue', 'mEach', 'oUnit', 'oValue', 'oIgnored', 'edited', 'price']) delete i[k];
+  }
+  delete c.copies;
+  c.loot.sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
   return c;
 }
 
-module.exports = { buildReport, REPORT_VERSION, setReportPrice, addReportLoot, removeReportLoot, sharedView, publicView };
+module.exports = { buildReport, REPORT_VERSION, setReportPrice, setReportCopyPrice, reportCopies, addReportLoot, removeReportLoot, editReportLoot, sharedView, publicView };

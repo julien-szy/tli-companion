@@ -34,6 +34,9 @@ const ATTR_VAL_RE = /RoleAttrMgr@\[1\] = ([-\d.eE+]+)(?:, \[2\] = ([-\d.eE+]+))?
 const SKILL_SLOT_RE = /ItemChange@ (Update|Add|Delete) Id=(\d+)_[0-9a-f-]+(?: BagNum=\d+)? in PageId=-6 SlotId=(\d+)/;
 // Équipement porté (page -1) : quelle pièce (identifiant unique) est dans quel emplacement.
 const GEAR_SLOT_RE = /ItemChange@ (Update|Add|Delete) Id=(\d+_[0-9a-f-]+)(?: BagNum=\d+)? in PageId=-1 SlotId=(\d+)/;
+// Ardoises de divinité dans le sac (bases 26xxxx) : identifiant unique de l'exemplaire, écrit juste avant la ligne
+// BagMgr au ramassage, au tri du sac et au départ. Il suit un exemplaire même si le joueur le déplace.
+const SLATE_UID_RE = /ItemChange@ (Update|Add|Delete) Id=(26\d{4})_([0-9a-f-]+)(?: BagNum=\d+)? in PageId=(\d+) SlotId=(\d+)/;
 // Bloc « GetPlayerData » reçu à la connexion : chaque pièce portée (et l'onglet équipement du sac) avec ses affixes.
 const GEAR_SECTIONS = new Set(['BaseAttrAffix', 'FixedBaseAffix', 'Prefix', 'Suffix', 'ChipAffix', 'extAffix', 'EnchantAffixs', 'BaseAffix']);
 
@@ -113,7 +116,7 @@ class LogParser {
        line.includes('SelectRoleNetMgr@_EnterLevelStep5') || line.includes('SetPlayerEquipment(BaseId=') ||
        line.includes('ExpMgr@UpdateExp') || line.includes('Open FightFailureView') || line.includes('KilledSkill:') || line.includes('AttributeMgr:Log(') ||
        line.includes('PageName = S10GamePlay') || line.includes('PageName = ConfirmV2') || line.includes(ORDER_REFRESH) ||
-       line.includes('RoleAttrMgr@') || line.includes('PageId=-6') || line.includes('PageId=-1') || line.includes('UI_S10_SMDH_Event_Alerts') || line.includes(SAND_DEPLOY) || line.includes('+SeasonId ['));
+       line.includes('RoleAttrMgr@') || line.includes('PageId=-6') || line.includes('PageId=-1') || line.includes(' Id=26') || line.includes('UI_S10_SMDH_Event_Alerts') || line.includes(SAND_DEPLOY) || line.includes('+SeasonId ['));
     if (!hasBag && !hasItem && !hasLevel && !hasXchg && !hasMisc) return;
 
     const ts = parseTs(line);
@@ -153,6 +156,8 @@ class LogParser {
         }
         return;
       }
+      const sl = SLATE_UID_RE.exec(line);
+      if (sl) { this.onEvent({ type: 'slateUid', ts: t, op: sl[1] === 'Delete' ? 'del' : 'set', base: +sl[2], uid: sl[3], page: +sl[4], slot: +sl[5] }); return; }
       if (line.includes('ItemChange@') && line.includes('PageId=-1')) {
         if (/ItemChange@ Reset PageId=-1(?!\d)/.test(line)) { this.onEvent({ type: 'gearReset', ts: t }); return; } // pas -10, -11…
         const g = GEAR_SLOT_RE.exec(line);

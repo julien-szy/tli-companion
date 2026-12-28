@@ -3,6 +3,12 @@
 (function (root) {
   const STR = {
     en: {
+      // Loot pendant la session : pièces à identifier, objets ajoutés à la main.
+      "loot.liveAdd": "+ Add an item", "loot.liveTitle": "Add an item", "loot.liveHelp": "Counts in your profit right away. Never sent in the shared stats.", "loot.edit": "Edit", "pe.each": "Price of each slate", "pe.toAll": "Apply to all", "pe.copy": "Price",
+      "loot.badQty": "Type a quantity (1 or more).", "gear.title": "{n} to identify", "gear.titleDone": "Identified drops", "gear.none": "Not a legendary",
+      "gear.noneAll": "None are legendary", "gear.noPrice": "no price", "gear.more": "Show {n} more", "gear.clear": "Clear the list",
+      "gear.dismissed": "{n} set aside", "gear.undo": "Undo", "gear.chosen": "Picked by you", "gear.save": "Save",
+      "ov.identify": "{n} to identify", "ov.identifyTip": "Gear picked up on this map that could be legendary", "wc.k.identify": "Drops to identify",
       // Général
       'app.title': 'TLI Companion',
       'btn.start': 'Start', 'btn.stop': 'Stop', 'btn.save': 'Save', 'btn.back': '← Back', 'btn.delete': 'Delete',
@@ -1489,6 +1495,12 @@
       'st.hide': "Hide details",
     },
     fr: {
+      // Loot pendant la session : pièces à identifier, objets ajoutés à la main.
+      "loot.liveAdd": "+ Ajouter un objet", "loot.liveTitle": "Ajouter un objet", "loot.liveHelp": "Compte tout de suite dans ton profit. Jamais envoyé dans les stats partagées.", "loot.edit": "Modifier", "pe.each": "Prix de chaque slate", "pe.toAll": "Appliquer à toutes", "pe.copy": "Prix",
+      "loot.badQty": "Tape une quantité (1 ou plus).", "gear.title": "{n} à identifier", "gear.titleDone": "Drops identifiés", "gear.none": "Pas un légendaire",
+      "gear.noneAll": "Aucun n'est légendaire", "gear.noPrice": "sans prix", "gear.more": "Voir les {n} autres", "gear.clear": "Vider la liste",
+      "gear.dismissed": "{n} mis de côté", "gear.undo": "Annuler", "gear.chosen": "Choisis par toi", "gear.save": "Enregistrer",
+      "ov.identify": "{n} à identifier", "ov.identifyTip": "Pièces ramassées dans cette carte, peut-être légendaires", "wc.k.identify": "Drops à identifier",
       'app.title': 'TLI Companion',
       'btn.start': 'Démarrer', 'btn.stop': 'Terminer', 'btn.save': 'Enregistrer', 'btn.back': '← Retour', 'btn.delete': 'Supprimer',
       'btn.choose': 'Choisir…', 'btn.refresh': 'Rafraîchir', 'btn.newSession': 'Remettre à zéro',
@@ -2966,6 +2978,12 @@
     },
     // Русский (traduction à faire relire par des joueurs natifs)
     ru: {
+      // Loot pendant la session : pièces à identifier, objets ajoutés à la main.
+      "loot.liveAdd": "+ Добавить предмет", "loot.liveTitle": "Добавить предмет", "loot.liveHelp": "Сразу учитывается в прибыли. Никогда не попадает в общую статистику.", "loot.edit": "Изменить", "pe.each": "Цена каждой скрижали", "pe.toAll": "Применить ко всем", "pe.copy": "Цена",
+      "loot.badQty": "Введите количество (1 или больше).", "gear.title": "Определить: {n}", "gear.titleDone": "Определённый дроп", "gear.none": "Не легендарный",
+      "gear.noneAll": "Легендарных нет", "gear.noPrice": "нет цены", "gear.more": "Показать ещё {n}", "gear.clear": "Очистить список",
+      "gear.dismissed": "Отложено: {n}", "gear.undo": "Отменить", "gear.chosen": "Выбрано вами", "gear.save": "Сохранить",
+      "ov.identify": "Определить: {n}", "ov.identifyTip": "Снаряжение с этой карты, которое может быть легендарным", "wc.k.identify": "Дроп для определения",
       "app.title": "TLI Companion",
       "btn.start": "Старт",
       "btn.stop": "Стоп",
@@ -4688,6 +4706,12 @@
     },
     // 简体中文 (traduction à faire relire par des joueurs natifs)
     zh: {
+      // Loot pendant la session : pièces à identifier, objets ajoutés à la main.
+      "loot.liveAdd": "+ 添加物品", "loot.liveTitle": "添加物品", "loot.liveHelp": "立即计入收益，绝不会发送到共享统计。", "loot.edit": "修改", "pe.each": "每块神格的价格", "pe.toAll": "应用到全部", "pe.copy": "价格",
+      "loot.badQty": "请输入数量（至少为 1）。", "gear.title": "待确认 {n} 件", "gear.titleDone": "已确认的掉落", "gear.none": "不是传奇",
+      "gear.noneAll": "都不是传奇", "gear.noPrice": "无价格", "gear.more": "再显示 {n} 条", "gear.clear": "清空列表",
+      "gear.dismissed": "已排除 {n} 件", "gear.undo": "撤销", "gear.chosen": "由你选择", "gear.save": "保存",
+      "ov.identify": "待确认 {n} 件", "ov.identifyTip": "本图拾取的装备，可能是传奇", "wc.k.identify": "待确认的掉落",
       "app.title": "TLI Companion",
       "btn.start": "开始",
       "btn.stop": "停止",

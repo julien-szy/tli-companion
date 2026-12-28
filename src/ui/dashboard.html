@@ -58,8 +58,10 @@
       <label><input type="checkbox" id="fCost" checked> <span data-i18n="live.cost"></span></label>
       <label><input type="checkbox" id="fOther" checked> <span data-i18n="live.other"></span></label>
       <input id="fText" data-i18n-ph="live.filter">
+      <button class="btn" id="liveAdd" data-i18n="loot.liveAdd" hidden></button>
       <span class="status" id="statusLine"></span>
     </div>
+    <details class="card gear-box" id="gearBox" hidden><summary id="gearTitle"></summary><div id="gearList"></div></details>
     <table><thead><tr><th data-i18n="col.time"></th><th data-i18n="col.item"></th><th class="r" data-i18n="col.qty"></th><th class="r" data-i18n="col.unit"></th><th class="r" data-i18n="col.value"></th><th data-i18n="col.type"></th><th data-i18n="col.action"></th><th data-i18n="col.zone"></th></tr></thead><tbody id="feed"></tbody></table>
   </section>
   <section id="sessions">
@@ -363,6 +365,7 @@
 <script src="../hud.js"></script>
 <script src="common.js"></script>
 <script src="dashboard.js"></script>
+<script src="liveloot.js"></script>
 <script src="tip.js"></script>
 <script src="talents.js"></script>
 <script src="planner.js"></script>

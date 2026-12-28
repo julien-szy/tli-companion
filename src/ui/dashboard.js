@@ -138,6 +138,7 @@ $('feedbackBtn').onclick = () => {
 tli.onNavigate((nav) => {
   if (nav.startsWith('session:')) { showTab('sessions'); openSession(nav.slice(8)); }
   else if (nav === 'unpriced') { showTab('items'); unpricedModal(); }
+  else if (nav === 'identify') { showTab('live'); LiveLoot.open(); }
   else if (nav.startsWith('endsession:')) { const id = nav.slice(11); showTab('sessions'); openSession(id).then(() => endSessionModal(id)); }
   else showTab(nav);
 });
@@ -171,13 +172,17 @@ async function endSessionModal(id) {
   const summary = `<p class="muted">${esc(t('end.summary', { maps: r.totals.runs, profit: fe(r.totals.profit, true), hour: fe(r.totals.perHourReal), time: dur(r.totals.realMs) }))}</p>`;
   let tag = r.strategyTag || '';
   // Loot sans prix : le joueur peut leur en donner un (prix de cette session seulement).
-  const unpriced = (r.loot || []).filter((i) => i.qty > 0 && !i.added && !(i.unit > 0) && i.source !== 'fe' && !/^Bound /i.test(i.name || ''));
+  const unpriced = (r.loot || []).filter((i) => i.qty > 0 && !(i.unit > 0) && i.source !== 'fe' && !i.copy && !/^Bound /i.test(i.name || ''))
+    .flatMap((i) => { // ardoises : un champ par exemplaire
+      const own = (r.copies || []).filter((c) => c.id === i.id && !i.added && !r.loot.some((x) => x.copy && x.key === c.key));
+      return own.length ? own.map((c) => ({ ...i, qty: 1, ck: c.key })) : [i];
+    });
   const unpricedBox = () => (unpriced.length ? `<div class="end-unpriced"><p>${esc(t('end.unpriced', { n: unpriced.length }))}</p>
-    ${unpriced.slice(0, 12).map((i) => `<label class="eu-row">${icon(i.img)}<span>${esc(i.name)} <em class="muted">×${nf0.format(i.qty)}</em></span><input type="number" min="0" step="any" data-eu="${i.id}" placeholder="${esc(t('pe.ph'))}"></label>`).join('')}</div>` : '');
+    ${unpriced.slice(0, 12).map((i) => `<label class="eu-row">${icon(i.img)}<span>${esc(i.name)} <em class="muted">×${nf0.format(i.qty)}</em></span><input type="number" min="0" step="any" data-eu="${i.id}"${i.added ? ` data-ek="${esc(i.key)}"` : ''}${i.ck ? ` data-ck="${esc(i.ck)}"` : ''} placeholder="${esc(t('pe.ph'))}"></label>`).join('')}</div>` : '');
   const saveUnpriced = async () => {
     for (const inp of document.querySelectorAll('[data-eu]')) {
       const v = inp.value.trim().replace(',', '.');
-      if (v !== '' && +v >= 0) await tli.reportPrice(id, +inp.dataset.eu, +v);
+      if (v !== '' && +v >= 0) await (inp.dataset.ck ? tli.reportCopyPrice(id, inp.dataset.ck, +v) : inp.dataset.ek ? tli.reportEditLoot(id, inp.dataset.ek, { price: +v }) : tli.reportPrice(id, +inp.dataset.eu, +v));
     }
   };
   const simple = () => {
@@ -466,7 +471,7 @@ function lootSection(r) {
       <ul class="loot-legend">${parts.map((p, k) => `<li data-k="${k}"><i style="background:${p.color}"></i><span>${esc(p.name)}</span><b>${fe(p.value)}</b><em>${pct(p.value)}</em></li>`).join('')}</ul>
     </div>
     <table class="loot-table"><thead><tr><th>${esc(t('col.item'))}</th><th class="r">${esc(t('col.qty'))}</th><th class="r">${esc(t('col.unit'))}</th><th class="r">${esc(t('col.value'))}</th><th class="r">%</th></tr></thead><tbody>
-      ${rows.map((i) => `<tr ${i.added ? '' : `data-item="${i.id}" data-report="${r.id}"${i.edited ? ` data-sp="${i.price}"` : ''}`} class="${i.ignored ? 'ignored' : ''}${i.added ? '' : ' editable'}" title="${esc(i.ignored ? t('items.ignored') : i.added ? '' : t('loot.editTip'))}"><td>${icon(i.img)}${esc(i.name)}${i.added ? ` <span class="tag">${esc(t('loot.added'))}</span> <button class="btn mini" data-unloot="${esc(i.key)}">${esc(t('loot.remove'))}</button>` : i.edited ? ` <span class="tag">${esc(t('loot.edited'))}</span>` : ''}</td><td class="r">${qty(i.qty)}</td><td class="r muted">${unit(i.unit)}</td><td class="r ${cls(i.value)}">${fe(i.value, true)}</td><td class="r muted">${pct(i.value)}</td></tr>`).join('')}
+      ${rows.map((i) => `<tr ${i.added ? '' : `data-item="${i.id}" data-report="${r.id}"${i.edited && !i.copy ? ` data-sp="${i.price}"` : ''}${i.copy ? ` data-copykey="${esc(i.key)}"` : ''}`} class="${i.ignored ? 'ignored' : ''}${i.added ? '' : ' editable'}" title="${esc(i.ignored ? t('items.ignored') : i.added ? '' : t('loot.editTip'))}"><td>${icon(i.img)}${esc(i.name)}${i.added ? ` <span class="tag">${esc(t('loot.added'))}</span> <button class="btn mini" data-edloot="${esc(i.key)}">${esc(t('loot.edit'))}</button> <button class="btn mini" data-unloot="${esc(i.key)}">${esc(t('loot.remove'))}</button>` : i.edited ? ` <span class="tag">${esc(t('loot.edited'))}</span>` : ''}</td><td class="r">${qty(i.qty)}</td><td class="r muted">${unit(i.unit)}</td><td class="r ${cls(i.value)}">${fe(i.value, true)}</td><td class="r muted">${pct(i.value)}</td></tr>`).join('')}
     </tbody></table>
     ${old ? `<p class="muted" style="margin-top:8px">${esc(t('loot.old'))}</p>` : ''}</div>`;
 }
@@ -475,6 +480,8 @@ function bindLootSection(r) {
   if (!box) return;
   $('lootAdd').onclick = () => addLootModal(r.id);
   box.querySelectorAll('[data-unloot]').forEach((b) => (b.onclick = async () => { await tli.reportRemoveLoot(r.id, b.dataset.unloot); openSession(r.id); }));
+  box.querySelectorAll('[data-edloot]').forEach((b) => (b.onclick = () => LiveLoot.editModal(r.loot.find((i) => i.key === b.dataset.edloot),
+    async (v) => { await tli.reportEditLoot(r.id, b.dataset.edloot, v); openSession(r.id); })));
   if (!$('lootCsv')) return;
   // Survol d'une part ou d'une ligne de la légende : les deux s'allument ensemble.
   const hl = (k) => box.querySelectorAll('[data-k]').forEach((el) => el.classList.toggle('dim', k != null && el.dataset.k !== k));
@@ -769,7 +776,7 @@ const WIDGET_GROUPS = [
   ['wc.g.map', ['now']],
   ['wc.g.stats', ['session', 'perHour', 'maps']],
   ['wc.g.line', ['avg', 'avgTime', 'cost', 'total']],
-  ['wc.g.other', ['tartarus', 'sandlord', 'sandgoods', 'drops']],
+  ['wc.g.other', ['tartarus', 'sandlord', 'sandgoods', 'drops', 'identify']],
 ];
 function renderWidgetCfg(s) {
   const box = $('wCfg');
@@ -1149,7 +1156,7 @@ async function refresh(force) {
     if (tab === 'history') renderHistory(await tli.getHistory());
     else {
       const d = await tli.getFull();
-      if (tab === 'live') renderFeed(d.feed);
+      if (tab === 'live') { LiveLoot.render(d); renderFeed(d.feed); }
       if (tab === 'runs') renderRuns(d.current, d.runs);
       if (tab === 'items') renderItems(d.items);
     }
@@ -1164,7 +1171,7 @@ function renderFeed(feed) {
   const html = rows.map((e) => {
     const k = `${e.ts}|${e.id}|${e.delta}`;
     const isNew = seenFeed && !seenFeed.has(k);
-    return `<tr class="${isNew ? 'new' : ''}"><td class="muted">${clock(e.ts)}</td><td>${icon(e.img)}${esc(e.name)}</td><td class="r">${qty(e.delta)}</td><td class="r muted">${unit(e.unit)}</td><td class="r ${cls(e.value)}">${fe(e.value, true)}</td><td><span class="tag ${e.cat}">${esc(t('type.' + e.cat))}</span></td><td class="muted">${esc(e.proto)}</td><td class="muted">${esc(zoneLabel(e.zone))}</td></tr>`;
+    return `<tr class="${isNew ? 'new' : ''}"><td class="muted">${clock(e.ts)}</td><td>${icon(e.img)}${esc(e.name)}${LiveLoot.tools(e)}</td><td class="r">${qty(e.delta)}</td><td class="r muted">${unit(e.unit)}</td><td class="r ${cls(e.value)}">${fe(e.value, true)}</td><td><span class="tag ${e.cat}">${esc(t('type.' + e.cat))}</span></td><td class="muted">${esc(e.proto)}</td><td class="muted">${esc(zoneLabel(e.zone))}</td></tr>`;
   }).join('') || `<tr><td colspan="8" class="muted">${esc(t('live.empty'))}</td></tr>`;
   if ($('feed').dataset.h !== html) { $('feed').innerHTML = html; $('feed').dataset.h = html; }
   seenFeed = now;
@@ -1189,7 +1196,7 @@ function renderRuns(current, runs) {
 }
 
 function renderItems(list) {
-  $('itemList').innerHTML = list.map((i) => `<tr data-item="${i.id}"${i.sp != null ? ` data-sp="${i.sp}"` : ''} class="${i.ignored ? 'ignored' : ''}" title="${i.ignored ? esc(t('items.ignored')) : ''}"><td>${icon(i.img)}${esc(i.name)}</td><td class="r">${qty(i.qty)}</td><td class="r muted">${unit(i.unit)}</td><td><span class="tag">${esc(srcLabel(i.source))}</span></td><td class="r ${cls(i.value)}">${fe(i.value, true)}</td></tr>`).join('')
+  $('itemList').innerHTML = list.map((i) => `<tr${i.added && !i.pick ? '' : ` data-item="${i.id}"`}${i.sp != null ? ` data-sp="${i.sp}"` : ''}${i.copy ? ` data-copykey="${esc(i.key)}"` : ''} class="${i.ignored ? 'ignored' : ''}" title="${i.ignored ? esc(t('items.ignored')) : ''}"><td>${icon(i.img)}${esc(i.name)}${LiveLoot.tools(i)}</td><td class="r">${qty(i.qty)}</td><td class="r muted">${unit(i.unit)}</td><td><span class="tag">${esc(srcLabel(i.source))}</span></td><td class="r ${cls(i.value)}">${fe(i.value, true)}</td></tr>`).join('')
     || `<tr><td colspan="5" class="muted">${esc(t('items.empty'))}</td></tr>`;
 }
 
@@ -1592,6 +1599,9 @@ let chartDays = 30;
 // ctx : d'où vient le clic. live = session en cours, report = session enregistrée (prix de ce drop seulement).
 async function openPriceChart(id, ctx = null) {
   const h = await tli.priceHistory(id, chartDays);
+  // Ardoises : lignes aléatoires, donc un prix par exemplaire.
+  const copies = ctx ? await tli.slateCopies(id, ctx.report) : [];
+  if (copies.length) ctx = { ...ctx, sp: copies[0].sp ?? null };
   const W = 640, H = 240, P = { l: 48, r: 14, t: 14, b: 26 };
   const now = Date.now(), from = now - h.days * 86400000;
   const sv = h.server.map((p) => ({ ts: Date.parse(p.day + 'T12:00:00Z'), v: p.median, n: p.n, players: p.players }));
@@ -1617,21 +1627,47 @@ async function openPriceChart(id, ctx = null) {
     ${empty ? `<p class="muted pc-empty">${esc(t('pc.empty'))}</p>` : `<svg class="pc-svg" viewBox="0 0 ${W} ${H}">${grid}${ticks}${line}${svDots}${ownDots}</svg>
     <div class="pc-legend"><span><i class="pc-k sv"></i>${esc(t('pc.legendServer'))}</span><span><i class="pc-k own"></i>${esc(t('pc.legendMine'))}</span></div>`}
     <p class="muted" style="font-size:12px;margin-top:8px">${esc(t('pc.help'))}</p>
-    ${priceEditBox(h, ctx)}
+    ${copyBox(copies, h)}${priceEditBox(h, ctx, copies.length)}
     <div class="foot"><button class="btn" id="pcClose">${esc(t('pc.close'))}</button></div>`);
   document.querySelectorAll('[data-days]').forEach((b) => (b.onclick = () => { chartDays = +b.dataset.days; openPriceChart(id, ctx); }));
   $('pcClose').onclick = () => modal('');
   bindPriceEdit(id, h, ctx);
+  bindCopies(ctx);
+}
+// Prix de chaque ardoise (champ vide = prix normal).
+function copyBox(copies, h) {
+  if (!copies.length) return '';
+  const normal = copies[0].sp ?? (h.now && h.now.price);
+  return `<div class="pe-box"><b>${esc(t('pe.each'))}</b><div class="pe-copies">
+    ${copies.map((c) => `<label class="eu-row"><span>${esc(clock(c.ts))} <em class="muted">${esc(c.zone ? zoneLabel(c.zone) : '')}</em></span><input type="number" min="0" step="any" data-copy="${esc(c.key)}" data-was="${c.price ?? ''}" value="${c.price ?? ''}" placeholder="${esc(normal ? unit(normal) : t('pe.ph'))}"></label>`).join('')}</div>
+    <div class="pe-row"><button class="btn primary" id="peCopies">${esc(t('gear.save'))}</button></div><p class="muted" id="peCopyMsg" hidden></p></div>`;
+}
+function bindCopies(ctx) {
+  if (!$('peCopies')) return;
+  const inputs = [...document.querySelectorAll('[data-copy]')];
+  const focus = ctx.key && inputs.find((i) => i.dataset.copy === ctx.key);
+  if (focus) { focus.focus(); focus.scrollIntoView({ block: 'nearest' }); }
+  $('peCopies').onclick = async () => {
+    const changed = inputs.filter((i) => i.value.trim() !== i.dataset.was || i.validity.badInput);
+    if (changed.some((i) => i.validity.badInput || !(+i.value >= 0))) { $('peCopyMsg').textContent = t('pe.bad'); $('peCopyMsg').hidden = false; return; }
+    for (const i of changed) {
+      const price = i.value.trim() === '' ? null : +i.value;
+      await (ctx.report ? tli.reportCopyPrice(ctx.report, i.dataset.copy, price) : tli.liveLoot('copy', { key: i.dataset.copy, price }));
+    }
+    modal('');
+    if (ctx.report) openSession(ctx.report); else refresh(true);
+  };
+  inputs.forEach((i) => (i.onkeydown = (e) => { if (e.key === 'Enter') $('peCopies').click(); }));
 }
 // Ton prix : pour cette session (en cours ou enregistrée) ou partout (prix manuel, comme l'onglet Prix).
-function priceEditBox(h, ctx) {
+function priceEditBox(h, ctx, slate) {
   const manual = h.now && h.now.source === 'manuel' ? h.now.price : null;
   const cur = ctx && ctx.sp != null ? ctx.sp : manual;
   const sess = ctx && (ctx.kind === 'report' || ctx.kind === 'live');
   const report = ctx && ctx.kind === 'report';
   return `<div class="pe-box"><b>${esc(t('pe.title'))}</b>
     <div class="pe-row"><input id="peVal" type="number" min="0" step="any" placeholder="${esc(t('pe.ph'))}" value="${cur != null ? cur : ''}">
-      ${sess ? `<button class="btn primary" id="peSess">${esc(t('pe.session'))}</button>` : ''}
+      ${sess ? `<button class="btn${slate ? '' : ' primary'}" id="peSess">${esc(t(slate ? 'pe.toAll' : 'pe.session'))}</button>` : ''}
       ${report ? '' : `<button class="btn" id="peAll">${esc(t('pe.everywhere'))}</button>`}
       ${(ctx && ctx.sp != null) || (manual != null && !report) ? `<button class="btn" id="peAuto">${esc(t('pe.auto'))}</button>` : ''}</div>
     <p class="muted" id="peMsg">${esc(report ? t('pe.reportNote') + ' ' + t('pe.help') : t('pe.help'))}</p></div>`;
@@ -1659,22 +1695,22 @@ async function unpricedModal() {
   if (!list.length) return;
   modal(`<h1>${esc(t('ov.unpricedTip'))}</h1>
     <div class="body end-form" style="min-height:0"><div class="end-unpriced"><p>${esc(t('end.unpriced', { n: list.length }))}</p>
-    ${list.slice(0, 30).map((i) => `<label class="eu-row">${icon(i.img)}<span>${esc(i.name)} <em class="muted">×${nf0.format(i.qty)}</em></span><input type="number" min="0" step="any" data-eu="${i.id}" placeholder="${esc(t('pe.ph'))}"></label>`).join('')}</div>
+    ${list.slice(0, 30).map((i) => `<label class="eu-row">${icon(i.img)}<span>${esc(i.name)} <em class="muted">×${nf0.format(i.qty)}</em></span><input type="number" min="0" step="any" data-eu="${i.id}"${i.copy ? ` data-ck="${esc(i.key)}"` : ''} placeholder="${esc(t('pe.ph'))}"></label>`).join('')}</div>
     <p class="muted" style="font-size:12px">${esc(t('pe.help'))}</p></div>
     <div class="foot"><button class="btn" id="euClose">${esc(t('pc.close'))}</button><button class="btn primary" id="euSave">${esc(t('pe.session'))}</button></div>`);
   $('euClose').onclick = () => modal('');
   $('euSave').onclick = async () => {
     for (const inp of document.querySelectorAll('[data-eu]')) {
       const v = inp.value.trim().replace(',', '.');
-      if (v !== '' && +v >= 0) await tli.sessionPrice(+inp.dataset.eu, +v);
+      if (v !== '' && +v >= 0) await (inp.dataset.ck ? tli.liveLoot('copy', { key: inp.dataset.ck, price: +v }) : tli.sessionPrice(+inp.dataset.eu, +v));
     }
     modal(''); refresh(true);
   };
 }
-// Ajouter un loot à la main dans une session enregistrée (légendaire, objet que le log n'a pas vu).
+// Ajouter un loot à la main : dans une session enregistrée, ou dans la session en cours (reportId null).
 function addLootModal(reportId) {
   let picked = null;
-  modal(`<h1>${esc(t('loot.addTitle'))}</h1><p class="muted">${esc(t('loot.addHelp'))}</p>
+  modal(`<h1>${esc(t(reportId ? 'loot.addTitle' : 'loot.liveTitle'))}</h1><p class="muted">${esc(t(reportId ? 'loot.addHelp' : 'loot.liveHelp'))}</p>
     <div class="body end-form" style="min-height:0">
       <input id="alQ" placeholder="${esc(t('loot.search'))}" autocomplete="off">
       <div id="alRes" class="al-res"></div>
@@ -1704,6 +1740,7 @@ function addLootModal(reportId) {
     if (!picked) { $('alMsg').textContent = t('loot.pick'); return; }
     const price = +String($('alPrice').value).replace(',', '.');
     if ($('alPrice').value === '' || !(price >= 0)) { $('alMsg').textContent = t('pe.bad'); return; }
+    if (!reportId) { await tli.liveLoot('add', { id: picked.id, qty: +$('alQty').value || 1, price }); modal(''); refresh(true); return; }
     await tli.reportAddLoot(reportId, { id: picked.id, qty: +$('alQty').value || 1, price });
     modal(''); openSession(reportId);
   };
@@ -1714,6 +1751,7 @@ document.addEventListener('click', (e) => {
   const sp = tr.dataset.sp != null ? +tr.dataset.sp : null;
   const ctx = tr.dataset.report ? { kind: 'report', report: tr.dataset.report, sp }
     : tr.closest('#itemList') && last && last.recording ? { kind: 'live', sp } : null;
+  if (ctx && tr.dataset.copykey) ctx.key = tr.dataset.copykey;
   openPriceChart(+tr.dataset.item, ctx);
 });
 

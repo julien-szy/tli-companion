@@ -13,7 +13,7 @@ const { ItemDb, PriceBook } = require('./prices');
 const { LogWatcher, findLogPath, findGameDir, expectedLogDir, resolveGameDir } = require('./logwatcher');
 const { CharCapture, readBackups } = require('./charcapture');
 const { JsonStore } = require('./store');
-const { buildReport, setReportPrice, addReportLoot, removeReportLoot, sharedView, publicView } = require('./report');
+const { buildReport, setReportPrice, setReportCopyPrice, reportCopies, addReportLoot, removeReportLoot, editReportLoot, sharedView, publicView } = require('./report');
 const { CommunityClient } = require('./community');
 const Leagues = require('./leagues');
 const { BuildStore, cleanBuild, publicBuild, advise } = require('./builds');
@@ -2367,7 +2367,38 @@ ipcMain.handle('reportRemoveLoot', (_e, id, key) => {
 });
 // Prix d'un objet pour la session de farm en cours seulement.
 ipcMain.handle('sessionPrice', (_e, itemId, price) => { tracker.setSessionPrice(itemId, price); saveLiveSession(); broadcast(); });
-ipcMain.handle('unpricedLoot', () => tracker.itemList(Object.fromEntries(tracker.unpriced().map((id) => [id, tracker.session.loot[id]]))));
+ipcMain.handle('unpricedLoot', () => tracker.unpricedList());
+ipcMain.handle('reportEditLoot', (_e, id, key, patch) => {
+  const r = loadJson(reportPath(id), null);
+  if (!r || !editReportLoot(r, key, patch || {})) return null;
+  saveReport(r);
+  return r;
+});
+// Session en cours : objet ajouté à la main, et légendaire choisi parmi ceux de la base ramassée.
+const LIVE_LOOT = {
+  copy: (a) => tracker.setCopyPrice(a.key, a.price),
+  add: (a) => tracker.addLoot(a), edit: (a) => tracker.editLoot(a.key, a), remove: (a) => tracker.removeLoot(a.key),
+  choose: (a) => tracker.chooseLegend(a.key, a.id), dismiss: (a) => tracker.dismissGear(a.key), undo: (a) => tracker.undoGear(a.key),
+};
+ipcMain.handle('liveLoot', (_e, op, arg) => {
+  if (!Object.hasOwn(LIVE_LOOT, op)) return false;
+  const ok = LIVE_LOOT[op](arg || {});
+  if (ok) { saveLiveSession(); broadcast(); }
+  return ok;
+});
+// Ardoises de divinité (lignes aléatoires) : un prix par exemplaire, session en cours ou fiche enregistrée.
+ipcMain.handle('slateCopies', (_e, itemId, reportId) => {
+  if (!reportId) return tracker.copyList().filter((c) => c.id === +itemId).map((c) => ({ key: c.key, ts: c.ts, zone: c.zone, price: c.own ? c.price : null, sp: c.sp }));
+  const r = loadJson(reportPath(reportId), null);
+  const row = r && (r.loot || []).find((i) => i.id === +itemId && !i.added && !i.copy);
+  return r ? reportCopies(r, itemId).map((c) => ({ key: c.key, ts: c.ts, zone: c.zone, price: c.price, sp: row && row.edited ? row.price : undefined })) : [];
+});
+ipcMain.handle('reportCopyPrice', (_e, id, key, price) => {
+  const r = loadJson(reportPath(id), null);
+  if (!r || !setReportCopyPrice(r, key, price)) return null;
+  saveReport(r);
+  return r;
+});
 ipcMain.handle('deleteReport', (_e, id) => { try { fs.unlinkSync(reportPath(id)); } catch { /* déjà supprimé */ } });
 // Associe le numéro de héros du jeu à une classe/trait de la liste (ou à un nom libre).
 ipcMain.handle('setHeroName', (_e, heroId, value) => {
@@ -3033,7 +3064,7 @@ ipcMain.handle('action', async (_e, name, arg) => {
     case 'shareChars': settings.shareChars = !!arg; saveSettings(); if (settings.shareChars) scheduleCharUpload(2000); break;
     // Contenu du widget : arg = { key, show }.
     case 'widgetShow': {
-      const KEYS = ['barPerHour', 'now', 'session', 'perHour', 'maps', 'avg', 'avgTime', 'cost', 'total', 'tartarus', 'sandlord', 'sandgoods', 'drops'];
+      const KEYS = ['barPerHour', 'now', 'session', 'perHour', 'maps', 'avg', 'avgTime', 'cost', 'total', 'tartarus', 'sandlord', 'sandgoods', 'drops', 'identify'];
       if (!arg || !KEYS.includes(arg.key)) break;
       const hide = new Set(settings.overlay.hide || []);
       if (arg.show) hide.delete(arg.key); else hide.add(arg.key);
