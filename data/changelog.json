@@ -1,7 +1,11 @@
 {
   "unreleased": {
-    "en": [],
-    "fr": []
+    "en": [
+      "Gain popup: new option to keep the total on screen until the map ends. The alert about a low FE/h over the last 30 minutes is gone."
+    ],
+    "fr": [
+      "Popup des gains : nouvelle option pour garder le total à l'écran jusqu'à la fin de la carte. L'alerte sur un FE/h bas pendant les 30 dernières minutes est retirée."
+    ]
   },
   "releases": [
     {

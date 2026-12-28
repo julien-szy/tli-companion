@@ -760,6 +760,7 @@ $('popSize').oninput = (e) => { $('popSizeV').textContent = popPx(+e.target.valu
 $('popGlow').oninput = (e) => { $('popGlowV').textContent = Math.round(e.target.value * 100) + ' %'; tli.action('popupGlow', +e.target.value); };
 $('popRainbow').onchange = (e) => tli.action('popupRainbow', e.target.checked);
 $('popHold').oninput = (e) => { $('popHoldV').textContent = e.target.value + ' s'; tli.action('popupHold', +e.target.value); };
+$('popKeepMap').onchange = (e) => tli.action('popupKeepMap', e.target.checked);
 $('popFly').onchange = (e) => tli.action('popupFly', e.target.checked);
 $('sAutoPause').onchange = (e) => tli.action('autoPause', e.target.checked);
 // Réglages > Contenu du widget : une case par info, regroupées comme dans le widget.
@@ -1059,6 +1060,8 @@ tli.onState((s) => {
     if (document.activeElement !== $('popGlow')) { $('popGlow').value = gl; $('popGlowV').textContent = Math.round(gl * 100) + ' %'; }
     $('popRainbow').checked = pp.rainbow !== false;
     $('popFly').checked = pp.fly !== false;
+    $('popKeepMap').checked = !!pp.keepMap;
+    $('popHold').disabled = !!pp.keepMap; // total gardé jusqu'à la fin de la carte : la durée ne sert plus
     if (document.activeElement !== $('popHold')) { $('popHold').value = pp.hold || 5; $('popHoldV').textContent = (pp.hold || 5) + ' s'; }
     if (document.activeElement !== $('popColor')) $('popColor').value = pp.color || '#ffd447';
     $('popColors').querySelectorAll('[data-c]').forEach((b) => b.classList.toggle('on', b.dataset.c === (pp.color || '#ffd447')));

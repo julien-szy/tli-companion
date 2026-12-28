@@ -68,7 +68,7 @@ const DEFAULTS = {
   shortcuts: Object.fromEntries(I18N.SC_KEYS.map((k) => [k, I18N.scDefault(k)])), // raccourcis globaux (modifiables)
   countModeTime: true,   // temps des modes à part (Tartarus, Vorax, Arcana, Aeterna…) compté dans le temps du FE/h
   hubPatterns: ['/XZ_'], // chemins de map considérés comme repaire / ville
-  popup: { enabled: false, x: null, y: null, size: 1, color: '#ffd447', glow: 1, rainbow: true, hold: 5, fly: true }, // hold : secondes d'affichage ; fly : les gains volent jusqu'au total // taille (0.3 à 2 = 14 à 92 px), couleur, halo (0 à 1), arc-en-ciel au-dessus de 100 FE // popup des gains « +X FE » (fenêtre transparente, clics traversants)
+  popup: { enabled: false, x: null, y: null, size: 1, color: '#ffd447', glow: 1, rainbow: true, hold: 5, keepMap: false, fly: true }, // hold : secondes d'affichage ; keepMap : total gardé jusqu'à la fin de la carte ; fly : les gains volent jusqu'au total // taille (0.3 à 2 = 14 à 92 px), couleur, halo (0 à 1), arc-en-ciel au-dessus de 100 FE // popup des gains « +X FE » (fenêtre transparente, clics traversants)
   hud: { panes: {} }, // HUD modulable : blocs du widget détachés dans leur propre fenêtre ({ detached, x, y, w, h } par bloc)
   overlay: { x: null, y: null, collapsed: false, opacity: 0.92, scale: 1, solid: false, locked: false, dropsSort: 'recent', ultra: false, ultraLines: ['rec', 'map', 'ph', 'sess'], unitPrice: false, noFlash: false, compact: false, rateUnit: 'hour', bgOpacity: 1, skin: 'atelier', outline: false, hc: false },
   server: { url: 'https://tlicompanion.com', token: null, userId: null, name: null },
@@ -88,7 +88,7 @@ const DEFAULTS = {
   priceAlerts: [], // alertes de prix : [{ id, below, above, firedAt }]
   dealAlerts: true, // bonne affaire repérée pendant une vérification de prix à l'hôtel des ventes
   mapSummary: true, // résumé de chaque carte terminée dans le widget (profit, rang du jour)
-  smartAlerts: true, // alertes intelligentes : FE/h sous ta moyenne, objet du sac qui flambe
+  smartAlerts: true, // alertes intelligentes : objet du sac qui flambe
   livePage: { enabled: false, lan: false, token: null }, // page live (téléphone, OBS), désactivée par défaut
   hcAlerts: true, // Hardcore : alerte en entrant dans une carte où ce perso est déjà mort
   league: '',     // ligue des données communautaires affichées ('' = automatique : celle du perso joué)
@@ -740,7 +740,7 @@ function broadcast() {
   if (snap.sandPort) snap.sandPort.ocr = snap.sandOcr;
   if (overlay && !overlay.isDestroyed()) overlay.webContents.send('state', snap);
   if (dashboard && !dashboard.isDestroyed()) dashboard.webContents.send('state', snap);
-  if (popupWin && !popupWin.isDestroyed()) popupWin.webContents.send('state', { settings: { lang: settings.lang, popup: settings.popup }, popupPlacing });
+  if (popupWin && !popupWin.isDestroyed()) popupWin.webContents.send('state', { settings: { lang: settings.lang, popup: settings.popup }, popupPlacing, run: popupRun() });
   syncPanes(snap);
 }
 function broadcastThrottled() {
@@ -755,7 +755,7 @@ tracker.on('delta', (e) => {
   if (popupWin && !popupWin.isDestroyed() && e.delta > 0 && e.cat !== 'cost' && tracker.zone && !tracker.zone.hub && tracker.visible(e.id)) {
     const f = tracker._feedEntry(e);
     // Tous les gains, même minuscules : le popup regroupe les petits pour que son total suive le widget.
-    if (f.value > 0) popupWin.webContents.send('gain', { value: f.value, name: f.name });
+    if (f.value > 0) popupWin.webContents.send('gain', { value: f.value, name: f.name, run: popupRun() });
   }
   if (e.cat === 'cost' && e.delta < 0) setImmediate(() => checkStock(e.id));
 });
@@ -1080,24 +1080,13 @@ function mapSummary(run) {
   const avg = runs.length > 1 ? runs.reduce((a, b) => a + b, 0) / runs.length : null;
   overlay.webContents.send('mapSummary', { name: s.name, profit: s.profit, durationMs: s.durationMs, rank, of: today.length, avg });
 }
-// Toutes les 5 min pendant une session : FE/h des 30 dernières minutes sous 70 % de ton FE/h habituel (une fois par
-// heure), et objet du sac qui vaut au moins 50 FE et a pris +50 % en 3 jours (une fois par jour et par objet).
-const smartSeen = { slow: 0, items: {} };
+// Toutes les 5 min pendant une session : objet du sac qui vaut au moins 50 FE et a pris +50 % en 3 jours
+// (une fois par jour et par objet).
+const smartSeen = { items: {} };
 async function smartAlerts() {
   if (!settings.smartAlerts || tracker.replay || !tracker.session.recording) return;
   const now = Date.now();
-  // 1) Rythme : cartes terminées depuis 30 min contre la médiane de tes sessions enregistrées.
-  const recent = tracker.session.runs.filter((r) => r.endedAt && now - r.endedAt < 30 * 60000);
-  const mine = listReports().filter((r) => r.league === playLeague() && r.totals && r.totals.runs >= 3).slice(0, 10).map((r) => r.totals.perHourReal).sort((a, b) => a - b);
-  if (recent.length >= 3 && mine.length >= 3 && now - smartSeen.slow > 3600000) {
-    const ref = mine[mine.length >> 1];
-    const fe = recent.reduce((a, r) => a + tracker.runSummary(r).profit, 0) / 0.5;
-    if (ref > 0 && fe < ref * 0.7) {
-      smartSeen.slow = now;
-      sendAlert({ kind: 'smart', text: tr()('sa.slow', { fe: Math.round(fe), ref: Math.round(ref) }), level: 5, qty: 5 });
-    }
-  }
-  // 2) Objet du sac qui flambe : tendance sur 3 jours (serveur), seulement les tas qui valent au moins 50 FE.
+  // Tendance sur 3 jours (serveur), seulement les tas qui valent au moins 50 FE.
   let movers = null;
   try { movers = await community._req('GET', withLeague('/api/prices/movers', playLeague()), null, false); } catch { return; }
   const ch = new Map((movers.items || []).map((i) => [i.id, i.ch3]));
@@ -1278,6 +1267,8 @@ setInterval(broadcast, 1000); // chronos
 // déplaçable (cadre + bouton OK) le temps de choisir sa position.
 let popupWin = null;
 let popupPlacing = false;
+// Carte en cours pour le popup (null au repaire ou hors session). Une sous-carte garde le même run.
+const popupRun = () => (tracker.session.currentRun ? tracker.session.currentRun.startedAt : null);
 const POPUP_SIZE = { w: 460, h: 230 }; // assez haut pour que les petits gains arrivent de partout
 const popupDims = () => { const k = Math.min(2, Math.max(0.3, +settings.popup.size || 1)); return { w: Math.round(POPUP_SIZE.w * Math.max(0.5, k)), h: Math.round(POPUP_SIZE.h * Math.max(0.5, k)) }; };
 function createPopup() {
@@ -3010,12 +3001,13 @@ ipcMain.handle('action', async (_e, name, arg) => {
     case 'popupGlow': settings.popup.glow = Math.min(1, Math.max(0, +arg)); saveSettings(); broadcast(); break;
     case 'popupRainbow': settings.popup.rainbow = !!arg; saveSettings(); broadcast(); break;
     case 'popupHold': settings.popup.hold = Math.min(15, Math.max(1, Math.round(+arg) || 5)); saveSettings(); broadcast(); break;
+    case 'popupKeepMap': settings.popup.keepMap = !!arg; saveSettings(); broadcast(); break;
     case 'popupFly': settings.popup.fly = !!arg; saveSettings(); broadcast(); break;
     case 'popupColor': if (/^#[0-9a-f]{6}$/i.test(String(arg))) { settings.popup.color = String(arg).toLowerCase(); saveSettings(); broadcast(); } break;
     case 'popupPlaced': placePopup(false); break;
     case 'popupTest': {
       if (!popupWin) { setPopup(true); await new Promise((r) => setTimeout(r, 800)); }
-      for (const [ms, v] of [[0, 0.2], [80, 0.15], [160, 0.3], [400, 2.4], [550, 0.1], [700, 1], [900, 6.1], [1100, 0.05], [1300, 3.2], [1800, 64], [2600, 48]]) setTimeout(() => popupWin && !popupWin.isDestroyed() && popupWin.webContents.send('gain', { value: v }), ms);
+      for (const [ms, v] of [[0, 0.2], [80, 0.15], [160, 0.3], [400, 2.4], [550, 0.1], [700, 1], [900, 6.1], [1100, 0.05], [1300, 3.2], [1800, 64], [2600, 48]]) setTimeout(() => popupWin && !popupWin.isDestroyed() && popupWin.webContents.send('gain', { value: v, test: true }), ms);
       break;
     }
     case 'keepItem': {
