@@ -709,7 +709,7 @@ class Tracker extends EventEmitter {
       const k = `${p.base}|${p.run}|${p.seg}`;
       if (rows.has(k)) { rows.get(k).n++; continue; }
       rows.set(k, { key: p.key, ts: p.ts, n: 1, zone: place(p),
-        options: this.legendsOf(p.base).map((id) => { const it = this.items.get(id); return { id, name: it.name, img: it.img, price: this.unitPrice(id) }; }) });
+        options: this.legendsOf(p.base).map((id) => { const it = this.items.get(id); return { id, name: it.name, img: it.img, price: this.unitPrice(id), ...this.oldPrice(id) }; }) });
     }
     const last = this._lastBatch();
     const chosen = [];
@@ -788,7 +788,7 @@ class Tracker extends EventEmitter {
     const ignored = !typed && this.ignored(e.id);
     return { id: e.id, name: it.name, img: it.img, qty: e.qty, unit, price: typed ? e.price : this.unitPrice(e.id),
       source: typed ? 'session' : this.priceSource(e.id), value: ignored ? 0 : e.qty * unit, ...(ignored ? { ignored: true } : {}),
-      added: true, key: e.key, ts: e.ts, ...(e.pick ? { pick: true } : {}) };
+      ...(typed ? {} : this.oldPrice(e.id)), added: true, key: e.key, ts: e.ts, ...(e.pick ? { pick: true } : {}) };
   }
   // ---------- Exemplaires d'ardoise ----------
   // run.copies = [{ key, id, ts, seg, uid, price, out }] : un par ardoise comptée dans run.loot (qui garde la quantité
@@ -834,7 +834,7 @@ class Tracker extends EventEmitter {
     const it = this.items.get(c.id), own = c.price != null && !this.marketOnly;
     const price = own ? c.price : this.unitPrice(c.id), unit = price * (1 - this.taxRate()), ignored = this.ignored(c.id, price);
     return { id: c.id, name: it.name, img: it.img, qty: 1, unit, price, source: own ? 'session' : this.priceSource(c.id),
-      value: ignored ? 0 : unit, ...(ignored ? { ignored: true } : {}), copy: true, own, key: c.key, ts: c.ts,
+      value: ignored ? 0 : unit, ...(ignored ? { ignored: true } : {}), copy: true, own, key: c.key, ts: c.ts, ...(own ? {} : this.oldPrice(c.id)),
       ...((this.session.priceEdits || {})[c.id] != null ? { sp: this.session.priceEdits[c.id] } : {}) };
   }
   copyList() {
@@ -967,6 +967,11 @@ class Tracker extends EventEmitter {
     const e = !this.marketOnly && this.session && this.session.priceEdits;
     if (e && e[+id] != null) return 'session';
     return this.prices.get(+id, !!this.marketOnly).source;
+  }
+  // Prix compté mais ancien (personne ne l'a relevé depuis 7 jours) : son âge en jours, pour l'afficher à côté.
+  oldPrice(id) {
+    if (this.priceSource(id) !== 'ancien' || !(this.unitPrice(id) > 0)) return {};
+    return { oldDays: Math.max(1, Math.floor((Date.now() - this.prices.get(+id).ts) / 86400000)) };
   }
   // Calculs faits avec les prix du marché seulement (sans prix manuels ni prix de session).
   withMarket(fn) {
@@ -1151,7 +1156,7 @@ class Tracker extends EventEmitter {
       const unit = this.priceFor(id, qtyMap[k]);
       const ignored = qtyMap[k] > 0 && this.ignored(id);
       const source = this.priceSource(id);
-      return { id, name: it.name, img: it.img, qty: qtyMap[k], unit, source, value: ignored ? 0 : qtyMap[k] * unit, ...(ignored ? { ignored: true } : {}),
+      return { id, name: it.name, img: it.img, qty: qtyMap[k], unit, source, value: ignored ? 0 : qtyMap[k] * unit, ...(ignored ? { ignored: true } : {}), ...this.oldPrice(id),
         ...(source === 'session' ? { sp: this.session.priceEdits[id] } : {}) };
     }).sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
   }
@@ -1265,13 +1270,13 @@ class Tracker extends EventEmitter {
   _feedEntry(e) {
     const it = this.items.get(e.id);
     const line = e.key ? this.addedLines().find((x) => x.key === e.key) : null;
-    if (line) { const a = this.addedItem(line); return { ...e, name: it.name, img: it.img, unit: a.unit, source: a.source, value: a.value, added: true, qty: a.qty, price: a.price, pick: !!a.pick }; }
+    if (line) { const a = this.addedItem(line); return { ...e, name: it.name, img: it.img, unit: a.unit, source: a.source, value: a.value, oldDays: a.oldDays, added: true, qty: a.qty, price: a.price, pick: !!a.pick }; }
     const copy = e.key ? this.copies().find((x) => x.key === e.key) : null;
-    if (copy) { const c = this.copyItem(copy); return { ...e, name: it.name, img: it.img, unit: c.unit, source: c.source, value: c.value, copy: true, own: c.own, price: c.price }; }
+    if (copy) { const c = this.copyItem(copy); return { ...e, name: it.name, img: it.img, unit: c.unit, source: c.source, value: c.value, oldDays: c.oldDays, copy: true, own: c.own, price: c.price }; }
     // Ardoise vendue ou rangée : elle part au prix qui lui a été donné.
     const gone = e.out ? this.copies().find((x) => x.key === e.out && x.price != null) : null;
     const unit = gone ? gone.price : this.priceFor(e.id, e.delta);
-    return { ...e, name: it.name, img: it.img, unit, source: this.priceSource(e.id), value: e.delta * unit };
+    return { ...e, name: it.name, img: it.img, unit, source: this.priceSource(e.id), value: e.delta * unit, ...(gone ? {} : this.oldPrice(e.id)) };
   }
 
   fullData() {

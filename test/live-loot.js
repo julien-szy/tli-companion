@@ -432,4 +432,50 @@ test('ardoises sans prix : une ligne par exemplaire', () => {
   near(g.profit(), 27);
 });
 
+// SKIN n'a pas de prix récent : le serveur envoie son dernier prix connu à part.
+const DAY = 86400000;
+const oldGame = () => { const g = game(); g.prices.setServerPrices(g.prices.server, { [SKIN]: { price: 70, ts: Date.now() - 24.5 * DAY, n: 1 } }); return g; };
+const chooseSkin = (g) => { g.pick(); const [r] = g.wrow(); g.t.chooseLegend(r.key, SKIN); };
+
+test('prix ancien : compté dans le profit, avec son âge', () => {
+  const g = oldGame(); g.pick();
+  const o = g.wrow()[0].options;
+  assert.deepStrictEqual([o.find((x) => x.id === SKIN).price, o.find((x) => x.id === SKIN).oldDays], [70, 24]);
+  assert.strictEqual(o.find((x) => x.id === VORTEX).oldDays, undefined);
+  g.t.chooseLegend(g.wrow()[0].key, SKIN);
+  near(g.profit(), 70);
+  assert.strictEqual(g.t.gearView().chosen[0].oldDays, 24);
+  assert.strictEqual(g.t.snapshot().unpriced, 0);
+});
+
+test('prix ancien : un prix récent, vu ou tapé par le joueur passe devant', () => {
+  const g = oldGame(); chooseSkin(g);
+  g.prices.exchange[SKIN] = { price: 55, ts: Date.now() - 40 * DAY };
+  near(g.profit(), 55);
+  g.prices.server[SKIN] = { price: 90, ts: Date.now() };
+  near(g.profit(), 90);
+  g.t.setSessionPrice(SKIN, 200);
+  near(g.profit(), 200);
+  assert.strictEqual(g.t.gearView().chosen[0].oldDays, undefined);
+});
+
+test('prix ancien : dans la fiche, jamais dans les stats partagées ni les sessions publiées', () => {
+  const g = oldGame(); g.pick(); g.look(SKIN);
+  near(g.profit(), 70);
+  assert.strictEqual(g.t.withMarket(() => g.t.unitPrice(SKIN)), 0);
+  const r = g.report();
+  near(r.totals.profit, 70);
+  assert.strictEqual(r.loot.find((i) => i.id === SKIN).oldDays, 24);
+  near(sharedView(r).profit, 0, 'stats partagées');
+  const p = publicView(r);
+  near(p.totals.profit, 0, 'session publiée');
+  near(p.runs.reduce((a, x) => a + x.profit, 0), 0, 'cartes publiées');
+  assert.strictEqual(p.loot.find((i) => i.id === SKIN).oldDays, undefined);
+  assert.strictEqual(p.prices[SKIN], 0);
+  setReportPrice(r, SKIN, 30);
+  near(r.totals.profit, 30);
+  setReportPrice(r, SKIN, null);
+  near(r.totals.profit, 70, 'retour au prix ancien');
+});
+
 console.log(`\n${n} tests réussis.`);

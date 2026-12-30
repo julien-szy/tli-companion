@@ -48,7 +48,7 @@ class ItemDb {
 // prix manuels et prix du serveur à part.
 // exchange / exHistory / manual / server pointent sur la ligue du perso connecté (voir setLeague).
 // Fichier : la ligue ss14 reste en haut et ss14-hc sous « hc » (format des versions 1.1.16 à 2.0), les autres sous « leagues ».
-const emptyBook = () => ({ exchange: {}, exHistory: {}, manual: {}, server: {} });
+const emptyBook = () => ({ exchange: {}, exHistory: {}, manual: {}, server: {}, old: {} });
 const LEGACY = 'ss14', LEGACY_HC = 'ss14-hc';
 class PriceBook {
   constructor(file) {
@@ -113,6 +113,10 @@ class PriceBook {
       sv && { price: sv.price, source: 'serveur', ts: sv.ts, players: sv.n || null },
     ].filter((c) => c && c.price > 0);
     if (cands.length) return cands.reduce((a, c) => ((c.ts || 0) > (a.ts || 0) ? c : a));
+    // Personne ne l'a relevé depuis 7 jours : dernier prix connu, envoyé à part par le serveur (légendaires). Compté dans
+    // le profit du joueur seulement, jamais comme prix du marché (stats partagées).
+    const old = !market && this.old[id];
+    if (old && old.price > 0) return { price: old.price, source: 'ancien', ts: old.ts, players: old.n || null };
     return { price: 0, source: 'inconnu' };
   }
   value(id) { return this.get(id).price; }
@@ -137,12 +141,14 @@ class PriceBook {
     this._scheduleSave();
   }
 
-  setServerPrices(map) {
+  get old() { return this.book.old || {}; }
+  setServerPrices(map, old) {
     this.server = map || {};
+    this.book.old = old || {};
   }
 
   list() {
-    const ids = new Set([...Object.keys(this.exchange), ...Object.keys(this.manual), ...Object.keys(this.server)]);
+    const ids = new Set([...Object.keys(this.exchange), ...Object.keys(this.manual), ...Object.keys(this.server), ...Object.keys(this.old)]);
     return [...ids].map(Number);
   }
 

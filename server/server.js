@@ -906,7 +906,21 @@ route('GET', /^\/api\/pacts\/usage$/, (req, url) => {
 // Médiane des derniers prix de chaque joueur sur 7 jours.
 const pricesCache = new Map(); // ligue -> { at, body }
 // Prix de l'app : ?league=… (ou l'ancien ?mode=hc des apps 1.1.16 à 2.0).
-route('GET', /^\/api\/prices$/, (req, url) => { appOnly(req); return currentPrices(L.fromQuery(url.searchParams)); });
+route('GET', /^\/api\/prices$/, (req, url) => { appOnly(req);
+  const body = currentPrices(L.fromQuery(url.searchParams));
+  return { ...body, old: oldGearPrices(body.league, body.prices) };
+});
+// Légendaires que personne n'a relevés depuis 7 jours : dernier prix connu, à part des prix actuels (« old », lu par
+// les apps à partir de la 2.6.1, qui l'affichent comme un prix ancien). { id: { price, ts, n } }, cache 10 min.
+const oldGearCache = new Map(); // ligue -> { at, list }
+function oldGearPrices(league, current) {
+  let hit = oldGearCache.get(league);
+  if (!hit || Date.now() - hit.at > 10 * 60000) {
+    hit = { at: Date.now(), list: lastKnownPrices(league, current, (id) => ITEM_CATS[id] === 'gear') };
+    oldGearCache.set(league, hit);
+  }
+  return Object.fromEntries(hit.list.filter((r) => !current[r.id]).map((r) => [r.id, { price: r.price, ts: r.ts, n: r.players }]));
+}
 // Page Prix du site : prix médian actuel de chaque objet (joueurs TLI Companion), courbe des 7 derniers jours
 // (médiane par jour), variation sur 24 h et 7 jours, nombre de joueurs. Données à nous seulement. Cache 10 min.
 let ITEM_CATS = {};
@@ -943,7 +957,7 @@ function priceTable(league = L.DEFAULT) {
       d1: pct(trend[6] ?? null), d7: pct(trend[0] ?? (firstOld !== trend[7] ? firstOld : null)) });
   }
   // Objets rares que personne n'a relevés depuis 7 jours : dernier prix connu (60 jours au plus), marqué « stale ».
-  // Jamais envoyés à l'app ni à l'API publique (players 0), ni comptés dans les variations.
+  // Jamais envoyés à l'API publique (players 0) ni comptés dans les variations. L'app reçoit ceux des légendaires (oldGearPrices).
   for (const r of lastKnownPrices(league, cur)) {
     const n = ITEM_NAMES[r.id] ? { name: ITEM_NAMES[r.id][0], img: ITEM_NAMES[r.id][1] } : nameStmt.get(r.id);
     if (!n || !n.name) continue;
@@ -958,13 +972,13 @@ function priceTable(league = L.DEFAULT) {
 // Dernier prix connu des objets absents des prix actuels (skip : ids déjà cotés) : médiane des relevés des 24 h qui
 // précèdent le dernier relevé, sur 60 jours au plus. [{ id, price, ts, players }]
 const STALE_MAX_DAYS = 60;
-function lastKnownPrices(league, skip = {}) {
+function lastKnownPrices(league, skip = {}, only = null) {
   const since = Date.now() - STALE_MAX_DAYS * 86400000;
   const last = db.prepare('SELECT item_id, MAX(ts) AS ts FROM price_hist WHERE league = ? AND ts > ? GROUP BY item_id').all(league, since);
   const rowsOf = db.prepare('SELECT price, user_id FROM price_hist WHERE league = ? AND item_id = ? AND ts > ? AND ts <= ?');
   const out = [];
   for (const l of last) {
-    if (skip[l.item_id]) continue;
+    if (skip[l.item_id] || (only && !only(l.item_id))) continue;
     const rows = rowsOf.all(league, l.item_id, l.ts - 86400000, l.ts);
     if (!rows.length) continue;
     const p = rows.map((r) => r.price).sort((a, b) => a - b), m = p.length >> 1;

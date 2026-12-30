@@ -199,7 +199,7 @@ tracker.on('season', () => applyPlayLeague());
 
 async function syncServerPrices() {
   try { await community.flushPrices(); } catch { /* serveur injoignable : on réessaiera */ }
-  try { prices.setServerPrices(await community.fetchPrices(prices.league, prices.hardcore)); } catch { /* idem */ }
+  try { const r = await community.fetchPrices(prices.league, prices.hardcore); prices.setServerPrices(r.prices, r.old); } catch { /* idem */ }
 }
 let watcher = null;
 // Santé du log lu (pour expliquer un « sac inconnu ») : lignes lues, lignes du jeu, lignes du sac.
@@ -933,7 +933,8 @@ setInterval(() => {
 function checkPriceAlerts() {
   let changed = false;
   for (const a of settings.priceAlerts || []) {
-    const p = prices.value(a.id);
+    const { price: p, source } = prices.get(a.id);
+    if (source === 'ancien') continue; // vieux prix : pas une alerte du moment
     if (!(p > 0) || Date.now() - (a.firedAt || 0) < 6 * 3600000) continue;
     const kind = a.below && p <= a.below ? 'below' : a.above && p >= a.above ? 'above' : null;
     if (!kind) continue;
@@ -1648,7 +1649,7 @@ ipcMain.handle('searchPrices', (_e, opts) => {
   let rows = ids.map((id) => ({ id, ...items.get(id), ...prices.get(id), manual: prices.manual[id] ?? null }));
   if (o.source === 'hdv') rows = rows.filter((r) => r.source === 'hdv');
   else if (o.source === 'manual') rows = rows.filter((r) => r.manual != null);
-  else if (o.source === 'community') rows = rows.filter((r) => r.source === 'communauté' || r.source === 'serveur');
+  else if (o.source === 'community') rows = rows.filter((r) => r.source === 'communauté' || r.source === 'serveur' || r.source === 'ancien');
   const sorts = {
     name: (a, b) => a.name.localeCompare(b.name),
     priceDesc: (a, b) => b.price - a.price,

@@ -119,13 +119,13 @@ function makeReport(sess, tracker, { appVersion, title = '' } = {}) {
   };
 }
 
-// Loot de la fiche. Objet dont le prix vient du joueur (prix manuel, prix de la session) : on garde aussi sa
+// Loot de la fiche. Objet dont le prix vient du joueur (prix manuel, prix de la session) ou est un prix ancien : on garde aussi sa
 // valeur au prix du marché (mUnit, mValue), seule utilisée dans les stats partagées.
 function marketLoot(tracker, loot) {
   const list = tracker.itemList(loot);
   const market = new Map(tracker.withMarket(() => tracker.itemList(loot)).map((i) => [i.id, i]));
   for (const i of list) {
-    if (i.source !== 'manuel' && i.source !== 'session') continue;
+    if (i.source !== 'manuel' && i.source !== 'session' && i.source !== 'ancien') continue;
     const m = market.get(i.id);
     i.mUnit = m ? m.unit : 0; i.mValue = m ? m.value : 0;
     // Prix choisi pendant la session : « Revenir au prix auto » dans la fiche reprend le prix du marché.
@@ -166,8 +166,8 @@ function takeCopy(row, c, v) {
 // l'ajout après coup, avec la carte où elles comptent (run = heure de début de la carte).
 function addedLoot(tracker, sess) {
   const line = (e, run) => {
-    const { id, name, img, qty, unit, price, value, ignored, key } = tracker.addedItem(e);
-    return { id, name, img, qty, unit, price, value, added: true, key, ...(ignored ? { ignored } : {}), ...(run ? { run: run.startedAt } : {}) };
+    const { id, name, img, qty, unit, price, value, ignored, key, oldDays } = tracker.addedItem(e);
+    return { id, name, img, qty, unit, price, value, added: true, key, ...(ignored ? { ignored } : {}), ...(oldDays ? { oldDays } : {}), ...(run ? { run: run.startedAt } : {}) };
   };
   return (sess.added || []).map((e) => line(e)).concat(...sess.runs.map((r) => (r.added || []).map((e) => line(e, r))));
 }
@@ -293,7 +293,7 @@ function editReportLoot(r, key, patch = {}) {
   if (!i || (v.qty == null && v.price == null)) return false;
   const old = i.value;
   if (v.qty != null) i.qty = v.qty;
-  if (v.price != null) { i.price = v.price; i.unit = sellUnit(r, v.price, i.id); delete i.ignored; }
+  if (v.price != null) { i.price = v.price; i.unit = sellUnit(r, v.price, i.id); delete i.ignored; delete i.oldDays; }
   i.value = i.ignored ? 0 : i.qty * i.unit;
   applyDelta(r, i.value - old, inRun(i, i.value - old));
   r.loot.sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
@@ -354,7 +354,7 @@ function publicView(r) {
     if (i.mValue == null) continue;
     i.unit = i.mUnit; i.value = i.mValue;
     if (i.qty && !i.mValue && i.mUnit) i.ignored = true; else delete i.ignored;
-    for (const k of ['mUnit', 'mValue', 'mEach', 'oUnit', 'oValue', 'oIgnored', 'edited', 'price']) delete i[k];
+    for (const k of ['mUnit', 'mValue', 'mEach', 'oUnit', 'oValue', 'oIgnored', 'edited', 'price', 'oldDays']) delete i[k];
   }
   delete c.copies;
   c.loot.sort((a, b) => Math.abs(b.value) - Math.abs(a.value));

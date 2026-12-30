@@ -161,7 +161,7 @@ class CommunityClient {
     if (hardcore) q.set('mode', 'hc');
     const qs = q.toString();
     const r = await this._req('GET', '/api/prices' + (qs ? '?' + qs : ''), null, false);
-    return r.prices || {};
+    return { prices: r.prices || {}, old: r.old || {} };
   }
 }
 

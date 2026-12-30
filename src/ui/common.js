@@ -83,6 +83,8 @@ function cls(v) { return v > 0.05 ? 'pos' : v < -0.05 ? 'neg' : 'zero'; }
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function icon(img) { return img ? `<img class="ico" src="${esc(img)}" loading="lazy">` : '<span class="ico"></span>'; }
 function srcLabel(s) { return t('src.' + s); }
+// Prix compté mais ancien (oldDays : jours depuis le dernier relevé). Vide si le joueur a donné son propre prix.
+function oldTag(i) { return i && i.oldDays && !i.edited ? ` <span class="tag cost" title="${esc(t('price.oldTip', { n: i.oldDays }))}">${esc(t('price.old', { n: i.oldDays }))}</span>` : ''; }
 // « hideout » est la zone hors carte ; le reste est un nom de carte.
 function zoneLabel(z) { return z === 'hideout' ? t('zone.hideout') : z; }
 // Message d'erreur IPC lisible.

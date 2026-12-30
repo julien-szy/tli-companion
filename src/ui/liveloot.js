@@ -19,13 +19,13 @@ const LiveLoot = (() => {
 
   function waitRow(r) {
     return `<div class="gear-row"><div class="gear-meta"><span>${esc(clock(r.ts))}</span> <span>${esc(r.zone ? zoneLabel(r.zone) : '')}</span>${r.n > 1 ? ` <b>×${r.n}</b>` : ''}</div>
-      <div class="gear-opts">${r.options.map((o) => `<button class="gear-o" data-ll="choose" data-key="${esc(r.key)}" data-id="${o.id}">${icon(o.img)}<span>${esc(o.name)}</span><em class="muted">${esc(price(o.price))}</em></button>`).join('')}
+      <div class="gear-opts">${r.options.map((o) => `<button class="gear-o" data-ll="choose" data-key="${esc(r.key)}" data-id="${o.id}">${icon(o.img)}<span>${esc(o.name)}</span><em class="muted">${esc(price(o.price))}</em>${oldTag(o)}</button>`).join('')}
       <button class="gear-o gear-no" data-ll="dismiss" data-key="${esc(r.key)}">${esc(t(r.n > 1 ? 'gear.noneAll' : 'gear.none'))}</button></div></div>`;
   }
   function chosenRow(i) {
     return `<div class="gear-row"><div class="gear-meta"><span>${esc(clock(i.ts))}</span> <span>${esc(i.zone ? zoneLabel(i.zone) : '')}</span></div>
       <div class="gear-done">${icon(i.img)}<span>${esc(i.name)}</span>
-      <input type="number" min="0" step="any" data-gp="${i.id}" value="${i.source === 'session' ? esc(i.price) : ''}" placeholder="${esc(i.price > 0 ? unit(i.price) : t('pe.ph'))}" aria-label="${esc(t('loot.price'))}">
+      <input type="number" min="0" step="any" data-gp="${i.id}" value="${i.source === 'session' ? esc(i.price) : ''}" placeholder="${esc(i.price > 0 ? unit(i.price) : t('pe.ph'))}" aria-label="${esc(t('loot.price'))}">${oldTag(i)}
       <button class="btn mini" data-ll="undo" data-key="${esc(i.key)}">${esc(t('gear.undo'))}</button></div></div>`;
   }
 

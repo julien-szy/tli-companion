@@ -418,11 +418,11 @@ tli.onState((s) => {
   const want = subZone ? `→ ${subZone}` : t(titleKey);
   if ($('dropsTitle').textContent !== want) { $('dropsTitle').textContent = want; firstRender = true; }
   const list = byValue
-    ? ((sort === 'map' ? s.mapDrops : s.topDrops) || []).map((e) => ({ key: `${e.id}|${e.qty}`, img: e.img, name: e.name, tip: e.name, delta: e.qty, value: e.value, unit: e.unit }))
-    : s.recent.slice(0, 40).map((e) => ({ key: `${e.ts}|${e.id}|${e.delta}`, img: e.img, name: e.name, tip: `${e.name} — ${zoneLabel(e.zone)}`, delta: e.delta, value: e.value, unit: e.unit }));
+    ? ((sort === 'map' ? s.mapDrops : s.topDrops) || []).map((e) => ({ key: `${e.id}|${e.qty}`, img: e.img, name: e.name, tip: e.name, delta: e.qty, value: e.value, unit: e.unit, oldDays: e.oldDays }))
+    : s.recent.slice(0, 40).map((e) => ({ key: `${e.ts}|${e.id}|${e.delta}`, img: e.img, name: e.name, tip: `${e.name} — ${zoneLabel(e.zone)}`, delta: e.delta, value: e.value, unit: e.unit, oldDays: e.oldDays }));
   const html = list.map((e) => {
     const isNew = !firstRender && !seen.has(e.key);
-    return `<div class="row${isNew ? ' new' : ''}" data-k="${esc(e.key)}">${icon(e.img)}<span class="n" title="${esc(e.tip)}">${esc(e.name)}</span><span class="q">${qty(e.delta)}</span><span class="up1" title="${esc(t('ov.unitTip'))}">${e.unit ? '@' + fe(e.unit) : ''}</span><span class="val ${cls(e.value)}">${fe(e.value, true)}</span></div>`;
+    return `<div class="row${isNew ? ' new' : ''}" data-k="${esc(e.key)}">${icon(e.img)}<span class="n" title="${esc(e.tip)}">${esc(e.name)}</span><span class="q">${qty(e.delta)}</span><span class="up1" title="${esc(t('ov.unitTip'))}">${e.unit ? '@' + fe(e.unit) : ''}</span><span class="val ${cls(e.value)}"${e.oldDays ? ` title="${esc(t('price.oldTip', { n: e.oldDays }))}"` : ''}>${e.oldDays ? '~' : ''}${fe(e.value, true)}</span></div>`;
   }).join('');
   const box = $('recent');
   if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; }

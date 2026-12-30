@@ -128,6 +128,10 @@ for (let n = 0; n < 40; n++) assert.ok(toolCap(n + 1, 10) >= toolCap(n, 10), 'le
     ['p1', 'p2', 'p3'].forEach((u) => { obs.run(u, I, 30, now - 4000); hist.run(I, u, 30, now - 4000); });
     // Objet E : vu par 3 joueurs il y a 10 jours, plus rien depuis (dernier prix connu). Objet F : vu il y a 90 jours (trop vieux).
     const E = 990005, F = 990006;
+    // Légendaires : GO vu par une personne il y a 20 jours, GN vu aujourd'hui, GX vu il y a 90 jours.
+    const [GO, GN, GX] = Object.entries(require('../server/item_cats.json')).filter(([, c]) => c === 'gear').slice(0, 3).map(([id]) => +id);
+    hist.run(GO, 'p1', 700, now - 20 * DAY); hist.run(GN, 'p1', 300, now - 20 * DAY); hist.run(GX, 'p1', 5, now - 90 * DAY);
+    obs.run('p1', GN, 400, now - 5000); hist.run(GN, 'p1', 400, now - 5000);
     db.prepare('INSERT INTO item_names (id, name, img) VALUES (?, ?, ?)').run(E, 'Iron Test Nest', null);
     db.prepare('INSERT INTO item_names (id, name, img) VALUES (?, ?, ?)').run(F, 'Ancient Thing', null);
     [['p1', 2500], ['p2', 2900], ['p3', 5000]].forEach(([u, p], k) => hist.run(E, u, p, now - 10 * DAY - k * 3600000));
@@ -198,6 +202,20 @@ for (let n = 0; n < 40; n++) assert.ok(toolCap(n + 1, 10) >= toolCap(n, 10), 'le
 
     // Dernier prix connu : sur la page Prix du site seulement, jamais dans l'API publique.
     const site = { 'Sec-Fetch-Site': 'same-origin', 'User-Agent': 'Mozilla/5.0' };
+    // App : prix actuels, et derniers prix connus des légendaires à part (« old »).
+    {
+      let key = '';
+      try { key = require('../src/pricekey'); key = key.PRICE_KEY || key.KEY || key; } catch { /* sans clé : pas de contrôle */ }
+      const v = require('../package.json').version;
+      const sig = require('crypto').createHash('sha256').update(`${key}:${v}:${Math.floor(Date.now() / 86400000)}`).digest('hex').slice(0, 32);
+      const app = await get('/api/prices?league=ss14', { 'X-TLI-Version': v, 'X-TLI-Key': sig });
+      assert.strictEqual(app.status, 200, app.text);
+      const p = app.json;
+      assert.strictEqual(p.prices[GN].price, 400);
+      assert.strictEqual(p.prices[GO], undefined, 'prix ancien absent des prix actuels');
+      assert.deepStrictEqual([p.old[GO].price, p.old[GO].n], [700, 1]);
+      assert.deepStrictEqual([p.old[GN], p.old[GX], p.old[E]], [undefined, undefined, undefined], 'récent, trop vieux, pas un légendaire');
+    }
     r = await get('/api/prices/table', site);
     assert.strictEqual(r.status, 200, r.text);
     const e = r.json.items.find((i) => i.id === E);

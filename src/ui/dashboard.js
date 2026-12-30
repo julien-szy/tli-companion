@@ -471,7 +471,7 @@ function lootSection(r) {
       <ul class="loot-legend">${parts.map((p, k) => `<li data-k="${k}"><i style="background:${p.color}"></i><span>${esc(p.name)}</span><b>${fe(p.value)}</b><em>${pct(p.value)}</em></li>`).join('')}</ul>
     </div>
     <table class="loot-table"><thead><tr><th>${esc(t('col.item'))}</th><th class="r">${esc(t('col.qty'))}</th><th class="r">${esc(t('col.unit'))}</th><th class="r">${esc(t('col.value'))}</th><th class="r">%</th></tr></thead><tbody>
-      ${rows.map((i) => `<tr ${i.added ? '' : `data-item="${i.id}" data-report="${r.id}"${i.edited && !i.copy ? ` data-sp="${i.price}"` : ''}${i.copy ? ` data-copykey="${esc(i.key)}"` : ''}`} class="${i.ignored ? 'ignored' : ''}${i.added ? '' : ' editable'}" title="${esc(i.ignored ? t('items.ignored') : i.added ? '' : t('loot.editTip'))}"><td>${icon(i.img)}${esc(i.name)}${i.added ? ` <span class="tag">${esc(t('loot.added'))}</span> <button class="btn mini" data-edloot="${esc(i.key)}">${esc(t('loot.edit'))}</button> <button class="btn mini" data-unloot="${esc(i.key)}">${esc(t('loot.remove'))}</button>` : i.edited ? ` <span class="tag">${esc(t('loot.edited'))}</span>` : ''}</td><td class="r">${qty(i.qty)}</td><td class="r muted">${unit(i.unit)}</td><td class="r ${cls(i.value)}">${fe(i.value, true)}</td><td class="r muted">${pct(i.value)}</td></tr>`).join('')}
+      ${rows.map((i) => `<tr ${i.added ? '' : `data-item="${i.id}" data-report="${r.id}"${i.edited && !i.copy ? ` data-sp="${i.price}"` : ''}${i.copy ? ` data-copykey="${esc(i.key)}"` : ''}`} class="${i.ignored ? 'ignored' : ''}${i.added ? '' : ' editable'}" title="${esc(i.ignored ? t('items.ignored') : i.added ? '' : t('loot.editTip'))}"><td>${icon(i.img)}${esc(i.name)}${oldTag(i)}${i.added ? ` <span class="tag">${esc(t('loot.added'))}</span> <button class="btn mini" data-edloot="${esc(i.key)}">${esc(t('loot.edit'))}</button> <button class="btn mini" data-unloot="${esc(i.key)}">${esc(t('loot.remove'))}</button>` : i.edited ? ` <span class="tag">${esc(t('loot.edited'))}</span>` : ''}</td><td class="r">${qty(i.qty)}</td><td class="r muted">${unit(i.unit)}</td><td class="r ${cls(i.value)}">${fe(i.value, true)}</td><td class="r muted">${pct(i.value)}</td></tr>`).join('')}
     </tbody></table>
     ${old ? `<p class="muted" style="margin-top:8px">${esc(t('loot.old'))}</p>` : ''}</div>`;
 }
@@ -1171,7 +1171,7 @@ function renderFeed(feed) {
   const html = rows.map((e) => {
     const k = `${e.ts}|${e.id}|${e.delta}`;
     const isNew = seenFeed && !seenFeed.has(k);
-    return `<tr class="${isNew ? 'new' : ''}"><td class="muted">${clock(e.ts)}</td><td>${icon(e.img)}${esc(e.name)}${LiveLoot.tools(e)}</td><td class="r">${qty(e.delta)}</td><td class="r muted">${unit(e.unit)}</td><td class="r ${cls(e.value)}">${fe(e.value, true)}</td><td><span class="tag ${e.cat}">${esc(t('type.' + e.cat))}</span></td><td class="muted">${esc(e.proto)}</td><td class="muted">${esc(zoneLabel(e.zone))}</td></tr>`;
+    return `<tr class="${isNew ? 'new' : ''}"><td class="muted">${clock(e.ts)}</td><td>${icon(e.img)}${esc(e.name)}${oldTag(e)}${LiveLoot.tools(e)}</td><td class="r">${qty(e.delta)}</td><td class="r muted">${unit(e.unit)}</td><td class="r ${cls(e.value)}">${fe(e.value, true)}</td><td><span class="tag ${e.cat}">${esc(t('type.' + e.cat))}</span></td><td class="muted">${esc(e.proto)}</td><td class="muted">${esc(zoneLabel(e.zone))}</td></tr>`;
   }).join('') || `<tr><td colspan="8" class="muted">${esc(t('live.empty'))}</td></tr>`;
   if ($('feed').dataset.h !== html) { $('feed').innerHTML = html; $('feed').dataset.h = html; }
   seenFeed = now;
@@ -1196,7 +1196,7 @@ function renderRuns(current, runs) {
 }
 
 function renderItems(list) {
-  $('itemList').innerHTML = list.map((i) => `<tr${i.added && !i.pick ? '' : ` data-item="${i.id}"`}${i.sp != null ? ` data-sp="${i.sp}"` : ''}${i.copy ? ` data-copykey="${esc(i.key)}"` : ''} class="${i.ignored ? 'ignored' : ''}" title="${i.ignored ? esc(t('items.ignored')) : ''}"><td>${icon(i.img)}${esc(i.name)}${LiveLoot.tools(i)}</td><td class="r">${qty(i.qty)}</td><td class="r muted">${unit(i.unit)}</td><td><span class="tag">${esc(srcLabel(i.source))}</span></td><td class="r ${cls(i.value)}">${fe(i.value, true)}</td></tr>`).join('')
+  $('itemList').innerHTML = list.map((i) => `<tr${i.added && !i.pick ? '' : ` data-item="${i.id}"`}${i.sp != null ? ` data-sp="${i.sp}"` : ''}${i.copy ? ` data-copykey="${esc(i.key)}"` : ''} class="${i.ignored ? 'ignored' : ''}" title="${i.ignored ? esc(t('items.ignored')) : ''}"><td>${icon(i.img)}${esc(i.name)}${oldTag(i)}${LiveLoot.tools(i)}</td><td class="r">${qty(i.qty)}</td><td class="r muted">${unit(i.unit)}</td><td><span class="tag">${esc(srcLabel(i.source))}</span></td><td class="r ${cls(i.value)}">${fe(i.value, true)}</td></tr>`).join('')
     || `<tr><td colspan="5" class="muted">${esc(t('items.empty'))}</td></tr>`;
 }
 
@@ -1246,6 +1246,7 @@ function renderHistory(hist) {
 // Source du prix + fiabilité : nombre de joueurs derrière un prix communautaire, prix ignoré s'il n'est pas confirmé.
 const srcTag = (p) => {
   if (p.source === 'nonconfirme') return `<span class="tag cost" title="${esc(t('prices.unconfirmedTip', { fe: fe(p.ignoredPrice) }))}">${esc(srcLabel(p.source))}</span>`;
+  if (p.source === 'ancien') return oldTag({ oldDays: Math.max(1, Math.floor((Date.now() - p.ts) / 86400000)) });
   const n = p.players ? ` · ${t('prices.players', { n: p.players })}` : '';
   return `<span class="tag" title="${esc(p.players === 1 ? t('prices.onePlayerTip') : '')}">${esc(srcLabel(p.source))}${esc(n)}</span>`;
 };
