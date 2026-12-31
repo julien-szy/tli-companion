@@ -206,6 +206,9 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
   const DAY_CAP = 3000; // partages par jour sans clé d'outil, tous visiteurs confondus
   const TOOL_DAY_CAP = 20000; // partages par jour avec une clé d'outil, toutes clés confondues
 
+  // Empreinte d'un partage : même code, même titre et même auteur = même lien. Refaite quand le titre change.
+  const shareHash = (code, title, author) => sha256('bv:' + code + '\n' + title + '\n' + author);
+
   // Partager (visionneuse et API publique) : un code TOB1, un titre et un auteur facultatifs. Le même code avec le
   // même titre et le même auteur redonne le même lien, sans clé de retrait (seul le premier peut le retirer).
   // strict : refuse aussi ce que le lecteur strict de TorchOfBuilding refuse. source : nom de l'outil (clé d'API).
@@ -216,7 +219,7 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     if (strict && !d.strict) throw Object.assign(new HttpError(400, `invalid TOB1 code: ${REASONS['bad-length']}`), { reason: 'bad-length' });
     title = oneLine(title, 80);
     author = oneLine(author, 40);
-    const hash = sha256('bv:' + d.code + '\n' + title + '\n' + author);
+    const hash = shareHash(d.code, title, author);
     const dup = db.prepare('SELECT id FROM build_views WHERE code_hash = ?').get(hash);
     if (dup) return { id: dup.id, key: null, created: false };
     const since = Date.now() - 86400000;
@@ -248,9 +251,23 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
   // créé, ou un outil qui la passe à son utilisateur), ou un admin. Un lien d'outil n'a pas de créateur : clé ou admin.
   const keyOk = (v, key) => !!(key && typeof key === 'string' && v.key_hash === sha256('bvkey:' + key));
   const mayPublish = (v, userId, key) => !!userId && ((v.creator_id && v.creator_id === userId) || keyOk(v, key) || (Accounts && Accounts.isAdminId(userId)));
-  // Rendre public : le lien garde son code ; un titre donné ici remplit celui du lien s'il est vide. ownerId : le
+  // Renommer un lien : son auteur (créateur, clé de retrait), le compte qui l'a rendu public, ou un admin. Titre vide
+  // permis : la page montre alors le héros et la compétence.
+  const mayRename = (v, userId, key) => keyOk(v, key) || (!!userId && (v.creator_id === userId || (!!v.public_at && v.owner_id === userId) || !!(Accounts && Accounts.isAdminId(userId))));
+  function rename(id, { title, key } = {}, userId) {
+    if (typeof title !== 'string') throw new HttpError(400, 'title required');
+    const v = db.prepare('SELECT id, code, author, public_at, owner_id, key_hash, creator_id FROM build_views WHERE id = ?').get(id);
+    if (!v) throw new HttpError(404, 'build not found');
+    if (!mayRename(v, userId, key)) throw new HttpError(403, 'only the author of this link can rename it');
+    const t = oneLine(title, 80);
+    db.prepare('UPDATE build_views SET title = ?, code_hash = ? WHERE id = ?').run(t, shareHash(v.code, t, v.author), id);
+    pubList = null;
+    return { id, title: t };
+  }
+  // Rendre public : le lien garde son code. Un titre donné ici remplit celui du lien s'il est vide, et le remplace avec
+  // editTitle (la case de la page, préremplie ; une page restée ouverte envoie un titre vide sans editTitle). ownerId : le
   // compte connecté (obligatoire), affiché comme auteur dans la liste. Déjà public : rien ne change (ni le compte).
-  function publish(id, { title, key } = {}, ownerId) {
+  function publish(id, { title, key, editTitle } = {}, ownerId) {
     if (!ownerId) throw new HttpError(401, 'login required to make a build public');
     const v = db.prepare('SELECT id, code, title, author, public_at, key_hash, creator_id FROM build_views WHERE id = ?').get(id);
     if (!v) throw new HttpError(404, 'build not found');
@@ -260,8 +277,9 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     if (n >= PUB_DAY_CAP) throw new HttpError(429, 'too many public builds today, try again tomorrow');
     const d = decodeTob1(v.code);
     if (!d.ok) throw new HttpError(400, 'this link has no readable TOB1 code');
-    db.prepare('UPDATE build_views SET public_at = ?, owner_id = ?, listing = ?, title = ? WHERE id = ?')
-      .run(Date.now(), String(ownerId), JSON.stringify(listingOf(d.build, isLegendary)), v.title || oneLine(title, 80), id);
+    const t = editTitle === true && typeof title === 'string' ? oneLine(title, 80) : v.title || oneLine(title, 80);
+    db.prepare('UPDATE build_views SET public_at = ?, owner_id = ?, listing = ?, title = ?, code_hash = ? WHERE id = ?')
+      .run(Date.now(), String(ownerId), JSON.stringify(listingOf(d.build, isLegendary)), t, shareHash(v.code, t, v.author), id);
     pubList = null;
     return { id, public: true };
   }
@@ -371,6 +389,14 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     const b = await readJson(req, 4096);
     return publish(m[1], b || {}, me.id);
   });
+  // Renommer : { title, key? }. Sans compte, il faut la clé de retrait.
+  route('POST', /^\/api\/v\/([A-Za-z0-9]{8})\/rename$/, async (req, url, m) => {
+    if (!originOk(req)) throw new HttpError(403, 'bad origin');
+    rateLimit('bvrename:' + clientIp(req), 60, 3600000);
+    const me = Accounts && Accounts.authOptional(req);
+    const b = await readJson(req, 4096);
+    return rename(m[1], b || {}, me ? me.id : '');
+  });
   // Rendre privé : seulement le compte qui l'a publié, ou un admin.
   route('POST', /^\/api\/v\/([A-Za-z0-9]{8})\/unpublish$/, async (req, url, m) => {
     if (!originOk(req)) throw new HttpError(403, 'bad origin');
@@ -429,8 +455,10 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     const me = Accounts ? Accounts.authOptional(req) : null;
     const canUnpublish = !!(r.public_at && me && ((r.owner_id && r.owner_id === me.id) || Accounts.isAdminId(me.id)));
     const canPublish = !!(r.source === 'view' && !r.public_at && me && ((r.creator_id && r.creator_id === me.id) || Accounts.isAdminId(me.id)));
+    // canRename : le compte connecté peut changer le titre (le navigateur qui garde la clé de retrait aussi).
+    const canRename = r.source === 'view' && !!me && mayRename(r, me.id);
     return { id: r.id, source: r.source, code: r.code, title: r.title, author: r.author, created_at: r.created_at, public: !!r.public_at, publishedAt: r.public_at || null,
-      mine: !!(me && r.public_at && r.owner_id === me.id), canUnpublish, canPublish, byTool: !!r.tool, account: me ? { name: String(me.name || '') } : null };
+      mine: !!(me && r.public_at && r.owner_id === me.id), canUnpublish, canPublish, canRename, byTool: !!r.tool, account: me ? { name: String(me.name || '') } : null };
   });
 
   // Icône du héros pour l'aperçu (arbre de traits → icône du trait de base, copie /tlidb/ de builddata.json).

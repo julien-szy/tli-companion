@@ -493,6 +493,32 @@ const BUILD = {
     r = await api('/api/public/v1/builds', { method: 'POST', body: { code: encode({ ...BUILD, character_level: 66 }), public: true }, headers: KEY, ip: '10.3.0.3' });
     assert.deepStrictEqual([r.status, (await r.json()).reason], [400, 'public-needs-login'], 'API : public: true toujours refusé');
 
+    // ---- Renommer : créateur, clé, compte qui a publié ou admin ----
+    const renAs = (id, user, body) => as(`/api/v/${id}/rename`, user, { method: 'POST', body, ip: '10.3.0.4' });
+    assert.deepStrictEqual([(await infoAs(sA.id, 'alice')).canRename, (await infoAs(sA.id, 'bob')).canRename, (await infoAs(sA.id, null)).canRename, (await infoAs(sA.id, 'bvadmin')).canRename], [true, false, false, true], 'canRename');
+    r = await renAs(sA.id, 'alice', { title: '  My   Rosa build ' });
+    assert.deepStrictEqual([r.status, (await r.json()).title], [200, 'My Rosa build'], 'renommé par son créateur, déjà public');
+    const listed = async (id) => ((await (await as('/api/v/builds', null)).json()).builds.find((x) => x.id === id) || {}).title;
+    assert.strictEqual(await listed(sA.id), 'My Rosa build', 'nouveau titre dans la liste');
+    assert.strictEqual((await renAs(sA.id, 'bob', { title: 'x' })).status, 403, 'autre compte : 403');
+    assert.strictEqual((await renAs(sA.id, null, { title: 'x' })).status, 403, 'sans compte ni clé : 403');
+    assert.strictEqual((await renAs(sA.id, 'alice', {})).status, 400, 'titre absent : 400');
+    assert.strictEqual((await renAs('zzzzzzzz', 'alice', { title: 'x' })).status, 404, 'lien inconnu : 404');
+    assert.strictEqual((await infoAs(sA.id, null)).title, 'My Rosa build', 'refus : titre inchangé');
+    assert.ok((await renAs(sK.id, 'bob', { title: 'Bob' })).ok, 'compte qui a publié, sans clé');
+    assert.ok((await renAs(t2.id, null, { title: 'By key', key: t2.deleteKey })).ok, 'clé de retrait, sans compte');
+    assert.strictEqual((await (await renAs(sK2.id, 'bvadmin', { title: 'x'.repeat(200) })).json()).title.length, 80, 'admin ; 80 caractères au plus');
+    // Le même code avec le nouveau titre redonne ce lien ; avec l'ancien, un nouveau lien.
+    const reShare = async (title) => (await (await as('/api/v/share', null, { method: 'POST', body: { code: encode({ ...BUILD, character_level: 61 }), title }, ip: '10.3.0.5' })).json()).id;
+    assert.strictEqual(await reShare('My Rosa build'), sA.id, 'nouveau titre : même lien');
+    assert.notStrictEqual(await reShare(''), sA.id, 'ancien titre : autre lien');
+    assert.strictEqual((await (await renAs(sA.id, 'alice', { title: '' })).json()).title, '', 'titre vide permis');
+    // Titre modifiable en rendant public (editTitle) ; sans editTitle, un titre déjà là reste.
+    const pubT = async (lvl, body) => { const x = await (await as('/api/v/share', 'alice', { method: 'POST', body: { code: encode({ ...BUILD, character_level: lvl }), title: 'Rosa: Frost Spike' }, ip: '10.3.0.6' })).json(); assert.ok((await pubAs(x.id, 'alice', body, '10.3.0.6')).ok); return listed(x.id); };
+    assert.strictEqual(await pubT(71, { title: 'Frost one shot', editTitle: true }), 'Frost one shot', 'titre changé en publiant');
+    assert.strictEqual(await pubT(72, { title: 'ignored' }), 'Rosa: Frost Spike', 'sans editTitle : gardé');
+    assert.strictEqual(await pubT(73, { title: '' }), 'Rosa: Frost Spike', 'ancienne page : gardé');
+
     // Retrait comme avant : rendre privé (compte qui a publié ou admin), retirer le lien avec sa clé.
     assert.strictEqual((await as(`/api/v/${sA.id}/unpublish`, 'bob', { method: 'POST', body: {} })).status, 403, 'privé : 403 pour un autre compte');
     assert.ok((await as(`/api/v/${sA.id}/unpublish`, 'alice', { method: 'POST', body: {} })).ok, 'privé : alice');

@@ -27,7 +27,7 @@ const bi = (k) => `<svg class="bi" viewBox="0 0 24 24" fill="none" stroke="curre
 
 const VS = {
   en: {
-    publish: 'Make this build public', pubTitle: 'Make this build public', isPublic: 'Public build', seeList: 'See the public builds', pubConfirm: 'Make it public', cancel: 'Cancel', unpublish: 'Make private', unpubConfirm: 'Make this build private? It leaves the public list; the link keeps working.', pubErr: 'Could not make it public', pubOnlyAuthor: 'Only the author of this link can make it public.',
+    publish: 'Make this build public', pubTitle: 'Make this build public', isPublic: 'Public build', seeList: 'See the public builds', pubConfirm: 'Make it public', cancel: 'Cancel', unpublish: 'Make private', unpubConfirm: 'Make this build private? It leaves the public list; the link keeps working.', pubErr: 'Could not make it public', pubOnlyAuthor: 'Only the author of this link can make it public.', rename: 'Rename', nameF: 'Build name', save: 'Save', renErr: 'Could not rename the build',
     pubWarnIn: 'It will appear in the public Builds list under your account name ({n}). You can make it private again at any time, from this page.', pubLogin: 'Log in to make this build public: public builds are tied to an account, which can make them private again.', login: 'Log in',
     pasteTitle: 'Build viewer', pasteSub: 'Paste a TOB1 build code (TorchOfBuilding, tli-dps-calc) to see the whole build. You get a short link to share right away.',
     pastePh: 'TOB1:… or https://tlicompanion.com/b/…', view: 'View the build', bad: 'This is not a TOB1 build code', badWhy: { 'not-tob1': 'it must start with “TOB1:”', 'too-long': 'it is longer than 256K characters', 'bad-base64': 'it has characters a TOB1 code never has', 'too-short': 'it is too short', 'too-large': 'the build is too large', 'bad-zlib': 'it is cut or damaged', 'bad-json': 'it is damaged', 'not-object': 'it holds no build', 'not-a-build': 'it holds no build' },
@@ -45,7 +45,7 @@ const VS = {
     none: 'nothing', lines: '{n} lines', level: 'level {n}', active10: '{n}/10 active', corroded: 'Corroded', lvl: { B: 'Basic craft affix', A: 'Advanced craft affix', U: 'Ultimate craft affix' }, corrLegend: 'corroded mod', viewGame: 'In-game view', viewList: 'List view', gearHint: 'Hover an item to see it; click to pin it.', summary: 'Summary', sumHero: 'Hero', sumLevel: 'Level', sumLegs: 'Legendaries worn', sumCorr: 'Corroded mods', sumEnemy: 'Enemy (config)', sumFlags: 'Conditions on', sumLoadout: 'Loadout', sec: { base: 'Base', prefix: 'Prefixes', suffix: 'Suffixes', legendary: 'Legendary affixes', tower: 'Tower Sequence', blend: 'Blending', mutation: 'Mutation', organ: 'Organ' },
   },
   fr: {
-    publish: 'Rendre ce build public', pubTitle: 'Rendre ce build public', isPublic: 'Build public', seeList: 'Voir les builds publics', pubConfirm: 'Le rendre public', cancel: 'Annuler', unpublish: 'Rendre privé', unpubConfirm: 'Rendre ce build privé ? Il quitte la liste publique ; le lien marche toujours.', pubErr: 'Impossible de le rendre public', pubOnlyAuthor: 'Seul l’auteur de ce lien peut le rendre public.',
+    publish: 'Rendre ce build public', pubTitle: 'Rendre ce build public', isPublic: 'Build public', seeList: 'Voir les builds publics', pubConfirm: 'Le rendre public', cancel: 'Annuler', unpublish: 'Rendre privé', unpubConfirm: 'Rendre ce build privé ? Il quitte la liste publique ; le lien marche toujours.', pubErr: 'Impossible de le rendre public', pubOnlyAuthor: 'Seul l’auteur de ce lien peut le rendre public.', rename: 'Renommer', nameF: 'Nom du build', save: 'Enregistrer', renErr: 'Impossible de renommer le build',
     pubWarnIn: 'Il apparaîtra dans la liste publique des builds sous le nom de ton compte ({n}). Tu pourras le rendre privé à tout moment, depuis cette page.', pubLogin: 'Connecte-toi pour rendre ce build public : un build public est lié à un compte, qui peut le rendre privé.', login: 'Se connecter',
     pasteTitle: 'Visionneuse de builds', pasteSub: 'Colle un code de build TOB1 (TorchOfBuilding, tli-dps-calc) pour voir tout le build. Tu obtiens tout de suite un lien court à partager.',
     pastePh: 'TOB1:… ou https://tlicompanion.com/b/…', view: 'Voir le build', bad: "Ce n'est pas un code de build TOB1", badWhy: { 'not-tob1': 'il doit commencer par « TOB1: »', 'too-long': 'il dépasse 256K caractères', 'bad-base64': "il contient des caractères qu'un code TOB1 n'a jamais", 'too-short': 'il est trop court', 'too-large': 'le build est trop gros', 'bad-zlib': 'il est coupé ou abîmé', 'bad-json': 'il est abîmé', 'not-object': 'il ne contient pas de build', 'not-a-build': 'il ne contient pas de build' },
@@ -63,7 +63,7 @@ const VS = {
     none: 'rien', lines: '{n} lignes', level: 'niveau {n}', active10: '{n}/10 actifs', corroded: 'Corrodé', lvl: { B: 'Affixe de craft basique (Basic)', A: 'Affixe de craft avancé (Advanced)', U: 'Affixe de craft ultime (Ultimate)' }, corrLegend: 'mod corrodé', viewGame: 'Vue jeu', viewList: 'Vue liste', gearHint: 'Survole un objet pour le voir ; clique pour le garder affiché.', summary: 'Résumé', sumHero: 'Héros', sumLevel: 'Niveau', sumLegs: 'Légendaires portés', sumCorr: 'Mods corrodés', sumEnemy: 'Ennemi (config)', sumFlags: 'Conditions actives', sumLoadout: 'Variante', sec: { base: 'Base', prefix: 'Préfixes', suffix: 'Suffixes', legendary: 'Affixes légendaires', tower: 'Séquence de la Tour', blend: 'Mélange', mutation: 'Mutation', organ: 'Organe' },
   },
   ru: {
-    publish: 'Сделать билд публичным', pubTitle: 'Сделать билд публичным', isPublic: 'Публичный билд', seeList: 'Публичные билды', pubConfirm: 'Сделать публичным', cancel: 'Отмена', unpublish: 'Сделать приватным', unpubConfirm: 'Сделать билд приватным? Он исчезнет из публичного списка; ссылка продолжит работать.', pubErr: 'Не удалось сделать публичным', pubOnlyAuthor: 'Только автор этой ссылки может сделать её публичной.',
+    publish: 'Сделать билд публичным', pubTitle: 'Сделать билд публичным', isPublic: 'Публичный билд', seeList: 'Публичные билды', pubConfirm: 'Сделать публичным', cancel: 'Отмена', unpublish: 'Сделать приватным', unpubConfirm: 'Сделать билд приватным? Он исчезнет из публичного списка; ссылка продолжит работать.', pubErr: 'Не удалось сделать публичным', pubOnlyAuthor: 'Только автор этой ссылки может сделать её публичной.', rename: 'Переименовать', nameF: 'Название билда', save: 'Сохранить', renErr: 'Не удалось переименовать билд',
     pubWarnIn: 'Он появится в списке публичных билдов под именем вашего аккаунта ({n}). Вы сможете сделать его приватным в любой момент на этой странице.', pubLogin: 'Войдите, чтобы сделать билд публичным: публичный билд привязан к аккаунту, который может снова сделать его приватным.', login: 'Войти',
     pasteTitle: 'Просмотр билдов', pasteSub: 'Вставьте код билда TOB1 (TorchOfBuilding, tli-dps-calc), чтобы увидеть весь билд. Короткая ссылка для обмена создаётся сразу.',
     pastePh: 'TOB1:eJy…', view: 'Показать билд', bad: 'Это не код билда TOB1', badWhy: { 'not-tob1': 'он должен начинаться с «TOB1:»', 'too-long': 'он длиннее 256K символов', 'bad-base64': 'в нём есть символы, которых не бывает в коде TOB1', 'too-short': 'он слишком короткий', 'too-large': 'билд слишком большой', 'bad-zlib': 'он обрезан или повреждён', 'bad-json': 'он повреждён', 'not-object': 'в нём нет билда', 'not-a-build': 'в нём нет билда' },
@@ -81,7 +81,7 @@ const VS = {
     none: 'ничего', lines: '{n} строк', level: 'уровень {n}', active10: 'активно {n}/10', corroded: 'Коррозия', lvl: { B: 'Базовый аффикс крафта (Basic)', A: 'Продвинутый аффикс крафта (Advanced)', U: 'Высший аффикс крафта (Ultimate)' }, corrLegend: 'аффикс с коррозией', viewGame: 'Как в игре', viewList: 'Списком', gearHint: 'Наведите на предмет, чтобы увидеть его; щёлкните, чтобы закрепить.', summary: 'Сводка', sumHero: 'Герой', sumLevel: 'Уровень', sumLegs: 'Легендарные предметы', sumCorr: 'Аффиксы с коррозией', sumEnemy: 'Враг (настройки)', sumFlags: 'Включённые условия', sumLoadout: 'Вариант', sec: { base: 'Основа', prefix: 'Префиксы', suffix: 'Суффиксы', legendary: 'Легендарные аффиксы', tower: 'Последовательность башни', blend: 'Смешение', mutation: 'Мутация', organ: 'Орган' },
   },
   zh: {
-    publish: '公开此构筑', pubTitle: '公开此构筑', isPublic: '公开构筑', seeList: '查看公开构筑', pubConfirm: '设为公开', cancel: '取消', unpublish: '设为私密', unpubConfirm: '将此构筑设为私密？它会离开公开列表；链接仍然有效。', pubErr: '无法公开', pubOnlyAuthor: '只有此链接的作者可以将其公开。',
+    publish: '公开此构筑', pubTitle: '公开此构筑', isPublic: '公开构筑', seeList: '查看公开构筑', pubConfirm: '设为公开', cancel: '取消', unpublish: '设为私密', unpubConfirm: '将此构筑设为私密？它会离开公开列表；链接仍然有效。', pubErr: '无法公开', pubOnlyAuthor: '只有此链接的作者可以将其公开。', rename: '重命名', nameF: '构筑名称', save: '保存', renErr: '无法重命名构筑',
     pubWarnIn: '它将以你的账号名（{n}）出现在公开构筑列表中。你可以随时在此页面将其设为私密。', pubLogin: '登录后才能公开此构筑：公开构筑绑定到账号，账号可以随时将其设为私密。', login: '登录',
     pasteTitle: '构筑查看器', pasteSub: '粘贴 TOB1 构筑代码（TorchOfBuilding、tli-dps-calc），查看完整构筑，并立即获得可分享的短链接。',
     pastePh: 'TOB1:eJy…', view: '查看构筑', bad: '这不是 TOB1 构筑代码', badWhy: { 'not-tob1': '必须以“TOB1:”开头', 'too-long': '超过 256K 个字符', 'bad-base64': '包含 TOB1 代码不会有的字符', 'too-short': '太短', 'too-large': '构筑太大', 'bad-zlib': '代码不完整或已损坏', 'bad-json': '代码已损坏', 'not-object': '其中没有构筑', 'not-a-build': '其中没有构筑' },
@@ -1459,7 +1459,7 @@ function pastePage(err) {
       const j = await r.json().catch(() => ({}));
       if (r.ok && j.id) {
         if (j.key) saveKey(j.id, j.key);
-        st.share = { id: j.id, title: '', author: '', source: 'view', public: false, canUnpublish: false, canPublish: !j.key && (await canPublishOf(j.id)) };
+        st.share = { id: j.id, title: '', author: '', source: 'view', public: false, canUnpublish: false, ...(j.key ? {} : await rightsOf(j.id)) };
         history.replaceState(null, '', `/b/${j.id}`);
       }
     } catch { /* affiché sans lien */ }
@@ -1519,6 +1519,7 @@ function headerHtml(v) {
     <div class="bv-id">${iconImg(portrait, 'hic')}<div>
       ${title ? `<h1>${esc(title)}</h1>` : ''}
       <div class="${title ? 'hsub' : 'htitle'}">${esc(heroName || '?')}${b.character_level ? ` <span class="lvl">${esc(vs('lv', { n: b.character_level }))}</span>` : ''}</div>
+      ${canRename() ? `<div id="bvRenBox" class="bv-ren"><button type="button" class="linkbtn small" id="bvRen">${esc(vs('rename'))}</button></div>` : ''}
       ${heroSub ? `<div class="muted">${esc(heroSub)}</div>` : ''}
       ${author ? `<div class="muted small">${esc(vs('by', { a: author }))}</div>` : ''}
       ${aboutHtml(v, b)}
@@ -1576,22 +1577,52 @@ async function publishBox() {
     return;
   }
   box.innerHTML = `<div class="pubform"><div class="k">${esc(vs('pubTitle'))}</div>
-    ${s.title ? '' : `<input id="bvPubTitle" maxlength="80" placeholder="${esc(vs('titleF'))}" value="${esc((st.build.tlicompanion && st.build.tlicompanion.name) || '')}">`}
+    <input id="bvPubTitle" maxlength="80" aria-label="${esc(vs('titleF'))}" placeholder="${esc(vs('titleF'))}" value="${esc(s.title || (st.build.tlicompanion && st.build.tlicompanion.name) || '')}">
     <p class="pubwarn in">${esc(vs('pubWarnIn', { n: me.name }))}</p>
     <div class="row"><button class="btn primary" id="bvPubGo">${esc(vs('pubConfirm'))}</button><button class="btn" id="bvPubCancel">${esc(vs('cancel'))}</button></div>
     <div id="bvPubErr" class="neg small"></div></div>`;
   document.getElementById('bvPubCancel').onclick = () => render();
   document.getElementById('bvPubGo').onclick = async (e) => {
-    e.currentTarget.disabled = true;
-    const val = (id) => { const x = document.getElementById(id); return x ? x.value : ''; };
+    const go = e.currentTarget; // null après une attente
+    go.disabled = true;
     try {
-      const r = await fetch(`/api/v/${s.id}/publish`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: val('bvPubTitle'), key: keys()[s.id] || undefined }) });
+      const r = await fetch(`/api/v/${s.id}/publish`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: document.getElementById('bvPubTitle').value, editTitle: true, key: keys()[s.id] || undefined }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || r.status);
       await refreshShare();
     } catch (err) {
       document.getElementById('bvPubErr').textContent = `${vs('pubErr')} (${err.message})`;
-      e.currentTarget.disabled = false;
+      go.disabled = false;
+    }
+  };
+}
+
+// Renommer : l'auteur du lien (compte, ou navigateur qui garde la clé de retrait), même une fois le build public.
+const canRename = () => { const s = st.share; return !!(s && s.id && s.source === 'view' && (s.canRename || keys()[s.id])); };
+function renameBox() {
+  const box = document.getElementById('bvRenBox');
+  const s = st.share;
+  box.innerHTML = `<form class="renform"><input id="bvRenIn" maxlength="80" aria-label="${esc(vs('nameF'))}" placeholder="${esc(vs('nameF'))}" value="${esc(s.title || '')}">
+    <button class="btn primary" id="bvRenGo">${esc(vs('save'))}</button><button type="button" class="btn" id="bvRenCancel">${esc(vs('cancel'))}</button></form><div id="bvRenErr" class="neg small" role="alert"></div>`;
+  const input = document.getElementById('bvRenIn');
+  const back = () => { render(); const x = document.getElementById('bvRen'); if (x) x.focus(); };
+  input.focus();
+  input.select();
+  input.onkeydown = (e) => { if (e.key === 'Escape') back(); };
+  document.getElementById('bvRenCancel').onclick = back;
+  box.querySelector('form').onsubmit = async (e) => {
+    e.preventDefault();
+    const go = document.getElementById('bvRenGo');
+    go.disabled = true;
+    try {
+      const r = await fetch(`/api/v/${s.id}/rename`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: input.value, key: keys()[s.id] || undefined }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || r.status);
+      s.title = j.title;
+      back();
+    } catch (err) {
+      document.getElementById('bvRenErr').textContent = `${vs('renErr')} (${err.message})`;
+      go.disabled = false;
     }
   };
 }
@@ -1610,9 +1641,9 @@ async function refreshShare() {
   if (r.ok) { const j = await r.json(); st.share = shareOf(j); }
   render();
 }
-const shareOf = (j) => ({ id: j.id, title: j.title, author: j.author, source: j.source, public: !!j.public, canUnpublish: !!j.canUnpublish, canPublish: !!j.canPublish, account: j.account || null });
+const shareOf = (j) => ({ id: j.id, title: j.title, author: j.author, source: j.source, public: !!j.public, canUnpublish: !!j.canUnpublish, canPublish: !!j.canPublish, canRename: !!j.canRename, account: j.account || null });
 // Lien déjà là (même code : pas de clé) : le serveur dit si le compte connecté peut le publier.
-const canPublishOf = async (id) => { try { const r = await fetch(`/api/v/${id}`, { credentials: 'same-origin' }); return r.ok && !!(await r.json()).canPublish; } catch { return false; } };
+const rightsOf = async (id) => { try { const r = await fetch(`/api/v/${id}`, { credentials: 'same-origin' }); const j = r.ok ? await r.json() : {}; return { canPublish: !!j.canPublish, canRename: !!j.canRename }; } catch { return { canPublish: false, canRename: false }; } };
 
 function navHtml(v) {
   const has = { gear: true, skills: !!skillsHtml(v), hero: true, talents: !!talentsHtml(v), slates: Array.isArray(v.slates) && v.slates.length > 0, pacts: (v.pactspirits || []).some((p) => p && p.name), follower: !!(v.follower && v.follower.name), config: true, notes: buildNotes(st.build).length > 0 };
@@ -1646,6 +1677,8 @@ function render() {
   if (sb) sb.onclick = shareBox;
   const pb = document.getElementById('bvPub');
   if (pb) pb.onclick = publishBox;
+  const rb = document.getElementById('bvRen');
+  if (rb) rb.onclick = renameBox;
   const ub = document.getElementById('bvUnpub');
   if (ub) ub.onclick = unpublish;
   const notesBtn = document.getElementById('bvNotesBtn');
@@ -1715,7 +1748,7 @@ function shareBox() {
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || r.status);
       if (j.key) saveKey(j.id, j.key);
-      st.share = { id: j.id, title: document.getElementById('bvTitle').value.trim(), author: document.getElementById('bvAuthor').value.trim(), source: 'view', public: false, canPublish: !j.key && (await canPublishOf(j.id)) };
+      st.share = { id: j.id, title: document.getElementById('bvTitle').value.trim(), author: document.getElementById('bvAuthor').value.trim(), source: 'view', public: false, ...(j.key ? {} : await rightsOf(j.id)) };
       history.replaceState(null, '', `/b/${j.id}`);
       render();
     } catch (err) {

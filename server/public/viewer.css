@@ -38,6 +38,10 @@
 .bv-id { display: flex; gap: var(--s-4); align-items: flex-start; min-width: 0; }
 .bv-id > div { flex: 1; min-width: 0; }
 .bv-id h1, .bv-id .htitle { font: 700 var(--fs-30)/var(--lh-tight) var(--f-num); margin-bottom: var(--s-1); }
+.bv-ren { margin-bottom: var(--s-1); }
+.bv-ren .linkbtn { margin-top: 0; }
+.bv-ren .renform { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-2) 0; max-width: 560px; }
+.bv-ren .renform input { flex: 1 1 220px; min-width: 0; }
 .bv-id .hsub { font-size: var(--fs-17); font-weight: 600; }
 .bv-id .lvl { font: 600 var(--fs-17)/1 var(--f-num); color: var(--muted); margin-left: var(--s-1); }
 /* Chiffres clés en ligne (compétence principale, DPS) : pas de cartes, un filet entre deux. */
