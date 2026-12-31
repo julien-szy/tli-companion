@@ -101,7 +101,7 @@ th[aria-sort="descending"] .dx-sortbtn::after { content: '↓'; }
 .dx-home h1 { font: 700 var(--fs-30)/var(--lh-tight) var(--f-num); }
 .dx-facts { margin-top: var(--s-2); font-size: var(--fs-13); color: var(--muted); }
 .dx-facts .num { font-size: var(--fs-15); font-weight: 600; color: var(--text); }
-.dx-revlink, #rvJump { margin-top: var(--s-3); }
+.dx-revlink, #rvJump { display: inline-block; margin: var(--s-3) var(--s-2) 0 0; }
 .dx-search { position: relative; display: block; margin: var(--s-4) 0 var(--s-2); max-width: 720px; }
 .dx-search input { width: 100%; min-height: var(--h-btn-big); padding: 0 48px 0 40px; font-size: var(--fs-15); background: var(--surface); }
 .dx-search-ic { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; display: flex; }
@@ -632,3 +632,95 @@ mark.dh-chg { background: var(--fe-bg); border-radius: var(--r-1); }
 /* Changement de page sans recharger : l'ancien contenu pâlit seulement si le nouveau tarde. */
 #content { outline: none; transition: opacity .1s; }
 #content[aria-busy="true"] { opacity: .5; transition: opacity .15s .3s; }
+
+/* ---------------- Accueil de /data (data-home.js) : les choses du jeu, leur texte, puis les catégories ---------------- */
+.hm > * + * { margin-top: var(--s-6); }
+.hm ul { list-style: none; margin: 0; padding: 0; }
+.hm-h { font: 700 var(--fs-22)/var(--lh-tight) var(--f-num); margin: 0 0 var(--s-4); }
+.hm-h a { color: var(--text); text-decoration: none; }
+.hm-h a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.hm-h .num { font-size: var(--fs-17); font-weight: 500; color: var(--muted); margin-left: 2px; }
+.hm h3 a { color: inherit; text-decoration: none; }
+.hm h3 a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.hm-nopic { display: inline-block; width: 28px; height: 28px; flex: none; }
+
+/* Héros : les portraits, bord à bord */
+.hm-heroes ul { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-1); }
+.hm-heroes li a { display: block; color: inherit; text-decoration: none; }
+.hm-heroes img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 20%; background: var(--surface); filter: brightness(.86); transition: filter .12s; }
+.hm-heroes li:first-child img { border-radius: var(--r-2) 0 0 var(--r-2); }
+.hm-heroes li:last-child img { border-radius: 0 var(--r-2) var(--r-2) 0; }
+.hm-heroes a:hover img, .hm-heroes a:focus-visible img { filter: none; }
+.hm-heroes b { display: block; margin-top: var(--s-2); font: 700 var(--fs-17)/1.1 var(--f-num); }
+.hm-heroes li span { display: block; margin-top: 2px; font-size: var(--fs-12); line-height: 1.25; color: var(--muted); }
+
+/* Fiches à lire : grande image du jeu, texte, et les icônes pour en changer */
+.hm-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-6); }
+.hm-read { display: flex; flex-direction: column; min-width: 0; }
+.hm-panes { display: grid; flex: 1; }
+.hm-pane { grid-area: 1 / 1; visibility: hidden; display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: var(--s-5); align-items: start; padding-top: var(--s-4); }
+.hm-pane.on { visibility: visible; }
+.hm-pic { display: flex; align-items: center; justify-content: center; height: 128px; }
+.hm-pic img { max-width: 128px; max-height: 128px; }
+.hm-txt h3 { font: 700 var(--fs-30)/var(--lh-tight) var(--f-num); margin: 0; }
+.hm-legendary h3 { color: var(--rar-legendary); }
+.hm-sub { margin: var(--s-1) 0 0; font-size: var(--fs-13); color: var(--muted); }
+.hm-tags { margin: var(--s-2) 0 0; display: flex; flex-wrap: wrap; gap: var(--s-1); }
+.hm-lines, .hm-desc { margin-top: var(--s-3) !important; font-size: var(--fs-15); line-height: var(--lh-text); color: var(--soft); }
+.hm-lines li + li { margin-top: var(--s-1); }
+.hm-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
+.hm-desc p { margin: 0; }
+.hm-desc p + p { margin-top: var(--s-2); }
+.hm-lines b, .hm-desc b { font-weight: 600; color: var(--text); }
+.hm-picks { display: flex; flex-wrap: wrap; gap: var(--s-1); border-bottom: var(--bw) solid var(--rule); }
+.hm-pick { width: 48px; height: 48px; padding: 2px; display: flex; align-items: center; justify-content: center; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; opacity: .6; }
+.hm-pick img { max-width: 100%; max-height: 100%; }
+.hm-pick:hover, .hm-pick:focus-visible { opacity: 1; }
+.hm-pick.on { opacity: 1; border-bottom-color: var(--fe); }
+
+/* Dieux : emblème, surnom, classes */
+.hm-gods > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-6) var(--s-5); }
+.hm-gods article { display: flex; gap: var(--s-4); align-items: flex-start; }
+.hm-god { width: 72px; height: 72px; object-fit: contain; flex: none; }
+.hm-gods h3 { font: 700 var(--fs-22)/var(--lh-tight) var(--f-num); margin: 0; }
+.hm-gods p { margin: var(--s-1) 0 var(--s-2); font-size: var(--fs-14); color: var(--muted); }
+.hm-gods nav { display: flex; flex-wrap: wrap; gap: 2px var(--s-3); font-size: var(--fs-14); }
+.hm-gods nav a { color: var(--soft); }
+
+/* Pactspirits */
+.hm-pets ul { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--s-4) var(--s-3); }
+.hm-pets li a { display: block; text-align: center; color: var(--soft); text-decoration: none; font-size: var(--fs-13); line-height: 1.3; }
+.hm-pets li a:hover { color: var(--text); }
+.hm-pets img { display: block; width: 88px; height: 88px; object-fit: contain; margin: 0 auto var(--s-1); }
+
+/* Catégories */
+.hm-three { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: var(--s-6); }
+.hm-sys ul { columns: 2; column-gap: var(--s-4); }
+.hm-sys li { break-inside: avoid; }
+.hm-cats li { display: flex; align-items: center; gap: var(--s-3); padding: 3px 0; }
+.hm-cats a { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--s-3); color: var(--text); text-decoration: none; font-size: var(--fs-15); }
+.hm-cats a:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.hm-cats img { width: 28px; height: 28px; object-fit: contain; flex: none; }
+.hm-cats .num { color: var(--muted); }
+.hm-bases p { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); margin: 0; font-size: var(--fs-15); }
+.hm-bases a { color: var(--soft); }
+.hm-bases h2 a { color: var(--text); }
+
+@media (max-width: 1100px) {
+  .hm-heroes ul { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--s-3) var(--s-1); }
+  .hm-heroes li img { border-radius: 0 !important; }
+  .hm-two { grid-template-columns: minmax(0, 1fr); gap: var(--s-7); }
+  .hm-gods > div, .hm-three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .hm-heroes ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .hm-pane { grid-template-columns: 72px minmax(0, 1fr); gap: var(--s-3); }
+  .hm-pane:not(.on) { display: none; } /* pas de vide sous une fiche courte */
+  .hm-pic { height: 72px; }
+  .hm-pic img { max-width: 72px; max-height: 72px; }
+  .hm-txt h3 { font-size: var(--fs-22); }
+  .hm-gods > div, .hm-three { grid-template-columns: minmax(0, 1fr); gap: var(--s-5); }
+  .hm-pets ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hm-pick { width: 44px; height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .hm-heroes img, #content { transition: none; } }

@@ -176,6 +176,14 @@ const { spawn } = require('child_process');
     const html = await (await fetch(base + '/data')).text();
     assert.ok(!/<script>(?!\s*<\/script>)|<script(?![^>]*\bsrc=)[^>]*>\s*\S/.test(html), 'pas de script en ligne');
     assert.ok(!/\son[a-z]+=/.test(html), 'pas de gestionnaire en ligne');
+    // Accueil : les mêmes fiches dans la page servie et dans l'API, liens vers /data seulement, rien d'indéfini.
+    const hd = await (await fetch(base + '/api/datahub/home', { headers: { 'User-Agent': 'Mozilla/5.0 test' } })).json(); // route du site, pas de l API publique
+    assert.ok(hd.kinds.length && Array.isArray(hd.legendary) && Array.isArray(hd.skill) && Array.isArray(hd.cats.goods), 'données de l accueil');
+    const DataHome = require('../server/public/data-home');
+    assert.ok(html.includes(DataHome.render(hd)), 'même HTML côté serveur et dans la page');
+    assert.ok(!/undefined|\[object/.test(DataHome.render(hd)), 'rien d indéfini');
+    const fake = DataHome.render({ kinds: [], heroes: [{ name: '<b>', title: '', portrait: '/a"b', tree: 1 }], legendary: [{ id: 1, name: 'X', icon: '/x', sub: '', lines: ['+(4320–5184) Gear Armor', "Magnus' +16% Strength"] }], skill: [], gods: [], pacts: [], cats: {}, systems: [] });
+    assert.ok(fake.includes('&lt;b&gt;') && fake.includes('/a&quot;b') && fake.includes('<b>+(4320–5184)</b> Gear Armor') && fake.includes('Magnus&#39; <b>+16%</b>'), 'textes échappés, nombres en gras');
     console.log('datahub-entities : OK');
   } finally {
     await cleanup(srv, dir);

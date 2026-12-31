@@ -14,6 +14,7 @@
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
+const DataHome = require('./public/data-home');
 
 const SITE = 'https://tlicompanion.com';
 const KINDS = ['measured', 'estimate', 'game-file'];
@@ -1628,6 +1629,51 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
   const pillA = (href, label, n, on) => `<a class="dx-pill${on ? ' on' : ''}" href="${h(href)}">${h(label)}${n != null ? ` <span>${num(n)}</span>` : ''}</a>`;
   const searchA = (ph, small) => `<label class="dx-search${small ? ' small' : ''}"><span class="dx-search-ic"></span><input type="search" placeholder="${h(ph)}" aria-label="${h(ph)}" disabled></label>`;
   const tableA = (cls, cols, items) => `<div class="dx-dtwrap"><table class="dx-dt ${cls}"><thead><tr>${cols.map((c) => `<th class="${c[1]}">${h(c[0])}</th>`).join('')}</tr></thead><tbody>${items.map((it) => `<tr>${cols.map((c) => `<td class="${c[1]}">${c[2](it)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  // Accueil de /data (public/data-home.js) : des légendaires et des compétences à lire, d'autres chaque jour, les héros,
+  // les dieux, des pactspirits et les catégories. Refait quand le jour ou les données changent.
+  const HOME_N = 10;
+  const homeCache = new Map();
+  function homeData(lang) {
+    const day = Math.floor(Date.now() / 86400000);
+    const key = `${day}|${metaGet('pack_rev', '0')}`;
+    const hit = homeCache.get(lang);
+    if (hit && hit.key === key) return hit.data;
+    const list = (k, p = {}) => Entities.list(k, new URLSearchParams({ limit: '100', ...p }), lang);
+    const every = (k, p) => { const out = []; for (let o = 0; o < 2000; o += 100) { const r = list(k, { ...p, offset: String(o) }); out.push(...r.items); if (out.length >= r.total || !r.items.length) break; } return out; };
+    // Ordre fixe mais mélangé ; chaque jour avance de n fiches dans cette liste. ok : la fiche a de quoi être lue.
+    const pick = (items, n, ok) => {
+      const mixed = items.filter((x) => x.icon && !x.gaps).map((x) => [require('crypto').createHash('md5').update(`${x.kind}${x.id}`).digest('hex'), x]).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map((x) => x[1]);
+      const out = [];
+      for (let i = 0; i < mixed.length && out.length < n; i++) { const x = ok(mixed[(day * n + i) % mixed.length]); if (x) out.push(x); }
+      return out;
+    };
+    const legendary = pick(every('legendary'), HOME_N, (x) => {
+      const lines = ((Entities.entity('legendary', x.id, lang).sections || [])[0] || { items: [] }).items.map((l) => l.text);
+      return lines.length >= 3 ? { id: x.id, name: x.name, icon: x.icon, sub: String(x.sub || '').split(' · ').join(', '), lines: lines.slice(0, 5) } : null;
+    });
+    const skill = pick(every('skill', { type: 'active' }), HOME_N, (x) => {
+      const b = ((Entities.entity('skill', x.id, lang).description || {}).blocks || [])[0];
+      const text = String(b || '').split('\n').filter((l) => l.trim());
+      return text.join(' ').length >= 80 ? { id: x.id, name: x.name, icon: x.icon, tags: (x.tags || []).slice(0, 5), tagKeys: (x.tagKeys || []).slice(0, 5), text: text.slice(0, 4) } : null;
+    });
+    let trees = [];
+    try { trees = JSON.parse(fs.readFileSync(path.join(__dirname, 'public', 'builddata.json'), 'utf8')).trees || []; } catch { /* pas de builddata */ }
+    const local = (u) => String(u || '').replace('https://cdn.tlidb.com/', '/tlidb/');
+    const flat = (t) => String(t).toLowerCase().replace(/-/g, ' '); // « STR Boots » et « Str Boots » : un seul lien
+    const cat = (k) => (list(k, { limit: '1' }).cats || []).map((c) => ({ id: c.id, label: c.label, icon: c.icon || null, count: c.count }));
+    const data = {
+      kinds: Entities.kinds(lang).kinds.map((k) => ({ id: k.id, title: k.title, count: k.count, shown: k.shown })),
+      heroes: (Entities.heroTrees(lang).heroes || []).filter((x) => x.portrait && x.trees.length && x.trees[0].id != null).map((x) => ({ name: x.name.split(' ').pop(), title: x.name.split(' ').slice(0, -1).join(' '), portrait: x.portrait, tree: x.trees[0].id })),
+      legendary, skill,
+      gods: trees.filter((t) => t.god).map((g) => ({ slug: g.slug, name: g.name, icon: local(g.icon), about: (g.about || [])[1] || '', classes: trees.filter((t) => t.parent === g.name).map((t) => ({ slug: t.slug, name: t.name })) })),
+      pacts: pick(every('pactspirit'), 14, (x) => ({ id: x.id, name: x.name, icon: x.icon })),
+      cats: { goods: cat('goods'), affix: cat('affix'), item: (list('item', { limit: '1' }).types || []).filter((t, i, all) => all.findIndex((x) => flat(x.label) === flat(t.label)) === i).map((t) => ({ id: t.id, label: t.label, count: t.count, type: true })) },
+      systems: list('system').items.map((x) => ({ id: x.id, name: x.name, icon: x.icon || null })),
+    };
+    homeCache.set(lang, { key, data });
+    return data;
+  }
+  route('GET', /^\/api\/datahub\/home$/, (req, url) => { rateLimit('datahub-home:' + clientIp(req), 120, 60000); return homeData(langOf(url.searchParams)); });
   // Colonnes d'une liste de fiches : celles d'entCols (data.js), dans le même ordre.
   const entTable = (items) => {
     const stats = [...new Set(items.filter((c) => c.stat).map((c) => c.stat.label))];
@@ -1690,7 +1736,7 @@ ${body}`;
 <p class="dx-facts">${n(num(K.reduce((a, x) => a + x.count, 0)))} entries in ${n(K.length)} categories, patch ${n(patch())}. Free to reuse (CC0).</p>
 ${searchA('Search a skill, a legendary, a talent… e.g. Chain Lightning')}
 <p class="dx-try">Try ${['Chain Lightning', 'Hammer of Ash', 'Frost Nova', 'Ring'].map((x) => `<a href="/data?q=${encodeURIComponent(x)}">${h(x)}</a>`).join('')}</p></section>
-<h2 class="dx-h2">Browse the data</h2>${tableA('dx-index', [['Category', '', (x) => nameA(dataHref(x.id), (x.sample || [])[0], x.title)], ['Entries', 'n', (x) => num(x.shown ?? x.count)], ['What it holds', 'hide-sm dx-desc-c', (x) => h(x.description || '')]], K)}`;
+<div id="dxCats" class="hm">${DataHome.render(homeData(lang))}</div>`;
       return { title: null, desc: null, html, canon: '/data' };
     }
     return null;

@@ -557,18 +557,13 @@ function entCols(items, { kind = true } = {}) {
 
 // ---------------- /data : accueil ----------------
 async function pageHome() {
+  const H = await call('GET', withLang('/api/datahub/home'));
   const I = IDX;
   const total = KINDS.reduce((a, k) => a + k.count, 0);
   const tries = ['Chain Lightning', 'Hammer of Ash', 'Frost Nova', 'Ring'];
   const byId = new Map(I.tables.map((t) => [t.id, t]));
   const num = (v) => `<span class="num">${esc(v)}</span>`;
   const facts = esc(xt('homeFacts')).replace('{n}', num(nf0.format(total))).replace('{k}', num(nf0.format(KINDS.length))).replace('{p}', num(I.patch));
-  // Index : une ligne par catégorie (icône d'exemple, nom, nombre, ce qu'on y trouve), dans l'ordre de l'API.
-  const kindCols = [
-    { key: 'name', label: xt('colKind'), cell: (k) => nameCell(`/data?k=${encodeURIComponent(k.id)}`, (k.sample || [])[0], k.title, '') },
-    { key: 'n', label: xt('colEntries'), cls: 'n', cell: (k) => esc(nf0.format(k.shown ?? k.count)) },
-    { key: 'd', label: xt('colAbout'), cls: 'hide-sm dx-desc-c', cell: (k) => esc(k.description || '') },
-  ];
   const rawRow = (t, soon) => `<tr><td><a href="/data?t=${esc(t.id)}">${esc(t.title)}</a></td><td class="n">${soon ? soonBadge() : esc(nf0.format(t.rows))}</td>
     <td class="hide-sm">${soon ? '' : kindBadge(t.kind, t.kindLabel)}</td><td class="hide-sm"><code class="dx-sub">${esc(t.id)}</code></td></tr>`;
   const grpRow = (g) => `<tr class="grp"><td colspan="4">${esc(g.title)}</td></tr>`;
@@ -581,7 +576,7 @@ async function pageHome() {
       ${ME.validator ? `<p class="dx-revlink"><a class="btn small" href="/data/review">${esc(dt('reviewLink', { n: ME.pending || 0 }))}</a></p>` : ''}
     </section>
     <div id="dxResults"></div>
-    <div id="dxCats"><h2 class="dx-h2">${esc(xt('browse'))}</h2>${dataTable(kindCols, KINDS, null, 'dx-index')}${plannedHtml(I)}</div>
+    <div id="dxCats" class="hm">${DataHome.render(H, { locale: LOCALE })}${plannedHtml(I)}</div>
     <section class="dx-devband"><h2 class="dx-h2">${esc(xt('devBand'))}</h2><p>${esc(xt('devBandSub'))}</p>
       <div class="dx-devbtns"><a class="btn" href="/api#data">${ICO.code} ${esc(xt('apiDoc'))}</a><a class="btn" href="${esc(I.pack.latest)}" download>${ICO.dl} ${esc(xt('dlAll'))}</a></div>
       <details class="dx-raw" id="raw"${location.hash === '#raw' ? ' open' : ''}><summary><b>${esc(xt('rawTables'))}</b> <span class="muted small">${esc(xt('rawTablesSub'))}</span></summary>
@@ -594,6 +589,7 @@ async function pageHome() {
       <h3>${esc(xt('notPub'))}</h3>
       <ul>${[...I.notPublished.held, ...I.notPublished.excluded].map((x) => `<li><b>${esc(x.what)}</b> — <span class="muted">${esc(x.reason)}</span></li>`).join('')}</ul></details>
     <div id="contrib"></div>`;
+  DataHome.mount(root);
   let timer;
   const run = async () => {
     const q = $('dxQ').value.trim();
