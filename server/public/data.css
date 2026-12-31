@@ -628,3 +628,7 @@ mark.dh-chg { background: var(--fe-bg); border-radius: var(--r-1); }
 .dh-grp { padding: 6px 0 6px var(--s-3); border-bottom: var(--bw) solid var(--rule-soft); }
 .dh-grp details { margin-top: var(--s-1); }
 .dh-grp .dh-actions { margin-top: 0; }
+
+/* Changement de page sans recharger : l'ancien contenu pâlit seulement si le nouveau tarde. */
+#content { outline: none; transition: opacity .1s; }
+#content[aria-busy="true"] { opacity: .5; transition: opacity .15s .3s; }

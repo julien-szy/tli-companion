@@ -86,7 +86,20 @@ const srcLink = (s) => (/^https?:\/\//.test(s || '') ? `<a href="${esc(s)}" targ
 const msg = (el, ok, text) => { el.innerHTML = `<div class="dh-msg ${ok ? 'ok' : 'err'}">${esc(text)}</div>`; };
 const API_LANG = ['fr', 'zh', 'ru'].includes(LANG) ? LANG : 'en';
 const withLang = (p) => p + (p.includes('?') ? '&' : '?') + 'lang=' + API_LANG;
-async function call(method, p, body) {
+// ---------- Navigation sans recharger (/data) ----------
+// Un lien vers /data échange le contenu de la page : l'ancien reste affiché jusqu'à l'arrivée du nouveau. NAV compte les
+// changements de page : une réponse demandée par une page déjà quittée est abandonnée (promesse jamais résolue), pour
+// qu'elle n'écrive ni dans la page ni dans l'adresse de la suivante.
+let NAV = 0;
+let FRESH = true; // premier rendu depuis le changement de page : refaire aussi la structure (pageBrowse, pageTable)
+let CUR = location.pathname + location.search; // adresse de la page affichée
+const setUrl = (u) => { history.replaceState(history.state, '', u); CUR = location.pathname + location.search; };
+const live = async (p) => { const n = NAV; const r = await p; return n === NAV ? r : new Promise(() => {}); };
+const later = (fn, ms) => { const n = NAV; return setTimeout(() => { if (n === NAV) fn(); }, ms); };
+let pageAc = null; // écouteurs posés sur #content par la fiche affichée : retirés au rendu suivant
+const pageSignal = () => { if (pageAc) pageAc.abort(); pageAc = new AbortController(); return pageAc.signal; };
+async function call(method, p, body) { return live(callRaw(method, p, body).then((j) => ({ j }), (e) => ({ e }))).then((r) => { if (r.e) throw r.e; return r.j; }); }
+async function callRaw(method, p, body) {
   // cache: 'no-cache' : une correction envoyée ou décidée se voit tout de suite (l'API garde son cache pour les autres sites).
   const r = await fetch(p, { method, cache: 'no-cache', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
@@ -585,7 +598,7 @@ async function pageHome() {
   const run = async () => {
     const q = $('dxQ').value.trim();
     const box = $('dxResults');
-    history.replaceState(null, '', q ? `/data?q=${encodeURIComponent(q)}` : '/data');
+    setUrl(q ? `/data?q=${encodeURIComponent(q)}` : '/data');
     if (q.length < 2) { box.innerHTML = ''; $('dxCats').hidden = false; return; }
     try {
       const r = await call('GET', withLang(`/api/data/v1/entities/search?q=${encodeURIComponent(q)}&limit=60`));
@@ -597,7 +610,7 @@ async function pageHome() {
       box.innerHTML = `<p class="muted small">${esc(xt('results', { n: nf0.format(r.total) }))}</p>${[...groups].map(([k, list]) => `<section class="dx-rgroup"><h2>${esc(kindInfo(k).title)} <a href="/data?k=${esc(k)}&q=${encodeURIComponent(q)}">${esc(xt('openPage'))} →</a></h2>${dataTable(entCols(list, { kind: false }), list, null)}</section>`).join('')}`;
     } catch (e) { msg(box, false, e.message); }
   };
-  $('dxQ').oninput = () => { clearTimeout(timer); timer = setTimeout(run, 220); };
+  $('dxQ').oninput = () => { clearTimeout(timer); timer = later(run, 220); };
   root.querySelectorAll('[data-try]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); $('dxQ').value = a.dataset.try; run(); $('dxQ').focus(); }));
   const q0 = new URLSearchParams(location.search).get('q');
   if (q0) { $('dxQ').value = q0; run(); }
@@ -642,15 +655,16 @@ async function pageBrowse(kind, append = false) {
   if (r.positions) bst.pos = r.pos || ''; // un ancien lien ?type= ouvre la catégorie de ce type
   const url = new URLSearchParams({ k: kind });
   for (const k of ['q', 'cat', 'type', 'pos', 'tag', 'missing']) if (bst[k]) url.set(k, bst[k]);
-  history.replaceState(null, '', `/data?${url}`);
-  if (!$('dxList')) {
+  setUrl(`/data?${url}`);
+  if (FRESH || !$('dxList')) {
+    FRESH = false;
     root.innerHTML = `<div id="dxCrumbs"></div>
       <section class="pagehead dx-listhead"><h1>${esc(r.title)}</h1></section>
       <div class="dx-toolbar">${searchBox(`id="dxQ" value="${esc(bst.q)}" placeholder="${esc(xt('filterIn', { t: r.title.toLowerCase() }))}" aria-label="${esc(xt('filterIn', { t: r.title.toLowerCase() }))}"`, true)}<div id="dxPos" class="dx-pills"></div><div id="dxMiss" class="dx-pills"></div></div>
       <div id="dxCats"></div><div id="dxTypes" class="dx-pills dx-subtypes"></div>
       <div id="dxMissBar" class="dx-missbar"></div><div id="dxTags" class="dx-tagbar"></div><p class="dx-foot" id="dxCount"></p><div id="dxList"></div><div class="dx-more" id="dxMore"></div>`;
     let timer;
-    $('dxQ').oninput = (e) => { clearTimeout(timer); timer = setTimeout(() => { bst.q = e.target.value.trim(); bst.offset = 0; pageBrowse(kind); }, 250); };
+    $('dxQ').oninput = (e) => { clearTimeout(timer); timer = later(() => { bst.q = e.target.value.trim(); bst.offset = 0; pageBrowse(kind); }, 250); };
   }
   const pill = (attr, id, label, n, on) => `<button type="button" class="dx-pill${on ? ' on' : ''}" ${attr}="${esc(id)}" aria-pressed="${on ? 'true' : 'false'}">${esc(label)}${n != null ? ` <span>${esc(nf0.format(n))}</span>` : ''}</button>`;
   // Objets et monnaies : d'abord les catégories (accueil en table, puis une rangée), les types de la catégorie en sous-filtres.
@@ -695,7 +709,7 @@ async function pageBrowse(kind, append = false) {
 // ---------------- /data?k=hero-trait : les héros, puis leurs arbres de traits (&hero=<clé>) ----------------
 // Liste : une carte par variante (héros | trait), avec son portrait et sa présentation, comme en jeu.
 async function pageHeroes(q0 = '') {
-  const heroes = await heroData();
+  const heroes = await live(heroData());
   const title = kindInfo('hero-trait').title;
   const variants = heroes.flatMap((h) => h.trees.map((t) => ({ h, t, desc: TREE_DESC.get(treeRoot(t).id) || '' })));
   root.innerHTML = `${crumbs([{ label: title }])}
@@ -706,7 +720,7 @@ async function pageHeroes(q0 = '') {
   const draw = () => {
     const raw = $('dxQ').value.trim();
     const q = norm(raw);
-    history.replaceState(null, '', q ? `/data?k=hero-trait&q=${encodeURIComponent(raw)}` : '/data?k=hero-trait');
+    setUrl(q ? `/data?k=hero-trait&q=${encodeURIComponent(raw)}` : '/data?k=hero-trait');
     const list = variants.filter((v) => !q || norm(v.h.name).includes(q) || norm(v.desc).includes(q) || v.t.nodes.some((n) => norm(n.name).includes(q)));
     $('hxGrid').innerHTML = list.map((v) => `<a class="hx-vcard" href="${treeHref(v.t.id)}">${pic(v.t.portrait, 'hx-vportrait', '')}
       <span class="hx-vbody"><span class="hx-vtitle"><span class="hx-vhero">${esc(v.h.name)}</span><b>${esc(v.t.trait)}</b></span>
@@ -718,7 +732,7 @@ async function pageHeroes(q0 = '') {
 }
 // Page d'une variante : son arbre ; les autres variantes du même héros en onglets.
 async function pageTree(id) {
-  const heroes = await heroData();
+  const heroes = await live(heroData());
   const h = heroes.find((x) => x.trees.some((t) => String(t.id) === String(id)));
   if (!h) return pageHeroes();
   const t = h.trees.find((x) => String(x.id) === String(id));
@@ -777,11 +791,11 @@ function heroTraitInfo(e) {
 }
 // Anciennes adresses (&hero=<clé>) : la première variante du héros.
 async function pageHero(key) {
-  const h = (await heroData()).find((x) => x.key === key);
+  const h = (await live(heroData())).find((x) => x.key === key);
   if (!h) return pageHeroes();
   const m = /^#tree-(\d+)$/.exec(location.hash);
   const id = m && h.trees.some((t) => String(t.id) === m[1]) ? m[1] : h.trees[0].id;
-  history.replaceState(null, '', treeHref(id));
+  setUrl(treeHref(id));
   return pageTree(id);
 }
 
@@ -792,7 +806,7 @@ function talentCard(t, big) {
     ${(t.tags || []).length ? `<span class="tx-tags">${t.tags.map((x) => `<span class="dx-tag">${esc(x)}</span>`).join('')}</span>` : ''}</span></a>`;
 }
 async function pageTalents(q0 = '') {
-  const trees = await talentTrees();
+  const trees = await live(talentTrees());
   const title = kindInfo('talent').title;
   root.innerHTML = `${crumbs([{ label: title }])}
     <section class="pagehead dx-listhead"><h1>${esc(title)}</h1></section>
@@ -803,7 +817,7 @@ async function pageTalents(q0 = '') {
   const draw = () => {
     const raw = $('dxQ').value.trim();
     const q = norm(raw);
-    history.replaceState(null, '', q ? `/data?k=talent&q=${encodeURIComponent(raw)}` : '/data?k=talent');
+    setUrl(q ? `/data?k=talent&q=${encodeURIComponent(raw)}` : '/data?k=talent');
     const hit = (t) => !q || norm(t.name).includes(q) || (t.about || []).some((l) => norm(l).includes(q)) || (t.tags || []).some((x) => norm(x).includes(q))
       || t.nodes.some((n) => (n.effects || []).some((e) => norm(e).includes(q))) || t.core.some((c) => norm(c.name).includes(q));
     const gods = trees.filter((t) => t.god);
@@ -819,7 +833,7 @@ async function pageTalents(q0 = '') {
   draw();
 }
 async function pageTalentTree(slug) {
-  const trees = await talentTrees();
+  const trees = await live(talentTrees());
   const t = trees.find((x) => x.slug === slug);
   if (!t) return pageTalents();
   const title = kindInfo('talent').title;
@@ -1009,7 +1023,7 @@ function renderLevel() {
   document.querySelectorAll('#dxTable tr[data-lv]').forEach((tr) => tr.classList.toggle('on', +tr.dataset.lv === i));
   const u = new URL(location.href);
   if (i + 1 === NDEF) u.searchParams.delete('lv'); else u.searchParams.set('lv', i + 1);
-  history.replaceState(null, '', u.pathname + u.search);
+  setUrl(u.pathname + u.search);
 }
 function levelTableHtml() {
   const ps = playerSeries();
@@ -1100,7 +1114,7 @@ async function systemMount(e) {
   if (!box) return;
   box.innerHTML = `<p class="small muted">${esc(xt('sysLoading'))}</p>`;
   let data;
-  try { data = await fetch(e.system.file).then((r) => r.json()); } catch (_) { box.innerHTML = ''; return; }
+  try { data = await live(fetch(e.system.file).then((r) => r.json())); } catch (_) { box.innerHTML = ''; return; }
   // Onglets de texte seul (guide) : déjà montrés en description au-dessus, donc retirés (s'il reste d'autres onglets).
   const tables = data.tabs.filter((t) => !t.parts.every((pt) => pt.type === 'text'));
   if (e.description && e.description.blocks.length && tables.length) data.tabs = tables;
@@ -1119,7 +1133,7 @@ async function systemMount(e) {
   box.querySelector('.dx-sysq input').oninput = (ev) => { q = ev.target.value; shown = {}; body(); };
   box.addEventListener('click', (ev) => {
     const t = ev.target.closest('[data-systab]');
-    if (t) { tab = t.dataset.systab; shown = {}; const v = new URL(location.href); v.searchParams.set('tab', tab); history.replaceState(null, '', v.pathname + v.search); body(); return; }
+    if (t) { tab = t.dataset.systab; shown = {}; const v = new URL(location.href); v.searchParams.set('tab', tab); setUrl(v.pathname + v.search); body(); return; }
     const m = ev.target.closest('[data-sysmore]');
     if (m) { const i = +m.dataset.sysmore; shown[i] = (shown[i] || SYS_PAGE) + SYS_PAGE * 5; body(); }
   });
@@ -1257,12 +1271,12 @@ async function pageEntity(kind, id) {
   ENT = await call('GET', withLang(`/api/data/v1/entities/${encodeURIComponent(kind)}/${encodeURIComponent(id)}`));
   const e = ENT;
   // Fiche fondue dans une autre page (nœud « Micro Talent » -> son arbre) : on y va, sauf avec &raw=1 (la fiche seule).
-  if (e.pageRedirect && !new URLSearchParams(location.search).get('raw')) { location.replace(e.pageRedirect); return; }
+  if (e.pageRedirect && !new URLSearchParams(location.search).get('raw')) return go(e.pageRedirect, { replace: true });
   let HT = null;
-  if (kind === 'hero-trait') { try { await heroData(); HT = heroTraitInfo(e); } catch (_) { HT = null; } }
+  if (kind === 'hero-trait') { try { await live(heroData()); HT = heroTraitInfo(e); } catch (_) { HT = null; } }
   document.title = `${e.name} — ${e.kindTitle} — TLI Companion`;
-  PROG = kind === 'skill' ? await skillProg(e) : null;
-  PACT = kind === 'pactspirit' ? await pactProg(e) : null;
+  PROG = kind === 'skill' ? await live(skillProg(e)) : null;
+  PACT = kind === 'pactspirit' ? await live(pactProg(e)) : null;
   if (PACT) PTIER = Math.max(1, Math.min(...(PACT.tiers.length ? PACT.tiers.map((t) => t.tier) : [1])));
   const nSer = (e.levels && e.levels.max) || 0;
   const tierMode = !!(PROG && PROG.tier);
@@ -1278,6 +1292,7 @@ async function pageEntity(kind, id) {
   const extSrc = new Map();
   for (const s of lvSeries()) for (const x of s.sources) if (!x.table) extSrc.set(x.ref, x);
   const lvHasHub = lvSeries().some((s) => s.sources.some((x) => x.table));
+  const signal = pageSignal();
   root.innerHTML = `${crumbs([{ label: kindInfo(kind).title, href: `/data?k=${kind}` }, { label: e.name }])}
     <section class="dx-ehead">
       <div class="dx-eicon">${pic(HT ? HT.icon : e.icon, 'dx-bigpic', '')}</div>
@@ -1346,7 +1361,7 @@ async function pageEntity(kind, id) {
       if ($('dxTierN')) $('dxTierN').textContent = String(TIER);
       root.querySelectorAll('.dx-tierbar [data-tierpick]').forEach((b) => b.classList.toggle('on', +b.dataset.tierpick === TIER));
     };
-    root.addEventListener('click', (ev) => { const b = ev.target.closest('[data-tierpick]'); if (b) { TIER = +b.dataset.tierpick; drawTier(); } });
+    root.addEventListener('click', (ev) => { const b = ev.target.closest('[data-tierpick]'); if (b) { TIER = +b.dataset.tierpick; drawTier(); } }, { signal });
     drawTier();
   }
   if ($('dxLv')) $('dxLv').oninput = (ev) => { LV = +ev.target.value - 1; renderLevel(); };
@@ -1362,7 +1377,7 @@ async function pageEntity(kind, id) {
       LV = Math.max(0, Math.min(N - 1, Math.round(((px - L) / (W - L - R)) * (N - 1))));
       renderLevel();
     }
-  });
+  }, { signal });
   if (ME.user) renderContrib(root.querySelector('.dx-cols'));
 }
 
@@ -1572,7 +1587,8 @@ async function pageTable(tbl) {
   if (tst.changed) p.set('changed', '1');
   const r = await call('GET', withLang(`/api/data/v1/tables/${encodeURIComponent(tbl)}?${p}`));
   const t = r.table;
-  if (!$('dhRows')) {
+  if (FRESH || !$('dhRows')) {
+    FRESH = false;
     document.title = `${t.title} — ${xt('home')} — TLI Companion`;
     root.innerHTML = `${crumbs([{ label: xt('rawTables'), href: '/data#raw' }, { label: t.title }])}
       <section class="pagehead"><h1>${esc(t.title)}</h1><p>${esc(t.description || '')}</p>
@@ -1582,7 +1598,7 @@ async function pageTable(tbl) {
         <label class="small"><input type="checkbox" id="dhCh" ${tst.changed ? 'checked' : ''}> ${esc(dt('changedOnly'))}</label><span class="dx-count" id="dhCount"></span></div>
       <div id="dhRows"></div><div class="dx-foot" id="dhPager"></div>`;
     let timer;
-    $('dhQ').oninput = (e) => { clearTimeout(timer); timer = setTimeout(() => { tst.q = e.target.value.trim(); tst.offset = 0; pageTable(tbl); }, 300); };
+    $('dhQ').oninput = (e) => { clearTimeout(timer); timer = later(() => { tst.q = e.target.value.trim(); tst.offset = 0; pageTable(tbl); }, 300); };
     $('dhCh').onchange = (e) => { tst.changed = e.target.checked; tst.offset = 0; pageTable(tbl); };
   }
   const cols = rawCols(tbl, r.rows);
@@ -1610,7 +1626,7 @@ const capLv = (d) => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, ['
 // Une ligne qui fait partie d'une fiche (compétence, légendaire…) renvoie vers la fiche, sauf avec &raw=1.
 async function pageRow(tbl, id) {
   const r = await call('GET', withLang(`/api/data/v1/tables/${encodeURIComponent(tbl)}/rows/${encodeURIComponent(id)}`));
-  if (r.entity && !new URLSearchParams(location.search).get('raw')) { location.replace(entHref(r.entity.kind, r.entity.id)); return; }
+  if (r.entity && !new URLSearchParams(location.search).get('raw')) return go(entHref(r.entity.kind, r.entity.id), { replace: true });
   TX = { texts: r.texts || {}, stats: r.stats || {}, tags: r.tags || {} };
   PAGE = { tbl, r };
   ENT = null;
@@ -1989,6 +2005,110 @@ function skeleton() {
   if (q.get('k')) return `<div class="skel-wrap">${bar('160px', 12)}<section class="pagehead">${bar('260px', 34)}${bar('60%')}</section>${bar('100%', 40)}${cardsk(12)}</div>`;
   return `<div class="skel-wrap"><section class="dx-home">${bar('420px', 34)}${bar('70%')}${bar('40%', 12)}${bar('720px', 44)}</section>${cardsk(9)}</div>`;
 }
+// La page que demande l'adresse.
+async function route() {
+  const q = new URLSearchParams(location.search);
+  const k = q.get('k');
+  const t = q.get('t');
+  if (k && KINDS.some((x) => x.id === k)) {
+    if (q.get('id')) await pageEntity(k, q.get('id'));
+    else if (k === 'hero-trait' && q.get('tree')) await pageTree(q.get('tree'));
+    else if (k === 'hero-trait' && q.get('hero')) await pageHero(q.get('hero'));
+    else if (k === 'hero-trait' && !q.get('missing')) await pageHeroes(q.get('q') || '');
+    else if (k === 'talent' && q.get('tree')) await pageTalentTree(q.get('tree'));
+    else if (k === 'talent' && !q.get('all') && !q.get('type') && !q.get('tag') && !q.get('missing')) await pageTalents(q.get('q') || '');
+    else { for (const x of ['q', 'cat', 'type', 'pos', 'tag', 'missing']) bst[x] = q.get(x) || ''; await pageBrowse(k); }
+  } else if (t && (IDX.planned || []).some((x) => x.id === t)) pagePlanned(t);
+  else if (t && IDX.tables.some((x) => x.id === t)) await (q.get('r') ? pageRow(t, q.get('r')) : pageTable(t));
+  else await pageHome();
+}
+const showError = (e) => { root.innerHTML = `<div class="card"><p class="muted">${esc(e.message)}</p><p><a href="/data">${esc(dt('back'))}</a></p></div>`; };
+
+// Défilement de chaque entrée de l'historique (history.state.k), gardé pour l'onglet : Précédent revient au même endroit.
+let POS = {};
+try { POS = JSON.parse(sessionStorage.getItem('tlic.dataPos') || '{}') || {}; } catch { POS = {}; }
+let KEY = (history.state && history.state.k) || ''; // entrée affichée
+const newKey = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const keepPos = () => {
+  if (!KEY) return;
+  POS[KEY] = Math.round(scrollY);
+  const ks = Object.keys(POS);
+  if (ks.length > 100) for (const x of ks.slice(0, ks.length - 100)) delete POS[x];
+  try { sessionStorage.setItem('tlic.dataPos', JSON.stringify(POS)); } catch { /* stockage refusé */ }
+};
+const toHash = () => {
+  let el = null;
+  try { el = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch { /* ancre illisible */ }
+  if (el && el.tagName === 'DETAILS') el.open = true;
+  if (el) el.scrollIntoView({ block: 'start' });
+  return !!el;
+};
+// go : ouvre une adresse /data. replace : à la place de l'entrée actuelle (fiche fondue dans une autre page).
+function go(url, { replace = false } = {}) {
+  if (!replace) keepPos();
+  if (!replace || !KEY) KEY = newKey();
+  history[replace ? 'replaceState' : 'pushState']({ k: KEY }, '', url);
+  return show(null);
+}
+async function show(y) {
+  const n = ++NAV;
+  FRESH = true;
+  CUR = location.pathname + location.search;
+  closeDrawer();
+  const tip = document.getElementById('hxTip');
+  if (tip) tip.style.display = 'none';
+  // Le temps de charger, l'ancienne page reste visible mais ne répond plus (ses réglages changeraient l'adresse).
+  root.inert = true;
+  root.setAttribute('aria-busy', 'true');
+  Object.assign(bst, { offset: 0, moreTags: false, sort: { key: '', dir: 1 } });
+  Object.assign(tst, { q: '', changed: false, offset: 0, sort: { key: '', dir: 1 } });
+  if (pageAc) pageAc.abort();
+  const title = document.title;
+  // La fiche quittée reste lisible par sa page jusqu'au rendu : ENT et PAGE sont vidés par la page suivante.
+  const oldEnt = ENT;
+  const oldPage = PAGE;
+  try { await route(); } catch (e) { if (n !== NAV) return; showError(e); }
+  if (n !== NAV) return;
+  if (ENT === oldEnt) ENT = null;
+  if (PAGE === oldPage) PAGE = { tbl: null, r: null };
+  root.inert = false;
+  root.removeAttribute('aria-busy');
+  if (document.title === title) {
+    const h1 = root.querySelector('h1');
+    document.title = location.search && h1 ? `${h1.textContent.trim()} — TLI Companion` : `TLI Companion — ${dt('title')}`;
+  }
+  root.focus({ preventScroll: true });
+  if (y != null) window.scrollTo(0, y);
+  else if (!toHash()) window.scrollTo(0, 0);
+}
+function startNav() {
+  history.scrollRestoration = 'manual';
+  if (!KEY) { KEY = newKey(); history.replaceState({ k: KEY }, '', location.href); }
+  root.tabIndex = -1;
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (!a || a.target || a.hasAttribute('download') || a.getAttribute('href')[0] === '#') return;
+    // Hors du contenu (menu, recherche du site), avec le bouton « Revenir au build » : page rechargée, il disparaît.
+    if (!root.contains(a) && document.querySelector('.dx-backbar')) return;
+    const u = new URL(a.href, location.href);
+    if (u.origin !== location.origin || u.pathname !== '/data') return;
+    e.preventDefault();
+    if (u.pathname + u.search === CUR && u.hash) { if (u.hash !== location.hash) { keepPos(); KEY = newKey(); history.pushState({ k: KEY }, '', u.href); } toHash(); return; }
+    go(u.href, { replace: u.href === location.href });
+  });
+  window.addEventListener('popstate', () => {
+    keepPos();
+    const same = location.pathname + location.search === CUR;
+    if (history.state && history.state.k) KEY = history.state.k;
+    else { KEY = newKey(); history.replaceState({ k: KEY }, '', location.href); } // ancre suivie par le navigateur
+    const y = POS[KEY];
+    if (!same) { show(y ?? null); return; }
+    if (y != null) window.scrollTo(0, y); else if (!toHash()) window.scrollTo(0, 0);
+  });
+  window.addEventListener('pagehide', keepPos);
+}
+
 setTop();
 {
   const ssr = root.querySelector('.dx-ssr');
@@ -2000,19 +2120,11 @@ setTop();
     IDX = await call('GET', withLang('/api/data/v1'));
     if (REVIEW) return await pageReview();
     KINDS = (await call('GET', withLang('/api/data/v1/entities'))).kinds;
-    const q = new URLSearchParams(location.search);
-    const k = q.get('k');
-    const t = q.get('t');
-    if (k && KINDS.some((x) => x.id === k)) {
-      if (q.get('id')) await pageEntity(k, q.get('id'));
-      else if (k === 'hero-trait' && q.get('tree')) await pageTree(q.get('tree'));
-      else if (k === 'hero-trait' && q.get('hero')) await pageHero(q.get('hero'));
-      else if (k === 'hero-trait' && !q.get('missing')) await pageHeroes(q.get('q') || '');
-      else if (k === 'talent' && q.get('tree')) await pageTalentTree(q.get('tree'));
-      else if (k === 'talent' && !q.get('all') && !q.get('type') && !q.get('tag') && !q.get('missing')) await pageTalents(q.get('q') || '');
-      else { bst.q = q.get('q') || ''; bst.cat = q.get('cat') || ''; bst.type = q.get('type') || ''; bst.pos = q.get('pos') || ''; bst.tag = q.get('tag') || ''; bst.missing = q.get('missing') || ''; await pageBrowse(k); }
-    } else if (t && (IDX.planned || []).some((x) => x.id === t)) pagePlanned(t);
-    else if (t && IDX.tables.some((x) => x.id === t)) await (q.get('r') ? pageRow(t, q.get('r')) : pageTable(t));
-    else await pageHome();
-  } catch (e) { root.innerHTML = `<div class="card"><p class="muted">${esc(e.message)}</p><p><a href="/data">${esc(dt('back'))}</a></p></div>`; }
+    const y = KEY ? POS[KEY] : null; // page rechargée, ou retour depuis une autre page du site
+    startNav();
+    const n = NAV;
+    await route();
+    if (n !== NAV) return;
+    if (y) window.scrollTo(0, y); else toHash();
+  } catch (e) { showError(e); }
 })();
