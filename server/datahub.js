@@ -101,12 +101,13 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
   const LANGS = ['en', 'fr', 'ru', 'zh', 'ko'];
   const NAME_LANGS = ['en', 'zh', 'ru', 'ko'];
   // Nom en jeu dans la langue demandée, sinon en anglais ; names : toutes les langues connues.
-  const nameIn = (n, lang) => (n ? (lang !== 'en' && NAME_LANGS.includes(lang) && n[lang]) || n.en : null);
-  const namesOut = (n) => Object.fromEntries(NAME_LANGS.filter((l) => n[l]).map((l) => [l, n[l]]));
+  // Un nom absent du jeu dans cette langue peut venir d'une traduction de joueur acceptée (table translations).
+  const nameIn = (n, lang) => (n ? (lang !== 'en' && (n[lang] || trName(n.en, lang))) || n.en : null);
+  const namesOut = (n) => Object.fromEntries(['en', 'fr', 'zh', 'ru', 'ko'].map((l) => [l, l === 'en' ? n.en : nameIn(n, l)]).filter(([l, v]) => v && (l === 'en' || v !== n.en)));
   let NAMES = { notice: null, tables: {} };
   let NAME_INDEX = [];
   function loadNames(dir) {
-    try { NAMES = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir, 'names.json.gz'))).toString('utf8')); } catch { return null; }
+    try { NAMES = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir, 'names.json.gz'))).toString('utf8').split('https://cdn.tlidb.com/').join('https://tlicompanion.com/image/').split('/tlidb/').join('/image/')); } catch { return null; }
     // Notice des noms : sans mention de site tiers (une table faite avant le retrait en garde une).
     if (NAMES.notice) NAMES.notice = String(NAMES.notice).split(' (from tlidb.com)').join('');
     NAME_INDEX = [];
@@ -115,6 +116,15 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
     }
     return require('crypto').createHash('sha256').update(JSON.stringify(NAMES)).digest('hex');
   }
+  const TRANS = 'translations';
+  const TR_LANGS = { fr: 'French', ru: 'Russian', zh: 'Chinese', ko: 'Korean' };
+  const TR_RE = /^(fr|ru|zh|ko):(name|skill|goods|system):(.+)$/;
+  let trCache = null; // vidé par apply() quand la table change
+  function trMap() {
+    if (!trCache) trCache = new Map(db.prepare('SELECT id, data FROM hub_rows WHERE tbl = ?').all(TRANS).map((r) => [r.id, JSON.parse(r.data)]));
+    return trCache;
+  }
+  const trName = (en, lang) => { const x = en && trMap().get(`${lang}:name:${en}`); return x ? x.text : null; };
   const langOf = (q) => (LANGS.includes(q && q.get('lang')) ? q.get('lang') : 'en');
   const tr = (o, lang) => (o ? o[lang] || o.en || null : null);
   const humanize = (k) => String(k).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').trim().replace(/\b\w/g, (c) => c.toUpperCase());
@@ -124,6 +134,10 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
   function labelOf(tbl, id, lang) {
     const cm = tbl === 'community-names' && /^(tag|stat|weapon|buff|desc):(\d+)$/.exec(id);
     if (cm) { const sk = (NAMES.tables['skill-stones'] || {})[cm[2]] || (NAMES.tables.supports || {})[cm[2]]; return `${COMM_KIND[cm[1]]} ${cm[2]}${cm[1] === 'desc' && sk ? ` (${nameIn(sk, lang)})` : ''}`; }
+    if (tbl === TRANS) {
+      const m = TR_RE.exec(id);
+      if (m) return `${TR_LANGS[m[1]]}: ${m[2] === 'name' ? `name "${m[3]}"` : `text of ${Entities.titleOf(m[2], m[3]) || m[3]} (${m[2]})`}`;
+    }
     const n = nameOf(tbl, id);
     if (n) return nameIn(n, lang);
     if (/[a-z]/i.test(id) && !/\|/.test(id)) return humanize(id);
@@ -225,6 +239,19 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
         .run(COMMUNITY, patch(), 'import', SYSTEM, 'Created empty: names and texts proposed by players', now);
     });
   }
+  // ---------- Traductions des joueurs (table translations) : une ligne par texte et par langue ----------
+  // « fr:name:Chain Lightning » (un nom anglais, partout où il apparaît) ou « fr:skill:1690 », « ru:system:Craft »,
+  // « zh:goods:200028 » (la description de la fiche) -> { en, text }. Chaque langue est à part : en ajouter une n'en
+  // touche pas une autre. en : l'anglais traduit ; s'il change, la traduction n'est plus montrée (à refaire).
+  if (!tableRow(TRANS)) {
+    const now = Date.now();
+    tx(() => {
+      db.prepare('INSERT INTO hub_tables (id, title, kind, ref, version, seed_hash, row_count, created_at, updated_at) VALUES (?, ?, ?, ?, 1, NULL, 0, ?, ?)')
+        .run(TRANS, 'Translations by players', 'measured', JSON.stringify({ source: 'community' }), now, now);
+      db.prepare('INSERT INTO hub_versions (tbl, version, patch, action, user_id, note, at) VALUES (?, 1, ?, ?, ?, ?, ?)')
+        .run(TRANS, patch(), 'import', SYSTEM, 'Created empty: translations proposed by players', now);
+    });
+  }
   // ---------- Textes des systèmes du jeu (craft, corrosion, divinité…) : table « system » ----------
   // Une ligne par système (son slug : « Craft », « Nether_Kings_Divinity ») -> { title, text: [...] } : le guide de la
   // page, une ligne de texte par case (« » entre deux parties). Remplie depuis server/public/tlidb-sections (lignes
@@ -280,7 +307,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
     }
     return commCache.map;
   }
-  const commIn = (x, lang) => (x ? x[lang] || x.en : null);
+  const commIn = (x, lang) => (x ? x[lang] || (lang !== 'en' && trName(x.en, lang)) || x.en : null);
   // Nom d'un tag ou d'un type d'arme : celui des joueurs d'abord (toutes ses langues), sinon celui du jeu.
   function idName(kind, id) {
     const c = community().get(`${kind}:${id}`);
@@ -309,6 +336,8 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
     }
     if (!out.en) throw new HttpError(400, 'en: the English text is required (other languages are optional)');
     const cur = community().get(row) || null;
+    // Même anglais : les langues déjà acceptées et pas renvoyées restent (sinon ajouter le russe effacerait le français).
+    if (cur && cur.en === out.en) for (const l of COMM_LANGS) if (cur[l] && !out[l]) out[l] = cur[l];
     if (same(cur, out)) throw new HttpError(400, 'nothing changed: same text as now');
     return [{ row, path: [], old: cur, new: out }];
   }
@@ -547,14 +576,52 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
     if (source.length < 3) throw new HttpError(400, 'source required: where the new values come from (a link, a screenshot, a game file, a test you ran…)');
     const reason = cleanText(body.reason, 1000);
     if (reason.length < 3) throw new HttpError(400, 'reason required: why the live values are wrong');
+    if (t.id === TRANS) throw new HttpError(400, 'translations: use "Translate" on the page of the entry');
     const changes = t.id === COMMUNITY ? communityChange(body) : proposalChanges(t, body);
     const id = tx(() => createProposal({ userId: u.id, tbl: t.id, kind, source, reason, base: t.version }, changes));
     return { id, table: t.id, changes: changes.length, status: 'pending' };
   });
 
+  // ---------- Traduire une fiche : GET ce qui peut l'être (anglais, traduction actuelle), POST des propositions relues ----------
+  route('GET', /^\/api\/datahub\/translate$/, (req, url) => {
+    rateLimit('datahub-translate:' + clientIp(req), 120, 60000);
+    const q = url.searchParams;
+    const lang = String(q.get('lang') || '');
+    if (!TR_LANGS[lang]) throw new HttpError(400, `lang: one of ${Object.keys(TR_LANGS).join(', ')}`);
+    const waits = db.prepare("SELECT 1 FROM hub_changes WHERE tbl = ? AND row_id = ? AND status = 'pending'");
+    return { lang, items: Entities.transItems(String(q.get('kind') || ''), String(q.get('id') || ''), lang).map((x) => ({ ...x, pending: !!waits.get(TRANS, x.key) })) };
+  });
+  route('POST', /^\/api\/datahub\/translate$/, async (req) => {
+    const u = Accounts.auth(req);
+    rateLimit('datahub-translate-send:' + u.id, 60, 3600000);
+    const body = await readJson(req, 200000);
+    const lang = String(body.lang || '');
+    if (!TR_LANGS[lang]) throw new HttpError(400, `lang: one of ${Object.keys(TR_LANGS).join(', ')}`);
+    const can = new Map(Entities.transItems(String(body.kind || ''), String(body.id || ''), lang).map((x) => [x.key, x]));
+    if (!Array.isArray(body.items) || !body.items.length || body.items.length > 50) throw new HttpError(400, 'items: 1 to 50 texts');
+    const changes = [];
+    for (const it of body.items) {
+      const x = isObj(it) && can.get(String(it.key));
+      if (!x) throw new HttpError(400, 'items: a text that is not on this page');
+      if (changes.some((c) => c.row === x.key)) throw new HttpError(400, 'items: the same text twice');
+      const max = x.field === 'text' ? 20000 : 120;
+      let text = String(it.text == null ? '' : it.text).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim();
+      if (x.field === 'text') text = text.replace(/：[ \t]*$/gm, ':').replace(/\n{3,}/g, '\n\n'); else text = text.replace(/\s+/g, ' ');
+      if (!text || text === x.text) continue;
+      if (text.length > max) throw new HttpError(400, `at most ${max} characters`);
+      changes.push({ row: x.key, path: [], old: trMap().get(x.key) || null, new: { en: x.en, text } });
+    }
+    if (!changes.length) throw new HttpError(400, 'nothing changed: no new translation');
+    const t = tableRow(TRANS);
+    const id = tx(() => createProposal({ userId: u.id, tbl: TRANS, kind: 'measured', source: 'Translated on the site', reason: `${TR_LANGS[lang]} translation`, base: t.version }, changes));
+    return { id, table: TRANS, changes: changes.length, status: 'pending' };
+  });
+
   const userName = (id) => (id === SYSTEM ? 'Source update' : (db.prepare('SELECT name FROM users WHERE id = ?').get(id) || {}).name || 'unknown');
+  // Page de la fiche traduite (un nom : la recherche de ce nom).
+  const trPage = (row) => { const m = TR_RE.exec(row); return !m ? null : m[2] === 'name' ? `/data?q=${encodeURIComponent(m[3])}` : `/data?k=${m[2]}&id=${encodeURIComponent(m[3])}`; };
   function changeOut(c) {
-    return { id: c.id, row: c.row_id, rowLabel: labelOf(c.tbl, c.row_id, 'en'), path: JSON.parse(c.path), pathText: pathText(JSON.parse(c.path)), old: JSON.parse(c.old), new: JSON.parse(c.new),
+    return { ...(c.tbl === TRANS ? { page: trPage(c.row_id) } : {}), id: c.id, row: c.row_id, rowLabel: labelOf(c.tbl, c.row_id, 'en'), path: JSON.parse(c.path), pathText: pathText(JSON.parse(c.path)), old: JSON.parse(c.old), new: JSON.parse(c.new),
       status: c.status, comment: c.comment || null, reviewer: c.reviewer_id ? userName(c.reviewer_id) : null, decidedAt: c.decided_at || null, version: c.version || null };
   }
   function proposalOut(p, withChanges = 500) {
@@ -713,6 +780,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       db.prepare('UPDATE hub_tables SET version = ?, row_count = ?, updated_at = ? WHERE id = ?').run(version, count, now, tbl);
       db.prepare('INSERT INTO hub_versions (tbl, version, patch, action, user_id, note, at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(tbl, version, patch(), action, userId, note, now);
       versions[tbl] = version;
+      if (tbl === TRANS) trCache = null;
     }
     return versions;
   }
@@ -1129,7 +1197,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       if (bad.length) throw new HttpError(400, `not in category "${c.id}": ${bad.slice(0, 5).join(', ')} (its tables: ${c.tables.join(', ')})`);
       tables = c.tables.filter((t) => asked.includes(t));
     }
-    const state = `${patch()}|${metaGet('pack_rev', '0')}|${metaGet('names_hash', '')}|${tablesState()}`;
+    const state = `img2|${patch()}|${metaGet('pack_rev', '0')}|${metaGet('names_hash', '')}|${tablesState()}`;
     if (state !== catState) { CAT_CACHE.clear(); catState = state; }
     const key = `${c.id}|${lang}|${tables.join(',')}`;
     const hash = require('crypto').createHash('sha1').update(`${state}|${key}`).digest('hex').slice(0, 20);
@@ -1297,7 +1365,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
         const k = String(v);
         if (T[k]) texts[k] = T[k];
         const st = statOf(k, lang); if (st) stats[k] = st;
-        const tg = idName('tag', k); if (tg) tags[k] = tg;
+        const tg = idName('tag', k); if (tg) tags[k] = lang !== 'en' && !tg[lang] && trName(tg.en, lang) ? { ...tg, [lang]: trName(tg.en, lang) } : tg;
       } else if (v && typeof v === 'object') for (const x of Object.values(v)) walk(x);
     };
     walk(data);
@@ -1369,7 +1437,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
   }
   // ---------- Fiches fusionnées : une par chose du jeu (datahub-entities.js) ----------
   const Entities = require('./datahub-entities')({
-    db, HttpError, names: () => NAMES, LABELS, nameIn, namesOut, idName, statOf, commIn, skillSheet, tableRow, rowHistory, NAME_LANGS,
+    db, HttpError, names: () => NAMES, LABELS, nameIn, namesOut, idName, statOf, commIn, skillSheet, tableRow, rowHistory, NAME_LANGS: LANGS, trMap, communityOf: (row) => community().get(row) || null,
     kindLabel: (k, lang) => tr(LABELS.kinds[k], lang) || k,
     versionKey: () => `${metaGet('names_hash', '')}|${NAMES.tables ? Object.keys(NAMES.tables).length : 0}|${db.prepare('SELECT id, version FROM hub_tables ORDER BY id').all().map((t) => t.id + ':' + t.version).join(',')}`,
   });
@@ -1440,6 +1508,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       if (extra.length) throw new HttpError(400, `languages: ${COMM_LANGS.join(', ')} (not ${extra.slice(0, 3).join(', ')})`);
       changes = communityChange({ row, value: text });
     } else {
+      if (it.table === TRANS) throw new HttpError(400, 'translations are sent from the site, not through the API');
       if (it.table === COMMUNITY) throw new HttpError(400, 'names and descriptions: use a "name" or "description" item');
       t = needTable(it.table);
       if (it.row == null || it.path == null || !('value' in it)) throw new HttpError(400, 'row, path and value are required');
@@ -1635,7 +1704,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
   const homeCache = new Map();
   function homeData(lang) {
     const day = Math.floor(Date.now() / 86400000);
-    const key = `${day}|${metaGet('pack_rev', '0')}`;
+    const key = `${day}|${metaGet('pack_rev', '0')}|${tableRow(TRANS).version}`;
     const hit = homeCache.get(lang);
     if (hit && hit.key === key) return hit.data;
     const list = (k, p = {}) => Entities.list(k, new URLSearchParams({ limit: '100', ...p }), lang);
@@ -1709,13 +1778,13 @@ ${(e.links || []).map((l) => `<section class="dx-linkgroup"><h2>${h(l.title)}</h
     if (k && !['hero-trait', 'talent'].includes(k) || (k && q.get('all'))) {
       // Mêmes filtres que la page (catégorie, type, recherche) : le HTML montre déjà ce que data.js va afficher.
       const lq = new URLSearchParams({ limit: '48' });
-      for (const p of ['q', 'cat', 'type', 'pos', 'tag', 'missing']) if (q.get(p)) lq.set(p, q.get(p));
+      for (const p of ['q', 'cat', 'type', 'pos', 'tag', 'missing', 'tr']) if (q.get(p)) lq.set(p, q.get(p));
       const r = Entities.list(k, lq, lang);
       const C = r.cats;
       const cur = C && C.find((g) => g.id === r.cat);
       const title = `${cur ? `${cur.label} — ` : ''}${r.title} — Torchlight: Infinite game data — TLI Companion`;
       // Objets et monnaies sans catégorie ni recherche : les tuiles des catégories, pas la liste à plat.
-      const landing = C && !r.cat && !q.get('q') && !q.get('missing') && !r.pos;
+      const landing = C && !r.cat && !q.get('q') && !q.get('missing') && !q.get('tr') && !r.pos;
       const self = (extra) => `${dataHref(k)}${extra}`;
       const catQ = cur ? `&cat=${encodeURIComponent(cur.id)}` : '';
       const types = r.types || [];

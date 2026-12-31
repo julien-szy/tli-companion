@@ -1173,17 +1173,40 @@ function currentPrices(league = L.DEFAULT) {
 
 // ---------------- Fichiers statiques (site) ----------------
 
+// Adresses publiques de nos images : /image/… (dossier public/tlidb) ; tables des systèmes : /systems/… (public/
+// tlidb-sections). Les anciennes adresses /tlidb/ et /tlidb-sections/ répondent toujours (app installée, liens gardés).
+// Tout ce qui sort en JSON ou HTML passe par imageUrls ; l'app de bureau garde les adresses qu'elle connaît.
+function imageUrls(text, host = '') {
+  return text.split('https://cdn.tlidb.com/').join(host + '/image/').split('/tlidb/').join('/image/').split('/tlidb-sections/').join('/systems/');
+}
+function rewriteOut(req, res) {
+  if (req.headers['x-tli-version'] || !/^\/(api\/|data(\?|$)|b(\/|\?|$)|v(\/|\?|$))/.test(req.url)) return;
+  const { end, writeHead } = res;
+  const sent = {};
+  res.writeHead = function (status, ...a) {
+    for (const [k, v] of Object.entries(a[a.length - 1] || {})) sent[k.toLowerCase()] = v;
+    return writeHead.call(this, status, ...a);
+  };
+  res.end = function (data, ...rest) {
+    const h = (n) => String(sent[n] || res.getHeader(n) || '');
+    if (data && !h('content-encoding') && !h('content-length') && /json|html/.test(h('content-type'))) {
+      const s = Buffer.isBuffer(data) ? data.toString('utf8') : data;
+      if (typeof s === 'string' && s.includes('tlidb')) data = imageUrls(s, 'https://tlicompanion.com');
+    }
+    return end.call(this, data, ...rest);
+  };
+}
 // Données du site qui citent des images de tlidb : envoyées avec notre copie (/tlidb/, voir ../tli-pob
 // companion/scripts/mirror-tlidb.ts) à la place de cdn.tlidb.com. Les fichiers eux-mêmes ne changent pas (l'app
 // de bureau a les siens) ; le résultat est gardé tant que le fichier ne change pas.
 // Chemins d'images tlidb déplacés (ancien -> nouveau), faits par scripts/tlidb-icon-map.js.
 const TLIDB_MOVED = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'tlidb-icons.json'), 'utf8')); } catch { return {}; } })();
-const TLIDB_JSON = new Set(['/builddata.json', '/geardata.json', '/heroes.json', '/voidchart.json', '/tob-icons.json']);
+const TLIDB_JSON = /^\/(?:(?:builddata|geardata|heroes|voidchart|tob-icons|extra_icons)\.json|(?:pactprog|tlidb-sections)\/[^/]+\.json)$/;
 const tlidbCache = new Map();
 function tlidbJson(pathname, data) {
   const hit = tlidbCache.get(pathname);
   if (hit && hit.src.equals(data)) return hit.out;
-  const out = Buffer.from(data.toString('utf8').split('https://cdn.tlidb.com/').join('/tlidb/'), 'utf8');
+  const out = Buffer.from(imageUrls(data.toString('utf8')).replace(/("(?:source|url)":\s*)"[^"]*tlidb[^"]*"/g, '$1""').split('\\ntlidb.com').join(''), 'utf8');
   tlidbCache.set(pathname, { src: data, out });
   return out;
 }
@@ -1377,6 +1400,8 @@ function serveStatic(req, res, pathname) {
   else if (/^\/prices\/\d+$/.test(pathname)) pathname = '/price.html';
   // Les noms d'icônes contiennent des caractères encodés (%27, %28…).
   try { pathname = decodeURIComponent(pathname); } catch { return send(res, 400, 'bad path'); }
+  if (pathname.startsWith('/image/')) pathname = '/tlidb/' + pathname.slice(7);
+  if (pathname.startsWith('/systems/')) pathname = '/tlidb-sections/' + pathname.slice(9);
   // Ancien chemin tlidb (l'image a changé de dossier chez eux, voir scripts/tlidb-icon-map.js) : servi sous le nouveau.
   if (pathname.startsWith('/tlidb/') && Object.prototype.hasOwnProperty.call(TLIDB_MOVED, pathname.slice(7))) pathname = '/tlidb/' + TLIDB_MOVED[pathname.slice(7)];
   const file = path.normalize(path.join(PUBLIC_DIR, pathname));
@@ -1391,7 +1416,7 @@ function serveStatic(req, res, pathname) {
       return res.end();
     }
     if (err) return send(res, 404, 'not found');
-    if (TLIDB_JSON.has(pathname)) data = tlidbJson(pathname, data);
+    if (TLIDB_JSON.test(pathname)) data = tlidbJson(pathname, data);
     send(res, 200, data, {
       'Content-Type': MIME[path.extname(file)] || 'application/octet-stream',
       'Cache-Control': isTlidb ? 'public, max-age=31536000, immutable' : isIcon ? 'public, max-age=604800' : 'public, max-age=300',
@@ -1406,6 +1431,7 @@ function serveStatic(req, res, pathname) {
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
+  rewriteOut(req, res);
   if (ext.onRequest) ext.onRequest(req, url.pathname, res); // trafic, usage de l'API publique et octets envoyés par type (Admin › Stats), jamais bloquant
   try {
     // API publique : pas de contrôle de version de l'app, ouverte aux autres sites (CORS).

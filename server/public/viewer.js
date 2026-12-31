@@ -318,15 +318,15 @@ const loadData = Promise.all([
   fetch('/heroes.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) for (const h of j.heroes || []) if (h.trait && h.portrait) PORTRAITS.set(h.trait.toLowerCase(), h.portrait); }).catch(() => {}),
 ]);
 const PORTRAITS = new Map();
-// Icônes tirées de tlidb (copie servie sous /tlidb/) : mémoires du héros, suivants (lettre de recommandation), prismes.
-const TLIDB_IMG = '/tlidb/';
+// Icônes servies sous /image/ : mémoires du héros, suivants (lettre de recommandation), prismes.
+const IMAGE_DIR = '/image/';
 const MEM_ICON = { origin: 'BenYuanDeZhuiYi', discipline: 'ShouJiDeZhuiYi', progress: 'FenJinDeZhuiYi' };
-const memIcon = (name) => { const k = (/Memory of (\w+)/i.exec(name || '') || [])[1]; const f = k && MEM_ICON[k.toLowerCase()]; return f ? `${TLIDB_IMG}UIV2/Common/Icon/UI/Textures/Item/NoAtlas_112_160/UI_Item_${f}_Icon_112.webp` : ''; };
+const memIcon = (name) => { const k = (/Memory of (\w+)/i.exec(name || '') || [])[1]; const f = k && MEM_ICON[k.toLowerCase()]; return f ? `${IMAGE_DIR}UIV2/Common/Icon/UI/Textures/Item/NoAtlas_112_160/UI_Item_${f}_Icon_112.webp` : ''; };
 const FOLLOWER_ICON = { 'Lone Wolf': 'langnv', 'Blade of the Silver Moon': 'langnv', 'Relentless Claws': 'langnv', 'Howl of the Pack': 'langnv', Mammoth: 'mengmaxiang', 'Iron Curtain': 'mengmaxiang', 'Wild Barbarian King': 'mengmaxiang', 'Vessel of Sin': 'mengmaxiang', 'Witch Rat': 'shunan', 'Curl-Tailed Sentinel': 'shunan', Plague: 'shunan', 'Rampaging Rat': 'shunan', 'Lion Queen': 'cishi', 'Golden-Mane Bastion': 'cishi', 'Scion of Light': 'cishi', 'Chant of Conquest': 'cishi' };
-const followerIcon = (f) => { const t = `${(f.letter && f.letter.title) || ''} ${f.name || ''}`; const k = Object.keys(FOLLOWER_ICON).sort((a, b) => b.length - a.length).find((x) => t.includes(x)); return k ? `${TLIDB_IMG}UIV2/Common/Icon/UI/Textures/S16/NoAtlas_112_160/UI_mercenary_headicon_${FOLLOWER_ICON[k]}_Icon1_112.webp` : ''; };
+const followerIcon = (f) => { const t = `${(f.letter && f.letter.title) || ''} ${f.name || ''}`; const k = Object.keys(FOLLOWER_ICON).sort((a, b) => b.length - a.length).find((x) => t.includes(x)); return k ? `${IMAGE_DIR}UIV2/Common/Icon/UI/Textures/S16/NoAtlas_112_160/UI_mercenary_headicon_${FOLLOWER_ICON[k]}_Icon1_112.webp` : ''; };
 const PRISM_ICON = { Haze: 'Blue00', 'One For All': 'Purple02', 'Unwavering Fortress': 'Purple03', 'Unstoppable Force': 'Purple04', "Hare's Agility": 'Purple05', 'Sweeping Fury': 'Purple06', "Fortune's Flip": 'Purple07', 'Keen Intellect': 'Purple08', 'Towering Presence': 'Purple09', 'Spell Ripple': 'Purple10', Juggernaut: 'Purple11', 'Adaptive Defense': 'Purple12', 'Unmatched Valor': 'Purple13', 'Self-Delusion': 'Purple14', 'Escalating Affliction': 'Purple15', 'Guaranteed Reaping': 'Purple16', "Commander's Gambit": 'Purple17', 'Circle of Life': 'Purple18', 'Miraculous Touch': 'Purple19', 'Dark Advance': 'Purple20', 'Effortless Command': 'Purple21', 'Crushing Blast': 'Purple22', 'Tainted Flesh': 'Purple23', Phantasmagoria: 'Purple_guihuan01', 'Fiery Fantasy': 'Purple23', "Storm's Command": 'Purple22', "Fire's Allure": 'Purple23' };
-const prismIcon = (pr) => { const n = (/Ethereal Prism:\s*(.+)$/.exec((pr && pr.name) || '') || [])[1]; const f = (n && PRISM_ICON[n.trim()]) || (pr && /legend|unique/i.test(pr.rarity || '') ? 'Purple02' : 'Blue00'); return `${TLIDB_IMG}UI/Textures/Common/Icon/Item/UI_S12_LengJing_${f}.webp`; };
-const INVERSE_ICON = `${TLIDB_IMG}UI/Textures/Common/Icon/Item/UI_S12_LengJing_Golden01.webp`;
+const prismIcon = (pr) => { const n = (/Ethereal Prism:\s*(.+)$/.exec((pr && pr.name) || '') || [])[1]; const f = (n && PRISM_ICON[n.trim()]) || (pr && /legend|unique/i.test(pr.rarity || '') ? 'Purple02' : 'Blue00'); return `${IMAGE_DIR}UI/Textures/Common/Icon/Item/UI_S12_LengJing_${f}.webp`; };
+const INVERSE_ICON = `${IMAGE_DIR}UI/Textures/Common/Icon/Item/UI_S12_LengJing_Golden01.webp`;
 // Compétence d'un suivant (« Tartarus: Icy Blade III ») -> compétence de base (« Icy Blade ») et palier.
 const tartarusBase = (n) => { const m = /^(?:Origin\s+)?Tartarus:\s*(.+?)(?:\s+(I{1,3}|IV|V))?$/.exec(n || ''); return m ? { base: m[1], tier: m[2] || '' } : { base: n || '', tier: '' }; };
 // Lignes identiques (même texte, un seul nombre) additionnées : « +12% crit » + « +12% crit » -> « +24% crit ».
@@ -1175,7 +1175,7 @@ function talentPage(p, i) {
     if (k === invAt) { grid += `<div class="tn inv" title="${esc(p.inverse.name || vs('inverse'))}">◇</div>`; continue; }
     if (!n && !got) { grid += '<div class="tn none"></div>'; continue; }
     const tip = n ? `${n.name}${n.effects ? '\n' + n.effects.join('\n') : ''}` : '';
-    grid += `<div class="tn ${got ? 'on' : ''} ${n ? n.kind || '' : ''}" title="${esc(tip)}">${n && n.icon ? `<img src="${esc(n.icon.replace('https://cdn.tlidb.com/', '/tlidb/'))}" alt="" loading="lazy">` : ''}${got ? `<b>${got}${n && n.max ? `/${n.max}` : ''}</b>` : ''}</div>`;
+    grid += `<div class="tn ${got ? 'on' : ''} ${n ? n.kind || '' : ''}" title="${esc(tip)}">${n && n.icon ? `<img src="${esc(n.icon)}" alt="" loading="lazy">` : ''}${got ? `<b>${got}${n && n.max ? `/${n.max}` : ''}</b>` : ''}</div>`;
   }
   const coreInfo = (name) => (tree && tree.core.find((c) => c.name === name)) || null;
   // Talent principal touché par le prisme (règles TOB) : lignes ajoutées après les siennes, ou qui les remplacent.
@@ -1196,8 +1196,8 @@ function talentPage(p, i) {
   }
   const pr = p.prism;
   return `<div class="bv-tpage">
-    <div class="thead">${iconImg(tree && tree.icon ? tree.icon.replace('https://cdn.tlidb.com/', '/tlidb/') : '', 'bic')}<div><div class="slot">${esc(role)}</div><div class="sname">${esc(tree ? tree.name : slugName(p.board))}${tree && tree.slug && typeof talentHref === 'function' ? ` <a class="dxl" href="${esc(talentHref(tree.slug))}" title="${esc(vs('dxOpen'))}" aria-label="${esc(vs('dxOpen'))}">↗</a>` : ''}</div><div class="muted small">${esc(vs('points', { n: total }))}</div></div></div>
-    ${cores.length ? `<div class="cores">${cores.map((c) => { const ci = coreInfo(c); return `<span class="core hx-n" tabindex="0"${dxAttr(c, 'talent')}>${ci && ci.icon ? `<img src="${esc(ci.icon.replace('https://cdn.tlidb.com/', '/tlidb/'))}" alt="">` : ''}${esc(c)}${prismed ? `<span class="cpr" title="${esc(vs(pc.rep.length ? 'prismRep' : 'prismAdd'))}">◆</span>` : ''}${coreTip(c, ci)}</span>`; }).join('')}</div>` : ''}
+    <div class="thead">${iconImg(tree && tree.icon ? tree.icon : '', 'bic')}<div><div class="slot">${esc(role)}</div><div class="sname">${esc(tree ? tree.name : slugName(p.board))}${tree && tree.slug && typeof talentHref === 'function' ? ` <a class="dxl" href="${esc(talentHref(tree.slug))}" title="${esc(vs('dxOpen'))}" aria-label="${esc(vs('dxOpen'))}">↗</a>` : ''}</div><div class="muted small">${esc(vs('points', { n: total }))}</div></div></div>
+    ${cores.length ? `<div class="cores">${cores.map((c) => { const ci = coreInfo(c); return `<span class="core hx-n" tabindex="0"${dxAttr(c, 'talent')}>${ci && ci.icon ? `<img src="${esc(ci.icon)}" alt="">` : ''}${esc(c)}${prismed ? `<span class="cpr" title="${esc(vs(pc.rep.length ? 'prismRep' : 'prismAdd'))}">◆</span>` : ''}${coreTip(c, ci)}</span>`; }).join('')}</div>` : ''}
     ${tree && typeof talentBoardHtml === 'function' ? grid : `<div class="tgrid">${grid}</div>`}
     ${pr ? `<div class="prismbox">${iconImg(prismIcon(pr), 'pic')}<b${dxAttr(pr.name, 'goods')}>${esc(pr.name || vs('prism'))}</b>${prismAreaTxt(pr) ? ` <span class="muted small">${esc(prismAreaTxt(pr))}</span>` : ''}${prismLinesHtml(pr)}${prismCoreHtml(pr, cores)}</div>` : ''}
     ${p.inverse ? `<div class="prismbox">${iconImg(INVERSE_ICON, 'pic')}<b${dxAttr(p.inverse.name || 'Inverse Image', 'goods')}>${esc(p.inverse.name || vs('inverse'))}</b> <span class="muted small">${esc(['micro', 'medium', 'legendary'].filter((k) => p.inverse[k] != null).map((k) => `${k} ${p.inverse[k] > 0 ? '+' : ''}${p.inverse[k]}%`).join(', '))}</span></div>` : ''}
@@ -1508,7 +1508,7 @@ function headerHtml(v) {
   const heroName = hname ? hname.trim() : (h ? h.hero : (htitle || '').trim());
   const heroSub = [hname ? htitle : '', h ? h.name : slugName(v.traits && v.traits.tree)].filter(Boolean).join(', ');
   const face = h && PORTRAITS.get(String(h.name || h.slug || '').toLowerCase());
-  const portrait = (face || (h && h.traits[0] && h.traits[0].icon) || '').replace('https://cdn.tlidb.com/', '/tlidb/');
+  const portrait = (face || (h && h.traits[0] && h.traits[0].icon) || '');
   const sk = v.skills || {};
   const mainSkill = sk.main || ((sk.active || []).find((s) => s && s.name) || {}).name || '';
   const dps = buildDps(v.tlicompanion ? v : b, st.lo);

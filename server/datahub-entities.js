@@ -199,7 +199,7 @@ module.exports = function entities(ctx) {
     return s;
   };
   const iconFor = (kind, n) => iconUrl((kind === 'hero-trait' && n && n.en && PORTRAIT.get(String(n.en).toLowerCase())) || (n && n.icon) || null);
-  const { db, HttpError, names, LABELS, nameIn, namesOut, idName, statOf, commIn, skillSheet, tableRow, rowHistory, versionKey, kindLabel, NAME_LANGS } = ctx;
+  const { db, HttpError, names, LABELS, nameIn, namesOut, idName, statOf, commIn, skillSheet, tableRow, rowHistory, versionKey, kindLabel, NAME_LANGS, trMap, communityOf } = ctx;
   const KINDS = [
     { id: 'skill', tables: ['skill-stones', 'supports'], icon: '✨' },
     { id: 'legendary', tables: ['legendaries'], icon: '👑' },
@@ -660,7 +660,7 @@ module.exports = function entities(ctx) {
     const descBlocks = nk && nk.blocks.length ? nk.blocks : desc.map((b) => b.lines.join('\n')).filter((b) => !(nk && /^\(Max Active Divinity Slate/.test(b)));
     const names = { en: x.name_en, ...(x.name_cn ? { zh: x.name_cn } : {}) };
     return {
-      kind: 'goods', kindTitle: tx('goodsOne', lang), id: String(x.id), table: null, name: x.name_en, names, ...(c && c.n.icon ? { icon: iconFor('goods', c.n) } : {}),
+      kind: 'goods', kindTitle: tx('goodsOne', lang), id: String(x.id), table: null, name: nm(names, lang), names: namesOut(names), ...(c && c.n.icon ? { icon: iconFor('goods', c.n) } : {}),
       type: c ? c.facet : null, facts, ...(slate && slate.shapes.length ? { shapes: { title: tx('slateShapes', lang), list: slate.shapes } } : {}),
       description: descBlocks.length ? { blocks: descBlocks, source: 'game', editable: null } : null,
       ...(G.priced[x.id] ? { price: { url: `/prices/${encodeURIComponent(x.id)}`, label: tx('priceSee', lang), title: tx('price', lang) } } : {}),
@@ -747,7 +747,7 @@ module.exports = function entities(ctx) {
       .sort((a, b) => String(a.facet).localeCompare(String(b.facet)) || String(a.n.en).localeCompare(String(b.n.en)))
       .map((c) => cardOut('goods', c, lang));
     return {
-      kind: 'system', kindTitle: tx('systemOne', lang), id: x.slug, table: null, name: x.title, names: { en: x.title },
+      kind: 'system', kindTitle: tx('systemOne', lang), id: x.slug, table: null, name: nm({ en: x.title }, lang), names: namesOut({ en: x.title }),
       ...(S.extra[x.slug].icon ? { icon: iconUrl(S.extra[x.slug].icon) } : {}),
       facts: [{ key: 'tabs', label: tx('systemTabs', lang), value: String(x.tabs.length) }, { key: 'rows', label: tx('systemRows', lang), value: total.toLocaleString('en') }],
       description: help.length ? { blocks: help.slice(0, 6).flatMap((h) => guideBlocks(h, x.title)), source: 'game', editable: sysRow ? { table: 'system', row: x.slug, lines: sysRow.text } : null } : null,
@@ -858,7 +858,7 @@ module.exports = function entities(ctx) {
       const b = JSON.parse(r.data).baseId;
       if (b != null && nameOf('legendaries', r.id)) (byBase[String(b)] = byBase[String(b)] || []).push(r.id);
     }
-    for (const list of Object.values(cards)) for (const c of list) c.low = `${NAME_LANGS.map((l) => c.n[l] || '').join(' ')} ${c.n.sub || ''}`.toLowerCase();
+    for (const list of Object.values(cards)) for (const c of list) c.low = `${[...new Set(NAME_LANGS.map((l) => nm(c.n, l) || ''))].join(' ')} ${c.n.sub || ''}`.toLowerCase();
     CAT = { ...CAT, key, cards, byBase, heads: {} };
     return CAT;
   }
@@ -894,7 +894,8 @@ module.exports = function entities(ctx) {
   const GAP_KEY = { levels: 'gapLevels', desc: 'gapDesc', effects: 'gapEffects', icon: 'gapIcon' };
   const gapOut = (g, lang) => g.map((id) => ({ id, label: tx(GAP_KEY[id], lang) }));
   function cardOut(kind, c, lang) {
-    const o = { kind, id: c.id, name: nm(c.n, lang), ...(iconFor(kind, c.n) ? { icon: iconFor(kind, c.n) } : {}), ...(c.n.sub ? { sub: c.n.sub } : {}), url: `/api/data/v1/entities/${kind}/${encodeURIComponent(c.id)}` };
+    // Français : pas de nom officiel en jeu, donc l'anglais reste à côté d'un nom traduit par les joueurs.
+    const o = { kind, id: c.id, name: nm(c.n, lang), ...(lang === 'fr' && nm(c.n, lang) !== c.n.en ? { en: c.n.en } : {}), ...(iconFor(kind, c.n) ? { icon: iconFor(kind, c.n) } : {}), ...(c.n.sub ? { sub: c.n.sub } : {}), url: `/api/data/v1/entities/${kind}/${encodeURIComponent(c.id)}` };
     if (kind === 'skill') {
       o.type = tx(c.facet, lang);
       o.typeKey = c.facet;
@@ -919,7 +920,8 @@ module.exports = function entities(ctx) {
   }
   function score(c, low) {
     if (!c.low.includes(low)) return 3;
-    return NAME_LANGS.some((l) => c.n[l] && c.n[l].toLowerCase() === low) ? 0 : NAME_LANGS.some((l) => c.n[l] && c.n[l].toLowerCase().startsWith(low)) ? 1 : 2;
+    const all = NAME_LANGS.map((l) => String(nm(c.n, l) || '').toLowerCase());
+    return all.includes(low) ? 0 : all.some((x) => x.startsWith(low)) ? 1 : 2;
   }
 
   // GET /api/data/v1/entities : les genres de fiches avec leur nombre.
@@ -1095,6 +1097,9 @@ module.exports = function entities(ctx) {
     const missingAll = hits.filter((c) => gapsOf(kind, c).length).length;
     const missing = q.get('missing');
     if (missing) hits = hits.filter((c) => (missing === '1' ? gapsOf(kind, c).length : gapsOf(kind, c).includes(missing)));
+    const canTr = lang !== 'en' && kind !== 'affix';
+    const untr = canTr ? hits.filter((c) => untranslated(kind, c, lang)) : [];
+    if (canTr && q.get('tr')) hits = untr;
     const rank = (c) => (kind === 'skill' ? (SKILL_ORDER.indexOf(c.facet) + 1 || 99) : 0);
     hits = [...hits].sort((a, b) => (s ? score(a, s) - score(b, s) : 0) || rank(a) - rank(b) || a.n.en.localeCompare(b.n.en));
     const facetLabel = (f) => (kind === 'skill' ? tx(f, lang) : String(f));
@@ -1105,6 +1110,7 @@ module.exports = function entities(ctx) {
       ...(positions ? { positions, pos: pos || null } : {}),
       ...(kind === 'skill' ? { tags: [...tagCount].map(([id, n]) => ({ id, name: tagName(id, lang), key: tagKey(tagName(id, 'en')), count: n })).filter((t) => t.name).sort((a, b) => b.count - a.count) } : {}),
       missing: { total: missingAll, kinds: [...gapCount].map(([id, n]) => ({ id, label: tx(GAP_KEY[id], lang), count: n })) },
+      ...(canTr ? { untranslated: untr.length } : {}),
       items: hits.slice(offset, offset + limit).map((c) => cardOut(kind, c, lang)),
     };
   }
@@ -1487,11 +1493,47 @@ module.exports = function entities(ctx) {
     return { lang, heroes };
   }
   const BUILD = { skill: skillEntity, legendary: legendaryEntity, item: itemEntity, talent: talentEntity, 'hero-trait': heroTraitEntity, pactspirit: pactEntity, affix: affixEntity, goods: goodsEntity, system: systemEntity };
+  // ---------- Traductions des joueurs (table translations de datahub.js) ----------
+  const TEXT_KINDS = ['skill', 'goods', 'system'];
+  const blocksText = (e) => ((e && e.description && e.description.blocks) || []).join('\n\n');
+  // Description traduite d'une fiche, seulement si l'anglais traduit est encore celui d'aujourd'hui.
+  function trText(kind, id, lang) {
+    const x = lang !== 'en' && TEXT_KINDS.includes(kind) ? trMap().get(`${lang}:${kind}:${id}`) : null;
+    return x && x.en === blocksText(BUILD[kind](id, 'en')) ? x.text : null;
+  }
+  // Ce qui se traduit sur une fiche : son nom et ses tags (sauf s'ils ont un nom officiel dans cette langue), sa description.
+  function transItems(kind, id, lang) {
+    needKind(kind);
+    if (kind === 'affix') return [];
+    const en = BUILD[kind](id, 'en');
+    if (!en) throw new HttpError(404, `unknown ${kind} "${String(id).slice(0, 40)}"`);
+    const out = [];
+    const name = (field, n) => { if (n && n.en && !n[lang] && n.en.length <= 100 && !out.some((x) => x.key === `${lang}:name:${n.en}`)) out.push({ key: `${lang}:name:${n.en}`, field, en: n.en, text: nm(n, lang) === n.en ? '' : nm(n, lang) }); };
+    name('name', kind === 'goods' ? ((catalog().cards.goods || []).find((c) => c.id === en.id) || {}).n : en.table ? nameOf(en.table, en.id) : { en: en.names.en });
+    const src = TEXT_KINDS.includes(kind) ? blocksText(en) : '';
+    if (src) { const cur = trText(kind, en.id, lang) || blocksText(BUILD[kind](en.id, lang)); const old = trMap().get(`${lang}:${kind}:${en.id}`); out.push({ key: `${lang}:${kind}:${en.id}`, field: 'text', en: src, text: cur !== src ? cur : (old && old.text) || '', ...(old && cur === src ? { outdated: true } : {}) }); }
+    for (const t of en.tags || []) name('tag', idName('tag', t.id));
+    return out;
+  }
+  // Carte pas encore traduite : le nom, ou la description quand il y en a une.
+  function untranslated(kind, c, lang) {
+    if (nm(c.n, lang) === c.n.en && !c.n[lang] && !trMap().has(`${lang}:name:${c.n.en}`)) return true;
+    if (!TEXT_KINDS.includes(kind)) return false;
+    if (trMap().has(`${lang}:${kind}:${c.id}`)) return !trText(kind, c.id, lang);
+    // Compétence : sans bâtir la fiche entière (900 cartes à compter).
+    if (kind === 'skill') { const cd = communityOf(`desc:${c.id}`); return cd ? !cd[lang] : !!((c.sk && c.sk.tob && c.sk.tob.description) || []).length; }
+    if (!c.hasText) c.hasText = new Map();
+    if (!c.hasText.has(lang)) { const en = blocksText(BUILD[kind](c.id, 'en')); c.hasText.set(lang, !!en && blocksText(BUILD[kind](c.id, lang)) === en); }
+    return c.hasText.get(lang);
+  }
+  const titleOf = (kind, id) => { const c = (catalog().cards[kind] || []).find((x) => x.id === String(id)); return c ? c.n.en : null; };
   // GET /api/data/v1/entities/<kind>/<id> : la fiche complète.
   function entity(kind, id, lang) {
     needKind(kind);
     const e = BUILD[kind](String(id), lang);
     if (!e) throw new HttpError(404, `unknown ${kind} "${String(id).slice(0, 40)}"`);
+    const tt = trText(kind, e.id, lang);
+    if (tt) e.description = { ...e.description, blocks: tt.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean), translated: true };
     const pending = e.rows.reduce((a, r) => a + r.pending, 0);
     const c = (catalog().cards[kind] || []).find((x) => x.id === String(e.id));
     const gaps = c ? gapOut(gapsOf(kind, c), lang) : [];
@@ -1658,6 +1700,6 @@ module.exports = function entities(ctx) {
   }
   // Toutes les fiches (plan du site).
   const allIds =() => { const C = catalog(); return KINDS.flatMap((k) => (C.cards[k.id] || []).map((c) => ({ kind: k.id, id: c.id }))); };
-  return { kinds, list, search, resolve, entity, entityOf, heroTrees, allIds, KINDS: KINDS.map((k) => k.id) };
+  return { transItems, titleOf, kinds, list, search, resolve, entity, entityOf, heroTrees, allIds, KINDS: KINDS.map((k) => k.id) };
 };
 module.exports.MAX_LV = MAX_LV;

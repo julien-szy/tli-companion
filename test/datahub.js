@@ -182,7 +182,7 @@ for (const [id, file] of [['probes', 'probe-effects.json'], ['compasses', 'compa
     let idx = ok(r, 'index');
     assert.strictEqual(r.headers.get('access-control-allow-origin'), '*');
     assert.match(r.headers.get('cache-control'), /max-age/);
-    assert.deepStrictEqual(idx.tables.map((t) => [t.id, t.version, t.rows, t.kind]), [['community-names', 1, 0, 'measured'], ['refers', 1, 1, 'game-file'], ['skills', 1, 2, 'measured'], ['system', 1, 1, 'game-file']]);
+    assert.deepStrictEqual(idx.tables.map((t) => [t.id, t.version, t.rows, t.kind]), [['community-names', 1, 0, 'measured'], ['refers', 1, 1, 'game-file'], ['skills', 1, 2, 'measured'], ['system', 1, 1, 'game-file'], ['translations', 1, 0, 'measured']]);
     assert.strictEqual(idx.license, 'CC0-1.0');
     assert.strictEqual(idx.patch, 'SS14');
     assert.ok(idx.credits.some((c) => c.url === 'https://github.com/SheF1k/tli-dps-calc'), 'crédit SheF1k');
@@ -259,7 +259,7 @@ for (const [id, file] of [['probes', 'probe-effects.json'], ['compasses', 'compa
     ok(r, 'version 1');
     assert.match(r.headers.get('cache-control'), /immutable/);
     let pack = ok(await call('GET', '/api/data/v1/download/pack.json'), 'paquet');
-    assert.strictEqual(pack.tables.length, 4);
+    assert.strictEqual(pack.tables.length, 5);
     const rev0 = pack.revision;
 
     // ---------- Propositions ----------

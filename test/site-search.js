@@ -140,7 +140,7 @@ const build = (o = {}) => ({
     let h = group(j, 'hero');
     assert.strictEqual(h[0].url, '/b?tree=Wind_Stalker', 'héros -> /b?tree=');
     assert.strictEqual(h[0].count, 1, 'un build public');
-    assert.ok(h[0].icon && h[0].icon.startsWith('/tlidb/'), 'portrait servi par le site');
+    assert.ok(h[0].icon && h[0].icon.startsWith('/image/'), 'portrait servi par le site');
     assert.strictEqual(group(await get('Vendetta'), 'hero').find((x) => x.name === "Vendetta's Sting").url, '/b?tree=Vendettas_Sting', 'arbre écrit comme dans les builds');
     assert.deepStrictEqual(group(await get('ring'), 'hero'), [], 'début de mot seulement (pas « Lightbringer »)');
     assert.strictEqual(group(await get('incarnation'), 'hero').find((x) => /Incarnation/.test(x.name)).url, '/b?tree=Incarnation_of_the_Gods', 'casse des builds');

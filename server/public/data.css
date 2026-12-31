@@ -726,3 +726,11 @@ mark.dh-chg { background: var(--fe-bg); border-radius: var(--r-1); }
   .hm-pick { width: 44px; height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .hm-heroes img, #content { transition: none; } }
+
+/* Traduire une fiche : l'anglais au-dessus du champ ; à la relecture, la traduction puis l'anglais. */
+.dx-tritem { display: grid; gap: var(--s-1); padding-top: var(--s-3); border-top: var(--bw) solid var(--rule); }
+.dx-tren { white-space: pre-line; color: var(--muted); font-size: var(--fs-13); overflow-wrap: anywhere; }
+.dx-tritem .dx-tren { max-height: 180px; overflow: auto; }
+.dx-tritem textarea { min-height: 160px; }
+.dh-diff .v .dx-trnew { white-space: pre-line; font-family: var(--f-ui); font-size: var(--fs-14); margin-bottom: var(--s-1); word-break: normal; }
+.dh-diff .v .dx-tren { font-family: var(--f-ui); word-break: normal; }

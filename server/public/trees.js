@@ -25,7 +25,7 @@ async function heroData() {
     HX_HEROES = h.heroes || [];
     TRAIT_FX = new Map();
     for (const x of (bd && bd.heroes) || []) if (x.desc && x.traits && x.traits[0]) TREE_DESC.set(String(x.traits[0].id), x.desc);
-    for (const x of (bd && bd.heroes) || []) for (const t of x.traits || []) { if (t.icon) TRAIT_ICON.set(String(t.id), String(t.icon).replace('https://cdn.tlidb.com/', '/tlidb/')); const fx = (t.effects || []).filter((l) => !/\$\(|function\s*\(/.test(l)).map((l) => l.replace(/\s*Skill Shop\s*\/.*$/, '').trim()).filter(Boolean); if (fx.length) TRAIT_FX.set(String(t.id), fx); if (Array.isArray(t.tiers) && t.tiers.length > 1) TRAIT_TIERS.set(String(t.id), t.tiers); if (t.herbs) TRAIT_HERBS.set(String(t.id), { herbs: t.herbs, herbTiers: t.herbTiers || null }); }
+    for (const x of (bd && bd.heroes) || []) for (const t of x.traits || []) { if (t.icon) TRAIT_ICON.set(String(t.id), String(t.icon)); const fx = (t.effects || []).filter((l) => !/\$\(|function\s*\(/.test(l)).map((l) => l.replace(/\s*Skill Shop\s*\/.*$/, '').trim()).filter(Boolean); if (fx.length) TRAIT_FX.set(String(t.id), fx); if (Array.isArray(t.tiers) && t.tiers.length > 1) TRAIT_TIERS.set(String(t.id), t.tiers); if (t.herbs) TRAIT_HERBS.set(String(t.id), { herbs: t.herbs, herbTiers: t.herbTiers || null }); }
   }
   return HX_HEROES;
 }
@@ -152,7 +152,7 @@ const TLX = {
 };
 const tx2 = (k, v) => String((TLX[LANG] || TLX.en)[k] ?? TLX.en[k]).replace(/\{(\w+)\}/g, (m, n) => (v && v[n] != null ? v[n] : m));
 let BD_TREES = null;
-const tdb = (u) => String(u || '').replace('https://cdn.tlidb.com/', '/tlidb/');
+const tdb = (u) => String(u || '');
 async function talentTrees() {
   if (!BD_TREES) { const bd = await fetch('/builddata.json').then((r) => (r.ok ? r.json() : null)).catch(() => null); BD_TREES = (bd && bd.trees) || []; }
   return BD_TREES;

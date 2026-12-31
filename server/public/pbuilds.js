@@ -69,12 +69,12 @@ const loadData = Promise.all([
   // Portrait de chaque trait (une tête par trait, comme en jeu).
   fetch('/heroes.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) for (const h of j.heroes || []) if (h.trait && h.portrait) PORTRAITS.set(h.trait.toLowerCase(), h.portrait); }).catch(() => {}),
 ]);
-const tlidb = (u) => String(u || '').replace('https://cdn.tlidb.com/', '/tlidb/');
+const imgUrl = (u) => String(u || '');
 const heroBySlug = (slug) => BD.heroes.find((h) => h.slug === slug) || null;
-const heroPortrait = (h) => (h && PORTRAITS.get(String(h.name || h.slug || '').toLowerCase()) ? tlidb(PORTRAITS.get(String(h.name || h.slug).toLowerCase())) : h && h.traits && h.traits[0] && h.traits[0].icon ? tlidb(h.traits[0].icon) : '');
+const heroPortrait = (h) => (h && PORTRAITS.get(String(h.name || h.slug || '').toLowerCase()) ? imgUrl(PORTRAITS.get(String(h.name || h.slug).toLowerCase())) : h && h.traits && h.traits[0] && h.traits[0].icon ? imgUrl(h.traits[0].icon) : '');
 const traitIcon = (n) => {
   if (ICONS.trait && ICONS.trait[n]) return ICONS.trait[n];
-  for (const h of BD.heroes) { const x = (h.traits || []).find((t) => t.name === n); if (x && x.icon) return tlidb(x.icon); }
+  for (const h of BD.heroes) { const x = (h.traits || []).find((t) => t.name === n); if (x && x.icon) return imgUrl(x.icon); }
   return '';
 };
 const img = (src, cls) => (src ? `<img class="${cls}" src="${esc(src)}" alt="" loading="lazy">` : `<span class="${cls} ph"></span>`);

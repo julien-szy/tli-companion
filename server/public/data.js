@@ -104,7 +104,7 @@ async function callRaw(method, p, body) {
   const r = await fetch(p, { method, cache: 'no-cache', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
-  return tlidbDeep(j);
+  return localImages(j);
 }
 const loginHref = () => `/login?next=${encodeURIComponent(location.pathname + location.search)}`;
 const rowHref = (t, r) => `/data?t=${encodeURIComponent(t)}&r=${encodeURIComponent(r)}&raw=1`;
@@ -326,6 +326,7 @@ const DX = {
     catAll: 'All categories', catPick: 'Pick a category, or search every item above.', catN: '{n} items', catPickAffix: 'Pick a category, or search every affix above. Prefix / suffix filters combine with a category.', catNAffix: '{n} affixes', posAll: 'Prefix & suffix', shown: '{a} of {n}', sysMore: 'Show {n} more', sysNone: 'Nothing matches.', sysLoading: 'Loading the tables…', filterIn: 'Search in {t}…', backBuild: '← Back to the build', home: 'Game data', level: 'Level', atLevel: 'Level {n}', details: 'Details', description: 'Description',
     byLevel: 'Level by level', showTable: 'Show every level', hideTable: 'Hide the table', lv: 'Lv',
     sources: 'Where the numbers come from', sourcesSub: 'Each block of data, the table it comes from and how it was obtained.', corrected: 'corrected by players', waiting: '{n} correction(s) waiting for a check',
+    trBtn: 'Translate', trSend: 'Send', trSent: 'Sent. A validator will check it.', trEmpty: 'Write at least one new translation.', trSub: 'Name, tags and description in your language. A validator checks it before it goes live.', trLang: 'Language', trName: 'Name', trText: 'Description', trTag: 'Tag', trNone: 'Everything on this page already has an official name in this language.', trPend: 'A translation is already waiting for a validator.', trOld: 'The English text changed since this translation. Please update it.', trKeep: 'Keep the numbers, the line breaks and the lines ending with ":" as they are.', trPill: 'Not translated', trHelp: 'The name or the description is still in English. Open an entry and press "Translate".',
     history: 'Accepted corrections', suggest: 'Suggest a correction', suggestSub: 'Something wrong or missing on this page? Tell us: a validator checks it before anything changes.',
     devTitle: 'For developers', devSub: 'Stable ids, the API endpoints and the raw JSON of this page. Free, read-only, CORS open.', ids: 'Stable ids', api: 'API', rawJson: 'Raw JSON of this page', techView: 'Technical view',
     missingBtn: 'Missing data', missingAll: 'All', missingHelp: 'These entries are missing something. Know it? Open one and suggest the info: a validator checks it before it goes live.', gapBanner: 'Missing data on this page: {list}. Do you have it?', gapGive: 'Send the info', tierSrc: 'Tiers: in-game text (English)', tierN: 'Tier {n}', tierBest: 'best', tiersT: 'Tiers', progSrc: 'Text at each level 1 – {n}: in-game text (English)', copy: 'Copy', copied: 'Copied', otherNames: 'Other languages', gameTextEn: 'Game text (English)', seePrice: 'Market price', seePriceGo: 'See the price', gameText: 'Game text (via Torchlight of Building)', community: 'Text proposed by a player and checked by a validator',
@@ -349,6 +350,7 @@ const DX = {
     catAll: 'Toutes les catégories', catPick: 'Choisis une catégorie, ou cherche dans tous les objets ci-dessus.', catN: '{n} objets', catPickAffix: 'Choisis une catégorie, ou cherche dans tous les affixes ci-dessus. Le filtre préfixe / suffixe se combine avec une catégorie.', catNAffix: '{n} affixes', posAll: 'Préfixe et suffixe', shown: '{a} sur {n}', sysMore: 'En montrer {n} de plus', sysNone: 'Rien ne correspond.', sysLoading: 'Chargement des tables…', filterIn: 'Chercher dans {t}…', backBuild: '← Revenir au build', home: 'Données du jeu', level: 'Niveau', atLevel: 'Niveau {n}', details: 'Détails', description: 'Description',
     byLevel: 'Niveau par niveau', showTable: 'Voir chaque niveau', hideTable: 'Masquer le tableau', lv: 'Niv.',
     sources: 'D’où viennent les chiffres', sourcesSub: 'Chaque bloc de données, la table d’où il vient et comment il a été obtenu.', corrected: 'corrigé par des joueurs', waiting: '{n} correction(s) en attente de vérification',
+    trBtn: 'Traduire', trSend: 'Envoyer', trSent: 'Envoyé. Un validateur va vérifier.', trEmpty: 'Écris au moins une nouvelle traduction.', trSub: 'Le nom, les tags et la description dans ta langue. Un validateur vérifie avant la mise en ligne.', trLang: 'Langue', trName: 'Nom', trText: 'Description', trTag: 'Tag', trNone: 'Tout a déjà un nom officiel dans cette langue sur cette page.', trPend: 'Une traduction attend déjà un validateur.', trOld: 'Le texte anglais a changé depuis cette traduction. Mets-la à jour.', trKeep: 'Garde les nombres, les retours à la ligne et les lignes qui finissent par « : » tels quels.', trPill: 'Pas traduit', trHelp: 'Le nom ou la description est encore en anglais. Ouvre une fiche et clique sur « Traduire ».',
     history: 'Corrections acceptées', suggest: 'Proposer une correction', suggestSub: 'Quelque chose de faux ou qui manque sur cette page ? Dis-le-nous : un validateur vérifie avant que rien ne change.',
     devTitle: 'Pour les développeurs', devSub: 'Ids stables, adresses de l’API et JSON brut de cette page. Gratuit, en lecture seule, CORS ouvert.', ids: 'Ids stables', api: 'API', rawJson: 'JSON brut de cette page', techView: 'Vue technique',
     missingBtn: 'Données manquantes', missingAll: 'Toutes', missingHelp: 'Il manque quelque chose à ces fiches. Tu sais ? Ouvre-en une et propose l’info : un validateur la vérifie avant la mise en ligne.', gapBanner: 'Il manque des données sur cette fiche : {list}. Tu les as ?', gapGive: 'Envoyer l’info', tierSrc: 'Paliers : texte du jeu (en anglais)', tierN: 'Palier {n}', tierBest: 'le meilleur', tiersT: 'Paliers', progSrc: 'Texte à chaque niveau 1 – {n} : texte du jeu (en anglais)', copy: 'Copier', copied: 'Copié', otherNames: 'Autres langues', gameTextEn: 'Texte du jeu (en anglais)', seePrice: 'Prix du marché', seePriceGo: 'Voir le prix', gameText: 'Texte du jeu (via Torchlight of Building)', community: 'Texte proposé par un joueur et vérifié par un validateur',
@@ -371,6 +373,7 @@ const DX = {
     catAll: 'Все категории', catPick: 'Выберите категорию или ищите по всем предметам выше.', catN: '{n} предм.', catPickAffix: 'Выберите категорию или ищите по всем аффиксам выше. Фильтр префикс / суффикс сочетается с категорией.', catNAffix: '{n} аффикс.', posAll: 'Префикс и суффикс', shown: '{a} из {n}', sysMore: 'Показать ещё {n}', sysNone: 'Ничего не найдено.', sysLoading: 'Загрузка таблиц…', filterIn: 'Поиск: {t}…', backBuild: '← Вернуться к билду', home: 'Игровые данные', level: 'Уровень', atLevel: 'Уровень {n}', details: 'Подробности', description: 'Описание',
     byLevel: 'По уровням', showTable: 'Показать все уровни', hideTable: 'Скрыть таблицу', lv: 'Ур.',
     sources: 'Откуда цифры', sourcesSub: 'Каждый блок данных, его таблица и способ получения.', corrected: 'исправлено игроками', waiting: 'Ожидают проверки: {n}',
+    trBtn: 'Перевести', trSend: 'Отправить', trSent: 'Отправлено. Валидатор проверит перевод.', trEmpty: 'Добавьте хотя бы один новый перевод.', trSub: 'Название, теги и описание на вашем языке. Перед публикацией перевод проверяет валидатор.', trLang: 'Язык', trName: 'Название', trText: 'Описание', trTag: 'Тег', trNone: 'На этой странице у всего уже есть официальное название на этом языке.', trPend: 'Перевод уже ждёт проверки.', trOld: 'Английский текст изменился после этого перевода. Обновите его.', trKeep: 'Не меняйте числа, переносы строк и строки, которые заканчиваются на «:».', trPill: 'Не переведено', trHelp: 'Название или описание пока на английском. Откройте запись и нажмите «Перевести».',
     history: 'Принятые исправления', suggest: 'Предложить исправление', suggestSub: 'Что-то неверно или отсутствует? Сообщите нам: валидатор проверит, прежде чем что-то изменится.',
     devTitle: 'Для разработчиков', devSub: 'Стабильные id, адреса API и сырой JSON этой страницы. Бесплатно, только чтение, CORS открыт.', ids: 'Стабильные id', api: 'API', rawJson: 'Сырой JSON страницы', techView: 'Техническое представление',
     missingBtn: 'Нет данных', missingAll: 'Все', missingHelp: 'В этих записях чего-то не хватает. Знаете? Откройте и предложите — валидатор проверит.', gapBanner: 'На этой странице не хватает: {list}. Есть данные?', gapGive: 'Отправить', tierSrc: 'Ступени: текст игры', tierN: 'Ступень {n}', tierBest: 'лучшая', tiersT: 'Ступени', progSrc: 'Текст на каждом уровне 1 – {n}: текст игры (на английском)', copy: 'Копировать', copied: 'Скопировано', otherNames: 'Другие языки', gameTextEn: 'Текст игры (на английском)', seePrice: 'Цена', seePriceGo: 'Смотреть цену', gameText: 'Текст игры (через Torchlight of Building)', community: 'Текст предложен игроком и проверен валидатором',
@@ -392,6 +395,7 @@ const DX = {
     catAll: '全部分类', catPick: '选择一个分类，或在上方搜索全部道具。', catN: '{n} 个道具', catPickAffix: '选择一个分类，或在上方搜索全部词缀。前缀 / 后缀筛选可与分类组合。', catNAffix: '{n} 个词缀', posAll: '前缀与后缀', shown: '{a} / {n}', sysMore: '再显示 {n} 条', sysNone: '没有匹配项。', sysLoading: '正在加载数据表…', filterIn: '在{t}中搜索…', backBuild: '← 返回构筑', home: '游戏数据', level: '等级', atLevel: '{n} 级', details: '详情', description: '描述',
     byLevel: '逐级数值', showTable: '显示每一级', hideTable: '隐藏表格', lv: '级',
     sources: '数值来源', sourcesSub: '每块数据、其来源表以及获取方式。', corrected: '已由玩家修正', waiting: '{n} 个修正等待审核',
+    trBtn: '翻译', trSend: '提交', trSent: '已提交，等待验证者审核。', trEmpty: '请至少填写一条新翻译。', trSub: '用你的语言填写名称、标签和描述。验证者审核后才会上线。', trLang: '语言', trName: '名称', trText: '描述', trTag: '标签', trNone: '本页内容在该语言中已有官方名称。', trPend: '已有一条翻译在等待审核。', trOld: '这条翻译之后英文原文有改动，请更新。', trKeep: '请保留数字、换行以及以“:”结尾的行。', trPill: '未翻译', trHelp: '名称或描述仍是英文。打开条目后点“翻译”。',
     history: '已接受的修正', suggest: '提出修正', suggestSub: '页面上有错误或缺失？告诉我们：验证者审核后才会修改。',
     devTitle: '开发者', devSub: '稳定 id、API 地址和本页原始 JSON。免费、只读、开放 CORS。', ids: '稳定 id', api: 'API', rawJson: '本页原始 JSON', techView: '技术视图',
     missingBtn: '缺少数据', missingAll: '全部', missingHelp: '这些条目缺少数据。你知道吗？打开一条并提交信息，验证者审核后上线。', gapBanner: '本页缺少数据：{list}。你有吗？', gapGive: '提交信息', tierSrc: '阶级：游戏英文文本', tierN: '{n} 阶', tierBest: '最佳', tiersT: '阶级', progSrc: '每个等级 1 – {n} 的文本：游戏英文文本', copy: '复制', copied: '已复制', otherNames: '其他语言', gameTextEn: '游戏文本（英文）', seePrice: '市场价格', seePriceGo: '查看价格', gameText: '游戏文本（来自 Torchlight of Building）', community: '由玩家提出并经验证者审核的文本',
@@ -546,7 +550,7 @@ const statLabel = (items) => { const l = [...new Set(items.filter((c) => c.stat)
 function entCols(items, { kind = true } = {}) {
   const has = (f) => items.some(f);
   return [
-    { key: 'name', label: xt('colName'), sortv: (c) => c.name, cell: (c) => nameCell(entHref(c.kind, c.id), c.icon, c.name, String(c.sub || '').split(' · ').filter((x) => x !== c.type).join(', '), gapFlag(c.gaps)) },
+    { key: 'name', label: xt('colName'), sortv: (c) => c.name, cell: (c) => nameCell(entHref(c.kind, c.id), c.icon, c.name, String(c.sub || '').split(' · ').filter((x) => x !== c.type).join(', '), `${c.en ? ` <span class="dx-sub" lang="en">${esc(c.en)}</span>` : ''}${gapFlag(c.gaps)}`) },
     ...(kind ? [{ key: 'kind', label: xt('colKind'), cls: 'hide-sm', sortv: (c) => kindInfo(c.kind).one, cell: (c) => esc(kindInfo(c.kind).one) }] : []),
     ...(has((c) => c.type) ? [{ key: 'type', label: xt('colType'), cls: 'hide-sm', sortv: (c) => c.type || '', cell: (c) => (c.kind === 'skill' ? typeBadge(c.type, c.typeKey) : esc(c.type || '')) }] : []),
     ...(has((c) => (c.tags || []).length) ? [{ key: 'tags', label: xt('tags'), cls: 'hide-sm', cell: (c) => `<span class="dx-tagcell">${(c.tags || []).slice(0, 5).map((t, i) => tagChip(t, (c.tagKeys || [])[i])).join('')}</span>` }] : []),
@@ -616,12 +620,12 @@ async function pageHome() {
 document.addEventListener('keydown', (e) => { if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && $('dxQ')) { e.preventDefault(); $('dxQ').focus(); } });
 
 // ---------------- /data?k=<genre> : liste en cartes, recherche et filtres ----------------
-const bst = { q: '', cat: '', type: '', pos: '', tag: '', missing: '', offset: 0, moreTags: false, sort: { key: '', dir: 1 } };
+const bst = { q: '', cat: '', type: '', pos: '', tag: '', missing: '', tr: '', offset: 0, moreTags: false, sort: { key: '', dir: 1 } };
 const BR = { items: [], total: 0 }; // lignes chargées de la liste (« Afficher plus » ajoute la page suivante)
 const BR_SORT_ALL = 1000; // trier charge d'abord toute la liste jusqu'à ce nombre de lignes
 const browseUrl = (kind, offset, limit) => {
   const p = new URLSearchParams({ offset, limit });
-  for (const k of ['q', 'cat', 'type', 'pos', 'tag', 'missing']) if (bst[k]) p.set(k, bst[k]);
+  for (const k of ['q', 'cat', 'type', 'pos', 'tag', 'missing', 'tr']) if (bst[k]) p.set(k, bst[k]);
   return withLang(`/api/data/v1/entities/${encodeURIComponent(kind)}?${p}`);
 };
 function drawBrowse(kind) {
@@ -650,7 +654,7 @@ async function pageBrowse(kind, append = false) {
   if (r.cats) bst.cat = r.cat || '';
   if (r.positions) bst.pos = r.pos || ''; // un ancien lien ?type= ouvre la catégorie de ce type
   const url = new URLSearchParams({ k: kind });
-  for (const k of ['q', 'cat', 'type', 'pos', 'tag', 'missing']) if (bst[k]) url.set(k, bst[k]);
+  for (const k of ['q', 'cat', 'type', 'pos', 'tag', 'missing', 'tr']) if (bst[k]) url.set(k, bst[k]);
   setUrl(`/data?${url}`);
   if (FRESH || !$('dxList')) {
     FRESH = false;
@@ -667,7 +671,7 @@ async function pageBrowse(kind, append = false) {
   const C = r.cats;
   const cur = C && C.find((g) => g.id === bst.cat);
   $('dxCrumbs').innerHTML = crumbs(cur ? [{ label: r.title, href: `/data?k=${kind}` }, { label: cur.label }] : [{ label: r.title }]);
-  const landing = C && !bst.cat && !bst.q && !bst.missing && !bst.pos;
+  const landing = C && !bst.cat && !bst.q && !bst.missing && !bst.tr && !bst.pos;
   // Affixes : préfixe / suffixe / base (pos=), combiné avec la catégorie et son sous-filtre.
   const P = r.positions;
   $('dxPos').innerHTML = P ? pill('data-pos', '', xt('posAll'), null, !bst.pos) + P.map((x) => pill('data-pos', x.id, x.label, x.count, bst.pos === x.id)).join('') : '';
@@ -692,7 +696,9 @@ async function pageBrowse(kind, append = false) {
   $('dxTags').querySelectorAll('[data-tag]').forEach((b) => (b.onclick = () => { bst.tag = bst.tag === b.dataset.tag ? '' : b.dataset.tag; bst.offset = 0; pageBrowse(kind); }));
   const M = r.missing || { total: 0, kinds: [] };
   $('dxMiss').innerHTML = M.total || bst.missing ? `<button type="button" class="dx-pill dx-misspill${bst.missing ? ' on' : ''}" data-miss="${bst.missing ? '' : '1'}" aria-pressed="${bst.missing ? 'true' : 'false'}">${ICO.flag} ${esc(xt('missingBtn'))} <span>${esc(nf0.format(M.total))}</span></button>` : '';
-  $('dxMissBar').innerHTML = bst.missing ? `<p class="small">${esc(xt('missingHelp'))}</p>${M.kinds.length > 1 ? `<div class="dx-pills">${pill('data-miss', '1', xt('missingAll'), M.total, bst.missing === '1')}${M.kinds.map((g) => pill('data-miss', g.id, g.label, g.count, bst.missing === g.id)).join('')}</div>` : ''}` : '';
+  if (r.untranslated || bst.tr) $('dxMiss').innerHTML += `<button type="button" class="dx-pill${bst.tr ? ' on' : ''}" data-tr aria-pressed="${bst.tr ? 'true' : 'false'}">${esc(xt('trPill'))} <span>${esc(nf0.format(r.untranslated || 0))}</span></button>`;
+  $('dxMissBar').innerHTML = (bst.tr ? `<p class="small">${esc(xt('trHelp'))}</p>` : '') + (bst.missing ? `<p class="small">${esc(xt('missingHelp'))}</p>${M.kinds.length > 1 ? `<div class="dx-pills">${pill('data-miss', '1', xt('missingAll'), M.total, bst.missing === '1')}${M.kinds.map((g) => pill('data-miss', g.id, g.label, g.count, bst.missing === g.id)).join('')}</div>` : ''}` : '');
+  root.querySelectorAll('[data-tr]').forEach((b) => (b.onclick = () => { bst.tr = bst.tr ? '' : '1'; bst.offset = 0; pageBrowse(kind); }));
   root.querySelectorAll('[data-miss]').forEach((b) => (b.onclick = () => { bst.missing = b.dataset.miss; bst.offset = 0; pageBrowse(kind); }));
   const mt = $('dxTags').querySelector('[data-moretags]');
   if (mt) mt.onclick = () => { bst.moreTags = !bst.moreTags; pageBrowse(kind); };
@@ -950,7 +956,9 @@ function tiersHtml() {
   return `<div class="dx-dblock"><h3>${esc(xt('tiersT'))}</h3><div class="hxe-tiers">${rows}</div></div>`;
 }
 function descHtml(i) {
-  if (PROG && !PROG.tier) return progHtml(i);
+  // Compétence dont le texte par niveau est en anglais : la traduction acceptée d'abord.
+  const tr = PROG && ENT.description && ENT.description.translated ? guideHtml(ENT.description.blocks) : '';
+  if (PROG && !PROG.tier) return tr + progHtml(i);
   if (PROG && PROG.tier) {
     const norm = (l) => String(l).replace(/[-+−–\d.,()%{}\s]+/g, ' ').trim().toLowerCase();
     const tierLines = new Set((PROG.tpl || []).flat().map(norm));
@@ -959,7 +967,7 @@ function descHtml(i) {
     // et la ligne du palier (montrée dans les paliers juste dessous).
     const base = ((ENT.description && ENT.description.blocks) || []).map((b, bi) => b.split('\n').filter((l) => l.trim() && (bi === 0 || (!tierLines.has(norm(l)) && !seen.has(l.trim()))) && seen.add(l.trim())))
       .filter((b) => b.length).map((b, bi) => `<div class="dx-dblock${bi === 0 ? ' lead' : ''}">${b.map((l) => `<p>${esc(l)}</p>`).join('')}</div>`).join('');
-    return base + tiersHtml();
+    return (tr || base) + tiersHtml();
   }
   const blocks = (ENT.description && ENT.description.blocks) || [];
   return guideHtml(blocks, (l) => fillDesc(l, i));
@@ -1134,7 +1142,7 @@ async function systemMount(e) {
     if (m) { const i = +m.dataset.sysmore; shown[i] = (shown[i] || SYS_PAGE) + SYS_PAGE * 5; body(); }
   });
 }
-// ---------------- Pactspirits : nœuds, paliers (relus par scripts/pactspirits-tlidb.js -> /pactprog/) ----------------
+// ---------------- Pactspirits : nœuds, paliers (relus par scripts/pactspirits -> /pactprog/) ----------------
 const PX = {
   en: { nodes: 'Pact nodes', tiers: 'Upgrade Reward', tier: 'Tier', tierN: 'Tier {n}', overview: 'Pactspirit overview', inner: 'Inner ring effect', mid: 'Mid ring effect', outer: 'Outer ring effect', destiny: 'Destiny', isNew: 'new', src: 'Nodes and tiers: in-game text (English)', destinyNote: '# : the value depends on the destiny installed in the slot.', changes: 'Highlighted: what changes from the tier before. # in the text: the value of the column.', pointN: 'Point {n}', sameAll: 'Same at every tier', byTier: 'What changes with the tier', effect: 'Effect' },
   fr: { nodes: 'Nœuds du pacte', tiers: 'Effet par palier (Upgrade Reward)', tier: 'Palier', tierN: 'Palier {n}', overview: 'Aperçu du pactspirit', inner: 'Anneau intérieur', mid: 'Anneau du milieu', outer: 'Anneau extérieur', destiny: 'Destin', isNew: 'nouveau', src: 'Nœuds et paliers : texte du jeu (en anglais)', destinyNote: '# : la valeur dépend du destin installé dans l’emplacement.', changes: 'En surligné : ce qui change par rapport au palier d’avant. # dans le texte : la valeur de la colonne.', pointN: 'Point {n}', sameAll: 'Pareil à chaque palier', byTier: 'Ce qui change avec le palier', effect: 'Effet' },
@@ -1295,7 +1303,7 @@ async function pageEntity(kind, id) {
       <div class="dx-etitle"><p class="dx-kicker">${esc(e.kindTitle)}${e.type && kind !== 'skill' ? `, ${esc(e.type)}` : ''}</p><h1>${esc(e.name)}</h1>
         ${others.length ? `<p class="dx-other" title="${esc(xt('otherNames'))}">${others.map(([l, v]) => `<span lang="${esc(l)}">${esc(v)}</span>`).join('')}</p>` : ''}
         <div class="dx-badges">${e.inactive ? `<span class="dx-inactive" title="${esc(e.inactive.reason)}">${esc(e.inactive.label)}</span>` : ''}${kind === 'skill' ? typeBadge(e.type, e.typeKey) : ''}${(e.tags || []).map((t) => tagChip(t.name, t.key)).join('')}${e.hiddenTags ? `<span class="dx-sub">${esc(xt('hiddenTags', { n: e.hiddenTags }))}</span>` : ''}</div></div>
-      <div class="dx-eactions"><button class="btn" type="button" data-suggest>${ICO.pen} ${esc(xt('suggest'))}</button><a class="btn small dx-devlink" href="#dev">${ICO.code} ${esc(xt('devTitle'))}</a>
+      <div class="dx-eactions"><button class="btn" type="button" data-suggest>${ICO.pen} ${esc(xt('suggest'))}</button>${kind === 'affix' ? '' : `<button class="btn" type="button" data-suggest="tr">${esc(xt('trBtn'))}</button>`}<a class="btn small dx-devlink" href="#dev">${ICO.code} ${esc(xt('devTitle'))}</a>
         ${e.pendingChanges ? `<p class="small dx-wait">${esc(xt('waiting', { n: e.pendingChanges }))}</p>` : ''}</div>
     </section>
     ${tierMode ? `<div class="dx-lvbar dx-tierbar"><label>${esc(xt('tiersT'))} <b id="dxTierN">${TIER}</b></label><div class="dx-pills">${PROG.lvs.map((lv) => `<button type="button" class="dx-pill${lv === TIER ? ' on' : ''}" data-tierpick="${lv}">${esc(xt('tierN', { n: lv }))}${lv === Math.min(...PROG.lvs) ? `, ${esc(xt('tierBest'))}` : ''}</button>`).join('')}</div></div>` : ''}
@@ -1405,6 +1413,7 @@ function drawerStep(step, arg) {
     if (hubSeries().length) opts.push(['level', xt('dwLevel'), xt('dwLevelSub')]);
     if (ENT && ENT.description && ENT.description.editable) opts.push(['desc', xt('dwDesc'), xt('dwDescSub')]);
     if (ENT && ((ENT.tags || []).length || (ENT.hiddenTagIds || []).length)) opts.push(['tag', xt('dwTag'), xt('dwTagSub')]);
+    if (ENT && ENT.kind !== 'affix') opts.push(['tr', xt('trBtn'), xt('trSub')]);
     opts.push(['other', xt('dwOther'), xt('dwOtherSub')]);
     box.innerHTML = `<p class="dx-dwq">${esc(xt('dwWhat'))}</p><div class="dx-opts">${opts.map(([k, t, s]) => `<button type="button" class="dx-opt" data-dw="${k}"><b>${esc(t)}</b><span>${esc(s)}</span></button>`).join('')}</div>`;
   } else if (step === 'level') {
@@ -1425,13 +1434,20 @@ function drawerStep(step, arg) {
     };
     ['dwS', 'dwL', 'dwMM'].forEach((x) => ($(x).onchange = draw));
     draw();
+  } else if (step === 'tr') {
+    trForm(box, back);
+  } else if (API_LANG !== 'en' && !arg && (step === 'tag' || (step === 'desc' && ENT.description.editable.table !== 'system'))) {
+    // Ces formulaires corrigent l'anglais : on repart de la fiche anglaise, pas du texte traduit à l'écran.
+    box.innerHTML = '…';
+    call('GET', `/api/data/v1/entities/${encodeURIComponent(ENT.kind)}/${encodeURIComponent(ENT.id)}?lang=en`).then((en) => drawerStep(step, en)).catch((e) => msg(box, false, e.message));
+    return;
   } else if (step === 'desc') {
     box.innerHTML = `${back}<div id="dwForm"></div>`;
-    if (ENT.description.editable.table === 'system') sysForm($('dwForm'), ENT.description.editable); else textForm($('dwForm'), ENT.description.editable.row, (ENT.description.blocks || []).join('\n\n'), null);
+    if (ENT.description.editable.table === 'system') sysForm($('dwForm'), ENT.description.editable); else textForm($('dwForm'), ENT.description.editable.row, ((arg || ENT).description.blocks || []).join('\n\n'));
   } else if (step === 'tag') {
-    const tags = [...(ENT.tags || []).map((t) => ({ id: t.id, name: t.name })), ...(ENT.hiddenTagIds || []).map((x) => ({ id: x, name: null }))];
+    const tags = [...((arg || ENT).tags || []).map((t) => ({ id: t.id, name: t.name })), ...(ENT.hiddenTagIds || []).map((x) => ({ id: x, name: null }))];
     box.innerHTML = `${back}<div class="dh-form"><label>${esc(xt('dwTagPick'))}<select id="dwT2">${tags.map((t, k) => `<option value="${k}">${esc(t.name || `#${t.id} (${dt('nmNone')})`)}</option>`).join('')}</select></label><div id="dwForm"></div></div>`;
-    const draw = () => { const t = tags[+$('dwT2').value]; textForm($('dwForm'), `tag:${t.id}`, t.name || '', null); };
+    const draw = () => { const t = tags[+$('dwT2').value]; textForm($('dwForm'), `tag:${t.id}`, t.name || ''); };
     $('dwT2').onchange = draw;
     draw();
   } else if (step === 'other') {
@@ -1516,21 +1532,45 @@ function sysForm(box, ed) {
   };
 }
 // Nom d'un id (tag:…) ou description d'une compétence (desc:…) : anglais obligatoire, autres langues en option.
-const OTHER_LANGS = [['fr', 'Français'], ['ru', 'Русский'], ['zh', '中文'], ['ko', '한국어']];
-function textForm(box, row, text, prev) {
+const TR_LANG = [['fr', 'Français'], ['ru', 'Русский'], ['zh', '中文'], ['ko', '한국어']];
+// Traduire la fiche : l'anglais à côté de chaque champ. Seuls les champs remplis ou changés partent (relus par un validateur).
+async function trForm(box, back, lang = API_LANG === 'en' ? 'fr' : API_LANG) {
+  $('dwT').textContent = xt('trBtn');
+  box.innerHTML = `${back}<div class="dh-form"><label>${esc(xt('trLang'))}<select id="trL">${TR_LANG.map(([l, n]) => `<option value="${l}"${l === lang ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label><div id="trF" class="dh-form">…</div></div>`;
+  $('trL').onchange = () => { trForm(box, back, $('trL').value); };
+  box.querySelectorAll('[data-dw]').forEach((b) => (b.onclick = () => { $('dwT').textContent = xt('dwTitle'); drawerStep(b.dataset.dw); }));
+  let r;
+  try { r = await call('GET', `/api/datahub/translate?${new URLSearchParams({ kind: ENT.kind, id: ENT.id, lang })}`); } catch (e) { if ($('trF')) msg($('trF'), false, e.message); return; }
+  if (!$('trF') || $('trL').value !== lang) return;
+  const NAMES = { name: 'trName', text: 'trText', tag: 'trTag' };
+  $('trF').innerHTML = r.items.length ? `${r.items.map((x, k) => `<div class="dx-tritem"><label for="tr${k}"><b>${esc(xt(NAMES[x.field]))}</b></label>
+      <div class="dx-tren" lang="en">${esc(x.en)}</div>
+      ${x.outdated ? `<p class="small">${esc(xt('trOld'))}</p>` : ''}${x.pending ? `<p class="small">${esc(xt('trPend'))}</p>` : ''}
+      ${x.field === 'text' ? `<p class="small muted">${esc(xt('trKeep'))}</p><textarea id="tr${k}" class="dh-desc-in" lang="${lang}" maxlength="20000">${esc(x.text)}</textarea>` : `<input id="tr${k}" lang="${lang}" maxlength="120" value="${esc(x.text)}">`}</div>`).join('')}
+    <div><button class="btn primary" id="trSend" type="button">${esc(xt('trSend'))}</button></div><div id="trOut"></div>` : `<p>${esc(xt('trNone'))}</p>`;
+  if (!r.items.length) return;
+  $('trSend').onclick = async () => {
+    const items = r.items.map((x, k) => ({ key: x.key, text: $('tr' + k).value.trim(), was: x.text })).filter((x) => x.text && x.text !== x.was).map(({ key, text }) => ({ key, text }));
+    if (!items.length) return msg($('trOut'), false, xt('trEmpty'));
+    $('trSend').disabled = true;
+    try {
+      const o = await call('POST', '/api/datahub/translate', { lang, kind: ENT.kind, id: ENT.id, items });
+      msg($('trOut'), true, `${xt('trSent')} (#${o.id})`);
+      renderMine();
+    } catch (e) { $('trSend').disabled = false; msg($('trOut'), false, e.message); }
+  };
+}
+function textForm(box, row, text) {
   const [kind, id] = row.split(':');
   const isDesc = kind === 'desc';
-  const known = prev || (ENT && isDesc ? null : null) || {};
   const input = (lid, v) => (isDesc ? `<textarea id="${lid}" class="dh-desc-in" maxlength="6000">${esc(v || '')}</textarea>` : `<input id="${lid}" maxlength="120" value="${esc(v || '')}">`);
   box.innerHTML = `<div class="dh-form dx-vform"><p class="dx-vtitle"><b>${esc(dt(isDesc ? 'descPen' : 'nmTitle', { what: dt('nm_' + kind), id: text || id }))}</b></p>
     ${isDesc ? '' : `<div class="dx-cur"><span class="muted small">${esc(dt('nmCur'))}</span><b>${esc(text || dt('nmNone'))}</b></div>`}
-    <label>${esc(dt(isDesc ? 'descEn' : 'nmEn'))}${input('nmEn', known.en || text)}</label>
+    <label>${esc(dt(isDesc ? 'descEn' : 'nmEn'))}${input('nmEn', text)}</label>
     <p class="small muted">${esc(dt(isDesc ? 'descHelp' : 'nmHelp'))}</p>
-    <details class="dh-adv"><summary class="small">${esc(dt('nmOther'))}</summary>${OTHER_LANGS.map(([l, name]) => `<label>${esc(name)}${input('nm_' + l, known[l])}</label>`).join('')}</details>
     ${kindsPick()}${proofFields()}<div><button class="btn primary" id="fxSend" type="button">${esc(dt('send'))}</button></div><div id="fxOut"></div></div>`;
   $('fxSend').onclick = async () => {
     const value = { en: $('nmEn').value.trim() };
-    for (const [l] of OTHER_LANGS) if ($('nm_' + l).value.trim()) value[l] = $('nm_' + l).value.trim();
     if (!value.en) return msg($('fxOut'), false, dt('badValue'));
     try {
       const o = await call('POST', '/api/datahub/proposals', { table: 'community-names', kind: pickedKind(), source: $('fxSrc').value, reason: $('fxWhy').value, row, value });
@@ -1671,11 +1711,14 @@ function renderContrib(after) {
   renderMine();
 }
 
+// Traduction : le texte seul, l'anglais traduit dessous (pas le JSON de la ligne).
+const trVal = (v) => (v ? `<div class="dx-trnew">${esc(v.text)}</div><div class="dx-tren" lang="en">${esc(v.en)}</div>` : '');
 function diffTable(p, review) {
+  const tr = p.table === 'translations';
   return `<table class="dh-diff"><thead><tr>${review ? '<th><input type="checkbox" data-all></th>' : ''}<th>${esc(dt('row'))}</th><th>${esc(dt('path'))}</th><th>${esc(dt('old'))}</th><th>${esc(dt('newV'))}</th><th></th></tr></thead><tbody>
     ${p.changes.map((c) => `<tr class="${c.conflict ? 'conflict' : ''}">${review ? `<td>${c.status === 'pending' ? `<input type="checkbox" data-c="${c.id}">` : ''}</td>` : ''}
-      <td class="dh-mono"><a href="${rowHref(p.table, c.row)}" target="_blank">${esc(c.rowLabel || c.row)}</a> <span class="muted small">${esc(c.row)}</span></td><td title="${esc(c.pathText)}">${esc(Array.isArray(c.path) && c.path.length ? pathLabel(p.table, null, c.path) : c.pathText)}</td>
-      <td class="old v">${esc(short(c.old, 300))}</td><td class="new v">${esc(short(c.new, 300))}${c.conflict ? `<div class="small" style="color:var(--loss)">${esc(dt('conflict', { v: short(c.current, 80) }))}</div>` : ''}</td>
+      <td class="dh-mono"><a href="${esc(c.page || rowHref(p.table, c.row))}" target="_blank">${esc(c.rowLabel || c.row)}</a> <span class="muted small">${esc(c.row)}</span></td><td title="${esc(c.pathText)}">${esc(Array.isArray(c.path) && c.path.length ? pathLabel(p.table, null, c.path) : c.pathText)}</td>
+      <td class="old v">${tr ? trVal(c.old) : esc(short(c.old, 300))}</td><td class="new v">${tr ? trVal(c.new) : esc(short(c.new, 300))}${c.conflict ? `<div class="small" style="color:var(--loss)">${esc(dt('conflict', { v: short(c.current, 80) }))}</div>` : ''}</td>
       <td>${stTag(c.status)}${c.comment ? `<div class="small">${esc(c.comment)}</div>` : ''}${c.reviewer ? `<div class="small muted">${esc(c.reviewer)}</div>` : ''}
         ${review && c.status === 'pending' ? `<div class="dh-actions"><button class="btn small" data-one="accept" data-id="${c.id}" aria-label="${esc(dt('accept'))}" title="${esc(dt('accept'))}">✓</button><button class="btn small danger" data-one="reject" data-id="${c.id}" aria-label="${esc(dt('reject'))}" title="${esc(dt('reject'))}">✕</button></div>` : ''}</td></tr>`).join('')}
     </tbody></table>${p.total > p.changes.length ? `<p class="muted small">+${p.total - p.changes.length}</p>` : ''}`;
@@ -2010,10 +2053,10 @@ async function route() {
     if (q.get('id')) await pageEntity(k, q.get('id'));
     else if (k === 'hero-trait' && q.get('tree')) await pageTree(q.get('tree'));
     else if (k === 'hero-trait' && q.get('hero')) await pageHero(q.get('hero'));
-    else if (k === 'hero-trait' && !q.get('missing')) await pageHeroes(q.get('q') || '');
+    else if (k === 'hero-trait' && !q.get('missing') && !q.get('tr')) await pageHeroes(q.get('q') || '');
     else if (k === 'talent' && q.get('tree')) await pageTalentTree(q.get('tree'));
-    else if (k === 'talent' && !q.get('all') && !q.get('type') && !q.get('tag') && !q.get('missing')) await pageTalents(q.get('q') || '');
-    else { for (const x of ['q', 'cat', 'type', 'pos', 'tag', 'missing']) bst[x] = q.get(x) || ''; await pageBrowse(k); }
+    else if (k === 'talent' && !q.get('all') && !q.get('type') && !q.get('tag') && !q.get('missing') && !q.get('tr')) await pageTalents(q.get('q') || '');
+    else { for (const x of ['q', 'cat', 'type', 'pos', 'tag', 'missing', 'tr']) bst[x] = q.get(x) || ''; await pageBrowse(k); }
   } else if (t && (IDX.planned || []).some((x) => x.id === t)) pagePlanned(t);
   else if (t && IDX.tables.some((x) => x.id === t)) await (q.get('r') ? pageRow(t, q.get('r')) : pageTable(t));
   else await pageHome();

@@ -9,7 +9,9 @@ const int = (v) => Math.trunc(num(v));
 const leagueSeason = (v) => { const n = Math.trunc(+v); return n > 100 && n < 100000 ? n : null; };
 const leagueId = (v) => (typeof v === 'string' && /^[a-z0-9-]{2,20}$/.test(v) ? v : null);
 const arr = (v, max) => (Array.isArray(v) ? v.slice(0, max) : []);
-const img = (v) => (typeof v === 'string' && /^https:\/\/(cdn\.tlidb\.com|tlicompanion\.com\/icons)\/[\w./%'()-]+$/.test(v) ? v : null);
+// Nos adresses d'images (/image/…) reviennent à la forme enregistrée.
+const ours = (v) => (typeof v === 'string' ? v.replace(/^(?:https:\/\/tlicompanion\.com)?\/image\//, 'https://cdn.tlidb.com/') : v);
+const img = (x, v = ours(x)) => (typeof v === 'string' && /^https:\/\/(cdn\.tlidb\.com|tlicompanion\.com\/icons)\/[\w./%'()-]+$/.test(v) ? v : null);
 
 function item(i) {
   return {
@@ -184,7 +186,7 @@ function cleanGearItem(g) {
   const id = Number.isInteger(+g.id) && +g.id > 0 ? +g.id : null;
   const out = {
     rarity: g.rarity === 'rare' ? 'rare' : 'legendary',
-    id, name: s(g.name, 80), img: typeof g.img === 'string' && GEAR_IMG.test(g.img) ? g.img : null,
+    id, name: s(g.name, 80), img: GEAR_IMG.test(String(ours(g.img))) ? ours(g.img) : null,
     type: /^[\w-]{2,40}$/.test(g.type || '') ? g.type : null, base: s(g.base, 80),
     implicit: lines(g.implicit, 4), prefixes: lines(g.prefixes, 4), suffixes: lines(g.suffixes, 4), stats: lines(g.stats, 12),
   };

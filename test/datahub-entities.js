@@ -172,6 +172,75 @@ const { spawn } = require('child_process');
     assert.ok(Array.isArray(sysT.data.text) && sysT.data.title === 'Craft', 'ligne brute { title, text }');
     assert.ok(!(await get('/api/data/v1/tables/system?limit=50')).rows.some((r) => r.id === 'Tip'), 'Tip n est pas un système');
 
+    // ---------- Traductions des joueurs : proposées sur la fiche, relues, une ligne par langue ----------
+    {
+      const { DatabaseSync } = require('node:sqlite');
+      const db = new DatabaseSync(path.join(dir, 'tli.db'));
+      const U = {};
+      for (const name of ['admin', 'val', 'bob']) {
+        const id = crypto.randomUUID();
+        const web = crypto.randomBytes(32).toString('base64url');
+        db.prepare('INSERT INTO users (id, name, token_hash, created_at) VALUES (?, ?, ?, ?)').run(id, name, sha(crypto.randomBytes(8).toString('hex')), Date.now());
+        db.prepare('INSERT INTO sessions (token_hash, user_id, kind, created_at, expires_at) VALUES (?, ?, ?, ?, ?)').run(sha(web), id, 'web', Date.now(), Date.now() + 86400000);
+        U[name] = { id, h: { Cookie: `tlic_s=${web}` } };
+      }
+      db.close();
+      fs.writeFileSync(path.join(dir, 'tob-access.json'), JSON.stringify({ userIds: [U.admin.id], adminIds: [U.admin.id] }));
+      const call = async (m, p, u, body, status = 200) => {
+        const r = await fetch(base + p, { method: m, headers: { 'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0 test', Origin: 'http://localhost:8099', ...(u ? u.h : {}) }, body: body && JSON.stringify(body) });
+        const j = await r.json();
+        assert.strictEqual(r.status, status, `${m} ${p} : ${r.status} ${JSON.stringify(j).slice(0, 300)}`);
+        return j;
+      };
+      await call('PUT', '/api/datahub/validators', U.admin, { add: 'val' });
+      const tr = (kind, id, lang) => call('GET', `/api/datahub/translate?kind=${kind}&id=${id}&lang=${lang}`);
+      const send = (u, lang, kind, id, items, status) => call('POST', '/api/datahub/translate', u, { lang, kind, id, items }, status);
+      const accept = (p) => call('POST', '/api/datahub/decide', U.val, { proposalId: p.id, decision: 'accept' });
+      const fr = await tr('skill', 10, 'fr');
+      assert.deepStrictEqual(fr.items.filter((x) => x.field !== 'text').map((x) => [x.key, x.text]), [['fr:name:Bolt', ''], ['fr:name:Spell', ''], ['fr:name:Lightning', '']]);
+      assert.ok(!(await tr('skill', 10, 'ru')).items.some((x) => x.field === 'name'), 'nom russe officiel : pas à traduire');
+      await call('GET', '/api/datahub/translate?kind=skill&id=10&lang=de', null, undefined, 400);
+      await send(null, 'fr', 'skill', '10', [{ key: 'fr:name:Bolt', text: 'Éclair' }], 401);
+      await send(U.bob, 'ru', 'skill', '10', [{ key: 'ru:name:Bolt', text: 'x' }], 400);
+      await send(U.bob, 'fr', 'skill', '10', [{ key: 'fr:name:Bolt', text: '  ' }], 400);
+      await call('POST', '/api/datahub/proposals', U.bob, { table: 'translations', kind: 'measured', source: 'abc', reason: 'abcdef', row: 'fr:name:Bolt', path: [], value: { en: 'Bolt', text: 'x' } }, 400);
+      const before = await get('/api/data/v1/entities/skill?lang=fr');
+      const p1 = await send(U.bob, 'fr', 'skill', '10', [{ key: 'fr:name:Bolt', text: ' Éclair ' }, { key: 'fr:name:Spell', text: 'Sort' }]);
+      assert.strictEqual((await tr('skill', 10, 'fr')).items[0].pending, true, 'en attente');
+      assert.strictEqual((await get('/api/data/v1/entities/skill/10?lang=fr')).name, 'Bolt', 'rien avant la validation');
+      const seen = (await call('GET', `/api/datahub/proposals/${p1.id}`, U.val)).changes[0];
+      assert.deepStrictEqual([seen.rowLabel, seen.new], ['French: name "Bolt"', { en: 'Bolt', text: 'Éclair' }], 'le validateur voit la langue et l anglais');
+      await accept(p1);
+      const f = await get('/api/data/v1/entities/skill/10?lang=fr');
+      assert.deepStrictEqual([f.name, f.names.en, f.names.fr, f.names.ru, f.tags[0].name], ['Éclair', 'Bolt', 'Éclair', 'Молния', 'Sort']);
+      assert.strictEqual((await get('/api/data/v1/entities/skill/10?lang=en')).name, 'Bolt');
+      const after = await get('/api/data/v1/entities/skill?lang=fr');
+      assert.deepStrictEqual([after.items[0].name, after.items[0].en], ['Éclair', 'Bolt'], 'liste : l anglais à côté');
+      assert.ok(before.untranslated === 3 && after.untranslated <= 3 && (await get('/api/data/v1/entities/skill?lang=fr&tr=1')).total === after.untranslated, 'filtre « pas traduit »');
+      assert.strictEqual((await get('/api/data/v1/entities/skill?lang=en')).untranslated, undefined);
+      assert.strictEqual((await get('/api/data/v1/entities/search?q=' + encodeURIComponent('éclair'))).results[0].id, '10', 'recherche par le nom traduit');
+      // Textes : le russe n'efface pas le français, et un texte dont l'anglais a changé n'est plus montré.
+      const en0 = (await tr('system', 'Craft', 'fr')).items.find((x) => x.field === 'text').en;
+      await accept(await send(U.bob, 'fr', 'system', 'Craft', [{ key: 'fr:system:Craft', text: 'Titre :\n\nTexte' }]));
+      await accept(await send(U.bob, 'ru', 'system', 'Craft', [{ key: 'ru:system:Craft', text: 'Текст' }]));
+      const sf = await get('/api/data/v1/entities/system/Craft?lang=fr');
+      assert.deepStrictEqual([sf.description.blocks, sf.description.translated], [['Titre :', 'Texte'], true]);
+      assert.deepStrictEqual((await get('/api/data/v1/entities/system/Craft?lang=ru')).description.blocks, ['Текст']);
+      assert.strictEqual((await get('/api/data/v1/entities/system/Craft?lang=en')).description.blocks.join('\n\n'), en0);
+      const line = (await get('/api/data/v1/tables/system/rows/Craft')).data.text[0];
+      await accept(await call('POST', '/api/datahub/proposals', U.bob, { table: 'system', kind: 'measured', source: 'Seen in game', reason: 'Wording changed', row: 'Craft', path: ['text', 0], value: line + ' Changed.' }));
+      const old = (await tr('system', 'Craft', 'fr')).items.find((x) => x.field === 'text');
+      assert.deepStrictEqual([old.outdated, old.text], [true, 'Titre :\n\nTexte'], 'anglais changé : à refaire, ancien texte gardé');
+      assert.ok(!(await get('/api/data/v1/entities/system/Craft?lang=fr')).description.translated);
+    }
+
+    // Images : adresses de notre site seulement, l'ancienne adresse répond encore.
+    for (const p of ['/api/data/v1/entities/system/Craft', '/api/data/v1/entities/goods?limit=100', '/api/data/v1/entities/hero-trait?limit=100', '/data', '/data?k=goods', '/builddata.json', '/heroes.json', '/tob-icons.json', '/geardata.json', '/voidchart.json', '/extra_icons.json', '/systems/Tip.json', '/systems/Craft.json', '/tlidb-sections/Craft.json', '/pactprog/index.json', '/common.js', '/data.js', '/viewer.js', '/trees.js', '/pbuilds.js']) {
+      const r = await fetch(base + p);
+      assert.ok(r.status === 200 || p.startsWith('/pactprog'), `${p} : ${r.status}`);
+      assert.ok(!/tlidb/i.test(await r.text()), `${p} : aucune adresse tlidb`);
+    }
+
     // La page /data elle-même : pas de script en ligne (CSP script-src 'self').
     const html = await (await fetch(base + '/data')).text();
     assert.ok(!/<script>(?!\s*<\/script>)|<script(?![^>]*\bsrc=)[^>]*>\s*\S/.test(html), 'pas de script en ligne');
