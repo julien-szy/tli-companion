@@ -636,10 +636,12 @@ mark.dh-chg { background: var(--fe-bg); border-radius: var(--r-1); }
 /* ---------------- Accueil de /data (data-home.js) : les choses du jeu, leur texte, puis les catégories ---------------- */
 .hm > * + * { margin-top: var(--s-6); }
 .hm ul { list-style: none; margin: 0; padding: 0; }
-.hm-h { font: 700 var(--fs-22)/var(--lh-tight) var(--f-num); margin: 0 0 var(--s-4); }
+.hm-h { font: 700 var(--fs-22)/var(--lh-tight) var(--f-num); margin: 0; }
+.hm-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-4); margin-bottom: var(--s-4); }
+.hm-all { display: inline-flex; align-items: center; gap: 6px; padding: 4px 0; font-size: var(--fs-14); font-weight: 600; color: var(--soft); text-decoration: none; white-space: nowrap; }
+.hm-all:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 .hm-h a { color: var(--text); text-decoration: none; }
 .hm-h a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
-.hm-h .num { font-size: var(--fs-17); font-weight: 500; color: var(--muted); margin-left: 2px; }
 .hm h3 a { color: inherit; text-decoration: none; }
 .hm h3 a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .hm-nopic { display: inline-block; width: 28px; height: 28px; flex: none; }
@@ -679,7 +681,7 @@ mark.dh-chg { background: var(--fe-bg); border-radius: var(--r-1); }
 .hm-pick.on { opacity: 1; border-bottom-color: var(--fe); }
 
 /* Dieux : emblème, surnom, classes */
-.hm-gods > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-6) var(--s-5); }
+.hm-gods > div:not(.hm-head) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-6) var(--s-5); }
 .hm-gods article { display: flex; gap: var(--s-4); align-items: flex-start; }
 .hm-god { width: 72px; height: 72px; object-fit: contain; flex: none; }
 .hm-gods h3 { font: 700 var(--fs-22)/var(--lh-tight) var(--f-num); margin: 0; }
@@ -710,7 +712,7 @@ mark.dh-chg { background: var(--fe-bg); border-radius: var(--r-1); }
   .hm-heroes ul { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--s-3) var(--s-1); }
   .hm-heroes li img { border-radius: 0 !important; }
   .hm-two { grid-template-columns: minmax(0, 1fr); gap: var(--s-7); }
-  .hm-gods > div, .hm-three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hm-gods > div:not(.hm-head), .hm-three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
   .hm-heroes ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -719,7 +721,7 @@ mark.dh-chg { background: var(--fe-bg); border-radius: var(--r-1); }
   .hm-pic { height: 72px; }
   .hm-pic img { max-width: 72px; max-height: 72px; }
   .hm-txt h3 { font-size: var(--fs-22); }
-  .hm-gods > div, .hm-three { grid-template-columns: minmax(0, 1fr); gap: var(--s-5); }
+  .hm-gods > div:not(.hm-head), .hm-three { grid-template-columns: minmax(0, 1fr); gap: var(--s-5); }
   .hm-pets ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .hm-pick { width: 44px; height: 44px; }
 }

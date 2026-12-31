@@ -1736,7 +1736,7 @@ ${body}`;
 <p class="dx-facts">${n(num(K.reduce((a, x) => a + x.count, 0)))} entries in ${n(K.length)} categories, patch ${n(patch())}. Free to reuse (CC0).</p>
 ${searchA('Search a skill, a legendary, a talent… e.g. Chain Lightning')}
 <p class="dx-try">Try ${['Chain Lightning', 'Hammer of Ash', 'Frost Nova', 'Ring'].map((x) => `<a href="/data?q=${encodeURIComponent(x)}">${h(x)}</a>`).join('')}</p></section>
-<div id="dxCats" class="hm">${DataHome.render(homeData(lang))}</div>`;
+<div id="dxCats" class="hm">${DataHome.render(homeData(lang), { lang })}</div>`;
       return { title: null, desc: null, html, canon: '/data' };
     }
     return null;

@@ -7,10 +7,16 @@
   const href = (k, id) => `/data?k=${enc(k)}${id != null ? `&id=${enc(id)}` : ''}`;
   const img = (src, cls, alt = '', lazy = true) => (src ? `<img class="${cls}" src="${esc(src)}" alt="${esc(alt)}"${lazy ? ' loading="lazy"' : ''}>` : '');
   const nums = (t) => esc(t).replace(/(?<![&#\w])(?:[+-]?\([+-]?\d[\d,.]*[–-][+-]?\d[\d,.]*\)|[+-]?\d[\d,]*(?:\.\d+)?(?:[–-]\d[\d,]*(?:\.\d+)?)?)%?/g, '<b>$&</b>');
-  function render(d, { locale = 'en-US' } = {}) {
+  const ALL = { en: 'See all {n}', fr: 'Voir les {n}', ru: 'Смотреть все {n}', zh: '查看全部 {n}' };
+  function render(d, { locale = 'en-US', lang = 'en' } = {}) {
     const nf = new Intl.NumberFormat(locale);
     const kind = (id) => d.kinds.find((x) => x.id === id) || { id, title: id, count: 0 };
-    const head = (id) => { const k = kind(id); return `<h2 class="hm-h"><a href="${href(id)}">${esc(k.title)}</a> <span class="num">${esc(nf.format(k.shown ?? k.count))}</span></h2>`; };
+    // Le nom de la catégorie et, à côté, le lien vers sa liste complète.
+    const head = (id) => {
+      const k = kind(id);
+      const all = (ALL[lang] || ALL.en).replace('{n}', nf.format(k.shown ?? k.count));
+      return `<div class="hm-head"><h2 class="hm-h"><a href="${href(id)}">${esc(k.title)}</a></h2><a class="hm-all" href="${href(id)}" aria-label="${esc(all)} ${esc(k.title)}">${esc(all)}<svg viewBox="0 0 8 12" width="7" height="11" aria-hidden="true"><path d="M1.5 1.5 6 6l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>`;
+    };
     // Une fiche à lire et, au-dessus, les icônes qui la changent. Toutes sont empilées dans la même case : rien ne bouge.
     const reader = (id, list, body) => (list.length ? `<section class="hm-read hm-${id}">${head(id)}
       <div class="hm-picks">${list.map((x, i) => `<button type="button" class="hm-pick${i ? '' : ' on'}" data-hmpick="${i}" aria-pressed="${i ? 'false' : 'true'}" aria-label="${esc(x.name)}" title="${esc(x.name)}">${img(x.icon, '')}</button>`).join('')}</div>

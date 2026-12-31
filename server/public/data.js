@@ -576,7 +576,7 @@ async function pageHome() {
       ${ME.validator ? `<p class="dx-revlink"><a class="btn small" href="/data/review">${esc(dt('reviewLink', { n: ME.pending || 0 }))}</a></p>` : ''}
     </section>
     <div id="dxResults"></div>
-    <div id="dxCats" class="hm">${DataHome.render(H, { locale: LOCALE })}${plannedHtml(I)}</div>
+    <div id="dxCats" class="hm">${DataHome.render(H, { locale: LOCALE, lang: LANG })}${plannedHtml(I)}</div>
     <section class="dx-devband"><h2 class="dx-h2">${esc(xt('devBand'))}</h2><p>${esc(xt('devBandSub'))}</p>
       <div class="dx-devbtns"><a class="btn" href="/api#data">${ICO.code} ${esc(xt('apiDoc'))}</a><a class="btn" href="${esc(I.pack.latest)}" download>${ICO.dl} ${esc(xt('dlAll'))}</a></div>
       <details class="dx-raw" id="raw"${location.hash === '#raw' ? ' open' : ''}><summary><b>${esc(xt('rawTables'))}</b> <span class="muted small">${esc(xt('rawTablesSub'))}</span></summary>
