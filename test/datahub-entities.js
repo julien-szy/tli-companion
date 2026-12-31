@@ -237,7 +237,7 @@ const { spawn } = require('child_process');
     // Images : adresses de notre site seulement, l'ancienne adresse répond encore.
     const gone = await fetch(base + '/image/UI/Nope_Icon.webp', { redirect: 'manual' });
     assert.strictEqual(gone.status, 404, 'image absente : pas de renvoi vers un autre site');
-    assert.ok(!/https:/.test((await fetch(base + '/data')).headers.get('content-security-policy')), 'images : ce site seulement');
+    assert.match((await fetch(base + '/data')).headers.get('content-security-policy') || '', /img-src 'self' data:;.*script-src 'self'/, 'images : ce site seulement');
     for (const p of ['/api/data/v1/entities/system/Craft', '/api/data/v1/entities/goods?limit=100', '/api/data/v1/entities/hero-trait?limit=100', '/data', '/data?k=goods', '/builddata.json', '/heroes.json', '/tob-icons.json', '/geardata.json', '/voidchart.json', '/extra_icons.json', '/systems/Tip.json', '/systems/Craft.json', '/tlidb-sections/Craft.json', '/pactprog/index.json', '/common.js', '/data.js', '/viewer.js', '/trees.js', '/pbuilds.js']) {
       const r = await fetch(base + p);
       assert.ok(r.status === 200 || p.startsWith('/pactprog'), `${p} : ${r.status}`);
