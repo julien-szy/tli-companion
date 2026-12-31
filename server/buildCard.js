@@ -87,7 +87,7 @@ const compact = (n) => {
   return u ? `${(n / u[0]).toFixed(n / u[0] >= 100 ? 0 : 2).replace(/\.?0+$/, '')}${u[1]}` : String(Math.round(n));
 };
 
-module.exports = function createCard({ PUBLIC_DIR, remotePortraits = process.env.TLI_CARD_REMOTE !== '0' } = {}) {
+module.exports = function createCard({ PUBLIC_DIR, remotePortraits = process.env.TLI_CARD_REMOTE === '1' } = {}) {
   const fontDir = path.join(PUBLIC_DIR, 'fonts');
   let fonts = null;
   const loadFonts = () => {

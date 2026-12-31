@@ -1,7 +1,7 @@
 // Complète notre copie des images de tlidb (server/public/tlidb/, non versionnée) avec toutes les images citées par
 // les données du site : tables de /data (server/datahub-seed) et fichiers .json de server/public. Ne télécharge que
 // ce qui manque, 4 à la fois, et met à jour tlidb/_manifest.json. Le serveur sert ensuite ces images lui-même
-// (/tlidb/...) ; celles qui manqueraient encore sont renvoyées vers cdn.tlidb.com (server.js).
+// (/image/...) ; une image absente donne une erreur 404 (plus de renvoi ailleurs).
 // Usage : node scripts/mirror-tlidb-icons.js   (puis envoyer les nouveaux fichiers sur le serveur)
 const fs = require('fs');
 const path = require('path');
@@ -10,7 +10,7 @@ const zlib = require('zlib');
 const root = path.join(__dirname, '..');
 const out = path.join(root, 'server', 'public', 'tlidb');
 const urls = new Set();
-const scan = (s) => { for (const m of s.matchAll(/https:\/\/cdn\.tlidb\.com\/([\w./%-]+?\.(?:webp|png|jpg))/g)) urls.add(m[1]); };
+const scan = (s) => { for (const m of s.matchAll(/https:\/\/(?:cdn\.tlidb\.com|tlicompanion\.com\/tlidb)\/([\w./%-]+?\.(?:webp|png|jpg))/g)) urls.add(m[1]); };
 const seed = path.join(root, 'server', 'datahub-seed');
 for (const f of fs.readdirSync(seed)) {
   const p = path.join(seed, f);
@@ -24,6 +24,12 @@ const scanLocal = (s) => { for (const m of s.matchAll(/["(]\/tlidb\/([\w./%-]+?\
 for (const f of fs.readdirSync(pub).filter((x) => x.endsWith('.json'))) { const s = fs.readFileSync(path.join(pub, f), 'utf8'); scan(s); scanLocal(s); }
 const sections = path.join(pub, 'tlidb-sections');
 if (fs.existsSync(sections)) for (const f of fs.readdirSync(sections).filter((x) => x.endsWith('.json'))) { const s = fs.readFileSync(path.join(sections, f), 'utf8'); scan(s); scanLocal(s); }
+
+// Pactspirits (pactprog) et objets de base du serveur ; une adresse déplacée compte sous son nouveau chemin.
+const prog = path.join(pub, 'pactprog');
+if (fs.existsSync(prog)) for (const f of fs.readdirSync(prog).filter((x) => x.endsWith('.json'))) { const s = fs.readFileSync(path.join(prog, f), 'utf8'); scan(s); scanLocal(s); }
+for (const f of ['goods_seed.json', 'item_names_seed.json', 'loot_pacts.json']) scan(fs.readFileSync(path.join(root, 'server', f), 'utf8'));
+for (const u of [...urls]) { const to = moved[decodeURIComponent(u)]; if (to) { urls.delete(u); urls.add(to); } }
 
 const manifestFile = path.join(out, '_manifest.json');
 let manifest = {};

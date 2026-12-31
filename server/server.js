@@ -1212,7 +1212,7 @@ function tlidbJson(pathname, data) {
 }
 const MIME = { '.woff2': 'font/woff2', '.woff': 'font/woff', '.txt': 'text/plain; charset=utf-8', '.webp': 'image/webp', '.json': 'application/json; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
 const SECURITY_HEADERS = {
-  'Content-Security-Policy': "default-src 'self'; img-src 'self' https://cdn.tlidb.com data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'",
   'Referrer-Policy': 'no-referrer',
 };
 // Visionneuse de builds (codes TOB1) : /v et les liens courts /b/<id>, voir buildView.js.
@@ -1410,11 +1410,7 @@ function serveStatic(req, res, pathname) {
   // Copie des images de tlidb (scripts mirror-tlidb.ts du TOB) : un chemin = une image, gardée en cache longtemps.
   const isTlidb = pathname.startsWith('/tlidb/');
   fs.readFile(file, (err, data) => {
-    // Image absente de notre copie (elle ne couvre que ce qu'utilisait le TOB) : renvoyée vers tlidb (CSP img-src l'accepte).
-    if (err && isTlidb && /^\/tlidb\/[\w./-]+\.(webp|png|jpg)$/.test(pathname) && !pathname.includes('..')) {
-      res.writeHead(302, { Location: 'https://cdn.tlidb.com/' + pathname.slice(7), 'Cache-Control': 'public, max-age=86400' });
-      return res.end();
-    }
+    // Image absente de notre copie : 404, jamais de renvoi vers un autre site (scripts/mirror-tlidb-icons.js la complète).
     if (err) return send(res, 404, 'not found');
     if (TLIDB_JSON.test(pathname)) data = tlidbJson(pathname, data);
     send(res, 200, data, {
