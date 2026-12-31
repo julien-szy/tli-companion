@@ -442,6 +442,13 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       }
       tx(() => {
         db.prepare('UPDATE hub_tables SET seed_hash = ? WHERE id = ?').run(it.hash, it.id);
+        // La source a encore changé : ses propositions qui attendaient pour cette table sont retirées, la nouvelle les
+        // remplace (comparée à la table en ligne, elle reprend tout ce qui diffère encore). Celles des joueurs restent.
+        for (const p of db.prepare("SELECT id FROM hub_proposals WHERE tbl = ? AND user_id = ? AND status = 'pending'").all(it.id, SYSTEM)) {
+          db.prepare("UPDATE hub_changes SET status = 'withdrawn', decided_at = ? WHERE proposal_id = ? AND status = 'pending'").run(now, p.id);
+          closeIfDone(p.id);
+          audit(SYSTEM, 'withdraw', it.id, { proposal: p.id, reason: 'source changed again' });
+        }
         if (!changes.length) return;
         const ref = seed.ref || {};
         const pid = createProposal({ userId: SYSTEM, tbl: it.id, kind: seed.kind, base: cur.version,

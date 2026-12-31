@@ -388,6 +388,16 @@ for (const [id, file] of [['probes', 'probe-effects.json'], ['compasses', 'compa
     for (const a of ['import', 'propose', 'accept', 'reject', 'withdraw', 'revert', 'validator-add']) assert.ok(acts.includes(a), `journal : ${a}`);
 
     // ---------- Source mise à jour : une proposition, rien d'écrasé ----------
+    // D'abord une première version, laissée en attente : la suivante la remplace (une seule à valider).
+    srv.kill();
+    await new Promise((res) => setTimeout(res, 300));
+    writeSeed([...skills, { id: '3', data: { id: 3, name: 'Blink v1', levels: [] } }]);
+    srv = await start();
+    const waiting = async () => ok(await call('GET', '/api/datahub/proposals', val), 'en attente').proposals;
+    const before = await waiting();
+    const firstSrc = before.filter((x) => x.by === 'Source update');
+    assert.strictEqual(firstSrc.length, 1, 'première proposition de la source');
+    const pPlayer = ok(await call('POST', '/api/datahub/proposals', bob, { table: 'skills', row: '1', path: ['levels', 0, 'dmg'], value: 11, kind: 'measured', source: 'Seen in game (tooltip)', reason: 'Wrong value at level 1' }), 'proposition d un joueur');
     srv.kill();
     await new Promise((res) => setTimeout(res, 300));
     writeSeed([
@@ -402,6 +412,10 @@ for (const [id, file] of [['probes', 'probe-effects.json'], ['compasses', 'compa
     assert.strictEqual(ok(await call('GET', '/api/data/v1/download/skills.json'), 'fichier refait').rows.find((x) => x.id === '2').label, 'Frost Nova');
     pending = ok(await call('GET', '/api/datahub/proposals', val), 'source').proposals.filter((x) => x.by === 'Source update');
     assert.strictEqual(pending.length, 1);
+    assert.notStrictEqual(pending[0].id, firstSrc[0].id, 'la nouvelle proposition remplace la première');
+    err(await call('POST', '/api/datahub/decide', val, { proposalId: firstSrc[0].id, decision: 'accept' }), 404, /no pending value/, 'première proposition retirée');
+    assert.ok((await waiting()).some((x) => x.id === pPlayer.id), 'celle du joueur attend toujours');
+    ok(await call('POST', `/api/datahub/proposals/${pPlayer.id}/withdraw`, bob), 'retirée par le joueur');
     const srcChanges = pending[0].changes;
     // Ligne 2 : la valeur 6 acceptée plus tôt reste (pas dans la source) ; la source change la ligne entière (nouveau champ).
     assert.deepStrictEqual(srcChanges.map((c) => [c.row, c.pathText]).sort(), [['2', '(row)'], ['3', '(row)']].sort());
