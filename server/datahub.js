@@ -1827,9 +1827,9 @@ ${searchA('Search a skill, a legendary, a talent… e.g. Chain Lightning')}
       out = out.replace('</head>', `<link rel="canonical" href="${h(SITE + pr.canon)}">\n<meta property="og:title" content="${h(t)}">\n${pr.desc ? `<meta property="og:description" content="${h(pr.desc)}">\n` : ''}${pr.image ? `<meta property="og:image" content="${h(/^https?:/.test(pr.image) ? pr.image : SITE + pr.image)}">\n` : ''}</head>`);
       out = out.replace('<main id="content"></main>', `<main id="content"><div class="dx-ssr" data-lang="${h(langOf(url.searchParams))}">${pr.html}</div></main>`);
     }
-    // Menu de gauche : sur toutes les pages d'un genre (?k=), pas sur l'accueil ni les tables brutes.
+    // Menu de gauche : sur l'accueil et toutes les pages d'un genre (?k=), pas sur les tables brutes.
     const q = url.searchParams;
-    if (url.pathname === '/data' && Entities.KINDS.includes(q.get('k'))) {
+    if (url.pathname === '/data' && (Entities.KINDS.includes(q.get('k')) || (!q.get('k') && !q.get('t')))) {
       const lang = langOf(q);
       out = out.replace('<div class="dx-shell"><nav id="dxNav" class="dl-nav" hidden></nav>', `<div class="dx-shell has-nav"><nav id="dxNav" class="dl-nav" data-lang="${h(lang)}">${DataLists.menu(Entities.nav(lang), { kind: q.get('k'), cat: q.get('cat'), type: q.get('type'), id: q.get('id') }, { lang })}</nav>`);
     }

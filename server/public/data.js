@@ -2070,7 +2070,7 @@ function skeleton() {
   return `<div class="skel-wrap"><section class="dx-home">${bar('420px', 34)}${bar('70%')}${bar('40%', 12)}${bar('720px', 44)}</section>${cardsk(9)}</div>`;
 }
 // La page que demande l'adresse.
-// Menu de gauche (data-lists.js) : sur toutes les pages d'un genre (?k=). Il reste en place d'une page à l'autre.
+// Menu de gauche (data-lists.js) : sur l'accueil et toutes les pages d'un genre (?k=). Il reste en place d'une page à l'autre.
 let NAVD = null;
 async function navShow(cur) {
   const box = $('dxNav');
@@ -2101,7 +2101,7 @@ async function route() {
   const q = new URLSearchParams(location.search);
   const k = q.get('k');
   const t = q.get('t');
-  navShow(k && KINDS.some((x) => x.id === k) ? { kind: k, cat: q.get('cat'), type: q.get('type'), id: q.get('id') } : null);
+  navShow(k && KINDS.some((x) => x.id === k) ? { kind: k, cat: q.get('cat'), type: q.get('type'), id: q.get('id') } : !k && !t ? {} : null);
   if (k && KINDS.some((x) => x.id === k)) {
     if (q.get('id')) await pageEntity(k, q.get('id'));
     else if (k === 'hero-trait' && q.get('tree')) await pageTree(q.get('tree'));
