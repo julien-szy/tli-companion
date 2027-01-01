@@ -84,6 +84,15 @@
 .bv-pub .pubwarn.in { border-color: color-mix(in srgb, var(--gain) 50%, var(--rule)); }
 .bv-pub .pubstate { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); flex-wrap: wrap; font-size: var(--fs-14); }
 .bv-pub .pubonly { margin: 0; }
+/* Encadré « rendre public » en haut de la page, pour l'auteur du build. */
+.bv-pub.bv-pubtop { display: flex; align-items: flex-start; flex-wrap: wrap; gap: var(--s-3); margin: 0 0 var(--s-4); padding: var(--s-4); background: var(--surface); border: var(--bw) solid var(--fe); border-radius: var(--r-2); }
+.bv-pubtop > svg { flex: none; width: 24px; height: 24px; color: var(--fe); }
+.bv-pubtop .txt { flex: 1 1 320px; min-width: 0; }
+.bv-pubtop h2 { margin: 0; font-size: var(--fs-17); }
+.bv-pubtop p { margin: var(--s-1) 0 0; color: var(--muted); font-size: var(--fs-14); }
+.bv-pubtop #bvPubBtns { margin: 0; align-self: center; }
+.bv-pubtop #bvPubBtns[hidden] { display: none; }
+.bv-pubtop .pubform { margin-top: var(--s-3); max-width: 560px; }
 .bv-pub .pubtag { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--gain); }
 
 /* Sommaire collant : onglets plats, comme la navigation de l'en-tête. */

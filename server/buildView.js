@@ -185,6 +185,9 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
   // Compte connecté qui a créé le lien sur /v (vide : anonyme, outil, ou lien antérieur). Seuls lui, la clé de
   // retrait et un admin peuvent rendre le build public.
   try { db.exec("ALTER TABLE build_views ADD COLUMN creator_id TEXT NOT NULL DEFAULT ''"); } catch { /* déjà là */ }
+  // Compte qui l'avait publié puis rendu privé lui-même : il peut le republier (un lien d'outil n'a pas de créateur).
+  // Vide si c'est un admin qui a retiré le build de la liste.
+  try { db.exec("ALTER TABLE build_views ADD COLUMN last_owner_id TEXT NOT NULL DEFAULT ''"); } catch { /* déjà là */ }
   // Vues de la page d'un build public (/b/<id>), pour le tri « populaires » de la liste : voir countView.
   try { db.exec('ALTER TABLE build_views ADD COLUMN views INTEGER NOT NULL DEFAULT 0'); } catch { /* déjà là */ }
   db.exec('CREATE INDEX IF NOT EXISTS build_views_public ON build_views (public_at)');
@@ -250,13 +253,14 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
   // Qui peut rendre un lien public : le compte qui l'a créé sur /v, qui donne sa clé de retrait (le navigateur qui l'a
   // créé, ou un outil qui la passe à son utilisateur), ou un admin. Un lien d'outil n'a pas de créateur : clé ou admin.
   const keyOk = (v, key) => !!(key && typeof key === 'string' && v.key_hash === sha256('bvkey:' + key));
-  const mayPublish = (v, userId, key) => !!userId && ((v.creator_id && v.creator_id === userId) || keyOk(v, key) || (Accounts && Accounts.isAdminId(userId)));
+  const isAuthor = (v, userId) => !!userId && (v.creator_id === userId || v.last_owner_id === userId);
+  const mayPublish = (v, userId, key) => !!userId && (isAuthor(v, userId) || keyOk(v, key) || (Accounts && Accounts.isAdminId(userId)));
   // Renommer un lien : son auteur (créateur, clé de retrait), le compte qui l'a rendu public, ou un admin. Titre vide
   // permis : la page montre alors le héros et la compétence.
-  const mayRename = (v, userId, key) => keyOk(v, key) || (!!userId && (v.creator_id === userId || (!!v.public_at && v.owner_id === userId) || !!(Accounts && Accounts.isAdminId(userId))));
+  const mayRename = (v, userId, key) => keyOk(v, key) || (!!userId && (isAuthor(v, userId) || (!!v.public_at && v.owner_id === userId) || !!(Accounts && Accounts.isAdminId(userId))));
   function rename(id, { title, key } = {}, userId) {
     if (typeof title !== 'string') throw new HttpError(400, 'title required');
-    const v = db.prepare('SELECT id, code, author, public_at, owner_id, key_hash, creator_id FROM build_views WHERE id = ?').get(id);
+    const v = db.prepare('SELECT id, code, author, public_at, owner_id, key_hash, creator_id, last_owner_id FROM build_views WHERE id = ?').get(id);
     if (!v) throw new HttpError(404, 'build not found');
     if (!mayRename(v, userId, key)) throw new HttpError(403, 'only the author of this link can rename it');
     const t = oneLine(title, 80);
@@ -269,7 +273,7 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
   // compte connecté (obligatoire), affiché comme auteur dans la liste. Déjà public : rien ne change (ni le compte).
   function publish(id, { title, key, editTitle } = {}, ownerId) {
     if (!ownerId) throw new HttpError(401, 'login required to make a build public');
-    const v = db.prepare('SELECT id, code, title, author, public_at, key_hash, creator_id FROM build_views WHERE id = ?').get(id);
+    const v = db.prepare('SELECT id, code, title, author, public_at, key_hash, creator_id, last_owner_id FROM build_views WHERE id = ?').get(id);
     if (!v) throw new HttpError(404, 'build not found');
     if (!mayPublish(v, ownerId, key)) throw new HttpError(403, 'only the author of this link can make it public');
     if (v.public_at) return { id, public: true, already: true };
@@ -278,13 +282,14 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     const d = decodeTob1(v.code);
     if (!d.ok) throw new HttpError(400, 'this link has no readable TOB1 code');
     const t = editTitle === true && typeof title === 'string' ? oneLine(title, 80) : v.title || oneLine(title, 80);
-    db.prepare('UPDATE build_views SET public_at = ?, owner_id = ?, listing = ?, title = ?, code_hash = ? WHERE id = ?')
+    db.prepare('UPDATE build_views SET public_at = ?, owner_id = ?, last_owner_id = \'\', listing = ?, title = ?, code_hash = ? WHERE id = ?')
       .run(Date.now(), String(ownerId), JSON.stringify(listingOf(d.build, isLegendary)), t, shareHash(v.code, t, v.author), id);
     pubList = null;
     return { id, public: true };
   }
-  function unpublish(id) {
-    const ok = db.prepare("UPDATE build_views SET public_at = NULL, owner_id = '', listing = '' WHERE id = ? AND public_at IS NOT NULL").run(id).changes > 0;
+  // userId : le compte qui le rend privé ; gardé si c'est celui qui l'avait publié.
+  function unpublish(id, userId = '') {
+    const ok = db.prepare("UPDATE build_views SET public_at = NULL, last_owner_id = CASE WHEN owner_id = ? THEN owner_id ELSE '' END, owner_id = '', listing = '' WHERE id = ? AND public_at IS NOT NULL").run(String(userId), id).changes > 0;
     if (ok) pubList = null;
     return ok;
   }
@@ -406,7 +411,7 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     const v = db.prepare('SELECT owner_id, public_at FROM build_views WHERE id = ?').get(m[1]);
     if (!v || !v.public_at) throw new HttpError(404, 'not a public build');
     if (v.owner_id !== me.id && !Accounts.isAdminId(me.id)) throw new HttpError(403, 'only the account that made it public (or an admin) can make it private');
-    unpublish(m[1]);
+    unpublish(m[1], me.id);
     return { id: m[1], public: false };
   });
 
@@ -432,11 +437,11 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
   // d'affichable (partage du TOB sans code TOB1).
   function lookup(id) {
     if (!ID_RE.test(id)) return null;
-    const v = db.prepare('SELECT id, code, title, author, summary, created_at, public_at, owner_id, creator_id, source FROM build_views WHERE id = ?').get(id);
+    const v = db.prepare('SELECT id, code, title, author, summary, created_at, public_at, owner_id, creator_id, last_owner_id, source FROM build_views WHERE id = ?').get(id);
     if (v) {
       let summary = {};
       try { summary = JSON.parse(v.summary); } catch { /* vide */ }
-      return { id, source: 'view', code: v.code, title: v.title, author: v.author, summary, created_at: v.created_at, public_at: v.public_at || null, owner_id: v.owner_id || '', creator_id: v.creator_id || '', tool: v.source || '' };
+      return { id, source: 'view', code: v.code, title: v.title, author: v.author, summary, created_at: v.created_at, public_at: v.public_at || null, owner_id: v.owner_id || '', creator_id: v.creator_id || '', last_owner_id: v.last_owner_id || '', tool: v.source || '' };
     }
     const t = TobShare && TobShare.get(id);
     if (!t) return null;
@@ -449,16 +454,16 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     const r = lookup(m[1]);
     if (!r) throw new HttpError(404, 'build not found');
     // public : dans la liste /b ; canUnpublish : le compte connecté l'a publié, ou est admin. canPublish : le compte
-    // connecté a créé ce lien, ou est admin (le navigateur qui garde la clé de retrait peut aussi le publier) ;
+    // connecté a créé ce lien, l'avait publié, ou est admin ; isAuthor : pareil sans les admins (le navigateur qui garde la clé de retrait peut aussi le publier) ;
     // byTool : lien créé par un outil (pas de créateur : clé ou admin). account : le compte connecté ({ name }) ou
     // null, pour que la page n'appelle pas /api/me (401 pour un visiteur sans compte) avant de proposer la publication.
     const me = Accounts ? Accounts.authOptional(req) : null;
     const canUnpublish = !!(r.public_at && me && ((r.owner_id && r.owner_id === me.id) || Accounts.isAdminId(me.id)));
-    const canPublish = !!(r.source === 'view' && !r.public_at && me && ((r.creator_id && r.creator_id === me.id) || Accounts.isAdminId(me.id)));
+    const canPublish = !!(r.source === 'view' && !r.public_at && me && (isAuthor(r, me.id) || Accounts.isAdminId(me.id)));
     // canRename : le compte connecté peut changer le titre (le navigateur qui garde la clé de retrait aussi).
     const canRename = r.source === 'view' && !!me && mayRename(r, me.id);
     return { id: r.id, source: r.source, code: r.code, title: r.title, author: r.author, created_at: r.created_at, public: !!r.public_at, publishedAt: r.public_at || null,
-      mine: !!(me && r.public_at && r.owner_id === me.id), canUnpublish, canPublish, canRename, byTool: !!r.tool, account: me ? { name: String(me.name || '') } : null };
+      mine: !!(me && r.public_at && r.owner_id === me.id), canUnpublish, canPublish, isAuthor: !!me && isAuthor(r, me.id), canRename, byTool: !!r.tool, account: me ? { name: String(me.name || '') } : null };
   });
 
   // Icône du héros pour l'aperçu (arbre de traits → icône du trait de base, copie /tlidb/ de builddata.json).

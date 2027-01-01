@@ -493,6 +493,19 @@ const BUILD = {
     r = await api('/api/public/v1/builds', { method: 'POST', body: { code: encode({ ...BUILD, character_level: 66 }), public: true }, headers: KEY, ip: '10.3.0.3' });
     assert.deepStrictEqual([r.status, (await r.json()).reason], [400, 'public-needs-login'], 'API : public: true toujours refusé');
 
+    // Publié avec la clé, remis en privé par ce compte : il le republie sans la clé (lien d'outil, donc sans créateur).
+    const act = (id, what, user) => as(`/api/v/${id}/${what}`, user, { method: 'POST', body: {}, ip: '10.3.0.7' });
+    assert.ok((await act(t2.id, 'unpublish', 'bob')).ok, 'lien d outil : remis en privé');
+    jt = await infoAs(t2.id, 'bob');
+    assert.deepStrictEqual([jt.public, jt.canPublish, jt.isAuthor, jt.canRename, 'last_owner_id' in jt], [false, true, true, true, false], 'celui qui l avait publié peut le republier');
+    assert.deepStrictEqual([(await infoAs(t2.id, 'alice')).canPublish, (await act(t2.id, 'publish', 'alice')).status], [false, 403], 'pas un autre compte');
+    assert.strictEqual((await infoAs(t2.id, 'bvadmin')).isAuthor, false, 'admin : pas l auteur');
+    assert.ok((await act(t2.id, 'publish', 'bob')).ok, 'republié sans clé');
+    // Retiré de la liste par un admin : le compte n'est pas gardé.
+    assert.ok((await act(t2.id, 'unpublish', 'bvadmin')).ok, 'retiré par un admin');
+    assert.strictEqual((await infoAs(t2.id, 'bob')).canPublish, false, 'pas republiable sans la clé');
+    assert.ok((await pubAs(t2.id, 'bob', { key: t2.deleteKey })).ok, 'avec la clé, si');
+
     // ---- Renommer : créateur, clé, compte qui a publié ou admin ----
     const renAs = (id, user, body) => as(`/api/v/${id}/rename`, user, { method: 'POST', body, ip: '10.3.0.4' });
     assert.deepStrictEqual([(await infoAs(sA.id, 'alice')).canRename, (await infoAs(sA.id, 'bob')).canRename, (await infoAs(sA.id, null)).canRename, (await infoAs(sA.id, 'bvadmin')).canRename], [true, false, false, true], 'canRename');
