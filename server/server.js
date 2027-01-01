@@ -1476,7 +1476,7 @@ const server = http.createServer(async (req, res) => {
   } catch (e) {
     const status = e.status || 400;
     if (!e.status) console.error(new Date().toISOString(), req.method, url.pathname, e);
-    send(res, status, { error: e.message || 'error' });
+    send(res, status, { error: e.message || 'error', ...(e.reason ? { reason: e.reason } : {}) });
   }
 });
 

@@ -41,6 +41,23 @@
 .bv-ren { margin-bottom: var(--s-1); }
 .bv-ren .linkbtn { margin-top: 0; }
 .bv-ren .renform { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-2) 0; max-width: 560px; }
+.bv-ren { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); }
+.bv-ren > form { flex: 1 1 100%; }
+.bv-ren .updform textarea { flex: 1 1 100%; min-height: 84px; font: var(--fs-12)/1.45 var(--f-code); }
+.bv-ren .updform input { flex: 1 1 100%; }
+.bv-ren .updform p { flex: 1 1 100%; margin: 0; }
+/* Versions d'un build : la plus récente en haut. */
+.bv-old { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); margin: 0 0 var(--s-4); padding: var(--s-3) var(--s-4); background: var(--surface); border: var(--bw) solid var(--fe); border-radius: var(--r-2); }
+.bv-vers { list-style: none; margin: 0; padding: 0 0 var(--s-2); }
+.bv-vers > li { padding: var(--s-3) 0; border-top: var(--bw) solid var(--rule); }
+.bv-vers > li:first-child { border-top: 0; padding-top: 0; }
+.ver-h { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); }
+.ver-k { display: inline-flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); font-size: var(--fs-14); font-variant-numeric: tabular-nums; }
+.ver-a { display: inline-flex; align-items: center; gap: var(--s-3); margin-left: auto; }
+.ver-note { margin: var(--s-2) 0 0; }
+.ver-ch { list-style: none; margin: var(--s-2) 0 0; padding: 0; font-size: var(--fs-14); line-height: 1.5; }
+.bv-vers .gain { color: var(--gain); }
+.bv-vers .lost { color: var(--loss); }
 .bv-ren .renform input { flex: 1 1 220px; min-width: 0; }
 .bv-id .hsub { font-size: var(--fs-17); font-weight: 600; }
 .bv-id .lvl { font: 600 var(--fs-17)/1 var(--f-num); color: var(--muted); margin-left: var(--s-1); }

@@ -403,6 +403,14 @@ openUrl(link.url);</code></pre>
   <pre><code>const viewerUrl = 'https://tlicompanion.com/v#' + tob1Code;</code></pre>
   <p>Browsers accept long links (a real build is about 10,000 characters), but some chat apps cut them: for a link to post, create one with the API above. <code>/v?b=&lt;id&gt;</code> and <code>/v#b=&lt;id&gt;</code> also open the short link <code>/b/&lt;id&gt;</code>.</p>
 
+  <h3 id="builds-update">Update a link</h3>
+  <ul>
+    <li><code>POST https://tlicompanion.com/api/public/v1/builds/&lt;id&gt;/versions</code> with <code>{ "code": "TOB1:…", "note": "…" }</code> and the <code>deleteKey</code> in an <code>X-Delete-Key</code> header. <code>note</code> is optional (200 characters).</li>
+    <li>The link stays the same and shows the new code. Older versions stay visible: <code>/b/&lt;id&gt;?v=1</code>, and <code>/b/&lt;id&gt;.tob1?v=1</code> for the code alone.</li>
+    <li>Returns <code>201</code>: <code>{ "id": "abcd1234", "version": 2, "versions": 2, "url": "…", "raw": "…" }</code>.</li>
+    <li>Errors: <code>403</code> wrong <code>deleteKey</code>; <code>404</code> unknown id; <code>409</code> same code as the current version (<code>same-code</code>) or 50 versions already (<code>too-many-versions</code>); <code>429</code> more than 30 updates per hour per IP without a tool key.</li>
+  </ul>
+
   <h3 id="builds-remove">Remove a link</h3>
   <ul>
     <li><code>DELETE https://tlicompanion.com/api/public/v1/builds/&lt;id&gt;</code> with the <code>deleteKey</code> in an <code>X-Delete-Key</code> header or a JSON body <code>{ "deleteKey": "…" }</code>.</li>
@@ -769,6 +777,14 @@ openUrl(link.url);</code></pre>
   <p>Pour montrer un build sans rien stocker, fais un lien vers <code>https://tlicompanion.com/v#</code> suivi du code. Ce qui suit <code>#</code> ne quitte jamais le navigateur : le build est décodé et affiché sur la page, et la personne peut quand même cliquer sur « Partager » pour avoir un lien court.</p>
   <pre><code>const viewerUrl = 'https://tlicompanion.com/v#' + tob1Code;</code></pre>
   <p>Les navigateurs acceptent les longs liens (un vrai build fait environ 10 000 caractères), mais certaines messageries les coupent : pour un lien à publier, crée-le avec l'API ci-dessus. <code>/v?b=&lt;id&gt;</code> et <code>/v#b=&lt;id&gt;</code> ouvrent aussi le lien court <code>/b/&lt;id&gt;</code>.</p>
+
+  <h3 id="builds-update-fr">Mettre à jour un lien</h3>
+  <ul>
+    <li><code>POST https://tlicompanion.com/api/public/v1/builds/&lt;id&gt;/versions</code> avec <code>{ "code": "TOB1:…", "note": "…" }</code> et la <code>deleteKey</code> dans un en-tête <code>X-Delete-Key</code>. <code>note</code> est facultative (200 caractères).</li>
+    <li>Le lien reste le même et montre le nouveau code. Les anciennes versions restent visibles : <code>/b/&lt;id&gt;?v=1</code>, et <code>/b/&lt;id&gt;.tob1?v=1</code> pour le code seul.</li>
+    <li>Réponse <code>201</code> : <code>{ "id": "abcd1234", "version": 2, "versions": 2, "url": "…", "raw": "…" }</code>.</li>
+    <li>Erreurs : <code>403</code> mauvaise <code>deleteKey</code> ; <code>404</code> id inconnu ; <code>409</code> même code que la version actuelle (<code>same-code</code>) ou déjà 50 versions (<code>too-many-versions</code>) ; <code>429</code> plus de 30 mises à jour par heure et par IP sans clé d'outil.</li>
+  </ul>
 
   <h3 id="builds-remove-fr">Retirer un lien</h3>
   <ul>

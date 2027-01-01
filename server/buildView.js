@@ -14,6 +14,7 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const createCard = require('./buildCard');
+const createVersions = require('./buildVersions');
 
 const ID_RE = /^[A-Za-z0-9]{8}$/;
 const TAG = 'TOB1:';
@@ -190,6 +191,9 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
   try { db.exec("ALTER TABLE build_views ADD COLUMN last_owner_id TEXT NOT NULL DEFAULT ''"); } catch { /* déjà là */ }
   // Vues de la page d'un build public (/b/<id>), pour le tri « populaires » de la liste : voir countView.
   try { db.exec('ALTER TABLE build_views ADD COLUMN views INTEGER NOT NULL DEFAULT 0'); } catch { /* déjà là */ }
+  // Dernière mise à jour par l'auteur (NULL : jamais), voir buildVersions.js.
+  try { db.exec('ALTER TABLE build_views ADD COLUMN updated_at INTEGER'); } catch { /* déjà là */ }
+  const Versions = createVersions({ db, decodeTob1, summaryOf, wornItems });
   db.exec('CREATE INDEX IF NOT EXISTS build_views_public ON build_views (public_at)');
   db.exec('CREATE INDEX IF NOT EXISTS build_views_hash ON build_views (code_hash)');
   db.exec('CREATE INDEX IF NOT EXISTS build_views_created ON build_views (created_at)');
@@ -236,7 +240,7 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
   }
   const unshare = (id, key) => {
     const ok = db.prepare('DELETE FROM build_views WHERE id = ? AND key_hash = ?').run(id, sha256('bvkey:' + String(key || ''))).changes > 0;
-    if (ok) pubList = null;
+    if (ok) { Versions.removeAll(id); pubList = null; }
     return ok;
   };
 
@@ -287,6 +291,39 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     pubList = null;
     return { id, public: true };
   }
+  // Mettre à jour (nouvelle version) ou supprimer une ancienne version : l'auteur, sa clé, ou le compte qui l'a rendu
+  // public. Pas les admins : ce n'est pas leur build.
+  const mayUpdate = (v, userId, key) => keyOk(v, key) || isAuthor(v, userId) || (!!userId && !!v.public_at && v.owner_id === userId);
+  const transaction = (fn) => { db.exec('BEGIN IMMEDIATE'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } };
+  const updatable = (id, key, userId) => {
+    const v = db.prepare('SELECT id, code, title, author, created_at, public_at, owner_id, key_hash, creator_id, last_owner_id FROM build_views WHERE id = ?').get(id);
+    if (!v) throw new HttpError(404, 'build not found');
+    if (!mayUpdate(v, userId, key)) throw new HttpError(403, 'only the author of this link can update it');
+    return v;
+  };
+  function update(id, { code, note, key } = {}, userId, { strict = false } = {}) {
+    const v = updatable(id, key, userId);
+    const d = decodeTob1(code);
+    if (!d.ok) throw Object.assign(new HttpError(400, `invalid TOB1 code: ${REASONS[d.error] || d.error}`), { reason: d.error });
+    if (strict && !d.strict) throw Object.assign(new HttpError(400, `invalid TOB1 code: ${REASONS['bad-length']}`), { reason: 'bad-length' });
+    if (d.code === v.code) throw Object.assign(new HttpError(409, 'this is already the current version'), { reason: 'same-code' });
+    if (Versions.count(id) >= Versions.MAX_VERSIONS) throw Object.assign(new HttpError(409, `a build keeps ${Versions.MAX_VERSIONS} versions at most: delete an old one first`), { reason: 'too-many-versions' });
+    const n = transaction(() => {
+      const x = Versions.add(v, d, oneLine(note, 200));
+      db.prepare('UPDATE build_views SET code = ?, code_hash = ?, summary = ?, listing = ?, updated_at = ? WHERE id = ?')
+        .run(d.code, shareHash(d.code, v.title, v.author), JSON.stringify(summaryOf(d.build)), v.public_at ? JSON.stringify(listingOf(d.build, isLegendary)) : '', Date.now(), id);
+      return x;
+    });
+    pubList = null;
+    return { id, version: n, versions: Versions.count(id) };
+  }
+  function removeVersion(id, { n, key } = {}, userId) {
+    updatable(id, key, userId);
+    if (!Number.isInteger(n)) throw new HttpError(400, 'n: version number');
+    if (n === Versions.last(id)) throw new HttpError(409, 'the current version cannot be deleted');
+    if (!transaction(() => Versions.remove(id, n))) throw new HttpError(404, 'version not found');
+    return { id, deleted: n, versions: Versions.count(id) };
+  }
   // userId : le compte qui le rend privé ; gardé si c'est celui qui l'avait publié.
   function unpublish(id, userId = '') {
     const ok = db.prepare("UPDATE build_views SET public_at = NULL, last_owner_id = CASE WHEN owner_id = ? THEN owner_id ELSE '' END, owner_id = '', listing = '' WHERE id = ? AND public_at IS NOT NULL").run(String(userId), id).changes > 0;
@@ -302,7 +339,7 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     pubAt = Date.now();
     const seasons = seasonTable();
     const current = seasonAt(seasons, Date.now());
-    pubList = db.prepare(`SELECT v.id, v.title, COALESCE(u.name, '') author, v.public_at, v.created_at, v.views, v.listing FROM build_views v LEFT JOIN users u ON u.id = v.owner_id
+    pubList = db.prepare(`SELECT v.id, v.title, COALESCE(u.name, '') author, v.public_at, v.created_at, v.updated_at, v.views, v.listing FROM build_views v LEFT JOIN users u ON u.id = v.owner_id
       WHERE v.public_at IS NOT NULL ORDER BY v.public_at DESC`).all().map((r) => {
       let l = {};
       try { l = JSON.parse(r.listing) || {}; } catch { /* vide */ }
@@ -310,7 +347,7 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
         id: r.id, title: r.title, author: r.author, date: r.public_at, hero: l.hero || '', heroTitle: l.heroTitle || '', tree: l.tree || '',
         level: Number.isInteger(l.level) ? l.level : null, skill: l.skill || '', dps: Number.isFinite(l.dps) ? l.dps : null,
         items: Array.isArray(l.items) ? l.items : [], skills: Array.isArray(l.skills) ? l.skills : [], traits: Array.isArray(l.traits) ? l.traits : [],
-        views: r.views || 0, created: r.created_at, season: seasonAt(seasons, r.created_at || r.public_at), tob: typeof l.tob === 'string' ? l.tob : '',
+        views: r.views || 0, created: r.created_at, updated: r.updated_at || null, season: seasonAt(seasons, r.updated_at || r.created_at || r.public_at), tob: typeof l.tob === 'string' ? l.tob : '',
       };
     }).map((x) => ({ ...x, oldSeason: current != null && x.season !== current }));
     pubList.season = current;
@@ -402,6 +439,19 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     const b = await readJson(req, 4096);
     return rename(m[1], b || {}, me ? me.id : '');
   });
+  // Nouvelle version : { code, note?, key? }. Supprimer une ancienne : { n, key? }. Sans compte, il faut la clé.
+  route('POST', /^\/api\/v\/([A-Za-z0-9]{8})\/version$/, async (req, url, m) => {
+    if (!originOk(req)) throw new HttpError(403, 'bad origin');
+    rateLimit('bvver:' + clientIp(req), 30, 3600000);
+    const me = Accounts && Accounts.authOptional(req);
+    return update(m[1], (await readJson(req, MAX_CODE + 4096)) || {}, me ? me.id : '');
+  });
+  route('POST', /^\/api\/v\/([A-Za-z0-9]{8})\/version\/delete$/, async (req, url, m) => {
+    if (!originOk(req)) throw new HttpError(403, 'bad origin');
+    rateLimit('bvverdel:' + clientIp(req), 60, 3600000);
+    const me = Accounts && Accounts.authOptional(req);
+    return removeVersion(m[1], (await readJson(req, 4096)) || {}, me ? me.id : '');
+  });
   // Rendre privé : seulement le compte qui l'a publié, ou un admin.
   route('POST', /^\/api\/v\/([A-Za-z0-9]{8})\/unpublish$/, async (req, url, m) => {
     if (!originOk(req)) throw new HttpError(403, 'bad origin');
@@ -461,8 +511,19 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     const canUnpublish = !!(r.public_at && me && ((r.owner_id && r.owner_id === me.id) || Accounts.isAdminId(me.id)));
     const canPublish = !!(r.source === 'view' && !r.public_at && me && (isAuthor(r, me.id) || Accounts.isAdminId(me.id)));
     // canRename : le compte connecté peut changer le titre (le navigateur qui garde la clé de retrait aussi).
+    // versions : historique (vide si jamais mis à jour). ?v=<n> : le code de cette version ; version : celle renvoyée.
+    const versions = r.source === 'view' ? Versions.list(r.id) : [];
+    const latest = versions.length ? versions[0].n : 1;
+    const q = url.searchParams.get('v');
+    let version = latest, code = r.code;
+    if (q != null && q !== '' && Number(q) !== latest) {
+      const old = /^\d{1,6}$/.test(q) && r.source === 'view' ? Versions.get(r.id, Number(q)) : null;
+      if (!old) throw new HttpError(404, 'version not found');
+      version = old.n; code = old.code;
+    }
+    const canUpdate = r.source === 'view' && !!me && mayUpdate(r, me.id);
     const canRename = r.source === 'view' && !!me && mayRename(r, me.id);
-    return { id: r.id, source: r.source, code: r.code, title: r.title, author: r.author, created_at: r.created_at, public: !!r.public_at, publishedAt: r.public_at || null,
+    return { id: r.id, source: r.source, code, version, latest, versions, canUpdate, title: r.title, author: r.author, created_at: r.created_at, public: !!r.public_at, publishedAt: r.public_at || null,
       mine: !!(me && r.public_at && r.owner_id === me.id), canUnpublish, canPublish, isAuthor: !!me && isAuthor(r, me.id), canRename, byTool: !!r.tool, account: me ? { name: String(me.name || '') } : null };
   });
 
@@ -601,8 +662,9 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
   });
   async function handleApi(req, res, url) {
     const create = url.pathname === '/api/public/v1/builds';
+    const ver = /^\/api\/public\/v1\/builds\/([A-Za-z0-9]{8})\/versions$/.exec(url.pathname);
     const del = /^\/api\/public\/v1\/builds\/([A-Za-z0-9]{8})$/.exec(url.pathname);
-    if (!create && !(del && (req.method === 'DELETE' || req.method === 'OPTIONS'))) return false;
+    if (!create && !ver && !(del && (req.method === 'DELETE' || req.method === 'OPTIONS'))) return false;
     // /api/public/v1/builds : liste (GET) et création (POST) ; …/builds/<id> : retrait (DELETE) seulement.
     const cors = create ? { ...API_CORS, 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' } : API_CORS;
     const json = (status, body, extra = {}) => {
@@ -611,6 +673,22 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     };
     if (req.method === 'OPTIONS') { res.writeHead(204, cors); res.end(); return true; }
     try {
+      // Nouvelle version d'un lien : { code, note? } et la clé de retrait dans X-Delete-Key (ou deleteKey).
+      if (ver) {
+        if (req.method !== 'POST') return json(405, { error: 'method not allowed: POST a TOB1 code' }, { Allow: 'POST, OPTIONS' }), true;
+        const k = req.headers.authorization ? PriceTools.anyKey(req) : null;
+        if (k) rateLimit('bvapi:key:' + k.id, 600, 3600000);
+        else rateLimit('bvver:' + clientIp(req), 30, 3600000);
+        let body;
+        try { body = JSON.parse(await readBody(req, MAX_CODE + 8192)); } catch (e) { if (e.status) throw e; }
+        if (!body || typeof body !== 'object') throw new HttpError(400, 'invalid JSON: send { "code": "TOB1:…" }');
+        if (typeof body.code !== 'string' || !body.code.trim()) throw Object.assign(new HttpError(400, 'code required: a TOB1 code'), { reason: 'no-code' });
+        if (body.note != null && typeof body.note !== 'string') throw new HttpError(400, 'note: text');
+        const key = String(req.headers['x-delete-key'] || body.deleteKey || '');
+        if (!key) throw new HttpError(400, 'deleteKey required: X-Delete-Key header or JSON { "deleteKey": "…" }');
+        const r = update(ver[1], { code: body.code, note: body.note, key }, '', { strict: true });
+        return json(201, { ...r, url: `${SITE}/b/${r.id}`, raw: `${SITE}/b/${r.id}.tob1` }), true;
+      }
       if (create) {
         // Liste des builds publics (filtres : voir queryPublic), 120 par minute et par IP.
         if (req.method === 'GET' || req.method === 'HEAD') {
@@ -670,6 +748,13 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     const r = lookup(m[1] || m[2]);
     if (!r) { text(404, 'unknown build, or removed by its author\n', { 'Cache-Control': 'no-store' }); return true; }
     if (!r.code) { text(404, 'this build was shared from the TOB planner without a TOB1 code\n', { 'Cache-Control': 'no-store' }); return true; }
+    // ?v=<n> : une version précise.
+    const q = url.searchParams.get('v');
+    if (q != null && q !== '') {
+      const old = /^\d{1,6}$/.test(q) ? Versions.get(r.id, Number(q)) : null;
+      if (old) r.code = old.code;
+      else if (!(q === '1' && !Versions.count(r.id))) { text(404, 'unknown version\n', { 'Cache-Control': 'no-store' }); return true; }
+    }
     const etag = '"' + sha256('bvraw:' + r.code).slice(0, 32) + '"';
     const cache = { ETag: etag, 'Cache-Control': 'public, max-age=300' };
     if (String(req.headers['if-none-match'] || '').split(',').map((x) => x.trim()).includes(etag)) { res.writeHead(304, { ...RAW_CORS, ...cache }); res.end(); return true; }

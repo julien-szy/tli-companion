@@ -27,7 +27,7 @@ const bi = (k) => `<svg class="bi" viewBox="0 0 24 24" fill="none" stroke="curre
 
 const VS = {
   en: {
-    publish: 'Make this build public', pubTitle: 'Make this build public', isPublic: 'Public build', seeList: 'See the public builds', pubConfirm: 'Make it public', cancel: 'Cancel', unpublish: 'Make private', unpubConfirm: 'Make this build private? It leaves the public list; the link keeps working.', pubErr: 'Could not make it public', pubOnlyAuthor: 'Only the author of this link can make it public.', pubTop: 'Share this build with everyone', pubTopText: 'Right now, only people with the link can see it. Make it public to add it to the Builds list.', pubLater: 'Not now', rename: 'Rename', nameF: 'Build name', save: 'Save', renErr: 'Could not rename the build',
+    publish: 'Make this build public', pubTitle: 'Make this build public', isPublic: 'Public build', seeList: 'See the public builds', pubConfirm: 'Make it public', cancel: 'Cancel', unpublish: 'Make private', unpubConfirm: 'Make this build private? It leaves the public list; the link keeps working.', pubErr: 'Could not make it public', pubOnlyAuthor: 'Only the author of this link can make it public.', pubTop: 'Share this build with everyone', pubTopText: 'Right now, only people with the link can see it. Make it public to add it to the Builds list.', pubLater: 'Not now', rename: 'Rename', upd: 'Update this build', updTitle: 'Paste the new TOB1 code', updNote: 'What changed? (optional)', updHint: 'The link stays the same. Everyone who has it can also see the older versions.', updGo: 'Save this version', updErr: 'Could not update the build', updSame: 'This is already the current version.', updFull: 'This build has 50 versions, the maximum. Delete an old one first.', versions: 'Versions', verN: 'Version {n}', verCur: 'current', verInfo: 'Version {n}, updated {d}', verOld: 'You are looking at version {n}, from {d}.', verBack: 'See the current version', verFirst: 'First version', verNone: 'Nothing visible changed', verStats: 'New stats', verSup: 'New supports', verMod: 'changed', verShown: 'shown', verSee: 'View', verDel: 'Delete', verDelQ: 'Delete version {n}? This cannot be undone.', verDelErr: 'Could not delete this version', nameF: 'Build name', save: 'Save', renErr: 'Could not rename the build',
     pubWarnIn: 'It will appear in the public Builds list under your account name ({n}). You can make it private again at any time, from this page.', pubLogin: 'Log in to make this build public: public builds are tied to an account, which can make them private again.', login: 'Log in',
     pasteTitle: 'Build viewer', pasteSub: 'Paste a TOB1 build code (TorchOfBuilding, tli-dps-calc) to see the whole build. You get a short link to share right away.',
     pastePh: 'TOB1:… or https://tlicompanion.com/b/…', view: 'View the build', bad: 'This is not a TOB1 build code', badWhy: { 'not-tob1': 'it must start with “TOB1:”', 'too-long': 'it is longer than 256K characters', 'bad-base64': 'it has characters a TOB1 code never has', 'too-short': 'it is too short', 'too-large': 'the build is too large', 'bad-zlib': 'it is cut or damaged', 'bad-json': 'it is damaged', 'not-object': 'it holds no build', 'not-a-build': 'it holds no build' },
@@ -45,7 +45,7 @@ const VS = {
     none: 'nothing', lines: '{n} lines', level: 'level {n}', active10: '{n}/10 active', corroded: 'Corroded', lvl: { B: 'Basic craft affix', A: 'Advanced craft affix', U: 'Ultimate craft affix' }, corrLegend: 'corroded mod', viewGame: 'In-game view', viewList: 'List view', gearHint: 'Hover an item to see it; click to pin it.', summary: 'Summary', sumHero: 'Hero', sumLevel: 'Level', sumLegs: 'Legendaries worn', sumCorr: 'Corroded mods', sumEnemy: 'Enemy (config)', sumFlags: 'Conditions on', sumLoadout: 'Loadout', sec: { base: 'Base', prefix: 'Prefixes', suffix: 'Suffixes', legendary: 'Legendary affixes', tower: 'Tower Sequence', blend: 'Blending', mutation: 'Mutation', organ: 'Organ' },
   },
   fr: {
-    publish: 'Rendre ce build public', pubTitle: 'Rendre ce build public', isPublic: 'Build public', seeList: 'Voir les builds publics', pubConfirm: 'Le rendre public', cancel: 'Annuler', unpublish: 'Rendre privé', unpubConfirm: 'Rendre ce build privé ? Il quitte la liste publique ; le lien marche toujours.', pubErr: 'Impossible de le rendre public', pubOnlyAuthor: 'Seul l’auteur de ce lien peut le rendre public.', pubTop: 'Partager ce build avec tout le monde', pubTopText: 'Pour l’instant, seuls ceux qui ont le lien peuvent le voir. Rends-le public pour l’ajouter à la liste des builds.', pubLater: 'Pas maintenant', rename: 'Renommer', nameF: 'Nom du build', save: 'Enregistrer', renErr: 'Impossible de renommer le build',
+    publish: 'Rendre ce build public', pubTitle: 'Rendre ce build public', isPublic: 'Build public', seeList: 'Voir les builds publics', pubConfirm: 'Le rendre public', cancel: 'Annuler', unpublish: 'Rendre privé', unpubConfirm: 'Rendre ce build privé ? Il quitte la liste publique ; le lien marche toujours.', pubErr: 'Impossible de le rendre public', pubOnlyAuthor: 'Seul l’auteur de ce lien peut le rendre public.', pubTop: 'Partager ce build avec tout le monde', pubTopText: 'Pour l’instant, seuls ceux qui ont le lien peuvent le voir. Rends-le public pour l’ajouter à la liste des builds.', pubLater: 'Pas maintenant', rename: 'Renommer', upd: 'Mettre à jour ce build', updTitle: 'Colle le nouveau code TOB1', updNote: 'Qu’est-ce qui change ? (facultatif)', updHint: 'Le lien reste le même. Tous ceux qui l’ont peuvent aussi voir les anciennes versions.', updGo: 'Enregistrer cette version', updErr: 'Impossible de mettre à jour le build', updSame: 'C’est déjà la version actuelle.', updFull: 'Ce build a 50 versions, le maximum. Supprimes-en une ancienne d’abord.', versions: 'Versions', verN: 'Version {n}', verCur: 'actuelle', verInfo: 'Version {n}, mise à jour le {d}', verOld: 'Tu regardes la version {n}, du {d}.', verBack: 'Voir la version actuelle', verFirst: 'Première version', verNone: 'Aucun changement visible', verStats: 'Nouvelles stats', verSup: 'Nouveaux soutiens', verMod: 'modifié', verShown: 'affichée', verSee: 'Voir', verDel: 'Supprimer', verDelQ: 'Supprimer la version {n} ? C’est définitif.', verDelErr: 'Impossible de supprimer cette version', nameF: 'Nom du build', save: 'Enregistrer', renErr: 'Impossible de renommer le build',
     pubWarnIn: 'Il apparaîtra dans la liste publique des builds sous le nom de ton compte ({n}). Tu pourras le rendre privé à tout moment, depuis cette page.', pubLogin: 'Connecte-toi pour rendre ce build public : un build public est lié à un compte, qui peut le rendre privé.', login: 'Se connecter',
     pasteTitle: 'Visionneuse de builds', pasteSub: 'Colle un code de build TOB1 (TorchOfBuilding, tli-dps-calc) pour voir tout le build. Tu obtiens tout de suite un lien court à partager.',
     pastePh: 'TOB1:… ou https://tlicompanion.com/b/…', view: 'Voir le build', bad: "Ce n'est pas un code de build TOB1", badWhy: { 'not-tob1': 'il doit commencer par « TOB1: »', 'too-long': 'il dépasse 256K caractères', 'bad-base64': "il contient des caractères qu'un code TOB1 n'a jamais", 'too-short': 'il est trop court', 'too-large': 'le build est trop gros', 'bad-zlib': 'il est coupé ou abîmé', 'bad-json': 'il est abîmé', 'not-object': 'il ne contient pas de build', 'not-a-build': 'il ne contient pas de build' },
@@ -63,7 +63,7 @@ const VS = {
     none: 'rien', lines: '{n} lignes', level: 'niveau {n}', active10: '{n}/10 actifs', corroded: 'Corrodé', lvl: { B: 'Affixe de craft basique (Basic)', A: 'Affixe de craft avancé (Advanced)', U: 'Affixe de craft ultime (Ultimate)' }, corrLegend: 'mod corrodé', viewGame: 'Vue jeu', viewList: 'Vue liste', gearHint: 'Survole un objet pour le voir ; clique pour le garder affiché.', summary: 'Résumé', sumHero: 'Héros', sumLevel: 'Niveau', sumLegs: 'Légendaires portés', sumCorr: 'Mods corrodés', sumEnemy: 'Ennemi (config)', sumFlags: 'Conditions actives', sumLoadout: 'Variante', sec: { base: 'Base', prefix: 'Préfixes', suffix: 'Suffixes', legendary: 'Affixes légendaires', tower: 'Séquence de la Tour', blend: 'Mélange', mutation: 'Mutation', organ: 'Organe' },
   },
   ru: {
-    publish: 'Сделать билд публичным', pubTitle: 'Сделать билд публичным', isPublic: 'Публичный билд', seeList: 'Публичные билды', pubConfirm: 'Сделать публичным', cancel: 'Отмена', unpublish: 'Сделать приватным', unpubConfirm: 'Сделать билд приватным? Он исчезнет из публичного списка; ссылка продолжит работать.', pubErr: 'Не удалось сделать публичным', pubOnlyAuthor: 'Только автор этой ссылки может сделать её публичной.', pubTop: 'Покажите билд всем', pubTopText: 'Сейчас его видят только те, у кого есть ссылка. Сделайте его публичным, чтобы он появился в списке билдов.', pubLater: 'Не сейчас', rename: 'Переименовать', nameF: 'Название билда', save: 'Сохранить', renErr: 'Не удалось переименовать билд',
+    publish: 'Сделать билд публичным', pubTitle: 'Сделать билд публичным', isPublic: 'Публичный билд', seeList: 'Публичные билды', pubConfirm: 'Сделать публичным', cancel: 'Отмена', unpublish: 'Сделать приватным', unpubConfirm: 'Сделать билд приватным? Он исчезнет из публичного списка; ссылка продолжит работать.', pubErr: 'Не удалось сделать публичным', pubOnlyAuthor: 'Только автор этой ссылки может сделать её публичной.', pubTop: 'Покажите билд всем', pubTopText: 'Сейчас его видят только те, у кого есть ссылка. Сделайте его публичным, чтобы он появился в списке билдов.', pubLater: 'Не сейчас', rename: 'Переименовать', upd: 'Обновить билд', updTitle: 'Вставьте новый код TOB1', updNote: 'Что изменилось? (необязательно)', updHint: 'Ссылка останется прежней. Все, у кого она есть, увидят и старые версии.', updGo: 'Сохранить версию', updErr: 'Не удалось обновить билд', updSame: 'Это уже текущая версия.', updFull: 'У билда 50 версий, это максимум. Сначала удалите одну из старых.', versions: 'Версии', verN: 'Версия {n}', verCur: 'текущая', verInfo: 'Версия {n}, обновлено {d}', verOld: 'Вы смотрите версию {n} от {d}.', verBack: 'Открыть текущую версию', verFirst: 'Первая версия', verNone: 'Видимых изменений нет', verStats: 'Новые свойства', verSup: 'Новые камни поддержки', verMod: 'изменено', verShown: 'открыта', verSee: 'Открыть', verDel: 'Удалить', verDelQ: 'Удалить версию {n}? Это нельзя отменить.', verDelErr: 'Не удалось удалить версию', nameF: 'Название билда', save: 'Сохранить', renErr: 'Не удалось переименовать билд',
     pubWarnIn: 'Он появится в списке публичных билдов под именем вашего аккаунта ({n}). Вы сможете сделать его приватным в любой момент на этой странице.', pubLogin: 'Войдите, чтобы сделать билд публичным: публичный билд привязан к аккаунту, который может снова сделать его приватным.', login: 'Войти',
     pasteTitle: 'Просмотр билдов', pasteSub: 'Вставьте код билда TOB1 (TorchOfBuilding, tli-dps-calc), чтобы увидеть весь билд. Короткая ссылка для обмена создаётся сразу.',
     pastePh: 'TOB1:eJy…', view: 'Показать билд', bad: 'Это не код билда TOB1', badWhy: { 'not-tob1': 'он должен начинаться с «TOB1:»', 'too-long': 'он длиннее 256K символов', 'bad-base64': 'в нём есть символы, которых не бывает в коде TOB1', 'too-short': 'он слишком короткий', 'too-large': 'билд слишком большой', 'bad-zlib': 'он обрезан или повреждён', 'bad-json': 'он повреждён', 'not-object': 'в нём нет билда', 'not-a-build': 'в нём нет билда' },
@@ -81,7 +81,7 @@ const VS = {
     none: 'ничего', lines: '{n} строк', level: 'уровень {n}', active10: 'активно {n}/10', corroded: 'Коррозия', lvl: { B: 'Базовый аффикс крафта (Basic)', A: 'Продвинутый аффикс крафта (Advanced)', U: 'Высший аффикс крафта (Ultimate)' }, corrLegend: 'аффикс с коррозией', viewGame: 'Как в игре', viewList: 'Списком', gearHint: 'Наведите на предмет, чтобы увидеть его; щёлкните, чтобы закрепить.', summary: 'Сводка', sumHero: 'Герой', sumLevel: 'Уровень', sumLegs: 'Легендарные предметы', sumCorr: 'Аффиксы с коррозией', sumEnemy: 'Враг (настройки)', sumFlags: 'Включённые условия', sumLoadout: 'Вариант', sec: { base: 'Основа', prefix: 'Префиксы', suffix: 'Суффиксы', legendary: 'Легендарные аффиксы', tower: 'Последовательность башни', blend: 'Смешение', mutation: 'Мутация', organ: 'Орган' },
   },
   zh: {
-    publish: '公开此构筑', pubTitle: '公开此构筑', isPublic: '公开构筑', seeList: '查看公开构筑', pubConfirm: '设为公开', cancel: '取消', unpublish: '设为私密', unpubConfirm: '将此构筑设为私密？它会离开公开列表；链接仍然有效。', pubErr: '无法公开', pubOnlyAuthor: '只有此链接的作者可以将其公开。', pubTop: '与所有人分享此构筑', pubTopText: '目前只有拿到链接的人才能看到。公开后会加入构筑列表。', pubLater: '暂时不要', rename: '重命名', nameF: '构筑名称', save: '保存', renErr: '无法重命名构筑',
+    publish: '公开此构筑', pubTitle: '公开此构筑', isPublic: '公开构筑', seeList: '查看公开构筑', pubConfirm: '设为公开', cancel: '取消', unpublish: '设为私密', unpubConfirm: '将此构筑设为私密？它会离开公开列表；链接仍然有效。', pubErr: '无法公开', pubOnlyAuthor: '只有此链接的作者可以将其公开。', pubTop: '与所有人分享此构筑', pubTopText: '目前只有拿到链接的人才能看到。公开后会加入构筑列表。', pubLater: '暂时不要', rename: '重命名', upd: '更新此构筑', updTitle: '粘贴新的 TOB1 代码', updNote: '有哪些改动？（可选）', updHint: '链接保持不变。拿到链接的人也能查看旧版本。', updGo: '保存此版本', updErr: '无法更新构筑', updSame: '这已经是当前版本。', updFull: '此构筑已有 50 个版本，达到上限。请先删除一个旧版本。', versions: '版本', verN: '版本 {n}', verCur: '当前', verInfo: '版本 {n}，更新于 {d}', verOld: '你正在查看 {d} 的版本 {n}。', verBack: '查看当前版本', verFirst: '首个版本', verNone: '没有可见的改动', verStats: '属性有变', verSup: '辅助有变', verMod: '有改动', verShown: '正在查看', verSee: '查看', verDel: '删除', verDelQ: '删除版本 {n}？此操作无法撤销。', verDelErr: '无法删除此版本', nameF: '构筑名称', save: '保存', renErr: '无法重命名构筑',
     pubWarnIn: '它将以你的账号名（{n}）出现在公开构筑列表中。你可以随时在此页面将其设为私密。', pubLogin: '登录后才能公开此构筑：公开构筑绑定到账号，账号可以随时将其设为私密。', login: '登录',
     pasteTitle: '构筑查看器', pasteSub: '粘贴 TOB1 构筑代码（TorchOfBuilding、tli-dps-calc），查看完整构筑，并立即获得可分享的短链接。',
     pastePh: 'TOB1:eJy…', view: '查看构筑', bad: '这不是 TOB1 构筑代码', badWhy: { 'not-tob1': '必须以“TOB1:”开头', 'too-long': '超过 256K 个字符', 'bad-base64': '包含 TOB1 代码不会有的字符', 'too-short': '太短', 'too-large': '构筑太大', 'bad-zlib': '代码不完整或已损坏', 'bad-json': '代码已损坏', 'not-object': '其中没有构筑', 'not-a-build': '其中没有构筑' },
@@ -1519,7 +1519,8 @@ function headerHtml(v) {
     <div class="bv-id">${iconImg(portrait, 'hic')}<div>
       ${title ? `<h1>${esc(title)}</h1>` : ''}
       <div class="${title ? 'hsub' : 'htitle'}">${esc(heroName || '?')}${b.character_level ? ` <span class="lvl">${esc(vs('lv', { n: b.character_level }))}</span>` : ''}</div>
-      ${canRename() ? `<div id="bvRenBox" class="bv-ren"><button type="button" class="linkbtn small" id="bvRen">${esc(vs('rename'))}</button></div>` : ''}
+      ${!isOld() && (canRename() || canUpdate()) ? `<div id="bvRenBox" class="bv-ren">${canUpdate() ? `<button type="button" class="linkbtn small" id="bvUp">${esc(vs('upd'))}</button>` : ''}${canRename() ? `<button type="button" class="linkbtn small" id="bvRen">${esc(vs('rename'))}</button>` : ''}</div>` : ''}
+      ${st.share && (st.share.versions || []).length > 1 && !isOld() ? `<div class="muted small"><a href="#versions">${esc(vs('verInfo', { n: st.share.version, d: verDate(st.share.versions[0].date) }))}</a></div>` : ''}
       ${heroSub ? `<div class="muted">${esc(heroSub)}</div>` : ''}
       ${author ? `<div class="muted small">${esc(vs('by', { a: author }))}</div>` : ''}
       ${aboutHtml(v, b)}
@@ -1531,12 +1532,12 @@ function headerHtml(v) {
       ${L.length > 1 ? `<div class="bv-lo" role="tablist"><span class="muted small">${esc(vs('loadout'))}</span>${L.map((l, i) => `<button class="chip${i === st.lo ? ' on' : ''}" data-lo="${i}" role="tab" aria-selected="${i === st.lo}">${esc(l.name)}</button>`).join('')}</div>` : ''}
     </div></div>
     <div class="bv-code">
-      <div class="actions"><button class="btn primary bv-copybtn" id="bvCopy" aria-live="polite">${bi('copy')}<span>${esc(vs('copyCode'))}</span></button>${TOB_OPEN && st.share && st.share.id ? `<a class="btn" href="torchofbuilding://import/${esc(st.share.id)}" title="${esc(vs('openTobTip'))}">${esc(vs('openTob'))}</a>` : ''}</div>
+      <div class="actions"><button class="btn primary bv-copybtn" id="bvCopy" aria-live="polite">${bi('copy')}<span>${esc(vs('copyCode'))}</span></button>${TOB_OPEN && st.share && st.share.id && !isOld() ? `<a class="btn" href="torchofbuilding://import/${esc(st.share.id)}" title="${esc(vs('openTobTip'))}">${esc(vs('openTob'))}</a>` : ''}</div>
       <div class="muted small right">${esc(vs('codeHint'))}</div>
       ${st.strict ? '' : `<div class="warn small">${esc(vs('warnLen'))}</div>`}
       <details class="bv-codefold"><summary>${esc(vs('showCode'))}</summary><pre class="codefull" tabindex="0">${esc(st.code)}</pre></details>
-      ${TOB_OPEN && TOB_OPEN_MIN && st.share && st.share.id ? `<div class="muted small right">${esc(vs('openTobMin', { v: TOB_OPEN_MIN }))}</div>` : ''}
-      ${st.share && st.share.id && st.share.source === 'view' ? pubHtml() : ''}
+      ${TOB_OPEN && TOB_OPEN_MIN && st.share && st.share.id && !isOld() ? `<div class="muted small right">${esc(vs('openTobMin', { v: TOB_OPEN_MIN }))}</div>` : ''}
+      ${st.share && st.share.id && st.share.source === 'view' && !isOld() ? pubHtml() : ''}
       ${st.share && st.share.id ? '' : `<div class="row"><button class="btn" id="bvShare">${bi('link')}${esc(vs('share'))}</button>${shareId ? '' : `<button class="btn" id="bvNew">${esc(vs('newBuild'))}</button>`}</div>
       <div id="bvShareBox"></div>`}
     </div></div>`;
@@ -1564,7 +1565,7 @@ const pubWant = (id, on) => { try { const k = 'bvPubWant:' + id; if (on === unde
 const pubLater = (id, on) => { try { const l = JSON.parse(localStorage.getItem('bvPubLater') || '[]'); if (!on) return l.includes(id); localStorage.setItem('bvPubLater', JSON.stringify([id, ...l.filter((x) => x !== id)].slice(0, 200))); } catch { /* navigation privée */ } return !!on; };
 function pubTop() {
   const s = st.share;
-  if (!s || !s.id || s.source !== 'view' || s.public) return false;
+  if (!s || !s.id || s.source !== 'view' || s.public || isOld()) return false;
   const mayAsk = s.isAuthor || !!keys()[s.id];
   return (mayAsk && !pubLater(s.id)) || ((mayAsk || s.canPublish) && pubWant(s.id));
 }
@@ -1615,6 +1616,83 @@ async function publishBox() {
   };
 }
 
+// ---- Versions (buildVersions.js) : l'auteur colle un nouveau code, le lien reste le même ; chaque version s'ouvre
+// avec ?v=<n>, et l'historique dit ce qui a changé depuis celle d'avant.
+const verDate = (t) => new Date(t).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
+const isOld = () => { const s = st.share; return !!(s && s.version && s.latest && s.version !== s.latest); };
+const canUpdate = () => { const s = st.share; return !!(s && s.id && s.source === 'view' && (s.canUpdate || keys()[s.id])); };
+const verErr = (j, r) => ({ 'same-code': vs('updSame'), 'too-many-versions': vs('updFull') }[j.reason] || (vs('badWhy')[j.reason] ? `${vs('bad')} : ${vs('badWhy')[j.reason]}` : `${vs('updErr')} (${j.error || (r && r.status) || 'error'})`));
+function updateBox() {
+  const box = document.getElementById('bvRenBox');
+  const s = st.share;
+  box.innerHTML = `<form class="renform updform"><textarea id="bvUpCode" spellcheck="false" autocomplete="off" aria-label="${esc(vs('updTitle'))}" placeholder="${esc(vs('updTitle'))}"></textarea>
+    <input id="bvUpNote" maxlength="200" aria-label="${esc(vs('updNote'))}" placeholder="${esc(vs('updNote'))}"><p class="muted small">${esc(vs('updHint'))}</p>
+    <button class="btn primary" id="bvUpGo">${esc(vs('updGo'))}</button><button type="button" class="btn" id="bvUpCancel">${esc(vs('cancel'))}</button></form><div id="bvUpErr" class="neg small" role="alert"></div>`;
+  const ta = document.getElementById('bvUpCode');
+  const err = (x) => { document.getElementById('bvUpErr').textContent = x; };
+  ta.focus();
+  const back = () => { render(); const x = document.getElementById('bvUp'); if (x) x.focus(); };
+  box.onkeydown = (e) => { if (e.key === 'Escape') back(); };
+  document.getElementById('bvUpCancel').onclick = back;
+  box.querySelector('form').onsubmit = async (e) => {
+    e.preventDefault();
+    err('');
+    const d = await decodeTob1(ta.value);
+    if (!d.ok) return err(`${vs('bad')} : ${vs('badWhy')[d.error] || d.error}`);
+    const go = document.getElementById('bvUpGo');
+    go.disabled = true;
+    const r = await fetch(`/api/v/${s.id}/version`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: d.code, note: document.getElementById('bvUpNote').value, key: keys()[s.id] || undefined }) }).catch(() => null);
+    const j = r ? await r.json().catch(() => ({})) : {};
+    if (!r || !r.ok) { err(verErr(j, r)); go.disabled = false; return; }
+    st.build = d.build; st.code = d.code; st.strict = d.strict; st.lo = 0; st.sk = null; st.pick = null;
+    await refreshShare();
+    window.scrollTo(0, 0);
+  };
+}
+// Ce qui a changé, une ligne par partie du build : « + ajouté », « − retiré », « avant → après ».
+function changesHtml(c) {
+  const row = (k, parts) => (parts.length ? `<li><span class="muted">${esc(k)}${LANG === 'fr' ? ' :' : ':'}</span> ${parts.join(', ')}</li>` : '');
+  const plus = (x) => `<span class="gain">+ ${esc(x)}</span>`, minus = (x) => `<span class="lost">− ${esc(x)}</span>`;
+  const ad = (d) => (d ? [...(d.add || []).map(plus), ...(d.del || []).map(minus)] : []);
+  const tal = ad(c.talents);
+  const li = [
+    row(vs('hero'), ad(c.hero)),
+    row(vs('gear'), (c.gear || []).map(([, a, b]) => (a && b ? `${esc(a)} → <b>${esc(b)}</b>` : b ? plus(b) : minus(a)))),
+    row(vs('verStats'), (c.stats || []).map(esc)),
+    row(vs('skills'), ad(c.skills)), row(vs('verSup'), (c.supports || []).map(esc)),
+    row(vs('talents'), c.talents ? (tal.length ? tal : [esc(vs('verMod'))]) : []),
+    row(vs('slates'), c.slates ? [esc(vs('verMod'))] : []), row(vs('pacts'), ad(c.pacts)), row(vs('follower'), ad(c.follower)),
+  ].join('');
+  return li ? `<ul class="ver-ch">${li}</ul>` : `<p class="muted small">${esc(vs('verNone'))}</p>`;
+}
+function versionsHtml() {
+  const s = st.share, V = (s && s.versions) || [];
+  if (V.length < 2) return '';
+  return `<section class="bv-sec" id="versions"><h2>${esc(vs('versions'))}</h2><ol class="bv-vers">${V.map((x, i) => {
+    const p = V[i + 1];
+    const pct = p && x.dps > 0 && p.dps > 0 ? (x.dps / p.dps - 1) * 100 : null;
+    const on = x.n === s.version;
+    const delta = pct == null || Math.abs(pct) < 0.05 ? '' : ` <span class="${pct > 0 ? 'gain' : 'lost'}">${pct > 0 ? (pct >= 1000 ? `×${esc(compact(x.dps / p.dps))}` : `+${esc(stPct(pct))}`) : `−${esc(stPct(-pct))}`}</span>`;
+    return `<li class="${on ? 'on' : ''}"><div class="ver-h"><b>${esc(vs('verN', { n: x.n }))}</b><span class="muted small">${esc(verDate(x.date))}${i === 0 ? `, ${esc(vs('verCur'))}` : ''}</span>
+      <span class="ver-k">${x.level != null ? `<span>${esc(vs('lv', { n: x.level }))}</span>` : ''}${x.dps ? `<span>${esc(vs('dps'))} <b>${esc(compact(x.dps))}</b>${delta}</span>` : ''}</span>
+      <span class="ver-a">${on ? `<span class="muted small">${esc(vs('verShown'))}</span>` : `<a class="btn sm" href="/b/${esc(s.id)}${i === 0 ? '' : `?v=${x.n}`}">${esc(vs('verSee'))}</a>`}${i > 0 && canUpdate() ? `<button type="button" class="linkbtn small" data-verdel="${x.n}">${esc(vs('verDel'))}</button>` : ''}</span></div>
+      ${x.note ? `<p class="ver-note">${esc(x.note)}</p>` : ''}${p ? changesHtml(x.changes || {}) : `<p class="muted small">${esc(vs('verFirst'))}</p>`}</li>`;
+  }).join('')}</ol><div id="bvVerErr" class="neg small" role="alert"></div></section>`;
+}
+const oldHtml = () => {
+  if (!isOld()) return '';
+  const x = (st.share.versions || []).find((y) => y.n === st.share.version) || {};
+  return `<div class="bv-old"><span>${esc(vs('verOld', { n: st.share.version, d: verDate(x.date) }))}</span><a class="btn" href="/b/${esc(st.share.id)}">${esc(vs('verBack'))}</a></div>`;
+};
+async function deleteVersion(n) {
+  if (!confirm(vs('verDelQ', { n }))) return;
+  const s = st.share;
+  const r = await fetch(`/api/v/${s.id}/version/delete`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ n, key: keys()[s.id] || undefined }) }).catch(() => null);
+  if (!r || !r.ok) { document.getElementById('bvVerErr').textContent = vs('verDelErr'); return; }
+  if (n === s.version) { location.href = `/b/${s.id}`; return; }
+  await refreshShare();
+}
+
 // Renommer : l'auteur du lien (compte, ou navigateur qui garde la clé de retrait), même une fois le build public.
 const canRename = () => { const s = st.share; return !!(s && s.id && s.source === 'view' && (s.canRename || keys()[s.id])); };
 function renameBox() {
@@ -1655,16 +1733,16 @@ async function unpublish() {
 
 // Relit l'état du lien (public, titre, auteur…) après une publication.
 async function refreshShare() {
-  const r = await fetch(`/api/v/${st.share.id}`, { credentials: 'same-origin' });
+  const r = await fetch(`/api/v/${st.share.id}${isOld() ? `?v=${st.share.version}` : ''}`, { credentials: 'same-origin' });
   if (r.ok) { const j = await r.json(); st.share = shareOf(j); }
   render();
 }
-const shareOf = (j) => ({ id: j.id, title: j.title, author: j.author, source: j.source, public: !!j.public, canUnpublish: !!j.canUnpublish, canPublish: !!j.canPublish, isAuthor: !!j.isAuthor, canRename: !!j.canRename, account: j.account || null });
+const shareOf = (j) => ({ id: j.id, title: j.title, author: j.author, source: j.source, public: !!j.public, canUnpublish: !!j.canUnpublish, canPublish: !!j.canPublish, isAuthor: !!j.isAuthor, canRename: !!j.canRename, canUpdate: !!j.canUpdate, version: j.version, latest: j.latest, versions: j.versions || [], account: j.account || null });
 // Lien déjà là (même code : pas de clé) : le serveur dit si le compte connecté peut le publier.
-const rightsOf = async (id) => { try { const r = await fetch(`/api/v/${id}`, { credentials: 'same-origin' }); const j = r.ok ? await r.json() : {}; return { canPublish: !!j.canPublish, isAuthor: !!j.isAuthor, canRename: !!j.canRename }; } catch { return { canPublish: false, canRename: false }; } };
+const rightsOf = async (id) => { try { const r = await fetch(`/api/v/${id}`, { credentials: 'same-origin' }); const j = r.ok ? await r.json() : {}; return { canPublish: !!j.canPublish, isAuthor: !!j.isAuthor, canRename: !!j.canRename, canUpdate: !!j.canUpdate, version: j.version, latest: j.latest, versions: j.versions || [] }; } catch { return { canPublish: false, canRename: false }; } };
 
 function navHtml(v) {
-  const has = { gear: true, skills: !!skillsHtml(v), hero: true, talents: !!talentsHtml(v), slates: Array.isArray(v.slates) && v.slates.length > 0, pacts: (v.pactspirits || []).some((p) => p && p.name), follower: !!(v.follower && v.follower.name), config: true, notes: buildNotes(st.build).length > 0 };
+  const has = { gear: true, skills: !!skillsHtml(v), hero: true, talents: !!talentsHtml(v), slates: Array.isArray(v.slates) && v.slates.length > 0, pacts: (v.pactspirits || []).some((p) => p && p.name), follower: !!(v.follower && v.follower.name), config: true, notes: buildNotes(st.build).length > 0, versions: ((st.share && st.share.versions) || []).length > 1 };
   return `<nav class="bv-nav">${Object.keys(has).filter((k) => has[k]).map((k) => `<a href="#${k}">${esc(vs(k === 'notes' ? 'bnotes' : k))}</a>`).join('')}</nav>`;
 }
 
@@ -1684,8 +1762,8 @@ function render() {
   const v = L[st.lo].view;
   // Panneau de stats (reported) à droite, collant ; notes tout en bas. Mobile : contenu, stats, puis notes.
   const stats = statsHtml(b);
-  main.innerHTML = pubTopHtml() + headerHtml(v) + `<div class="bv-body${stats ? ' has-stats' : ''}"><div class="bv-main">`
-    + navHtml(v) + gearHtml(v, b) + skillsHtml(v) + heroHtml(v, b) + talentsHtml(v) + slatesHtml(v) + pactsHtml(v) + followerHtml(v) + configHtml(v, b)
+  main.innerHTML = oldHtml() + pubTopHtml() + headerHtml(v) + `<div class="bv-body${stats ? ' has-stats' : ''}"><div class="bv-main">`
+    + navHtml(v) + gearHtml(v, b) + skillsHtml(v) + heroHtml(v, b) + talentsHtml(v) + slatesHtml(v) + pactsHtml(v) + followerHtml(v) + configHtml(v, b) + versionsHtml()
     + `</div>${stats}${notesHtml(b)}</div>`;
   main.classList.toggle('has-stats', !!stats);
   st.supKeep = null;
@@ -1698,6 +1776,9 @@ function render() {
   const pl = document.getElementById('bvPubLater');
   if (pl) pl.onclick = () => { pubLater(st.share.id, true); render(); const x = document.getElementById('bvPub'); if (x) x.focus(); };
   if (pb && pl && pubWant(st.share.id)) publishBox();
+  const upb = document.getElementById('bvUp');
+  if (upb) upb.onclick = updateBox;
+  main.querySelectorAll('[data-verdel]').forEach((x) => (x.onclick = () => deleteVersion(Number(x.dataset.verdel))));
   const rb = document.getElementById('bvRen');
   if (rb) rb.onclick = renameBox;
   const ub = document.getElementById('bvUnpub');
@@ -2018,7 +2099,8 @@ async function start() {
   }
   main.innerHTML = `<p class="muted">${esc(vs('loading'))}</p>`;
   try {
-    const r = await fetch(`/api/v/${shareId}`, { credentials: 'same-origin' });
+    const ver = new URLSearchParams(location.search).get('v');
+    const r = await fetch(`/api/v/${shareId}${ver ? `?v=${encodeURIComponent(ver)}` : ''}`, { credentials: 'same-origin' });
     if (r.status === 404) { main.innerHTML = `<div class="bv-paste"><p>${esc(vs('notFound'))}</p><p><a class="btn" href="/v">${esc(vs('pasteTitle'))}</a></p></div>`; return; }
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || r.status);

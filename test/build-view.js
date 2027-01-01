@@ -532,6 +532,43 @@ const BUILD = {
     assert.strictEqual(await pubT(72, { title: 'ignored' }), 'Rosa: Frost Spike', 'sans editTitle : gardé');
     assert.strictEqual(await pubT(73, { title: '' }), 'Rosa: Frost Spike', 'ancienne page : gardé');
 
+    // ---- Versions ----
+    const V1 = { ...BUILD, character_level: 81, items: [{ name: 'Old Hat', slot: 'Helmet', lines: ['+1 x'] }, { name: 'Same Belt', slot: 'Belt', lines: ['+1 x'] }], inventory: undefined, equipped: undefined, pactspirits: [{ name: 'A' }, { name: 'B' }] };
+    const V2 = { ...V1, character_level: 90, items: [{ name: 'New Hat', slot: 'Helmet', lines: ['+1 x'] }, { name: 'Same Belt', slot: 'Belt', lines: ['+9 x'] }], pactspirits: [{ name: 'A' }, { name: 'C' }] };
+    const V3 = { ...V2, character_level: 95 };
+    const vb = await (await as('/api/v/share', 'alice', { method: 'POST', body: { code: encode(V1), title: 'Versions' }, ip: '10.3.0.8' })).json();
+    const ver = (id, user, body, what = 'version') => as(`/api/v/${id}/${what}`, user, { method: 'POST', body, ip: '10.3.0.8' });
+    ja = await infoAs(vb.id, 'alice');
+    assert.deepStrictEqual([ja.version, ja.latest, ja.versions, ja.canUpdate, (await infoAs(vb.id, 'bvadmin')).canUpdate, (await infoAs(vb.id, 'bob')).canUpdate], [1, 1, [], true, false, false], 'jamais mis à jour');
+    assert.ok((await pubAs(vb.id, 'alice')).ok);
+    assert.deepStrictEqual([(await ver(vb.id, 'bob', { code: encode(V2) })).status, (await ver(vb.id, null, { code: encode(V2) })).status, (await ver(vb.id, 'bvadmin', { code: encode(V2) })).status], [403, 403, 403], 'auteur seulement');
+    r = await ver(vb.id, 'alice', { code: encode(V1) });
+    assert.deepStrictEqual([r.status, (await r.json()).reason], [409, 'same-code'], 'même code');
+    assert.strictEqual((await ver(vb.id, 'alice', { code: 'TOB1:xx' })).status, 400, 'code illisible');
+    r = await ver(vb.id, 'alice', { code: encode(V2), note: ' New   hat ' });
+    assert.deepStrictEqual(await r.json(), { id: vb.id, version: 2, versions: 2 }, 'version 2');
+    assert.ok((await ver(vb.id, null, { code: encode(V3), key: vb.key })).ok, 'version 3, avec la clé');
+    ja = await infoAs(vb.id, null);
+    assert.deepStrictEqual([ja.public, ja.code === encode(V3), ja.versions.map((x) => [x.n, x.level, x.note])], [true, true, [[3, 95, ''], [2, 90, 'New hat'], [1, 81, '']]], 'historique, lien à jour et toujours public');
+    assert.deepStrictEqual(ja.versions[1].changes, { gear: [['Helmet', 'Old Hat', 'New Hat']], stats: ['Same Belt'], pacts: { add: ['C'], del: ['B'] } }, 'ce qui a changé');
+    assert.strictEqual(((await (await as('/api/v/builds', null)).json()).builds.find((x) => x.id === vb.id) || {}).level, 95, 'liste à jour');
+    const old1 = await (await as(`/api/v/${vb.id}?v=1`, null)).json();
+    assert.deepStrictEqual([old1.version, old1.latest, old1.code === encode(V1)], [1, 3, true], '?v=1');
+    assert.strictEqual((await as(`/api/v/${vb.id}?v=9`, null)).status, 404, 'version inconnue');
+    assert.deepStrictEqual([await (await as(`/b/${vb.id}.tob1`, null)).text() === encode(V3), await (await as(`/b/${vb.id}.tob1?v=2`, null)).text() === encode(V2), (await as(`/b/${vb.id}.tob1?v=9`, null)).status], [true, true, 404], 'code brut');
+    assert.strictEqual((await ver(vb.id, 'alice', { n: 3 }, 'version/delete')).status, 409, 'pas la version actuelle');
+    assert.strictEqual((await ver(vb.id, 'bob', { n: 2 }, 'version/delete')).status, 403, 'suppression : auteur seulement');
+    assert.ok((await ver(vb.id, 'alice', { n: 2 }, 'version/delete')).ok, 'version 2 supprimée');
+    ja = await infoAs(vb.id, null);
+    assert.deepStrictEqual([ja.versions.map((x) => x.n), ja.versions[0].changes.gear], [[3, 1], [['Helmet', 'Old Hat', 'New Hat']]], 'la suivante se compare à celle d avant');
+    // Outils : même lien, avec la clé de retrait.
+    const apiVer = (body, key) => api(`/api/public/v1/builds/${vb.id}/versions`, { method: 'POST', body, headers: key ? { 'X-Delete-Key': key } : {}, ip: '10.3.0.9' });
+    assert.deepStrictEqual([(await apiVer({ code: encode(V2) })).status, (await apiVer({ code: encode(V2) }, 'nope')).status], [400, 403], 'outil : clé demandée');
+    r = await apiVer({ code: encode(V2), note: 'tool' }, vb.key);
+    assert.deepStrictEqual([r.status, (await r.json()).version], [201, 4], 'outil : version 4');
+    assert.ok((await ver(vb.id, null, { key: vb.key }, 'delete')).ok, 'lien retiré');
+    assert.strictEqual(db.prepare('SELECT COUNT(*) c FROM build_versions WHERE build_id = ?').get(vb.id).c, 0, 'ses versions aussi');
+
     // Retrait comme avant : rendre privé (compte qui a publié ou admin), retirer le lien avec sa clé.
     assert.strictEqual((await as(`/api/v/${sA.id}/unpublish`, 'bob', { method: 'POST', body: {} })).status, 403, 'privé : 403 pour un autre compte');
     assert.ok((await as(`/api/v/${sA.id}/unpublish`, 'alice', { method: 'POST', body: {} })).ok, 'privé : alice');
