@@ -167,6 +167,7 @@ const T = {
   unlock: { en: 'Unlocks at level', fr: 'Débloqué au niveau', ru: 'Открывается на уровне', zh: '解锁等级' },
   trait: { en: 'Trait', fr: 'Trait', ru: 'Черта', zh: '特性' },
   levelN: { en: 'Level {n}', fr: 'Niveau {n}', ru: 'Уровень {n}', zh: '{n} 级' },
+  traitMax: { en: 'Trait levels', fr: 'Niveaux du trait', ru: 'Уровней черты', zh: '特性等级数' },
   tierN: { en: 'Tier {n}', fr: 'Palier {n}', ru: 'Ступень {n}', zh: '阶段 {n}' },
   pointN: { en: 'Point {n}', fr: 'Point {n}', ru: 'Очко {n}', zh: '第 {n} 点' },
   rarity: { en: 'Rarity', fr: 'Rareté', ru: 'Редкость', zh: '稀有度' },
@@ -934,12 +935,18 @@ module.exports = function entities(ctx) {
       TFX = new Map();
       try { for (const h of JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'public', 'builddata.json'), 'utf8')).heroes || []) for (const t of h.traits || []) {
         const clean = (l) => (l || []).filter((x) => !/\$\(|function\s*\(/.test(x));
-        TFX.set(String(t.id), { fx: clean(t.effects), tiers: (t.tiers || []).map((l, i) => ({ tier: i + 1, lines: clean(l) })) });
+        TFX.set(String(t.id), { fx: clean(t.effects), tiers: (t.tiers || []).map((l, i) => ({ tier: i + 1, level: i + 1, lines: clean(l) })) });
       } } catch { /* pas de builddata */ }
     }
     return TFX.get(String(id)) || { fx: [], tiers: [] };
   }
   const traitFxOf = (id) => traitText(id).fx;
+  // Niveaux d'un trait : le trait de base (débloqué au niveau 1) se monte comme ceux des niveaux 45, 60 et 75.
+  function traitLevels(id) {
+    const d = rowData('hero-traits', id) || {};
+    const tiers = traitText(id).tiers;
+    return { baseTrait: d.unlockLevel === 1, unlockLevel: d.unlockLevel ?? null, maxLevel: tiers.length || (d.levels || []).length || null, tiers };
+  }
   // Phrases répétées sur toute une catégorie (« peut être posé sur… ») : retirées quand la carte a autre chose à dire.
   const BOILER = /^\(?(Up to \d+ Ethereal Prism|Can be installed on a Non-Core|Install to replace a|Additional items will be consumed|Collect the specified number of Fluorescent|This skill can only be installed in the)/;
   let PACTI = null;
@@ -1252,7 +1259,7 @@ module.exports = function entities(ctx) {
       ...(kind === 'skill' ? { tags: [...tagCount].map(([id, n]) => ({ id, name: tagName(id, lang), key: tagKey(tagName(id, 'en')), count: n })).filter((t) => t.name).sort((a, b) => b.count - a.count) } : {}),
       missing: { total: missingAll, kinds: [...gapCount].map(([id, n]) => ({ id, label: tx(GAP_KEY[id], lang), count: n })) },
       ...(canTr ? { untranslated: untr.length } : {}),
-      items: hits.slice(offset, offset + limit).map((c) => ({ ...cardOut(kind, c, lang), ...(slots ? { slot: slotOf(c.facet) } : {}), ...(withLines ? cardLines(kind, c, lang) : {}), ...(kind === 'hero-trait' && q.get('tiers') === '1' ? { tiers: traitText(c.id).tiers } : {}) })),
+      items: hits.slice(offset, offset + limit).map((c) => ({ ...cardOut(kind, c, lang), ...(slots ? { slot: slotOf(c.facet) } : {}), ...(withLines ? cardLines(kind, c, lang) : {}), ...(kind === 'hero-trait' && q.get('tiers') === '1' ? traitLevels(c.id) : {}) })),
     };
   }
   // GET /api/data/v1/entities/search?q= : toutes les fiches, les plus proches d'abord (une seule par chose du jeu).
@@ -1533,6 +1540,8 @@ module.exports = function entities(ctx) {
     const trait = (o.sub || '').split(' · ')[0];
     if (trait) facts.push({ key: 'trait', label: tx('trait', lang), value: trait });
     if (d.unlockLevel != null) facts.push({ key: 'unlock', label: tx('unlock', lang), value: String(d.unlockLevel) });
+    const lvl = traitLevels(id);
+    if (lvl.maxLevel) facts.push({ key: 'maxLevel', label: tx('traitMax', lang), value: String(lvl.maxLevel) });
     const sections = [];
     const fx = effectList((d.base || []).map((a) => ({ stat: a.statId, range: paramRange(a.parameters) })), lang);
     if (fx.items.length) sections.push({ id: 'effects', title: tx('effects', lang), ...fx });
@@ -1548,7 +1557,7 @@ module.exports = function entities(ctx) {
     if (lv.length) sections.push({ id: 'levels', title: tx('byLevel', lang), items: lv });
     const req = (d.requires || []).map((x) => linkCard('hero-trait', x, lang)).filter(Boolean);
     // tiers : le texte lisible, à côté des sections tirées des statId (valeurs pas toujours connues, « # »).
-    return { ...o, type: trait || null, facts, sections, tiers: traitText(id).tiers, links: req.length ? [{ id: 'requires', title: tx('requires', lang), items: req }] : [], rows: rowsBlock([{ table: 'hero-traits', id: String(id) }], lang) };
+    return { ...o, type: trait || null, facts, sections, ...lvl, links: req.length ? [{ id: 'requires', title: tx('requires', lang), items: req }] : [], rows: rowsBlock([{ table: 'hero-traits', id: String(id) }], lang) };
   }
   function pactEntity(id, lang) {
     const d = rowData('pactspirits', id);

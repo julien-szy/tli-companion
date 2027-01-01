@@ -28,7 +28,7 @@ const { spawn } = require('child_process');
       slates: { 260001: { en: "Goddess of Hunting's Divinity", sub: 'Z1' }, 260006: { en: "Goddess of Hunting's Divinity", sub: 'T1' } },
       'skill-damage': { 7: { en: 'Bolt' }, 8: { en: 'Bolt' } },
       legendaries: { 5: { en: 'Ring of Test', sub: 'Ring · Ring' } },
-      'hero-traits': { 600011: { en: 'Ammo Expert', sub: 'Ranger of Glory · Lv 45' } },
+      'hero-traits': { 310001: { en: 'Anger', sub: 'Anger · Lv 1' }, 600011: { en: 'Ammo Expert', sub: 'Ranger of Glory · Lv 45' } },
     },
     texts: {}, stats: {},
     tags: { 1: { en: 'Spell' }, 2: { en: 'Lightning' } },
@@ -54,7 +54,7 @@ const { spawn } = require('child_process');
       { id: '8', data: { levels: lv(25, (l) => ({ level: l, effectiveness: 100 + l, parts: [[{ kind: 1, attributes: [5108], values: [l, l * 10] }]] })) } },
     ] },
     { id: 'legendaries', title: 'Legendaries', kind: 'game-file', ref: { source: 'tlicompanion-game-log', file: 'x' }, rows: [{ id: '5', data: { id: 5 } }] },
-    { id: 'hero-traits', title: 'Hero traits', kind: 'measured', ref: { source: 'shef1k-tli-dps-calc', file: 'x' }, rows: [{ id: '600011', data: { id: 600011, tree: 6001, unlockLevel: 45, requires: [], base: [], levels: [] } }] },
+    { id: 'hero-traits', title: 'Hero traits', kind: 'measured', ref: { source: 'shef1k-tli-dps-calc', file: 'x' }, rows: [{ id: '310001', data: { id: 310001, tree: 1001, unlockLevel: 1, requires: [], base: [], levels: [] } }, { id: '600011', data: { id: 600011, tree: 6001, unlockLevel: 45, requires: [], base: [], levels: [] } }] },
   ];
   fs.mkdirSync(seedDir, { recursive: true });
   fs.writeFileSync(path.join(seedDir, 'names.json.gz'), zlib.gzipSync(JSON.stringify(NAMES)));
@@ -279,7 +279,11 @@ const { spawn } = require('child_process');
     const word = gL.items.flatMap((c) => c.lines).join(' ').match(/[A-Za-z]{7,}/)[0].toLowerCase();
     assert.ok((await (await fetch(`${base}/api/data/v1/entities/goods?cat=prism&lines=1&q=${word}`)).json()).total > 0, 'recherche dans les effets');
     // Traits de héros : leur texte lisible par palier, dans la fiche et (tiers=1) dans la liste.
-    const trL = (await (await fetch(base + '/api/data/v1/entities/hero-trait?tiers=1')).json()).items;
+    const trAll = (await (await fetch(base + '/api/data/v1/entities/hero-trait?tiers=1')).json()).items;
+    const trL = trAll.filter((c) => c.id === '600011');
+    const trB = trAll.find((c) => c.id === '310001');
+    assert.ok(trB.baseTrait && trB.unlockLevel === 1 && trB.maxLevel === 5 && trB.tiers[4].level === 5 && trB.tiers[0].lines.join() !== trB.tiers[4].lines.join(), 'le trait de base a cinq niveaux');
+    assert.ok(!trL[0].baseTrait && trL[0].unlockLevel === 45 && trL[0].maxLevel === 5, 'trait de niveau 45');
     assert.ok(trL.length && trL[0].tiers.length === 5 && trL[0].tiers[4].tier === 5 && trL[0].tiers[4].lines.some((l) => /^\+47% additional damage/.test(l)), 'paliers dans la liste');
     const trE = await (await fetch(`${base}/api/data/v1/entities/hero-trait/${trL[0].id}`)).json();
     assert.deepStrictEqual(trE.tiers, trL[0].tiers, 'mêmes paliers dans la fiche');
