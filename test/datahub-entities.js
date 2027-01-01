@@ -281,6 +281,7 @@ const { spawn } = require('child_process');
     const pg = await (await fetch(base + '/data?k=legendary')).text();
     assert.ok(/aria-current="page"><span>Legendary gear/.test(pg) && pg.includes('class="dl-card k-legendary"') && !pg.includes('class="id"'), 'liste servie en cartes');
     assert.ok(html.includes('has-nav') && !html.includes('aria-current="page"><span>'), 'menu sur l accueil, sans entrée marquée');
+    assert.strictEqual((html.match(/<details data-g="\w+" open>/g) || []).length, 5, 'les cinq groupes sont dépliés');
     assert.ok(!(await (await fetch(base + '/data?t=legendaries')).text()).includes('has-nav'), 'pas de menu sur les tables brutes');
     const xss = DataLists.cards([{ kind: 'skill', id: '1"', name: '<i>', lines: ['<b>12%'], slot: 'x' }], {});
     assert.ok(xss.includes('&lt;i&gt;') && xss.includes('&lt;b&gt;<b>12%</b>') && xss.includes('id=1%22') && xss.includes('dl-shape'), 'cartes : textes échappés, silhouette sans image');

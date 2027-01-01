@@ -43,7 +43,7 @@
     const on = active(nav, cur);
     const t = str(lang);
     return `<button type="button" class="dl-navbtn" aria-expanded="false" aria-controls="dlNavIn"><span>${esc(t.menu)}</span><b data-navcur>${on ? esc(on.x.label) : ''}</b></button>
-      <div class="dl-navin" id="dlNavIn">${nav.groups.map((g) => `<details data-g="${esc(g.id)}"${g.id !== 'system' || (on && on.g === g.id) || cur.kind === 'system' ? ' open' : ''}><summary>${esc(g.label)}</summary><ul>${g.items.map((x) => `<li><a href="${esc(href(x.kind, { cat: x.cat, type: x.type, id: x.id }))}" data-key="${esc(keyOf(x))}"${on && on.x === x ? ' aria-current="page"' : ''}><span>${esc(x.label)}</span>${x.count != null ? `<span class="n">${esc(nf.format(x.count))}</span>` : ''}</a></li>`).join('')}</ul></details>`).join('')}</div>`;
+      <div class="dl-navin" id="dlNavIn">${nav.groups.map((g) => `<details data-g="${esc(g.id)}" open><summary>${esc(g.label)}</summary><ul>${g.items.map((x) => `<li><a href="${esc(href(x.kind, { cat: x.cat, type: x.type, id: x.id }))}" data-key="${esc(keyOf(x))}"${on && on.x === x ? ' aria-current="page"' : ''}><span>${esc(x.label)}</span>${x.count != null ? `<span class="n">${esc(nf.format(x.count))}</span>` : ''}</a></li>`).join('')}</ul></details>`).join('')}</div>`;
   }
   // Autre page, même menu : seule la marque change de place (le menu garde son défilement et ses groupes ouverts).
   function mark(box, nav, cur) {
