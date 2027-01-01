@@ -111,6 +111,16 @@ function wornItems(b) {
   return (Array.isArray(b && b.items) ? b.items : []).filter(Boolean);
 }
 
+// Empreinte de ce qui fait le build (équipement, compétences, talents, pactes…), sans les notes, les noms donnés ni le
+// DPS : la même pour une copie dont on a seulement changé le titre ou les notes. '' : build sans rien de tout ça.
+function printOf(b) {
+  const canon = (x) => (Array.isArray(x) ? x.map(canon) : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, canon(x[k])])) : x);
+  const gear = wornItems(b).map((i) => [String(i.slot || ''), String(i.name || ''), canon(i.lines || [])]).sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0));
+  const parts = [gear, ...['hero', 'traits', 'skills', 'talents', 'pactspirits', 'slates', 'hero_memories', 'follower'].map((k) => canon(b[k] ?? null))];
+  const any = gear.length || ['skills', 'talents', 'pactspirits', 'slates'].some((k) => b[k] && JSON.stringify(b[k]).length > 2);
+  return any ? crypto.createHash('sha256').update(JSON.stringify(parts)).digest('hex') : '';
+}
+
 // Ce que la liste des builds publics indexe (/b) : le résumé, plus les objets clés (légendaires portés), les
 // compétences actives et les traits choisis. isLegendary(nom) : icône « Epic » de tob-icons.json (voir viewer.js).
 function listingOf(b, isLegendary = () => false) {
@@ -191,6 +201,12 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
   try { db.exec("ALTER TABLE build_views ADD COLUMN last_owner_id TEXT NOT NULL DEFAULT ''"); } catch { /* déjà là */ }
   // Vues de la page d'un build public (/b/<id>), pour le tri « populaires » de la liste : voir countView.
   try { db.exec('ALTER TABLE build_views ADD COLUMN views INTEGER NOT NULL DEFAULT 0'); } catch { /* déjà là */ }
+  // Empreinte du build (printOf), écrite quand il est publié ou mis à jour : voir publicTwin.
+  try { db.exec("ALTER TABLE build_views ADD COLUMN print TEXT NOT NULL DEFAULT ''"); } catch { /* déjà là */ }
+  for (const r of db.prepare("SELECT id, code FROM build_views WHERE public_at IS NOT NULL AND print = ''").all()) {
+    const d = decodeTob1(r.code);
+    if (d.ok) db.prepare('UPDATE build_views SET print = ? WHERE id = ?').run(printOf(d.build), r.id);
+  }
   // Dernière mise à jour par l'auteur (NULL : jamais), voir buildVersions.js.
   try { db.exec('ALTER TABLE build_views ADD COLUMN updated_at INTEGER'); } catch { /* déjà là */ }
   const Versions = createVersions({ db, decodeTob1, summaryOf, wornItems });
@@ -275,12 +291,20 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     pubList = null;
     return { id, title: t };
   }
+  // Le même build déjà rendu public par un autre compte : on ne le republie pas. Exception : un lien créé avant celui-là
+  // (since : date de création du nôtre) reste publiable, pour que l'auteur ne soit pas bloqué par sa copie.
+  function refuseTwin(build, { id, userId, since }) {
+    const print = printOf(build);
+    const t = print && db.prepare('SELECT id FROM build_views WHERE print = ? AND public_at IS NOT NULL AND owner_id <> ? AND id <> ? AND created_at <= ? ORDER BY created_at LIMIT 1').get(print, String(userId || ''), id, since);
+    if (t) throw Object.assign(new HttpError(409, `this build is already public: ${SITE}/b/${t.id}`), { reason: 'already-public' });
+    return print;
+  }
   // Rendre public : le lien garde son code. Un titre donné ici remplit celui du lien s'il est vide, et le remplace avec
   // editTitle (la case de la page, préremplie ; une page restée ouverte envoie un titre vide sans editTitle). ownerId : le
   // compte connecté (obligatoire), affiché comme auteur dans la liste. Déjà public : rien ne change (ni le compte).
   function publish(id, { title, key, editTitle } = {}, ownerId) {
     if (!ownerId) throw new HttpError(401, 'login required to make a build public');
-    const v = db.prepare('SELECT id, code, title, author, public_at, key_hash, creator_id, last_owner_id FROM build_views WHERE id = ?').get(id);
+    const v = db.prepare('SELECT id, code, title, author, created_at, public_at, key_hash, creator_id, last_owner_id FROM build_views WHERE id = ?').get(id);
     if (!v) throw new HttpError(404, 'build not found');
     if (!mayPublish(v, ownerId, key)) throw new HttpError(403, 'only the author of this link can make it public');
     if (v.public_at) return { id, public: true, already: true };
@@ -288,9 +312,10 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     if (n >= PUB_DAY_CAP) throw new HttpError(429, 'too many public builds today, try again tomorrow');
     const d = decodeTob1(v.code);
     if (!d.ok) throw new HttpError(400, 'this link has no readable TOB1 code');
+    const print = refuseTwin(d.build, { id, userId: ownerId, since: v.created_at });
     const t = editTitle === true && typeof title === 'string' ? oneLine(title, 80) : v.title || oneLine(title, 80);
-    db.prepare('UPDATE build_views SET public_at = ?, owner_id = ?, last_owner_id = \'\', listing = ?, title = ?, code_hash = ? WHERE id = ?')
-      .run(Date.now(), String(ownerId), JSON.stringify(listingOf(d.build, isLegendary)), t, shareHash(v.code, t, v.author), id);
+    db.prepare('UPDATE build_views SET public_at = ?, owner_id = ?, last_owner_id = \'\', listing = ?, title = ?, code_hash = ?, print = ? WHERE id = ?')
+      .run(Date.now(), String(ownerId), JSON.stringify(listingOf(d.build, isLegendary)), t, shareHash(v.code, t, v.author), print, id);
     pubList = null;
     return { id, public: true };
   }
@@ -311,10 +336,12 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     if (strict && !d.strict) throw Object.assign(new HttpError(400, `invalid TOB1 code: ${REASONS['bad-length']}`), { reason: 'bad-length' });
     if (d.code === v.code) throw Object.assign(new HttpError(409, 'this is already the current version'), { reason: 'same-code' });
     if (Versions.count(id) >= Versions.MAX_VERSIONS) throw Object.assign(new HttpError(409, `a build keeps ${Versions.MAX_VERSIONS} versions at most: delete an old one first`), { reason: 'too-many-versions' });
+    // Un build public ne devient pas la copie d'un autre build public.
+    const print = v.public_at ? refuseTwin(d.build, { id, userId: v.owner_id, since: Date.now() }) : '';
     const n = transaction(() => {
       const x = Versions.add(v, d, oneLine(note, 200));
-      db.prepare('UPDATE build_views SET code = ?, code_hash = ?, summary = ?, listing = ?, updated_at = ? WHERE id = ?')
-        .run(d.code, shareHash(d.code, v.title, v.author), JSON.stringify(summaryOf(d.build)), v.public_at ? JSON.stringify(listingOf(d.build, isLegendary)) : '', Date.now(), id);
+      db.prepare('UPDATE build_views SET code = ?, code_hash = ?, summary = ?, listing = ?, print = ?, updated_at = ? WHERE id = ?')
+        .run(d.code, shareHash(d.code, v.title, v.author), JSON.stringify(summaryOf(d.build)), v.public_at ? JSON.stringify(listingOf(d.build, isLegendary)) : '', print, Date.now(), id);
       return x;
     });
     pubList = null;

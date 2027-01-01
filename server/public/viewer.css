@@ -41,7 +41,7 @@
 .bv-ren { margin-bottom: var(--s-1); }
 .bv-ren .linkbtn { margin-top: 0; }
 .bv-ren .renform { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-2) 0; max-width: 560px; }
-.bv-ren { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); }
+.bv-ren { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); }
 .bv-ren > form { flex: 1 1 100%; }
 .bv-ren .updform textarea { flex: 1 1 100%; min-height: 84px; font: var(--fs-12)/1.45 var(--f-code); }
 .bv-ren .updform input { flex: 1 1 100%; }

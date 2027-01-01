@@ -426,6 +426,8 @@ const BUILD = {
       db.prepare('INSERT INTO sessions (token_hash, user_id, kind, created_at, expires_at) VALUES (?, ?, ?, ?, ?)').run(sha(web), id, 'web', Date.now(), Date.now() + 86400000);
       U[id] = web;
     }
+    // Un build par niveau (équipement différent : un build déjà public ne se republie pas).
+    const lv = (n) => ({ ...BUILD, character_level: n, pactspirits: [{ name: 'Pact ' + n }] });
     const COOKIE_ORIGIN = 'http://localhost:8099';
     const as = (p, user, { method = 'GET', body, ip = '10.3.0.1' } = {}) => fetch(base + p, {
       method, headers: { 'User-Agent': 'Mozilla/5.0 test', 'X-Forwarded-For': ip, Origin: COOKIE_ORIGIN, ...(user ? { Cookie: `tlic_s=${U[user]}` } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) },
@@ -433,7 +435,7 @@ const BUILD = {
     });
     const pubAs = (id, user, body = {}, ip) => as(`/api/v/${id}/publish`, user, { method: 'POST', body, ip });
     const infoAs = async (id, user) => (await as(`/api/v/${id}`, user)).json();
-    const shareAs = async (lvl, user) => (await as('/api/v/share', user, { method: 'POST', body: { code: encode({ ...BUILD, character_level: lvl }) }, ip: '10.3.0.2' })).json();
+    const shareAs = async (lvl, user) => (await as('/api/v/share', user, { method: 'POST', body: { code: encode(lv(lvl)) }, ip: '10.3.0.2' })).json();
 
     // Créé par alice connectée : creator_id gardé, jamais renvoyé.
     const sA = await shareAs(61, 'alice');
@@ -478,7 +480,7 @@ const BUILD = {
     assert.ok((await pubAs(sK2.id, 'bvadmin')).ok, 'admin : publié');
 
     // Lien créé par un outil (clé d'outil) : pas de créateur ; personne ne le publie depuis le site sans sa clé, sauf un admin.
-    const t1 = await (await api('/api/public/v1/builds', { method: 'POST', body: { code: encode({ ...BUILD, character_level: 64 }) }, headers: KEY, ip: '10.3.0.3' })).json();
+    const t1 = await (await api('/api/public/v1/builds', { method: 'POST', body: { code: encode(lv(64)) }, headers: KEY, ip: '10.3.0.3' })).json();
     assert.ok(t1.id && t1.deleteKey, 'lien d outil');
     let jt = await infoAs(t1.id, 'alice');
     assert.deepStrictEqual([jt.canPublish, jt.byTool], [false, true], 'lien d outil : pas de bouton');
@@ -487,10 +489,10 @@ const BUILD = {
     assert.strictEqual((await infoAs(t1.id, 'bvadmin')).canPublish, true, 'lien d outil : admin canPublish');
     assert.ok((await pubAs(t1.id, 'bvadmin')).ok, 'lien d outil : admin publie');
     // Ce que la doc propose aux outils : passer la clé de retrait à leur utilisateur, qui publie connecté.
-    const t2 = await (await api('/api/public/v1/builds', { method: 'POST', body: { code: encode({ ...BUILD, character_level: 65 }) }, headers: KEY, ip: '10.3.0.3' })).json();
+    const t2 = await (await api('/api/public/v1/builds', { method: 'POST', body: { code: encode(lv(65)) }, headers: KEY, ip: '10.3.0.3' })).json();
     assert.ok((await pubAs(t2.id, 'bob', { key: t2.deleteKey })).ok, 'lien d outil : publié avec sa clé');
     // Le POST des outils reste inchangé : public: true refusé.
-    r = await api('/api/public/v1/builds', { method: 'POST', body: { code: encode({ ...BUILD, character_level: 66 }), public: true }, headers: KEY, ip: '10.3.0.3' });
+    r = await api('/api/public/v1/builds', { method: 'POST', body: { code: encode(lv(66)), public: true }, headers: KEY, ip: '10.3.0.3' });
     assert.deepStrictEqual([r.status, (await r.json()).reason], [400, 'public-needs-login'], 'API : public: true toujours refusé');
 
     // Publié avec la clé, remis en privé par ce compte : il le republie sans la clé (lien d'outil, donc sans créateur).
@@ -522,12 +524,12 @@ const BUILD = {
     assert.ok((await renAs(t2.id, null, { title: 'By key', key: t2.deleteKey })).ok, 'clé de retrait, sans compte');
     assert.strictEqual((await (await renAs(sK2.id, 'bvadmin', { title: 'x'.repeat(200) })).json()).title.length, 80, 'admin ; 80 caractères au plus');
     // Le même code avec le nouveau titre redonne ce lien ; avec l'ancien, un nouveau lien.
-    const reShare = async (title) => (await (await as('/api/v/share', null, { method: 'POST', body: { code: encode({ ...BUILD, character_level: 61 }), title }, ip: '10.3.0.5' })).json()).id;
+    const reShare = async (title) => (await (await as('/api/v/share', null, { method: 'POST', body: { code: encode(lv(61)), title }, ip: '10.3.0.5' })).json()).id;
     assert.strictEqual(await reShare('My Rosa build'), sA.id, 'nouveau titre : même lien');
     assert.notStrictEqual(await reShare(''), sA.id, 'ancien titre : autre lien');
     assert.strictEqual((await (await renAs(sA.id, 'alice', { title: '' })).json()).title, '', 'titre vide permis');
     // Titre modifiable en rendant public (editTitle) ; sans editTitle, un titre déjà là reste.
-    const pubT = async (lvl, body) => { const x = await (await as('/api/v/share', 'alice', { method: 'POST', body: { code: encode({ ...BUILD, character_level: lvl }), title: 'Rosa: Frost Spike' }, ip: '10.3.0.6' })).json(); assert.ok((await pubAs(x.id, 'alice', body, '10.3.0.6')).ok); return listed(x.id); };
+    const pubT = async (lvl, body) => { const x = await (await as('/api/v/share', 'alice', { method: 'POST', body: { code: encode(lv(lvl)), title: 'Rosa: Frost Spike' }, ip: '10.3.0.6' })).json(); assert.ok((await pubAs(x.id, 'alice', body, '10.3.0.6')).ok); return listed(x.id); };
     assert.strictEqual(await pubT(71, { title: 'Frost one shot', editTitle: true }), 'Frost one shot', 'titre changé en publiant');
     assert.strictEqual(await pubT(72, { title: 'ignored' }), 'Rosa: Frost Spike', 'sans editTitle : gardé');
     assert.strictEqual(await pubT(73, { title: '' }), 'Rosa: Frost Spike', 'ancienne page : gardé');
@@ -538,7 +540,20 @@ const BUILD = {
     assert.ok(tw2.id !== tw1.id && tw2.key, 'own : son propre lien');
     assert.strictEqual((await twin('bob', { own: true })).id, tw2.id, 'own : une seule fois');
     assert.deepStrictEqual([(await twin('bob')).id, (await twin(null, { own: true })).id], [tw1.id, tw1.id], 'sinon, ou sans compte : le premier lien');
-    assert.deepStrictEqual([(await pubAs(tw1.id, 'alice')).status, (await pubAs(tw2.id, 'bob')).status], [200, 200], 'les deux sont publiés');
+    // Pas de copie d'un build déjà public, même avec un autre titre ou d'autres notes ; l'auteur du premier lien, si.
+    assert.strictEqual((await pubAs(tw1.id, 'alice')).status, 200, 'alice publie');
+    r = await pubAs(tw2.id, 'bob');
+    j = await r.json();
+    assert.deepStrictEqual([r.status, j.reason, j.error.endsWith('/b/' + tw1.id)], [409, 'already-public', true], 'copie refusée');
+    const tw3 = await twin('bob', { code: encode({ ...BUILD, character_level: 78, notes: { summary: 'mine' } }), title: 'Mine' });
+    assert.strictEqual((await pubAs(tw3.id, 'bob')).status, 409, 'autre titre et autres notes : refusée aussi');
+    const other = await twin('bob', { code: encode({ ...BUILD, pactspirits: [{ name: 'Other' }] }), title: 'Twin' });
+    assert.strictEqual((await pubAs(other.id, 'bob')).status, 200, 'même titre, autre build : publié');
+    r = await as(`/api/v/${other.id}/version`, 'bob', { method: 'POST', body: { code: encode({ ...BUILD, character_level: 79 }) }, ip: '10.3.0.11' });
+    assert.strictEqual(r.status, 409, 'un build public ne devient pas une copie');
+    await as(`/api/v/${tw1.id}/unpublish`, 'alice', { method: 'POST', body: {}, ip: '10.3.0.11' });
+    assert.strictEqual((await pubAs(tw2.id, 'bob')).status, 200, 'le premier n est plus public');
+    assert.strictEqual((await pubAs(tw1.id, 'alice')).status, 200, 'le premier lien reste publiable par son auteur');
 
     // ---- Versions ----
     const V1 = { ...BUILD, character_level: 81, items: [{ name: 'Old Hat', slot: 'Helmet', lines: ['+1 x'] }, { name: 'Same Belt', slot: 'Belt', lines: ['+1 x'] }], inventory: undefined, equipped: undefined, pactspirits: [{ name: 'A' }, { name: 'B' }] };
