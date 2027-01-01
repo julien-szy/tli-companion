@@ -409,6 +409,7 @@ openUrl(link.url);</code></pre>
     <li>The link stays the same and shows the new code. Older versions stay visible: <code>/b/&lt;id&gt;?v=1</code>, and <code>/b/&lt;id&gt;.tob1?v=1</code> for the code alone.</li>
     <li>Returns <code>201</code>: <code>{ "id": "abcd1234", "version": 2, "versions": 2, "url": "…", "raw": "…" }</code>.</li>
     <li>Errors: <code>403</code> wrong <code>deleteKey</code>; <code>404</code> unknown id; <code>409</code> same code as the current version (<code>same-code</code>) or 50 versions already (<code>too-many-versions</code>); <code>429</code> more than 30 updates per hour per IP without a tool key.</li>
+    <li>A code can also carry TorchOfBuilding's Build Snapshots (its <code>versions</code> field). The page lists them under “Versions”, and <code>/b/&lt;id&gt;?s=1</code> opens the first one.</li>
   </ul>
 
   <h3 id="builds-remove">Remove a link</h3>
@@ -784,6 +785,7 @@ openUrl(link.url);</code></pre>
     <li>Le lien reste le même et montre le nouveau code. Les anciennes versions restent visibles : <code>/b/&lt;id&gt;?v=1</code>, et <code>/b/&lt;id&gt;.tob1?v=1</code> pour le code seul.</li>
     <li>Réponse <code>201</code> : <code>{ "id": "abcd1234", "version": 2, "versions": 2, "url": "…", "raw": "…" }</code>.</li>
     <li>Erreurs : <code>403</code> mauvaise <code>deleteKey</code> ; <code>404</code> id inconnu ; <code>409</code> même code que la version actuelle (<code>same-code</code>) ou déjà 50 versions (<code>too-many-versions</code>) ; <code>429</code> plus de 30 mises à jour par heure et par IP sans clé d'outil.</li>
+    <li>Un code peut aussi contenir les Build Snapshots de TorchOfBuilding (son champ <code>versions</code>). La page les montre dans « Versions », et <code>/b/&lt;id&gt;?s=1</code> ouvre le premier.</li>
   </ul>
 
   <h3 id="builds-remove-fr">Retirer un lien</h3>

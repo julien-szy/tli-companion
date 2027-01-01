@@ -27,7 +27,7 @@ const bi = (k) => `<svg class="bi" viewBox="0 0 24 24" fill="none" stroke="curre
 
 const VS = {
   en: {
-    publish: 'Make this build public', pubTitle: 'Make this build public', isPublic: 'Public build', seeList: 'See the public builds', pubConfirm: 'Make it public', cancel: 'Cancel', unpublish: 'Make private', unpubConfirm: 'Make this build private? It leaves the public list; the link keeps working.', pubErr: 'Could not make it public', pubOnlyAuthor: 'Only the author of this link can make it public.', pubTop: 'Share this build with everyone', pubTopText: 'Right now, only people with the link can see it. Make it public to add it to the Builds list.', pubLater: 'Not now', pubCopy: 'Someone has already shared this exact build. Only publish it if you made it: you will get your own link.', pubTwin: 'This build is already public, published by another player.', rename: 'Rename', upd: 'Update this build', updTitle: 'Paste the new TOB1 code', updNote: 'What changed? (optional)', updHint: 'The link stays the same. Everyone who has it can also see the older versions.', updGo: 'Save this version', updErr: 'Could not update the build', updSame: 'This is already the current version.', updFull: 'This build has 50 versions, the maximum. Delete an old one first.', versions: 'Versions', verN: 'Version {n}', verCur: 'current', verInfo: 'Version {n}, updated {d}', verOld: 'You are looking at version {n}, from {d}.', verBack: 'See the current version', verFirst: 'First version', verNone: 'Nothing visible changed', verStats: 'New stats', verSup: 'New supports', verMod: 'changed', verShown: 'shown', verSee: 'View', verDel: 'Delete', verDelQ: 'Delete version {n}? This cannot be undone.', verDelErr: 'Could not delete this version', nameF: 'Build name', save: 'Save', renErr: 'Could not rename the build',
+    publish: 'Make this build public', pubTitle: 'Make this build public', isPublic: 'Public build', seeList: 'See the public builds', pubConfirm: 'Make it public', cancel: 'Cancel', unpublish: 'Make private', unpubConfirm: 'Make this build private? It leaves the public list; the link keeps working.', pubErr: 'Could not make it public', pubOnlyAuthor: 'Only the author of this link can make it public.', pubTop: 'Share this build with everyone', pubTopText: 'Right now, only people with the link can see it. Make it public to add it to the Builds list.', pubLater: 'Not now', pubCopy: 'Someone has already shared this exact build. Only publish it if you made it: you will get your own link.', pubTwin: 'This build is already public, published by another player.', rename: 'Rename', upd: 'Update this build', updTitle: 'Paste the new TOB1 code', updNote: 'What changed? (optional)', updHint: 'The link stays the same. Everyone who has it can also see the older versions.', updGo: 'Save this version', updErr: 'Could not update the build', updSame: 'This is already the current version.', updFull: 'This build has 50 versions, the maximum. Delete an old one first.', snaps: 'Snapshots', snapUpd: 'Updates of this link', snapCur: 'Current build', snapN: 'Snapshot {n}', snapOld: 'You are looking at the snapshot “{n}”.', snapBack: 'See the current build', snapFirst: 'First snapshot', snapBad: 'This snapshot could not be read.', snapInfo: 'Snapshots: {n}', versions: 'Versions', verN: 'Version {n}', verCur: 'current', verInfo: 'Version {n}, updated {d}', verOld: 'You are looking at version {n}, from {d}.', verBack: 'See the current version', verFirst: 'First version', verNone: 'Nothing visible changed', verStats: 'New stats', verSup: 'New supports', verMod: 'changed', verShown: 'shown', verSee: 'View', verDel: 'Delete', verDelQ: 'Delete version {n}? This cannot be undone.', verDelErr: 'Could not delete this version', nameF: 'Build name', save: 'Save', renErr: 'Could not rename the build',
     pubWarnIn: 'It will appear in the public Builds list under your account name ({n}). You can make it private again at any time, from this page.', pubLogin: 'Log in to make this build public: public builds are tied to an account, which can make them private again.', login: 'Log in',
     pasteTitle: 'Build viewer', pasteSub: 'Paste a TOB1 build code (TorchOfBuilding, tli-dps-calc) to see the whole build. You get a short link to share right away.',
     pastePh: 'TOB1:… or https://tlicompanion.com/b/…', view: 'View the build', bad: 'This is not a TOB1 build code', badWhy: { 'not-tob1': 'it must start with “TOB1:”', 'too-long': 'it is longer than 256K characters', 'bad-base64': 'it has characters a TOB1 code never has', 'too-short': 'it is too short', 'too-large': 'the build is too large', 'bad-zlib': 'it is cut or damaged', 'bad-json': 'it is damaged', 'not-object': 'it holds no build', 'not-a-build': 'it holds no build' },
@@ -45,7 +45,7 @@ const VS = {
     none: 'nothing', lines: '{n} lines', level: 'level {n}', active10: '{n}/10 active', corroded: 'Corroded', lvl: { B: 'Basic craft affix', A: 'Advanced craft affix', U: 'Ultimate craft affix' }, corrLegend: 'corroded mod', viewGame: 'In-game view', viewList: 'List view', gearHint: 'Hover an item to see it; click to pin it.', summary: 'Summary', sumHero: 'Hero', sumLevel: 'Level', sumLegs: 'Legendaries worn', sumCorr: 'Corroded mods', sumEnemy: 'Enemy (config)', sumFlags: 'Conditions on', sumLoadout: 'Loadout', sec: { base: 'Base', prefix: 'Prefixes', suffix: 'Suffixes', legendary: 'Legendary affixes', tower: 'Tower Sequence', blend: 'Blending', mutation: 'Mutation', organ: 'Organ' },
   },
   fr: {
-    publish: 'Rendre ce build public', pubTitle: 'Rendre ce build public', isPublic: 'Build public', seeList: 'Voir les builds publics', pubConfirm: 'Le rendre public', cancel: 'Annuler', unpublish: 'Rendre privé', unpubConfirm: 'Rendre ce build privé ? Il quitte la liste publique ; le lien marche toujours.', pubErr: 'Impossible de le rendre public', pubOnlyAuthor: 'Seul l’auteur de ce lien peut le rendre public.', pubTop: 'Partager ce build avec tout le monde', pubTopText: 'Pour l’instant, seuls ceux qui ont le lien peuvent le voir. Rends-le public pour l’ajouter à la liste des builds.', pubLater: 'Pas maintenant', pubCopy: 'Quelqu’un a déjà partagé exactement ce build. Publie-le seulement si c’est le tien : tu auras ton propre lien.', pubTwin: 'Ce build est déjà public, publié par un autre joueur.', rename: 'Renommer', upd: 'Mettre à jour ce build', updTitle: 'Colle le nouveau code TOB1', updNote: 'Qu’est-ce qui change ? (facultatif)', updHint: 'Le lien reste le même. Tous ceux qui l’ont peuvent aussi voir les anciennes versions.', updGo: 'Enregistrer cette version', updErr: 'Impossible de mettre à jour le build', updSame: 'C’est déjà la version actuelle.', updFull: 'Ce build a 50 versions, le maximum. Supprimes-en une ancienne d’abord.', versions: 'Versions', verN: 'Version {n}', verCur: 'actuelle', verInfo: 'Version {n}, mise à jour le {d}', verOld: 'Tu regardes la version {n}, du {d}.', verBack: 'Voir la version actuelle', verFirst: 'Première version', verNone: 'Aucun changement visible', verStats: 'Nouvelles stats', verSup: 'Nouveaux soutiens', verMod: 'modifié', verShown: 'affichée', verSee: 'Voir', verDel: 'Supprimer', verDelQ: 'Supprimer la version {n} ? C’est définitif.', verDelErr: 'Impossible de supprimer cette version', nameF: 'Nom du build', save: 'Enregistrer', renErr: 'Impossible de renommer le build',
+    publish: 'Rendre ce build public', pubTitle: 'Rendre ce build public', isPublic: 'Build public', seeList: 'Voir les builds publics', pubConfirm: 'Le rendre public', cancel: 'Annuler', unpublish: 'Rendre privé', unpubConfirm: 'Rendre ce build privé ? Il quitte la liste publique ; le lien marche toujours.', pubErr: 'Impossible de le rendre public', pubOnlyAuthor: 'Seul l’auteur de ce lien peut le rendre public.', pubTop: 'Partager ce build avec tout le monde', pubTopText: 'Pour l’instant, seuls ceux qui ont le lien peuvent le voir. Rends-le public pour l’ajouter à la liste des builds.', pubLater: 'Pas maintenant', pubCopy: 'Quelqu’un a déjà partagé exactement ce build. Publie-le seulement si c’est le tien : tu auras ton propre lien.', pubTwin: 'Ce build est déjà public, publié par un autre joueur.', rename: 'Renommer', upd: 'Mettre à jour ce build', updTitle: 'Colle le nouveau code TOB1', updNote: 'Qu’est-ce qui change ? (facultatif)', updHint: 'Le lien reste le même. Tous ceux qui l’ont peuvent aussi voir les anciennes versions.', updGo: 'Enregistrer cette version', updErr: 'Impossible de mettre à jour le build', updSame: 'C’est déjà la version actuelle.', updFull: 'Ce build a 50 versions, le maximum. Supprimes-en une ancienne d’abord.', snaps: 'Snapshots', snapUpd: 'Mises à jour de ce lien', snapCur: 'Build actuel', snapN: 'Snapshot {n}', snapOld: 'Tu regardes le snapshot « {n} ».', snapBack: 'Voir le build actuel', snapFirst: 'Premier snapshot', snapBad: 'Impossible de lire ce snapshot.', snapInfo: 'Snapshots : {n}', versions: 'Versions', verN: 'Version {n}', verCur: 'actuelle', verInfo: 'Version {n}, mise à jour le {d}', verOld: 'Tu regardes la version {n}, du {d}.', verBack: 'Voir la version actuelle', verFirst: 'Première version', verNone: 'Aucun changement visible', verStats: 'Nouvelles stats', verSup: 'Nouveaux soutiens', verMod: 'modifié', verShown: 'affichée', verSee: 'Voir', verDel: 'Supprimer', verDelQ: 'Supprimer la version {n} ? C’est définitif.', verDelErr: 'Impossible de supprimer cette version', nameF: 'Nom du build', save: 'Enregistrer', renErr: 'Impossible de renommer le build',
     pubWarnIn: 'Il apparaîtra dans la liste publique des builds sous le nom de ton compte ({n}). Tu pourras le rendre privé à tout moment, depuis cette page.', pubLogin: 'Connecte-toi pour rendre ce build public : un build public est lié à un compte, qui peut le rendre privé.', login: 'Se connecter',
     pasteTitle: 'Visionneuse de builds', pasteSub: 'Colle un code de build TOB1 (TorchOfBuilding, tli-dps-calc) pour voir tout le build. Tu obtiens tout de suite un lien court à partager.',
     pastePh: 'TOB1:… ou https://tlicompanion.com/b/…', view: 'Voir le build', bad: "Ce n'est pas un code de build TOB1", badWhy: { 'not-tob1': 'il doit commencer par « TOB1: »', 'too-long': 'il dépasse 256K caractères', 'bad-base64': "il contient des caractères qu'un code TOB1 n'a jamais", 'too-short': 'il est trop court', 'too-large': 'le build est trop gros', 'bad-zlib': 'il est coupé ou abîmé', 'bad-json': 'il est abîmé', 'not-object': 'il ne contient pas de build', 'not-a-build': 'il ne contient pas de build' },
@@ -63,7 +63,7 @@ const VS = {
     none: 'rien', lines: '{n} lignes', level: 'niveau {n}', active10: '{n}/10 actifs', corroded: 'Corrodé', lvl: { B: 'Affixe de craft basique (Basic)', A: 'Affixe de craft avancé (Advanced)', U: 'Affixe de craft ultime (Ultimate)' }, corrLegend: 'mod corrodé', viewGame: 'Vue jeu', viewList: 'Vue liste', gearHint: 'Survole un objet pour le voir ; clique pour le garder affiché.', summary: 'Résumé', sumHero: 'Héros', sumLevel: 'Niveau', sumLegs: 'Légendaires portés', sumCorr: 'Mods corrodés', sumEnemy: 'Ennemi (config)', sumFlags: 'Conditions actives', sumLoadout: 'Variante', sec: { base: 'Base', prefix: 'Préfixes', suffix: 'Suffixes', legendary: 'Affixes légendaires', tower: 'Séquence de la Tour', blend: 'Mélange', mutation: 'Mutation', organ: 'Organe' },
   },
   ru: {
-    publish: 'Сделать билд публичным', pubTitle: 'Сделать билд публичным', isPublic: 'Публичный билд', seeList: 'Публичные билды', pubConfirm: 'Сделать публичным', cancel: 'Отмена', unpublish: 'Сделать приватным', unpubConfirm: 'Сделать билд приватным? Он исчезнет из публичного списка; ссылка продолжит работать.', pubErr: 'Не удалось сделать публичным', pubOnlyAuthor: 'Только автор этой ссылки может сделать её публичной.', pubTop: 'Покажите билд всем', pubTopText: 'Сейчас его видят только те, у кого есть ссылка. Сделайте его публичным, чтобы он появился в списке билдов.', pubLater: 'Не сейчас', pubCopy: 'Кто-то уже поделился точно таким же билдом. Публикуйте его, только если он ваш: вы получите свою ссылку.', pubTwin: 'Этот билд уже опубликован другим игроком.', rename: 'Переименовать', upd: 'Обновить билд', updTitle: 'Вставьте новый код TOB1', updNote: 'Что изменилось? (необязательно)', updHint: 'Ссылка останется прежней. Все, у кого она есть, увидят и старые версии.', updGo: 'Сохранить версию', updErr: 'Не удалось обновить билд', updSame: 'Это уже текущая версия.', updFull: 'У билда 50 версий, это максимум. Сначала удалите одну из старых.', versions: 'Версии', verN: 'Версия {n}', verCur: 'текущая', verInfo: 'Версия {n}, обновлено {d}', verOld: 'Вы смотрите версию {n} от {d}.', verBack: 'Открыть текущую версию', verFirst: 'Первая версия', verNone: 'Видимых изменений нет', verStats: 'Новые свойства', verSup: 'Новые камни поддержки', verMod: 'изменено', verShown: 'открыта', verSee: 'Открыть', verDel: 'Удалить', verDelQ: 'Удалить версию {n}? Это нельзя отменить.', verDelErr: 'Не удалось удалить версию', nameF: 'Название билда', save: 'Сохранить', renErr: 'Не удалось переименовать билд',
+    publish: 'Сделать билд публичным', pubTitle: 'Сделать билд публичным', isPublic: 'Публичный билд', seeList: 'Публичные билды', pubConfirm: 'Сделать публичным', cancel: 'Отмена', unpublish: 'Сделать приватным', unpubConfirm: 'Сделать билд приватным? Он исчезнет из публичного списка; ссылка продолжит работать.', pubErr: 'Не удалось сделать публичным', pubOnlyAuthor: 'Только автор этой ссылки может сделать её публичной.', pubTop: 'Покажите билд всем', pubTopText: 'Сейчас его видят только те, у кого есть ссылка. Сделайте его публичным, чтобы он появился в списке билдов.', pubLater: 'Не сейчас', pubCopy: 'Кто-то уже поделился точно таким же билдом. Публикуйте его, только если он ваш: вы получите свою ссылку.', pubTwin: 'Этот билд уже опубликован другим игроком.', rename: 'Переименовать', upd: 'Обновить билд', updTitle: 'Вставьте новый код TOB1', updNote: 'Что изменилось? (необязательно)', updHint: 'Ссылка останется прежней. Все, у кого она есть, увидят и старые версии.', updGo: 'Сохранить версию', updErr: 'Не удалось обновить билд', updSame: 'Это уже текущая версия.', updFull: 'У билда 50 версий, это максимум. Сначала удалите одну из старых.', snaps: 'Снимки билда', snapUpd: 'Обновления ссылки', snapCur: 'Текущий билд', snapN: 'Снимок {n}', snapOld: 'Вы смотрите снимок «{n}».', snapBack: 'Открыть текущий билд', snapFirst: 'Первый снимок', snapBad: 'Не удалось прочитать этот снимок.', snapInfo: 'Снимки билда: {n}', versions: 'Версии', verN: 'Версия {n}', verCur: 'текущая', verInfo: 'Версия {n}, обновлено {d}', verOld: 'Вы смотрите версию {n} от {d}.', verBack: 'Открыть текущую версию', verFirst: 'Первая версия', verNone: 'Видимых изменений нет', verStats: 'Новые свойства', verSup: 'Новые камни поддержки', verMod: 'изменено', verShown: 'открыта', verSee: 'Открыть', verDel: 'Удалить', verDelQ: 'Удалить версию {n}? Это нельзя отменить.', verDelErr: 'Не удалось удалить версию', nameF: 'Название билда', save: 'Сохранить', renErr: 'Не удалось переименовать билд',
     pubWarnIn: 'Он появится в списке публичных билдов под именем вашего аккаунта ({n}). Вы сможете сделать его приватным в любой момент на этой странице.', pubLogin: 'Войдите, чтобы сделать билд публичным: публичный билд привязан к аккаунту, который может снова сделать его приватным.', login: 'Войти',
     pasteTitle: 'Просмотр билдов', pasteSub: 'Вставьте код билда TOB1 (TorchOfBuilding, tli-dps-calc), чтобы увидеть весь билд. Короткая ссылка для обмена создаётся сразу.',
     pastePh: 'TOB1:eJy…', view: 'Показать билд', bad: 'Это не код билда TOB1', badWhy: { 'not-tob1': 'он должен начинаться с «TOB1:»', 'too-long': 'он длиннее 256K символов', 'bad-base64': 'в нём есть символы, которых не бывает в коде TOB1', 'too-short': 'он слишком короткий', 'too-large': 'билд слишком большой', 'bad-zlib': 'он обрезан или повреждён', 'bad-json': 'он повреждён', 'not-object': 'в нём нет билда', 'not-a-build': 'в нём нет билда' },
@@ -81,7 +81,7 @@ const VS = {
     none: 'ничего', lines: '{n} строк', level: 'уровень {n}', active10: 'активно {n}/10', corroded: 'Коррозия', lvl: { B: 'Базовый аффикс крафта (Basic)', A: 'Продвинутый аффикс крафта (Advanced)', U: 'Высший аффикс крафта (Ultimate)' }, corrLegend: 'аффикс с коррозией', viewGame: 'Как в игре', viewList: 'Списком', gearHint: 'Наведите на предмет, чтобы увидеть его; щёлкните, чтобы закрепить.', summary: 'Сводка', sumHero: 'Герой', sumLevel: 'Уровень', sumLegs: 'Легендарные предметы', sumCorr: 'Аффиксы с коррозией', sumEnemy: 'Враг (настройки)', sumFlags: 'Включённые условия', sumLoadout: 'Вариант', sec: { base: 'Основа', prefix: 'Префиксы', suffix: 'Суффиксы', legendary: 'Легендарные аффиксы', tower: 'Последовательность башни', blend: 'Смешение', mutation: 'Мутация', organ: 'Орган' },
   },
   zh: {
-    publish: '公开此构筑', pubTitle: '公开此构筑', isPublic: '公开构筑', seeList: '查看公开构筑', pubConfirm: '设为公开', cancel: '取消', unpublish: '设为私密', unpubConfirm: '将此构筑设为私密？它会离开公开列表；链接仍然有效。', pubErr: '无法公开', pubOnlyAuthor: '只有此链接的作者可以将其公开。', pubTop: '与所有人分享此构筑', pubTopText: '目前只有拿到链接的人才能看到。公开后会加入构筑列表。', pubLater: '暂时不要', pubCopy: '已有人分享过完全相同的构筑。只有当它是你自己的构筑时才公开：你会得到自己的链接。', pubTwin: '此构筑已由其他玩家公开。', rename: '重命名', upd: '更新此构筑', updTitle: '粘贴新的 TOB1 代码', updNote: '有哪些改动？（可选）', updHint: '链接保持不变。拿到链接的人也能查看旧版本。', updGo: '保存此版本', updErr: '无法更新构筑', updSame: '这已经是当前版本。', updFull: '此构筑已有 50 个版本，达到上限。请先删除一个旧版本。', versions: '版本', verN: '版本 {n}', verCur: '当前', verInfo: '版本 {n}，更新于 {d}', verOld: '你正在查看 {d} 的版本 {n}。', verBack: '查看当前版本', verFirst: '首个版本', verNone: '没有可见的改动', verStats: '属性有变', verSup: '辅助有变', verMod: '有改动', verShown: '正在查看', verSee: '查看', verDel: '删除', verDelQ: '删除版本 {n}？此操作无法撤销。', verDelErr: '无法删除此版本', nameF: '构筑名称', save: '保存', renErr: '无法重命名构筑',
+    publish: '公开此构筑', pubTitle: '公开此构筑', isPublic: '公开构筑', seeList: '查看公开构筑', pubConfirm: '设为公开', cancel: '取消', unpublish: '设为私密', unpubConfirm: '将此构筑设为私密？它会离开公开列表；链接仍然有效。', pubErr: '无法公开', pubOnlyAuthor: '只有此链接的作者可以将其公开。', pubTop: '与所有人分享此构筑', pubTopText: '目前只有拿到链接的人才能看到。公开后会加入构筑列表。', pubLater: '暂时不要', pubCopy: '已有人分享过完全相同的构筑。只有当它是你自己的构筑时才公开：你会得到自己的链接。', pubTwin: '此构筑已由其他玩家公开。', rename: '重命名', upd: '更新此构筑', updTitle: '粘贴新的 TOB1 代码', updNote: '有哪些改动？（可选）', updHint: '链接保持不变。拿到链接的人也能查看旧版本。', updGo: '保存此版本', updErr: '无法更新构筑', updSame: '这已经是当前版本。', updFull: '此构筑已有 50 个版本，达到上限。请先删除一个旧版本。', snaps: '构筑快照', snapUpd: '此链接的更新', snapCur: '当前构筑', snapN: '快照 {n}', snapOld: '你正在查看快照“{n}”。', snapBack: '查看当前构筑', snapFirst: '首个快照', snapBad: '无法读取此快照。', snapInfo: '构筑快照：{n}', versions: '版本', verN: '版本 {n}', verCur: '当前', verInfo: '版本 {n}，更新于 {d}', verOld: '你正在查看 {d} 的版本 {n}。', verBack: '查看当前版本', verFirst: '首个版本', verNone: '没有可见的改动', verStats: '属性有变', verSup: '辅助有变', verMod: '有改动', verShown: '正在查看', verSee: '查看', verDel: '删除', verDelQ: '删除版本 {n}？此操作无法撤销。', verDelErr: '无法删除此版本', nameF: '构筑名称', save: '保存', renErr: '无法重命名构筑',
     pubWarnIn: '它将以你的账号名（{n}）出现在公开构筑列表中。你可以随时在此页面将其设为私密。', pubLogin: '登录后才能公开此构筑：公开构筑绑定到账号，账号可以随时将其设为私密。', login: '登录',
     pasteTitle: '构筑查看器', pasteSub: '粘贴 TOB1 构筑代码（TorchOfBuilding、tli-dps-calc），查看完整构筑，并立即获得可分享的短链接。',
     pastePh: 'TOB1:eJy…', view: '查看构筑', bad: '这不是 TOB1 构筑代码', badWhy: { 'not-tob1': '必须以“TOB1:”开头', 'too-long': '超过 256K 个字符', 'bad-base64': '包含 TOB1 代码不会有的字符', 'too-short': '太短', 'too-large': '构筑太大', 'bad-zlib': '代码不完整或已损坏', 'bad-json': '代码已损坏', 'not-object': '其中没有构筑', 'not-a-build': '其中没有构筑' },
@@ -370,6 +370,7 @@ function compact(n) {
 function buildDps(b) {
   const tc = b.tlicompanion;
   if (tc && Number(tc.dps) > 0) return { value: Number(tc.dps), label: '' };
+  if (st.snap && st.snap.dps) return { value: st.snap.dps, label: '' }; // un snapshot n'a pas de « reported »
   const rl = repLoadout(st.build || b);
   if (rl) {
     const v = Number(rl.e.dps), m = Number(rl.e.main_skill_dps);
@@ -1451,7 +1452,7 @@ function pastePage(err) {
     if (link) { location.href = `/b/${link[1]}`; return; }
     const d = await decodeTob1(ta.value);
     if (!d.ok) { document.getElementById('bvErr').textContent = `${vs('bad')} : ${vs('badWhy')[d.error] || d.error}`; return; }
-    st.build = d.build; st.code = d.code; st.strict = d.strict; st.share = null; st.lo = 0;
+    st.build = d.build; st.snap = null; st.code = d.code; st.strict = d.strict; st.share = null; st.lo = 0;
     // Lien court créé tout de suite (pas besoin de cliquer sur « Partager ») : la page devient /b/<id>.
     // En cas d'échec (limite atteinte, hors ligne), le build s'affiche quand même, avec « Partager » pour réessayer.
     try {
@@ -1520,6 +1521,7 @@ function headerHtml(v) {
       ${title ? `<h1>${esc(title)}</h1>` : ''}
       <div class="${title ? 'hsub' : 'htitle'}">${esc(heroName || '?')}${b.character_level ? ` <span class="lvl">${esc(vs('lv', { n: b.character_level }))}</span>` : ''}</div>
       ${!isOld() && (canRename() || canUpdate()) ? `<div id="bvRenBox" class="bv-ren">${canUpdate() ? `<button type="button" class="btn sm" id="bvUp">${esc(vs('upd'))}</button>` : ''}${canRename() ? `<button type="button" class="linkbtn small" id="bvRen">${esc(vs('rename'))}</button>` : ''}</div>` : ''}
+      ${snapsOf().length && !st.snap ? `<div class="muted small"><a href="#versions">${esc(vs('snapInfo', { n: snapsOf().length - 1 }))}</a></div>` : ''}
       ${st.share && (st.share.versions || []).length > 1 && !isOld() ? `<div class="muted small"><a href="#versions">${esc(vs('verInfo', { n: st.share.version, d: verDate(st.share.versions[0].date) }))}</a></div>` : ''}
       ${heroSub ? `<div class="muted">${esc(heroSub)}</div>` : ''}
       ${author ? `<div class="muted small">${esc(vs('by', { a: author }))}</div>` : ''}
@@ -1640,7 +1642,7 @@ async function publishBox() {
 // ---- Versions (buildVersions.js) : l'auteur colle un nouveau code, le lien reste le même ; chaque version s'ouvre
 // avec ?v=<n>, et l'historique dit ce qui a changé depuis celle d'avant.
 const verDate = (t) => new Date(t).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
-const isOld = () => { const s = st.share; return !!(s && s.version && s.latest && s.version !== s.latest); };
+const isOld = () => { const s = st.share; return !!st.snap || !!(s && s.version && s.latest && s.version !== s.latest); };
 const canUpdate = () => { const s = st.share; return !!(s && s.id && s.source === 'view' && (s.canUpdate || keys()[s.id])); };
 const verErr = (j, r) => ({ 'same-code': vs('updSame'), 'too-many-versions': vs('updFull'), 'already-public': vs('pubTwin') }[j.reason] || (vs('badWhy')[j.reason] ? `${vs('bad')} : ${vs('badWhy')[j.reason]}` : `${vs('updErr')} (${j.error || (r && r.status) || 'error'})`));
 function updateBox() {
@@ -1665,7 +1667,7 @@ function updateBox() {
     const r = await fetch(`/api/v/${s.id}/version`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: d.code, note: document.getElementById('bvUpNote').value, key: keys()[s.id] || undefined }) }).catch(() => null);
     const j = r ? await r.json().catch(() => ({})) : {};
     if (!r || !r.ok) { err(verErr(j, r)); go.disabled = false; return; }
-    st.build = d.build; st.code = d.code; st.strict = d.strict; st.lo = 0; st.sk = null; st.pick = null;
+    st.build = d.build; st.snap = null; st.code = d.code; st.strict = d.strict; st.lo = 0; st.sk = null; st.pick = null;
     await refreshShare();
     window.scrollTo(0, 0);
   };
@@ -1686,21 +1688,88 @@ function changesHtml(c) {
   ].join('');
   return li ? `<ul class="ver-ch">${li}</ul>` : `<p class="muted small">${esc(vs('verNone'))}</p>`;
 }
+// Snapshots gardés dans le code par TorchOfBuilding (snapshots.js). st.snap : celui qu'on regarde, { n, live } ; live : le
+// build du lien (build, code, strict), auquel les snapshots appartiennent.
+const snapCache = new WeakMap();
+function snapsOf() {
+  const b = st.snap ? st.snap.live.build : st.build;
+  if (!b || typeof BuildSnaps === 'undefined') return [];
+  if (!snapCache.has(b)) {
+    const L = BuildSnaps.read(b);
+    const d = buildDps(b);
+    const cur = { n: 0, level: Number(b.character_level) || null, dps: d ? d.value : null, build: b };
+    const all = L.length ? [...L, cur] : [];
+    all.forEach((x, i) => { const p = all[i - 1]; try { x.changes = p && p.build && x.build ? BuildSnaps.diff(p.build, x.build) : null; } catch { x.changes = null; } });
+    snapCache.set(b, all.reverse());
+  }
+  return snapCache.get(b);
+}
+const snapDate = (d) => (d ? verDate(`${d}T12:00:00`) : '');
+const snapName = (x) => (x.n ? x.name || vs('snapN', { n: x.n }) : vs('snapCur'));
+async function encodeTob1(build) {
+  const raw = new TextEncoder().encode(JSON.stringify(build));
+  const z = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+  const out = new Uint8Array(4 + z.length);
+  new DataView(out.buffer).setUint32(0, raw.length);
+  out.set(z, 4);
+  let s = '';
+  for (let i = 0; i < out.length; i += 8192) s += String.fromCharCode(...out.subarray(i, i + 8192));
+  return TAG + btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+// Montre le snapshot n (0 : le build actuel).
+async function openSnap(n) {
+  const live = st.snap ? st.snap.live : { build: st.build, code: st.code, strict: st.strict };
+  const x = n ? snapsOf().find((y) => y.n === n && y.build) : null;
+  if (n && !x) return false;
+  const code = x ? await encodeTob1(x.build) : live.code;
+  st.build = x ? x.build : live.build; st.code = code; st.strict = x ? true : live.strict; st.snap = x ? { n, live, dps: x.dps } : null;
+  st.lo = 0; st.sk = null; st.pick = null;
+  return true;
+}
+const dpsDelta = (x, p) => {
+  const pct = p && x.dps > 0 && p.dps > 0 ? (x.dps / p.dps - 1) * 100 : null;
+  return pct == null || Math.abs(pct) < 0.05 ? '' : ` <span class="${pct > 0 ? 'gain' : 'lost'}">${pct > 0 ? (pct >= 1000 ? `×${esc(compact(x.dps / p.dps))}` : `+${esc(stPct(pct))}`) : `−${esc(stPct(-pct))}`}</span>`;
+};
+const verKeys = (x, p) => `<span class="ver-k">${x.level != null ? `<span>${esc(vs('lv', { n: x.level }))}</span>` : ''}${x.dps ? `<span>${esc(vs('dps'))} <b>${esc(compact(x.dps))}</b>${dpsDelta(x, p)}</span>` : ''}</span>`;
+// Adresse d'un snapshot sur un lien court : ?s=<n>, avec la version du lien regardée (?v=).
+function snapUrl(n) {
+  const s = st.share, q = new URLSearchParams();
+  if (s.version !== s.latest) q.set('v', s.version);
+  if (n) q.set('s', n);
+  return `/b/${s.id}${q.size ? `?${q}` : ''}`;
+}
+const snapLink = (n, label, cls) => (st.share && st.share.id ? `<a class="${cls}" href="${esc(snapUrl(n))}">${esc(label)}</a>` : `<button type="button" class="${cls}" data-snap="${n}">${esc(label)}</button>`);
+function snapsHtml() {
+  const on = st.snap ? st.snap.n : 0;
+  return `<ol class="bv-vers">${snapsOf().map((x, i, A) => {
+    const p = A[i + 1];
+    return `<li class="${x.n === on ? 'on' : ''}"><div class="ver-h"><b>${esc(snapName(x))}</b>${x.date ? `<span class="muted small">${esc(snapDate(x.date))}</span>` : ''}
+      ${verKeys(x, p)}
+      <span class="ver-a">${x.n === on ? `<span class="muted small">${esc(vs('verShown'))}</span>` : x.build ? snapLink(x.n, vs('verSee'), 'btn sm') : ''}</span></div>
+      ${x.note ? `<p class="ver-note">${esc(x.note)}</p>` : ''}${!x.build ? `<p class="muted small">${esc(vs('snapBad'))}</p>` : x.changes ? changesHtml(x.changes) : p ? '' : `<p class="muted small">${esc(vs('snapFirst'))}</p>`}</li>`;
+  }).join('')}</ol>`;
+}
 function versionsHtml() {
-  const s = st.share, V = (s && s.versions) || [];
-  if (V.length < 2) return '';
-  return `<section class="bv-sec" id="versions"><h2>${esc(vs('versions'))}</h2><ol class="bv-vers">${V.map((x, i) => {
+  const V = (st.share && st.share.versions) || [], two = V.length > 1, snaps = snapsOf().length > 0;
+  if (!two && !snaps) return '';
+  return `<section class="bv-sec" id="versions"><h2>${esc(vs('versions'))}</h2>${snaps ? `${two ? `<h3>${esc(vs('snaps'))}</h3>` : ''}${snapsHtml()}` : ''}${two ? `${snaps ? `<h3>${esc(vs('snapUpd'))}</h3>` : ''}${linkVersionsHtml()}` : ''}</section>`;
+}
+function linkVersionsHtml() {
+  const s = st.share, V = s.versions;
+  return `<ol class="bv-vers">${V.map((x, i) => {
     const p = V[i + 1];
-    const pct = p && x.dps > 0 && p.dps > 0 ? (x.dps / p.dps - 1) * 100 : null;
     const on = x.n === s.version;
-    const delta = pct == null || Math.abs(pct) < 0.05 ? '' : ` <span class="${pct > 0 ? 'gain' : 'lost'}">${pct > 0 ? (pct >= 1000 ? `×${esc(compact(x.dps / p.dps))}` : `+${esc(stPct(pct))}`) : `−${esc(stPct(-pct))}`}</span>`;
     return `<li class="${on ? 'on' : ''}"><div class="ver-h"><b>${esc(vs('verN', { n: x.n }))}</b><span class="muted small">${esc(verDate(x.date))}${i === 0 ? `, ${esc(vs('verCur'))}` : ''}</span>
-      <span class="ver-k">${x.level != null ? `<span>${esc(vs('lv', { n: x.level }))}</span>` : ''}${x.dps ? `<span>${esc(vs('dps'))} <b>${esc(compact(x.dps))}</b>${delta}</span>` : ''}</span>
+      ${verKeys(x, p)}
       <span class="ver-a">${on ? `<span class="muted small">${esc(vs('verShown'))}</span>` : `<a class="btn sm" href="/b/${esc(s.id)}${i === 0 ? '' : `?v=${x.n}`}">${esc(vs('verSee'))}</a>`}${i > 0 && canUpdate() ? `<button type="button" class="linkbtn small" data-verdel="${x.n}">${esc(vs('verDel'))}</button>` : ''}</span></div>
       ${x.note ? `<p class="ver-note">${esc(x.note)}</p>` : ''}${p ? changesHtml(x.changes || {}) : `<p class="muted small">${esc(vs('verFirst'))}</p>`}</li>`;
-  }).join('')}</ol><div id="bvVerErr" class="neg small" role="alert"></div></section>`;
+  }).join('')}</ol><div id="bvVerErr" class="neg small" role="alert"></div>`;
 }
 const oldHtml = () => {
+  if (st.snap) {
+    const x = snapsOf().find((y) => y.n === st.snap.n);
+    return `<div class="bv-old"><span>${esc(vs('snapOld', { n: snapName(x) }))}</span>${snapLink(0, vs('snapBack'), 'btn')}</div>`;
+  }
   if (!isOld()) return '';
   const x = (st.share.versions || []).find((y) => y.n === st.share.version) || {};
   return `<div class="bv-old"><span>${esc(vs('verOld', { n: st.share.version, d: verDate(x.date) }))}</span><a class="btn" href="/b/${esc(st.share.id)}">${esc(vs('verBack'))}</a></div>`;
@@ -1763,7 +1832,7 @@ const shareOf = (j) => ({ id: j.id, title: j.title, author: j.author, source: j.
 const rightsOf = async (id) => { try { const r = await fetch(`/api/v/${id}`, { credentials: 'same-origin' }); const j = r.ok ? await r.json() : {}; return { public: !!j.public, canUnpublish: !!j.canUnpublish, account: j.account || null, canPublish: !!j.canPublish, isAuthor: !!j.isAuthor, canRename: !!j.canRename, canUpdate: !!j.canUpdate, version: j.version, latest: j.latest, versions: j.versions || [] }; } catch { return { canPublish: false, canRename: false }; } };
 
 function navHtml(v) {
-  const has = { gear: true, skills: !!skillsHtml(v), hero: true, talents: !!talentsHtml(v), slates: Array.isArray(v.slates) && v.slates.length > 0, pacts: (v.pactspirits || []).some((p) => p && p.name), follower: !!(v.follower && v.follower.name), config: true, notes: buildNotes(st.build).length > 0, versions: ((st.share && st.share.versions) || []).length > 1 };
+  const has = { gear: true, skills: !!skillsHtml(v), hero: true, talents: !!talentsHtml(v), slates: Array.isArray(v.slates) && v.slates.length > 0, pacts: (v.pactspirits || []).some((p) => p && p.name), follower: !!(v.follower && v.follower.name), config: true, notes: buildNotes(st.build).length > 0, versions: ((st.share && st.share.versions) || []).length > 1 || snapsOf().length > 0 };
   return `<nav class="bv-nav">${Object.keys(has).filter((k) => has[k]).map((k) => `<a href="#${k}">${esc(vs(k === 'notes' ? 'bnotes' : k))}</a>`).join('')}</nav>`;
 }
 
@@ -1799,6 +1868,7 @@ function render() {
   if (pb && pl && pubWant(st.share.id)) publishBox();
   const upb = document.getElementById('bvUp');
   if (upb) upb.onclick = updateBox;
+  main.querySelectorAll('[data-snap]').forEach((x) => (x.onclick = async () => { if (await openSnap(Number(x.dataset.snap))) { render(); window.scrollTo(0, 0); } }));
   main.querySelectorAll('[data-verdel]').forEach((x) => (x.onclick = () => deleteVersion(Number(x.dataset.verdel))));
   const rb = document.getElementById('bvRen');
   if (rb) rb.onclick = renameBox;
@@ -2103,7 +2173,7 @@ async function start() {
     if (b && /^[A-Za-z0-9]{8}$/.test(b)) { location.replace(`/b/${b}`); return; }
     if (h.replace(/\s+/g, '').startsWith(TAG)) {
       const d = await decodeTob1(h);
-      if (d.ok) { st.build = d.build; st.code = d.code; st.strict = d.strict; st.share = null; st.lo = 0; await loadData; return render(); }
+      if (d.ok) { st.build = d.build; st.snap = null; st.code = d.code; st.strict = d.strict; st.share = null; st.lo = 0; await loadData; return render(); }
       pastePage(`${vs('bad')} : ${vs('badWhy')[d.error] || d.error}`);
       document.getElementById('bvCode').value = h;
       return;
@@ -2128,9 +2198,11 @@ async function start() {
     if (!j.code) { main.innerHTML = `<div class="bv-paste"><p>${esc(vs('tobOnly'))}</p><p><a class="btn" href="/v">${esc(vs('pasteTitle'))}</a></p></div>`; return; }
     const d = await decodeTob1(j.code);
     if (!d.ok) throw new Error(vs('badWhy')[d.error] || d.error);
-    st.build = d.build; st.code = d.code; st.strict = d.strict;
+    st.build = d.build; st.snap = null; st.code = d.code; st.strict = d.strict;
     st.share = shareOf(j);
     await loadData;
+    const sn = new URLSearchParams(location.search).get('s');
+    if (/^\d{1,3}$/.test(sn || '')) await openSnap(Number(sn));
     render();
   } catch (e) {
     main.innerHTML = `<div class="bv-paste"><p class="neg">${esc(vs('loadErr'))} (${esc(e.message)})</p></div>`;

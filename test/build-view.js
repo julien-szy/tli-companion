@@ -555,6 +555,27 @@ const BUILD = {
     assert.strictEqual((await pubAs(tw2.id, 'bob')).status, 200, 'le premier n est plus public');
     assert.strictEqual((await pubAs(tw1.id, 'alice')).status, 200, 'le premier lien reste publiable par son auteur');
 
+    // ---- Snapshots de TorchOfBuilding, dans le code (snapshots.js) ----
+    {
+      const SN = require('../server/public/snapshots');
+      const d1 = { character_level: 62, hero: 'X', items: [{ slot: 'Helmet', name: 'Old Hat', lines: [] }], pactspirits: [{ name: 'A' }, { name: 'B' }], 'a/b': 1 };
+      const list = [
+        { name: 'Day 1', note: '<b>x</b>', date: '2027-01-01', level: 62, dps: 1000, build: d1 },
+        { name: 'Day 2', date: 'hier', patch: [{ op: 'replace', path: '/items/0/name', value: 'New Hat' }, { op: 'remove', path: '/pactspirits/0' }, { op: 'add', path: '/pactspirits/-', value: { name: 'C' } }, { op: 'remove', path: '/a~1b' }] },
+        { name: 'Day 3', patch: [{ op: 'move', from: '/hero', path: '/x' }] },
+        { name: 'Day 4', patch: [] },
+        { name: 'Day 5', build: d1 },
+      ];
+      const r = SN.read({ ...d1, versions: list });
+      assert.deepStrictEqual(r.map((x) => [x.n, x.name, x.date, x.level, x.dps, !!x.build]), [[1, 'Day 1', '2027-01-01', 62, 1000, true], [2, 'Day 2', '', null, null, true], [3, 'Day 3', '', null, null, false], [4, 'Day 4', '', null, null, false], [5, 'Day 5', '', null, null, true]], 'snapshots lus, illisibles jusqu au prochain build entier');
+      assert.deepStrictEqual(SN.diff(r[0].build, r[1].build), { gear: [['Helmet', 'Old Hat', 'New Hat']], pacts: { add: ['C'], del: ['A'] } }, 'ce qui change entre deux snapshots');
+      assert.ok(!('a/b' in r[1].build) && d1['a/b'] === 1 && d1.items[0].name === 'Old Hat', 'chemin échappé, build d origine intact');
+      assert.strictEqual(SN.read({ loadouts: { active: 0, list: [{ name: 'A' }, { name: 'B', parts: { versions: list } }] } }).length, 5, 'liste restée dans une variante');
+      assert.deepStrictEqual([SN.read({}), SN.read({ versions: 'x' }), SN.read({ versions: [null] })[0].build], [[], [], null], 'rien ou abîmé');
+      assert.throws(() => SN.applyPatch({}, [{ op: 'add', path: '/__proto__/polluted', value: 1 }]));
+      assert.throws(() => SN.applyPatch({ a: [1] }, [{ op: 'replace', path: '/a/1', value: 1 }]));
+      assert.strictEqual({}.polluted, undefined);
+    }
     // ---- Versions ----
     const V1 = { ...BUILD, character_level: 81, items: [{ name: 'Old Hat', slot: 'Helmet', lines: ['+1 x'] }, { name: 'Same Belt', slot: 'Belt', lines: ['+1 x'] }], inventory: undefined, equipped: undefined, pactspirits: [{ name: 'A' }, { name: 'B' }] };
     const V2 = { ...V1, character_level: 90, items: [{ name: 'New Hat', slot: 'Helmet', lines: ['+1 x'] }, { name: 'Same Belt', slot: 'Belt', lines: ['+9 x'] }], pactspirits: [{ name: 'A' }, { name: 'C' }] };

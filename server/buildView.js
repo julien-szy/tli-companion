@@ -17,6 +17,7 @@ const createCard = require('./buildCard');
 const createVersions = require('./buildVersions');
 
 const ID_RE = /^[A-Za-z0-9]{8}$/;
+const { wornItems } = require('./public/snapshots');
 const TAG = 'TOB1:';
 const MAX_CODE = 256 * 1024; // comme le lecteur strict de TorchOfBuilding
 const MAX_JSON = 8 * 1024 * 1024;
@@ -96,20 +97,6 @@ function summaryOf(b) {
 
 // Objets portés (format TOB1 §6) : avec un inventaire, inventory + equipped (emplacement -> id, 0 = vide) priment sur
 // items (leur copie refaite par l'appli) ; sinon items. Même règle que wornItems de viewer.js.
-function wornItems(b) {
-  const inv = (Array.isArray(b && b.inventory) ? b.inventory : []).filter((x) => x && x.id != null);
-  const eq = b && b.equipped && typeof b.equipped === 'object' && !Array.isArray(b.equipped) ? b.equipped : null;
-  if (inv.length && eq) {
-    const out = [];
-    for (const [slot, id] of Object.entries(eq)) {
-      if (id == null || id === 0 || id === '') continue;
-      const it = inv.find((x) => String(x.id) === String(id));
-      if (it) out.push({ ...it, slot });
-    }
-    if (out.length || !Array.isArray(b.items)) return out;
-  }
-  return (Array.isArray(b && b.items) ? b.items : []).filter(Boolean);
-}
 
 // Empreinte de ce qui fait le build (équipement, compétences, talents, pactes…), sans les notes, les noms donnés ni le
 // DPS : la même pour une copie dont on a seulement changé le titre ou les notes. '' : build sans rien de tout ça.
@@ -209,7 +196,7 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
   }
   // Dernière mise à jour par l'auteur (NULL : jamais), voir buildVersions.js.
   try { db.exec('ALTER TABLE build_views ADD COLUMN updated_at INTEGER'); } catch { /* déjà là */ }
-  const Versions = createVersions({ db, decodeTob1, summaryOf, wornItems });
+  const Versions = createVersions({ db, decodeTob1, summaryOf });
   db.exec('CREATE INDEX IF NOT EXISTS build_views_public ON build_views (public_at)');
   db.exec('CREATE INDEX IF NOT EXISTS build_views_hash ON build_views (code_hash)');
   db.exec('CREATE INDEX IF NOT EXISTS build_views_created ON build_views (created_at)');
