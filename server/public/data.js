@@ -323,6 +323,7 @@ const DX = {
     statEntries: 'Entries', statKinds: 'Categories', statPatch: 'Game patch', statLicence: 'Licence', browse: 'Browse the data', heroTitle: 'Torchlight: Infinite game data',
     searchPh: 'Search a skill, a legendary, a talent… e.g. Chain Lightning', tryL: 'Try', entries: '{n} entries', patch: 'Patch {p}', cc0: 'Values free to reuse (CC0)',
     results: '{n} results', noResults: 'Nothing found for “{q}”.', loadMore: 'Show more', all: 'All', tags: 'Tags', moreTags: 'More tags', lessTags: 'Fewer tags',
+    asTable: 'Show as a table', asCards: 'Show as cards', searchFx: 'Search a name or an effect…',
     catAll: 'All categories', catPick: 'Pick a category, or search every item above.', catN: '{n} items', catPickAffix: 'Pick a category, or search every affix above. Prefix / suffix filters combine with a category.', catNAffix: '{n} affixes', posAll: 'Prefix & suffix', shown: '{a} of {n}', sysMore: 'Show {n} more', sysNone: 'Nothing matches.', sysLoading: 'Loading the tables…', filterIn: 'Search in {t}…', backBuild: '← Back to the build', home: 'Game data', level: 'Level', atLevel: 'Level {n}', details: 'Details', description: 'Description',
     byLevel: 'Level by level', showTable: 'Show every level', hideTable: 'Hide the table', lv: 'Lv',
     sources: 'Where the numbers come from', sourcesSub: 'Each block of data, the table it comes from and how it was obtained.', corrected: 'corrected by players', waiting: '{n} correction(s) waiting for a check',
@@ -347,6 +348,7 @@ const DX = {
     statEntries: 'Entrées', statKinds: 'Catégories', statPatch: 'Patch du jeu', statLicence: 'Licence', browse: 'Parcourir les données', heroTitle: 'Données du jeu Torchlight: Infinite',
     searchPh: 'Cherche une compétence, un légendaire, un talent… ex. Chain Lightning', tryL: 'Essaie', entries: '{n} entrées', patch: 'Patch {p}', cc0: 'Valeurs libres de réutilisation (CC0)',
     results: '{n} résultats', noResults: 'Rien trouvé pour « {q} ».', loadMore: 'Afficher plus', all: 'Tout', tags: 'Tags', moreTags: 'Plus de tags', lessTags: 'Moins de tags',
+    asTable: 'Afficher en tableau', asCards: 'Afficher en cartes', searchFx: 'Chercher un nom ou un effet…',
     catAll: 'Toutes les catégories', catPick: 'Choisis une catégorie, ou cherche dans tous les objets ci-dessus.', catN: '{n} objets', catPickAffix: 'Choisis une catégorie, ou cherche dans tous les affixes ci-dessus. Le filtre préfixe / suffixe se combine avec une catégorie.', catNAffix: '{n} affixes', posAll: 'Préfixe et suffixe', shown: '{a} sur {n}', sysMore: 'En montrer {n} de plus', sysNone: 'Rien ne correspond.', sysLoading: 'Chargement des tables…', filterIn: 'Chercher dans {t}…', backBuild: '← Revenir au build', home: 'Données du jeu', level: 'Niveau', atLevel: 'Niveau {n}', details: 'Détails', description: 'Description',
     byLevel: 'Niveau par niveau', showTable: 'Voir chaque niveau', hideTable: 'Masquer le tableau', lv: 'Niv.',
     sources: 'D’où viennent les chiffres', sourcesSub: 'Chaque bloc de données, la table d’où il vient et comment il a été obtenu.', corrected: 'corrigé par des joueurs', waiting: '{n} correction(s) en attente de vérification',
@@ -370,6 +372,7 @@ const DX = {
     statEntries: 'Записей', statKinds: 'Категорий', statPatch: 'Патч игры', statLicence: 'Лицензия', browse: 'Разделы', heroTitle: 'Игровые данные Torchlight: Infinite',
     searchPh: 'Найти умение, легендарку, талант… например Chain Lightning', tryL: 'Попробуйте', entries: '{n} записей', patch: 'Патч {p}', cc0: 'Значения свободны (CC0)',
     results: '{n} результатов', noResults: 'Ничего не найдено по «{q}».', loadMore: 'Показать ещё', all: 'Все', tags: 'Теги', moreTags: 'Больше тегов', lessTags: 'Меньше тегов',
+    asTable: 'Показать таблицей', asCards: 'Показать карточками', searchFx: 'Название или эффект…',
     catAll: 'Все категории', catPick: 'Выберите категорию или ищите по всем предметам выше.', catN: '{n} предм.', catPickAffix: 'Выберите категорию или ищите по всем аффиксам выше. Фильтр префикс / суффикс сочетается с категорией.', catNAffix: '{n} аффикс.', posAll: 'Префикс и суффикс', shown: '{a} из {n}', sysMore: 'Показать ещё {n}', sysNone: 'Ничего не найдено.', sysLoading: 'Загрузка таблиц…', filterIn: 'Поиск: {t}…', backBuild: '← Вернуться к билду', home: 'Игровые данные', level: 'Уровень', atLevel: 'Уровень {n}', details: 'Подробности', description: 'Описание',
     byLevel: 'По уровням', showTable: 'Показать все уровни', hideTable: 'Скрыть таблицу', lv: 'Ур.',
     sources: 'Откуда цифры', sourcesSub: 'Каждый блок данных, его таблица и способ получения.', corrected: 'исправлено игроками', waiting: 'Ожидают проверки: {n}',
@@ -392,6 +395,7 @@ const DX = {
     statEntries: '条目', statKinds: '分类', statPatch: '游戏版本', statLicence: '许可', browse: '浏览数据', heroTitle: '火炬之光：无限 游戏数据',
     searchPh: '搜索技能、传奇、天赋…… 例如 Chain Lightning', tryL: '试试', entries: '{n} 条', patch: '版本 {p}', cc0: '数值可自由使用（CC0）',
     results: '{n} 个结果', noResults: '没有找到“{q}”。', loadMore: '显示更多', all: '全部', tags: '标签', moreTags: '更多标签', lessTags: '收起标签',
+    asTable: '以表格显示', asCards: '以卡片显示', searchFx: '搜索名称或效果…',
     catAll: '全部分类', catPick: '选择一个分类，或在上方搜索全部道具。', catN: '{n} 个道具', catPickAffix: '选择一个分类，或在上方搜索全部词缀。前缀 / 后缀筛选可与分类组合。', catNAffix: '{n} 个词缀', posAll: '前缀与后缀', shown: '{a} / {n}', sysMore: '再显示 {n} 条', sysNone: '没有匹配项。', sysLoading: '正在加载数据表…', filterIn: '在{t}中搜索…', backBuild: '← 返回构筑', home: '游戏数据', level: '等级', atLevel: '{n} 级', details: '详情', description: '描述',
     byLevel: '逐级数值', showTable: '显示每一级', hideTable: '隐藏表格', lv: '级',
     sources: '数值来源', sourcesSub: '每块数据、其来源表以及获取方式。', corrected: '已由玩家修正', waiting: '{n} 个修正等待审核',
@@ -459,7 +463,7 @@ let backBar = () => {};
   bar.appendChild(a);
   document.addEventListener('click', follow, true);
   document.addEventListener('auxclick', follow, true);
-  backBar = () => { if (on()) root.parentNode.insertBefore(bar, root); else bar.remove(); };
+  backBar = () => { if (on()) { const sh = root.closest('.dx-shell') || root; sh.parentNode.insertBefore(bar, sh); } else bar.remove(); };
   backBar();
 })();
 
@@ -555,7 +559,7 @@ const gapFlag = (gaps) => (gaps ? ` <span class="dx-gapflag" title="${esc(gaps.m
 const lastNum = (v) => { const m = String(v ?? '').match(/\d[\d,]*(?:\.\d+)?/g); return m ? parseFloat(m[m.length - 1].replace(/,/g, '')) : null; };
 const statLabel = (items) => { const l = [...new Set(items.filter((c) => c.stat).map((c) => c.stat.label))]; return l.length === 1 ? l[0] : xt('colValue'); };
 // Colonnes d'une liste de fiches (liste d'un genre, résultats de recherche, liens d'une fiche).
-function entCols(items, { kind = true } = {}) {
+function entCols(items, { kind = true, id = false } = {}) {
   const has = (f) => items.some(f);
   return [
     { key: 'name', label: xt('colName'), sortv: (c) => c.name, cell: (c) => nameCell(entHref(c.kind, c.id), c.icon, c.name, String(c.sub || '').split(' · ').filter((x) => x !== c.type).join(', '), `${c.en ? ` <span class="dx-sub" lang="en">${esc(c.en)}</span>` : ''}${gapFlag(c.gaps)}`) },
@@ -563,7 +567,7 @@ function entCols(items, { kind = true } = {}) {
     ...(has((c) => c.type) ? [{ key: 'type', label: xt('colType'), cls: 'hide-sm', sortv: (c) => c.type || '', cell: (c) => (c.kind === 'skill' ? typeBadge(c.type, c.typeKey) : esc(c.type || '')) }] : []),
     ...(has((c) => (c.tags || []).length) ? [{ key: 'tags', label: xt('tags'), cls: 'hide-sm', cell: (c) => `<span class="dx-tagcell">${(c.tags || []).slice(0, 5).map((t, i) => tagChip(t, (c.tagKeys || [])[i])).join('')}</span>` }] : []),
     ...(has((c) => c.stat) ? [{ key: 'stat', label: statLabel(items), cls: 'n', num: true, sortv: (c) => lastNum(c.stat && c.stat.value), cell: (c) => (c.stat ? `<span title="${esc(c.stat.label)}">${esc(c.stat.value)}</span>` : '') }] : []),
-    { key: 'id', label: 'ID', cls: 'n hide-sm', num: true, sortv: (c) => (/^\d+$/.test(c.id) ? +c.id : c.id), cell: (c) => `<span class="id">${esc(c.id)}</span>` },
+    ...(!id ? [] : [{ key: 'id', label: 'ID', cls: 'n hide-sm', num: true, sortv: (c) => (/^\d+$/.test(c.id) ? +c.id : c.id), cell: (c) => `<span class="id">${esc(c.id)}</span>` }]),
   ];
 }
 
@@ -628,23 +632,27 @@ async function pageHome() {
 document.addEventListener('keydown', (e) => { if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && $('dxQ')) { e.preventDefault(); $('dxQ').focus(); } });
 
 // ---------------- /data?k=<genre> : liste en cartes, recherche et filtres ----------------
-const bst = { q: '', cat: '', type: '', pos: '', tag: '', missing: '', tr: '', offset: 0, moreTags: false, sort: { key: '', dir: 1 } };
-const BR = { items: [], total: 0 }; // lignes chargées de la liste (« Afficher plus » ajoute la page suivante)
+const bst = { q: '', cat: '', slot: '', type: '', pos: '', tag: '', missing: '', tr: '', offset: 0, moreTags: false, sort: { key: '', dir: 1 } };
+const BR = { items: [], total: 0, types: [] }; // lignes chargées de la liste (« Afficher plus » ajoute la page suivante)
 const BR_SORT_ALL = 1000; // trier charge d'abord toute la liste jusqu'à ce nombre de lignes
+// Cartes, ou l'ancien tableau (colonnes triables, ID) pour qui le préfère : choix gardé dans le navigateur.
+const viewTable = () => localStorage.getItem('dxView') === 'table';
+const asCards = (kind) => DataLists.CARDS.has(kind) && !viewTable();
 const browseUrl = (kind, offset, limit) => {
-  const p = new URLSearchParams({ offset, limit });
-  for (const k of ['q', 'cat', 'type', 'pos', 'tag', 'missing', 'tr']) if (bst[k]) p.set(k, bst[k]);
+  const p = new URLSearchParams({ offset, limit, ...(asCards(kind) ? { lines: 1 } : {}) });
+  for (const k of ['q', 'cat', 'slot', 'type', 'pos', 'tag', 'missing', 'tr']) if (bst[k]) p.set(k, bst[k]);
   return withLang(`/api/data/v1/entities/${encodeURIComponent(kind)}?${p}`);
 };
 function drawBrowse(kind) {
-  const cols = entCols(BR.items, { kind: false });
-  $('dxList').innerHTML = BR.items.length ? dataTable(cols, BR.items, bst.sort) : `<p class="dx-empty">${esc(xt('noResults', { q: bst.q || bst.tag || bst.type }))}</p>`;
+  const cardsOn = asCards(kind);
+  const cols = entCols(BR.items, { kind: false, id: viewTable() });
+  $('dxList').innerHTML = BR.items.length ? cardsOn ? DataLists.cards(BR.items, { types: BR.types, grouped: DataLists.GROUPED.has(kind) && !bst.q && !bst.type, locale: LOCALE, lang: LANG, flag: bst.missing ? (c) => gapFlag(c.gaps) : null }) : dataTable(cols, BR.items, bst.sort) : `<p class="dx-empty">${esc(xt('noResults', { q: bst.q || bst.tag || bst.type }))}</p>`;
   const shown = BR.items.length;
   const partial = bst.sort.key && shown < BR.total;
   $('dxCount').innerHTML = `<span class="num">${esc(xt('shown', { a: nf0.format(shown), n: nf0.format(BR.total) }))}</span>${partial ? ` <span class="dx-note">${esc(xt('sortLoaded', { n: nf0.format(shown) }))}</span>` : ''}`;
   $('dxMore').innerHTML = shown < BR.total ? `<button class="btn" type="button" id="dxMoreB">${esc(xt('loadMore'))}</button>` : '';
   if ($('dxMoreB')) $('dxMoreB').onclick = () => { bst.offset = shown; pageBrowse(kind, true); };
-  bindSort($('dxList'), cols, bst.sort, async () => { await browseRest(kind); drawBrowse(kind); });
+  if (!cardsOn) bindSort($('dxList'), cols, bst.sort, async () => { await browseRest(kind); drawBrowse(kind); });
 }
 // Trier une liste partielle : on charge d'abord le reste (jusqu'à BR_SORT_ALL lignes), sinon on trie ce qui est là.
 async function browseRest(kind) {
@@ -662,14 +670,15 @@ async function pageBrowse(kind, append = false) {
   if (r.cats) bst.cat = r.cat || '';
   if (r.positions) bst.pos = r.pos || ''; // un ancien lien ?type= ouvre la catégorie de ce type
   const url = new URLSearchParams({ k: kind });
-  for (const k of ['q', 'cat', 'type', 'pos', 'tag', 'missing', 'tr']) if (bst[k]) url.set(k, bst[k]);
+  if (r.slots) bst.slot = r.slot || '';
+  for (const k of ['q', 'cat', 'slot', 'type', 'pos', 'tag', 'missing', 'tr']) if (bst[k]) url.set(k, bst[k]);
   setUrl(`/data?${url}`);
   if (FRESH || !$('dxList')) {
     FRESH = false;
     root.innerHTML = `<div id="dxCrumbs"></div>
-      <section class="pagehead dx-listhead"><h1>${esc(r.title)}</h1></section>
-      <div class="dx-toolbar">${searchBox(`id="dxQ" value="${esc(bst.q)}" placeholder="${esc(xt('filterIn', { t: r.title.toLowerCase() }))}" aria-label="${esc(xt('filterIn', { t: r.title.toLowerCase() }))}"`, true)}<div id="dxPos" class="dx-pills"></div><div id="dxMiss" class="dx-pills"></div></div>
-      <div id="dxCats"></div><div id="dxTypes" class="dx-pills dx-subtypes"></div>
+      <section class="pagehead dx-listhead"><h1 id="dxH1"></h1></section>
+      <div class="dx-toolbar">${searchBox(`id="dxQ" value="${esc(bst.q)}" placeholder="${esc(asCards(kind) && kind !== 'system' ? xt('searchFx') : xt('filterIn', { t: r.title.toLowerCase() }))}" aria-label="${esc(xt('filterIn', { t: r.title.toLowerCase() }))}"`, true)}<div id="dxPos" class="dx-pills"></div><div id="dxMiss" class="dx-pills"></div>${DataLists.CARDS.has(kind) ? '<button type="button" class="dx-linkbtn dl-view" id="dxView"></button>' : ''}</div>
+      <div id="dxCats"></div><div id="dxSlots" class="dx-pills dx-slots"></div><div id="dxTypes" class="dx-pills dx-subtypes${kind === 'skill' ? ' dx-inmenu' : ''}"></div>
       <div id="dxMissBar" class="dx-missbar"></div><div id="dxTags" class="dx-tagbar"></div><p class="dx-foot" id="dxCount"></p><div id="dxList"></div><div class="dx-more" id="dxMore"></div>`;
     let timer;
     $('dxQ').oninput = (e) => { clearTimeout(timer); timer = later(() => { bst.q = e.target.value.trim(); bst.offset = 0; pageBrowse(kind); }, 250); };
@@ -678,7 +687,14 @@ async function pageBrowse(kind, append = false) {
   // Objets et monnaies : d'abord les catégories (accueil en table, puis une rangée), les types de la catégorie en sous-filtres.
   const C = r.cats;
   const cur = C && C.find((g) => g.id === bst.cat);
-  $('dxCrumbs').innerHTML = crumbs(cur ? [{ label: r.title, href: `/data?k=${kind}` }, { label: cur.label }] : [{ label: r.title }]);
+  const typeL = kind === 'skill' && bst.type ? (r.types.find((t) => t.id === bst.type) || {}).label : null;
+  $('dxH1').textContent = cur ? (kind === 'affix' ? `${r.title}: ${cur.label}` : cur.label) : typeL ? `${r.title}: ${typeL}` : r.title;
+  navShow({ kind, cat: bst.cat, type: bst.type });
+  if ($('dxView')) {
+    $('dxView').textContent = xt(viewTable() ? 'asCards' : 'asTable');
+    $('dxView').onclick = () => { localStorage.setItem('dxView', viewTable() ? 'cards' : 'table'); Object.assign(bst, { offset: 0, sort: { key: '', dir: 1 } }); pageBrowse(kind); };
+  }
+  $('dxCrumbs').innerHTML = crumbs(typeL ? [{ label: r.title, href: `/data?k=${kind}` }, { label: typeL }] : cur ? [{ label: r.title, href: `/data?k=${kind}` }, { label: cur.label }] : [{ label: r.title }]);
   const landing = C && !bst.cat && !bst.q && !bst.missing && !bst.tr && !bst.pos;
   // Affixes : préfixe / suffixe / base (pos=), combiné avec la catégorie et son sous-filtre.
   const P = r.positions;
@@ -688,14 +704,13 @@ async function pageBrowse(kind, append = false) {
   for (const id of ['dxList', 'dxCount', 'dxMore', 'dxTags']) $(id).hidden = !!landing;
   if (C) {
     $('dxCats').innerHTML = landing
-      ? `<p class="dx-foot">${esc(xt(isAffix ? 'catPickAffix' : 'catPick'))}</p>${dataTable([
-        { key: 'c', label: xt('colKind'), cell: (g) => `<span class="dx-name">${g.icon ? `<img src="${esc(g.icon)}" alt="" loading="lazy">` : '<span class="dx-nopic"></span>'}<a href="/data?k=${kind}&cat=${esc(g.id)}" data-cat="${esc(g.id)}">${esc(g.label)}</a></span>` },
-        { key: 'n', label: xt('colEntries'), cls: 'n', cell: (g) => esc(nf0.format(g.count)) },
-      ], C, null, 'dx-index dx-catindex')}`
-      : `<div class="dx-pills dx-catpills">${pill('data-cat', '', xt('catAll'), null, !bst.cat)}${C.filter((g) => g.count || g.id === bst.cat).map((g) => pill('data-cat', g.id, g.label, g.count, g.id === bst.cat)).join('')}</div>`;
+      ? `<p class="dx-foot">${esc(xt(isAffix ? 'catPickAffix' : 'catPick'))}</p>${DataLists.cats(kind, C, { locale: LOCALE })}`
+      : `<div class="dx-pills dx-catpills${kind === 'goods' ? ' dx-inmenu' : ''}">${pill('data-cat', '', xt('catAll'), null, !bst.cat)}${C.filter((g) => g.count || g.id === bst.cat).map((g) => pill('data-cat', g.id, g.label, g.count, g.id === bst.cat)).join('')}</div>`;
     $('dxCats').querySelectorAll('[data-cat]').forEach((b) => (b.onclick = (e) => { e.preventDefault(); bst.cat = b.dataset.cat; bst.type = ''; bst.offset = 0; pageBrowse(kind); }));
   }
-  if (C && (!bst.cat || landing)) $('dxTypes').innerHTML = '';
+  $('dxSlots').innerHTML = r.slots ? pill('data-slot', '', xt('all'), null, !bst.slot) + r.slots.map((t) => pill('data-slot', t.id, t.label, t.count, bst.slot === t.id)).join('') : '';
+  $('dxSlots').querySelectorAll('[data-slot]').forEach((b) => (b.onclick = () => { bst.slot = b.dataset.slot; bst.type = ''; bst.offset = 0; pageBrowse(kind); }));
+  if ((C && (!bst.cat || landing)) || (r.slots && !bst.slot)) $('dxTypes').innerHTML = '';
   else $('dxTypes').innerHTML = r.types.length > 1 || bst.type ? pill('data-type', '', xt('all'), null, !bst.type) + r.types.map((t) => pill('data-type', t.id, t.label, t.count, bst.type === t.id)).join('') : '';
   const tags = r.tags || [];
   const shownTags = bst.moreTags ? tags : tags.slice(0, 14);
@@ -712,6 +727,7 @@ async function pageBrowse(kind, append = false) {
   if (mt) mt.onclick = () => { bst.moreTags = !bst.moreTags; pageBrowse(kind); };
   if (append) BR.items.push(...r.items); else BR.items = r.items.slice();
   BR.total = r.total;
+  BR.types = r.types;
   await browseRest(kind); // un tri est actif : nouveau filtre, toute la liste triée
   drawBrowse(kind);
 }
@@ -1282,6 +1298,7 @@ function pactMount() {
 async function pageEntity(kind, id) {
   ENT = await call('GET', withLang(`/api/data/v1/entities/${encodeURIComponent(kind)}/${encodeURIComponent(id)}`));
   const e = ENT;
+  if (e.cat || e.typeKey) navShow({ kind, cat: e.cat, type: e.typeKey, id });
   // Fiche fondue dans une autre page (nœud « Micro Talent » -> son arbre) : on y va, sauf avec &raw=1 (la fiche seule).
   if (e.pageRedirect && !new URLSearchParams(location.search).get('raw')) return go(e.pageRedirect, { replace: true });
   let HT = null;
@@ -2053,10 +2070,38 @@ function skeleton() {
   return `<div class="skel-wrap"><section class="dx-home">${bar('420px', 34)}${bar('70%')}${bar('40%', 12)}${bar('720px', 44)}</section>${cardsk(9)}</div>`;
 }
 // La page que demande l'adresse.
+// Menu de gauche (data-lists.js) : sur toutes les pages d'un genre (?k=). Il reste en place d'une page à l'autre.
+let NAVD = null;
+async function navShow(cur) {
+  const box = $('dxNav');
+  const shell = box.parentNode;
+  box.hidden = !cur;
+  shell.classList.toggle('has-nav', !!cur);
+  if (!cur) return;
+  if (!NAVD) { try { NAVD = await callRaw('GET', withLang('/api/datahub/nav')); } catch { return; } if (!shell.classList.contains('has-nav')) return; }
+  if (box.dataset.lang !== API_LANG) {
+    box.dataset.lang = API_LANG;
+    box.innerHTML = DataLists.menu(NAVD, cur, { locale: LOCALE, lang: LANG });
+  } else DataLists.mark(box, NAVD, cur);
+  // Menu plus haut que l'écran : l'entrée de la page y est visible.
+  const a = box.querySelector('[aria-current]');
+  if (a && box.scrollHeight > box.clientHeight) {
+    const r = a.getBoundingClientRect(); const b = box.getBoundingClientRect();
+    if (r.top < b.top || r.bottom > b.bottom) box.scrollTop += r.top - b.top - b.height / 2;
+  }
+}
+$('dxNav').addEventListener('click', (e) => {
+  const b = e.target.closest('.dl-navbtn');
+  const open = b ? !$('dxNav').classList.contains('open') : false;
+  if (!b && !e.target.closest('a')) return;
+  $('dxNav').classList.toggle('open', open);
+  $('dxNav').querySelector('.dl-navbtn').setAttribute('aria-expanded', String(open));
+});
 async function route() {
   const q = new URLSearchParams(location.search);
   const k = q.get('k');
   const t = q.get('t');
+  navShow(k && KINDS.some((x) => x.id === k) ? { kind: k, cat: q.get('cat'), type: q.get('type'), id: q.get('id') } : null);
   if (k && KINDS.some((x) => x.id === k)) {
     if (q.get('id')) await pageEntity(k, q.get('id'));
     else if (k === 'hero-trait' && q.get('tree')) await pageTree(q.get('tree'));
@@ -2064,7 +2109,7 @@ async function route() {
     else if (k === 'hero-trait' && !q.get('missing') && !q.get('tr')) await pageHeroes(q.get('q') || '');
     else if (k === 'talent' && q.get('tree')) await pageTalentTree(q.get('tree'));
     else if (k === 'talent' && !q.get('all') && !q.get('type') && !q.get('tag') && !q.get('missing') && !q.get('tr')) await pageTalents(q.get('q') || '');
-    else { for (const x of ['q', 'cat', 'type', 'pos', 'tag', 'missing', 'tr']) bst[x] = q.get(x) || ''; await pageBrowse(k); }
+    else { for (const x of ['q', 'cat', 'slot', 'type', 'pos', 'tag', 'missing', 'tr']) bst[x] = q.get(x) || ''; await pageBrowse(k); }
   } else if (t && (IDX.planned || []).some((x) => x.id === t)) pagePlanned(t);
   else if (t && IDX.tables.some((x) => x.id === t)) await (q.get('r') ? pageRow(t, q.get('r')) : pageTable(t));
   else await pageHome();

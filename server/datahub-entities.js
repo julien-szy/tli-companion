@@ -661,7 +661,7 @@ module.exports = function entities(ctx) {
     const names = { en: x.name_en, ...(x.name_cn ? { zh: x.name_cn } : {}) };
     return {
       kind: 'goods', kindTitle: tx('goodsOne', lang), id: String(x.id), table: null, name: nm(names, lang), names: namesOut(names), ...(c && c.n.icon ? { icon: iconFor('goods', c.n) } : {}),
-      type: c ? c.facet : null, facts, ...(slate && slate.shapes.length ? { shapes: { title: tx('slateShapes', lang), list: slate.shapes } } : {}),
+      type: c ? c.facet : null, ...(c ? { cat: goodsCatOf(c.facet) } : {}), facts, ...(slate && slate.shapes.length ? { shapes: { title: tx('slateShapes', lang), list: slate.shapes } } : {}),
       description: descBlocks.length ? { blocks: descBlocks, source: 'game', editable: null } : null,
       ...(G.priced[x.id] ? { price: { url: `/prices/${encodeURIComponent(x.id)}`, label: tx('priceSee', lang), title: tx('price', lang) } } : {}),
       sections, links, rows: rowsBlock(mrows.map((m) => ({ table: m.table, id: String(x.id) })), lang),
@@ -816,7 +816,7 @@ module.exports = function entities(ctx) {
     };
     const lowest = (l) => l.reduce((a, b) => (+b.id < +a.id ? b : a));
     const leg = oneByName(simple('legendary', 'legendaries', (n) => (n.sub || '').split(' · ')[1] || null), lowest, (c) => `${c.n.en}\u0000${c.facet || ''}`);
-    const itm = oneByName(simple('item', 'item-bases', (n) => n.sub || null), (l) => lowest(l.filter((c) => c.n.sub).length ? l.filter((c) => c.n.sub) : l));
+    const itm = oneByName(simple('item', 'item-bases', (n) => itemType(n.sub) || null), (l) => lowest(l.filter((c) => c.n.sub).length ? l.filter((c) => c.n.sub) : l));
     cards.legendary = leg.cards;
     cards.item = itm.cards;
     CAT.sameName = { legendary: leg.same, item: itm.same };
@@ -906,11 +906,132 @@ module.exports = function entities(ctx) {
       if (!(hk in CAT.heads)) CAT.heads[hk] = headline(skillSeries(c.sk, c.id, c.n.en, lang), lang);
       if (CAT.heads[hk]) o.stat = CAT.heads[hk];
     } else if (c.facet) o.type = c.facet;
+    if (kind === 'item' && o.sub) o.sub = itemType(o.sub);
     // Affixe : préfixe / suffixe / base sur la carte (les genres de toutes ses lignes de craft).
     if (kind === 'affix' && c.ax) { const P = AFFIX_POS.filter((p) => p.id !== 'other' && c.ax.some((e) => e.pos === p.id)); if (P.length) o.type = P.map((p) => p.n[lang] || p.n.en).join(' / '); }
     const g = gapsOf(kind, c);
     if (g.length) o.gaps = gapOut(g, lang);
     return o;
+  }
+  // ---------- Texte d'une carte (lines=1) : ses effets ou le début de sa description, courts, pour la lire sans l'ouvrir ----------
+  const LINES_MAX = 5;
+  let CORE = null;
+  function coreFx() {
+    if (CORE) return CORE;
+    CORE = new Map();
+    try { for (const t of JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'public', 'builddata.json'), 'utf8')).trees || []) for (const c of t.core || []) CORE.set(c.name, c.effects || []); } catch { /* pas de builddata */ }
+    // Talents majeurs des prismes : leur effet n'est écrit que dans les lignes de craft, « [Adaptive Defense] If you haven't… ».
+    try {
+      const walk = (x) => { if (typeof x === 'string') { const m = /^\[([^\]]{3,40})\] ([\s\S]+)$/.exec(x); if (m && !CORE.has(m[1])) CORE.set(m[1], m[2].split('\n')); } else if (x && typeof x === 'object') for (const y of Object.values(x)) walk(y); };
+      walk(JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'public', 'tlidb-sections', 'Craft.json'), 'utf8')));
+    } catch { /* pas de table de craft */ }
+    return CORE;
+  }
+  let TFX = null;
+  function traitFxOf(id) {
+    if (!TFX) {
+      TFX = new Map();
+      try { for (const h of JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'public', 'builddata.json'), 'utf8')).heroes || []) for (const t of h.traits || []) TFX.set(String(t.id), (t.effects || []).filter((l) => !/\$\(|function\s*\(/.test(l))); } catch { /* pas de builddata */ }
+    }
+    return TFX.get(String(id)) || [];
+  }
+  // Phrases répétées sur toute une catégorie (« peut être posé sur… ») : retirées quand la carte a autre chose à dire.
+  const BOILER = /^\(?(Up to \d+ Ethereal Prism|Can be installed on a Non-Core|Install to replace a|Additional items will be consumed|Collect the specified number of Fluorescent|This skill can only be installed in the)/;
+  let PACTI = null;
+  const PACTS = new Map();
+  // Pactspirit : son résumé, ses tags et son premier palier (public/pactprog, ce que montre sa page).
+  function pactCard(c) {
+    const read = (f) => { try { return JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'public', 'pactprog', f + '.json'), 'utf8')); } catch { return null; } };
+    if (!PACTI) PACTI = read('index') || {};
+    const slug = PACTI[String(c.n.en || '').toLowerCase()];
+    if (!slug) return null;
+    if (!PACTS.has(slug)) {
+      const p = read(slug);
+      const t = p && (p.tiers || []).slice().sort((a, b) => a.tier - b.tier)[0];
+      PACTS.set(slug, p ? { sub: (p.desc || []).join(', '), tags: p.tags || [], lines: ((t && t.lines) || (p.nodes || []).flatMap((n) => n.lines || [])).map((l) => String(l).replace(/\u0001/g, '')) } : null);
+    }
+    return PACTS.get(slug);
+  }
+  // Gardé par carte et par langue, jusqu'au prochain changement de données ou de traduction.
+  function cardLines(kind, c, lang) {
+    const T = trMap();
+    if (!c.ln || c.ln.T !== T) c.ln = { T };
+    return c.ln[lang] || (c.ln[lang] = cardText(kind, c, lang));
+  }
+  function cardText(kind, c, lang) {
+    let all = [];
+    const pact = kind === 'pactspirit' ? pactCard(c) : null;
+    const e = kind === 'affix' ? null : BUILD[kind](String(c.id), lang);
+    if (!e) return { lines: [], more: 0 };
+    const sec = (re) => (e.sections || []).filter((x) => re.test(x.id)).flatMap((x) => x.items.map((i) => i.text));
+    const desc = () => (trText(kind, e.id, lang) || blocksText(e)).split('\n');
+    if (kind === 'skill') { all = desc(); if (!all.some((l) => l.trim())) all = sec(/^fixed$/); }
+    else if (kind === 'legendary') all = sec(/^lines$/);
+    else if (kind === 'item') all = sec(/^(base|implicit)$/);
+    else if (kind === 'talent') { const fx = coreFx().get(c.n.en); all = fx && fx.length ? fx : sec(/^effects$/); }
+    else if (kind === 'hero-trait') { all = traitFxOf(c.id); if (!all.length) all = sec(/^effects$/); }
+    else if (kind === 'pactspirit') all = pact && pact.lines.length ? pact.lines : sec(/^tier/);
+    else if (kind === 'system') all = desc().filter((l) => l.trim()).slice(0, 2);
+    else if (kind === 'goods' && /^Ethereal Prism: /.test(c.n.en || '') && coreFx().has(c.n.en.slice(16))) all = coreFx().get(c.n.en.slice(16));
+    else if (kind === 'goods') { all = [...desc(), ...sec(/^(effects|nk-nodes|map-.*)$/)]; }
+    let lines = [...new Set(all.flatMap((l) => String(l || '').split('\n')).map((l) => l.trim().replace(/\b(\d+(?:\.\d+)?) - \1(?![\d.])/g, '$1')).filter(Boolean))];
+    // « 0% chance », « +0 » : des effets qui n'existent pas encore au premier palier d'un pactspirit ; « Aimed Shot: » : un titre seul.
+    if (kind === 'pactspirit') lines = lines.filter((l) => !/(^|[^\d.])0% chance|\+0$/.test(l));
+    if (kind === 'skill') lines = lines.filter((l) => !/^[^.]{1,40}:$/.test(l));
+    if (lines.some((l) => !BOILER.test(l))) lines = lines.filter((l) => !BOILER.test(l));
+    return { ...(pact ? { ...(pact.sub ? { sub: pact.sub } : {}), tags: pact.tags } : {}), lines: lines.slice(0, LINES_MAX), more: Math.max(0, lines.length - LINES_MAX) };
+  }
+  // Recherche dans les effets aussi : le texte anglais de chaque carte, lu une fois par catalogue.
+  function effectText(kind, c) {
+    // Compétences : la description brute, sans bâtir 900 fiches.
+    if (c.fxLow == null) c.fxLow = kind === 'affix' || kind === 'system' ? '' : kind === 'skill' ? ((c.sk && c.sk.tob && c.sk.tob.description) || []).join('\n').toLowerCase() : cardLines(kind, c, 'en').lines.join('\n').toLowerCase();
+    return c.fxLow;
+  }
+  // « STR Helmet » et « Str Helmet », « One Handed » et « One-Handed » : le même type, écrit de deux façons dans les données du jeu.
+  const itemType = (t) => (t ? String(t).replace(/^(STR|DEX|INT)\b/, (m) => m[0] + m.slice(1).toLowerCase()).replace(/^(One|Two) Handed/, '$1-Handed') : t);
+  // Emplacement d'un équipement (légendaires, bases) : sept filtres de joueur au lieu d'un par type d'objet.
+  const SLOTS = [
+    { id: 'weapon', re: /^(Sacrificial Blade|Cannon)$/, n: { en: 'Weapons', fr: 'Armes', ru: 'Оружие', zh: '武器' } },
+    { id: 'helmet', re: /Helmet$/i, n: { en: 'Helmets', fr: 'Casques', ru: 'Шлемы', zh: '头盔' } },
+    { id: 'chest', re: /Chest Armor$/i, n: { en: 'Chests', fr: 'Torses', ru: 'Нагрудники', zh: '胸甲' } },
+    { id: 'gloves', re: /Gloves$/i, n: { en: 'Gloves', fr: 'Gants', ru: 'Перчатки', zh: '手套' } },
+    { id: 'boots', re: /Boots$/i, n: { en: 'Boots', fr: 'Bottes', ru: 'Сапоги', zh: '鞋子' } },
+    { id: 'shield', re: /Shield$/i, n: { en: 'Shields', fr: 'Boucliers', ru: 'Щиты', zh: '盾牌' } },
+    { id: 'jewelry', re: /^(Belt|Necklace|Ring|Spirit Ring)$/i, n: { en: 'Jewelry', fr: 'Bijoux', ru: 'Украшения', zh: '饰品' } },
+    { id: 'other', n: { en: 'Other', fr: 'Autres', ru: 'Прочее', zh: '其他' } },
+  ];
+  const SLOT_KINDS = ['legendary', 'item'];
+  const slotOf = (facet) => (SLOTS.find((x) => x.re && x.re.test(String(facet || ''))) || (WEAPON.test(String(facet || '').replace(/ Handed/, '-Handed')) ? SLOTS[0] : SLOTS[7])).id;
+  // Menu de /data : tout ce qu'on peut ouvrir, rangé comme un joueur le cherche.
+  const NAV_T = {
+    hero: { en: 'Heroes', fr: 'Héros', ru: 'Герои', zh: '英雄' },
+    skill: { en: 'Skills', fr: 'Compétences', ru: 'Навыки', zh: '技能' },
+    gear: { en: 'Gear', fr: 'Équipement', ru: 'Снаряжение', zh: '装备' },
+    goods: { en: 'Items', fr: 'Objets', ru: 'Предметы', zh: '道具' },
+    system: { en: 'Game systems', fr: 'Systèmes du jeu', ru: 'Системы игры', zh: '游戏系统' },
+    all: { en: 'All skills', fr: 'Toutes les compétences', ru: 'Все навыки', zh: '全部技能' },
+  };
+  let NAVC = { key: null, by: new Map() };
+  function nav(lang) {
+    const C = catalog();
+    const key = `${C.key}|${trMap().size}`;
+    if (NAVC.key !== key) NAVC = { key, by: new Map() };
+    if (NAVC.by.has(lang)) return NAVC.by.get(lang);
+    const t = (k) => NAV_T[k][lang] || NAV_T[k].en;
+    const count = (list, f) => { const m = new Map(); for (const c of list || []) { const k = f(c); m.set(k, (m.get(k) || 0) + 1); } return m; };
+    const kind = (id, label) => ({ kind: id, label: label || tx(id, lang), count: id === 'hero-trait' ? new Set(HEROES.map((h) => h.hero)).size : (C.cards[id] || []).length });
+    const gc = count(C.cards.goods, (c) => goodsCatOf(c.facet));
+    const goods = (id) => { const g = GOODS_CATS.find((x) => x.id === id); return { kind: 'goods', cat: id, label: (g.n[lang] || g.n.en).replace(/ ?[(（].*$/, ''), count: gc.get(id) || 0 }; };
+    const sc = count(C.cards.skill, (c) => c.facet);
+    const out = { lang, groups: [
+      { id: 'hero', label: t('hero'), items: [kind('hero-trait'), kind('talent'), kind('pactspirit'), goods('prism'), goods('memory')] },
+      { id: 'skill', label: t('skill'), items: [kind('skill', t('all')), ...SKILL_ORDER.filter((f) => sc.get(f)).map((f) => ({ kind: 'skill', type: f, label: tx(f, lang), count: sc.get(f) }))] },
+      { id: 'gear', label: t('gear'), items: [kind('legendary'), kind('item'), kind('affix'), goods('graft')] },
+      { id: 'goods', label: t('goods'), items: ['currency', 'craft', 'divinity', 'compass', 'destiny', 'season'].map(goods) },
+      { id: 'system', label: t('system'), items: (C.cards.system || []).map((c) => ({ kind: 'system', id: c.id, label: nm(c.n, lang) })) },
+    ].map((g) => ({ ...g, items: g.items.filter((x) => x.count !== 0) })) };
+    NAVC.by.set(lang, out);
+    return out;
   }
   // Une carte correspond à la recherche : la phrase entière, ou chaque mot (« hunting t1 » : nom + sous-titre).
   function matches(c, low) {
@@ -980,7 +1101,7 @@ module.exports = function entities(ctx) {
   // n'est pas un genre d'affixe est un légendaire. Un affixe peut être dans plusieurs catégories (même texte sur une arme
   // et un casque). Sous-filtre (type=) : l'emplacement, ou le genre pour prismes et mémoires. pos= : préfixe, suffixe, base.
   const AFFIX_CATS = [
-    { id: 'weapon', icon: '⚔️', sample: ['item', 'One Handed Sword'], n: { en: 'Weapons', fr: 'Armes', ru: 'Оружие', zh: '武器' } },
+    { id: 'weapon', icon: '⚔️', sample: ['item', 'One-Handed Sword'], n: { en: 'Weapons', fr: 'Armes', ru: 'Оружие', zh: '武器' } },
     { id: 'armor', icon: '🛡️', sample: ['item', 'Str Helmet'], n: { en: 'Armor (helmet, chest, gloves, boots, shield)', fr: 'Armures (casque, torse, gants, bottes, bouclier)', ru: 'Броня (шлем, нагрудник, перчатки, сапоги, щит)', zh: '防具（头盔、胸甲、手套、鞋子、盾牌）' } },
     { id: 'jewelry', icon: '💍', sample: ['item', 'Ring'], n: { en: 'Jewelry (belt, necklace, rings)', fr: 'Bijoux (ceinture, collier, anneaux)', ru: 'Украшения (пояс, ожерелье, кольца)', zh: '饰品（腰带、项链、戒指）' } },
     { id: 'legendary', icon: '🌟', sample: ['legendary', 'Hammer of Ash'], n: { en: 'Legendary gear', fr: 'Équipement légendaire', ru: 'Легендарные предметы', zh: '传奇装备' } },
@@ -1032,11 +1153,12 @@ module.exports = function entities(ctx) {
     const C = catalog();
     const all = C.cards[kind] || [];
     const s = String(q.get('q') || '').trim().slice(0, 80).toLowerCase();
-    const type = q.get('type');
+    const type = kind === 'item' ? itemType(q.get('type')) : q.get('type');
     const tag = q.get('tag');
     const limit = Math.min(200, Math.max(1, +q.get('limit') || 48));
     const offset = Math.max(0, +q.get('offset') || 0);
-    let hits = s ? all.filter((c) => matches(c, s)) : all;
+    const withLines = q.get('lines') === '1';
+    let hits = s ? all.filter((c) => matches(c, s) || (withLines && s.length >= 3 && effectText(kind, c).includes(s))) : all;
     // Catégories (goods) : leur nombre selon la recherche, puis le filtre ; les types listés sont ceux de la catégorie.
     let cats = null;
     let cat = kind === 'goods' ? String(q.get('cat') || '') : '';
@@ -1085,6 +1207,18 @@ module.exports = function entities(ctx) {
       });
       if (cat) hits = hits.filter((c) => goodsCatOf(c.facet) === cat);
     }
+    // Légendaires et bases : l'emplacement d'abord (slot=), puis le type exact de cet emplacement.
+    let slots = null;
+    let slot = '';
+    if (SLOT_KINDS.includes(kind)) {
+      slot = String(q.get('slot') || '');
+      if (!SLOTS.some((x) => x.id === slot)) slot = '';
+      if (!slot && type) slot = slotOf(type);
+      const n = new Map();
+      for (const c of hits) { const x = slotOf(c.facet); n.set(x, (n.get(x) || 0) + 1); }
+      slots = SLOTS.map((x) => ({ id: x.id, label: x.n[lang] || x.n.en, count: n.get(x.id) || 0 })).filter((x) => x.count || x.id === slot);
+      if (slot) hits = hits.filter((c) => slotOf(c.facet) === slot);
+    }
     const facetCount = new Map();
     for (const c of hits) if (c.facet != null) facetCount.set(c.facet, (facetCount.get(c.facet) || 0) + 1);
     if (type && kind !== 'affix') hits = hits.filter((c) => String(c.facet) === type);
@@ -1100,18 +1234,20 @@ module.exports = function entities(ctx) {
     const canTr = lang !== 'en' && kind !== 'affix';
     const untr = canTr ? hits.filter((c) => untranslated(kind, c, lang)) : [];
     if (canTr && q.get('tr')) hits = untr;
-    const rank = (c) => (kind === 'skill' ? (SKILL_ORDER.indexOf(c.facet) + 1 || 99) : 0);
-    hits = [...hits].sort((a, b) => (s ? score(a, s) - score(b, s) : 0) || rank(a) - rank(b) || a.n.en.localeCompare(b.n.en));
+    const rank = (c) => (kind === 'skill' ? (SKILL_ORDER.indexOf(c.facet) + 1 || 99) : slots && withLines && !s ? SLOTS.findIndex((x) => x.id === slotOf(c.facet)) : 0);
+    const byFacet = (a, b) => (slots && withLines && !s ? String(a.facet || '').localeCompare(String(b.facet || '')) : 0);
+    hits = [...hits].sort((a, b) => (s ? score(a, s) - score(b, s) : 0) || rank(a) - rank(b) || byFacet(a, b) || a.n.en.localeCompare(b.n.en));
     const facetLabel = (f) => (kind === 'skill' ? tx(f, lang) : String(f));
     return {
       kind, title: tx(kind, lang), one: tx(kind + 'One', lang), description: tx(kind + 'Desc', lang), lang, q: s, total: hits.length, offset, limit,
       types: affixTypes || [...facetCount].sort((a, b) => b[1] - a[1]).map(([id, n]) => ({ id: String(id), label: facetLabel(id), count: n })),
       ...(cats ? { cats, cat: cat || null } : {}),
+      ...(slots ? { slots, slot: slot || null } : {}),
       ...(positions ? { positions, pos: pos || null } : {}),
       ...(kind === 'skill' ? { tags: [...tagCount].map(([id, n]) => ({ id, name: tagName(id, lang), key: tagKey(tagName(id, 'en')), count: n })).filter((t) => t.name).sort((a, b) => b.count - a.count) } : {}),
       missing: { total: missingAll, kinds: [...gapCount].map(([id, n]) => ({ id, label: tx(GAP_KEY[id], lang), count: n })) },
       ...(canTr ? { untranslated: untr.length } : {}),
-      items: hits.slice(offset, offset + limit).map((c) => cardOut(kind, c, lang)),
+      items: hits.slice(offset, offset + limit).map((c) => ({ ...cardOut(kind, c, lang), ...(slots ? { slot: slotOf(c.facet) } : {}), ...(withLines ? cardLines(kind, c, lang) : {}) })),
     };
   }
   // GET /api/data/v1/entities/search?q= : toutes les fiches, les plus proches d'abord (une seule par chose du jeu).
@@ -1700,6 +1836,6 @@ module.exports = function entities(ctx) {
   }
   // Toutes les fiches (plan du site).
   const allIds =() => { const C = catalog(); return KINDS.flatMap((k) => (C.cards[k.id] || []).map((c) => ({ kind: k.id, id: c.id }))); };
-  return { transItems, titleOf, kinds, list, search, resolve, entity, entityOf, heroTrees, allIds, KINDS: KINDS.map((k) => k.id) };
+  return { nav, transItems, titleOf, kinds, list, search, resolve, entity, entityOf, heroTrees, allIds, KINDS: KINDS.map((k) => k.id) };
 };
 module.exports.MAX_LV = MAX_LV;

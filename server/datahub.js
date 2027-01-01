@@ -15,6 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const DataHome = require('./public/data-home');
+const DataLists = require('./public/data-lists');
 
 const SITE = 'https://tlicompanion.com';
 const KINDS = ['measured', 'estimate', 'game-file'];
@@ -1742,6 +1743,7 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
     homeCache.set(lang, { key, data });
     return data;
   }
+  route('GET', /^\/api\/datahub\/nav$/, (req, url) => { rateLimit('datahub-nav:' + clientIp(req), 240, 60000); return Entities.nav(langOf(url.searchParams)); });
   route('GET', /^\/api\/datahub\/home$/, (req, url) => { rateLimit('datahub-home:' + clientIp(req), 120, 60000); return homeData(langOf(url.searchParams)); });
   // Colonnes d'une liste de fiches : celles d'entCols (data.js), dans le même ordre.
   const entTable = (items) => {
@@ -1751,7 +1753,6 @@ module.exports = function setupDatahub({ db, route, readJson, rateLimit, clientI
       ...(items.some((c) => c.type) ? [['Type', 'hide-sm', (c) => (c.kind === 'skill' && c.type ? typeA(c.type, c.typeKey) : h(c.type || ''))]] : []),
       ...(items.some((c) => (c.tags || []).length) ? [['Tags', 'hide-sm', (c) => `<span class="dx-tagcell">${(c.tags || []).slice(0, 5).map((t, i) => tagA(t, (c.tagKeys || [])[i])).join('')}</span>`]] : []),
       ...(stats.length ? [[stats.length === 1 ? stats[0] : 'Value', 'n', (c) => (c.stat ? h(c.stat.value) : '')]] : []),
-      ['ID', 'n hide-sm', (c) => `<span class="id">${h(c.id)}</span>`],
     ], items);
   };
   function prerender(q) {
@@ -1777,23 +1778,24 @@ ${(e.links || []).map((l) => `<section class="dx-linkgroup"><h2>${h(l.title)}</h
     }
     if (k && !['hero-trait', 'talent'].includes(k) || (k && q.get('all'))) {
       // Mêmes filtres que la page (catégorie, type, recherche) : le HTML montre déjà ce que data.js va afficher.
-      const lq = new URLSearchParams({ limit: '48' });
-      for (const p of ['q', 'cat', 'type', 'pos', 'tag', 'missing', 'tr']) if (q.get(p)) lq.set(p, q.get(p));
+      const lq = new URLSearchParams({ limit: '48', lines: '1' });
+      for (const p of ['q', 'cat', 'slot', 'type', 'pos', 'tag', 'missing', 'tr']) if (q.get(p)) lq.set(p, q.get(p));
       const r = Entities.list(k, lq, lang);
       const C = r.cats;
       const cur = C && C.find((g) => g.id === r.cat);
       const title = `${cur ? `${cur.label} — ` : ''}${r.title} — Torchlight: Infinite game data — TLI Companion`;
       // Objets et monnaies sans catégorie ni recherche : les tuiles des catégories, pas la liste à plat.
       const landing = C && !r.cat && !q.get('q') && !q.get('missing') && !q.get('tr') && !r.pos;
+      const typeL = k === 'skill' && q.get('type') ? ((r.types || []).find((t) => t.id === q.get('type')) || {}).label : null;
       const self = (extra) => `${dataHref(k)}${extra}`;
       const catQ = cur ? `&cat=${encodeURIComponent(cur.id)}` : '';
       const types = r.types || [];
       const type = q.get('type') || '';
       const body = landing
-        ? `<p class="dx-foot">Pick a category, or search every ${k === 'affix' ? 'affix' : 'item'} above.</p>${tableA('dx-index dx-catindex', [['Category', '', (g) => nameA(self(`&cat=${encodeURIComponent(g.id)}`), g.icon, g.label)], ['Entries', 'n', (g) => num(g.count)]], C)}`
-        : `${C ? `<div class="dx-pills dx-catpills">${pillA(self(''), 'All categories', null, !cur)}${C.filter((g) => g.count || g === cur).map((g) => pillA(self(`&cat=${encodeURIComponent(g.id)}`), g.label, g.count, g === cur)).join('')}</div>` : ''}${types.length > 1 && (!C || cur) ? `<div class="dx-pills dx-subtypes">${pillA(self(catQ), 'All', null, !type)}${types.map((t) => pillA(self(`${catQ}&type=${encodeURIComponent(t.id)}`), t.label, t.count, t.id === type)).join('')}</div>` : ''}${(r.tags || []).length ? `<div class="dx-tagbar"><span class="muted small">Tags</span> ${r.tags.slice(0, 14).map((t) => `<a class="dx-tag${EL.has(t.key) ? ` el-${t.key} tg tg-${t.key}` : ''}" href="${h(self(`&tag=${encodeURIComponent(t.id)}`))}">${h(t.name)} <span>${num(t.count)}</span></a>`).join('')}</div>` : ''}<p class="dx-foot"><span class="num">${num(r.items.length)} of ${num(r.total)}</span></p>${entTable(r.items)}`;
-      const html = `${home} <span aria-hidden="true">/</span> ${cur ? `<a href="${h(dataHref(k))}">${h(r.title)}</a> <span aria-hidden="true">/</span> <span class="dx-here">${h(cur.label)}</span>` : `<span class="dx-here">${h(r.title)}</span>`}</nav>
-<section class="pagehead dx-listhead"><h1>${h(r.title)}</h1></section>
+        ? `<p class="dx-foot">Pick a category, or search every ${k === 'affix' ? 'affix' : 'item'} above.</p>${DataLists.cats(k, C)}`
+        : `${C ? `<div class="dx-pills dx-catpills${k === 'goods' ? ' dx-inmenu' : ''}">${pillA(self(''), 'All categories', null, !cur)}${C.filter((g) => g.count || g === cur).map((g) => pillA(self(`&cat=${encodeURIComponent(g.id)}`), g.label, g.count, g === cur)).join('')}</div>` : ''}${r.slots ? `<div class="dx-pills dx-slots">${pillA(self(''), 'All', null, !r.slot)}${r.slots.map((t) => pillA(self(`&slot=${encodeURIComponent(t.id)}`), t.label, t.count, t.id === r.slot)).join('')}</div>` : ''}${types.length > 1 && (!C || cur) && (!r.slots || r.slot) ? `<div class="dx-pills dx-subtypes${k === 'skill' ? ' dx-inmenu' : ''}">${pillA(self(catQ), 'All', null, !type)}${types.map((t) => pillA(self(`${catQ}&type=${encodeURIComponent(t.id)}`), t.label, t.count, t.id === type)).join('')}</div>` : ''}${(r.tags || []).length ? `<div class="dx-tagbar"><span class="muted small">Tags</span> ${r.tags.slice(0, 14).map((t) => `<a class="dx-tag${EL.has(t.key) ? ` el-${t.key} tg tg-${t.key}` : ''}" href="${h(self(`&tag=${encodeURIComponent(t.id)}`))}">${h(t.name)} <span>${num(t.count)}</span></a>`).join('')}</div>` : ''}<p class="dx-foot"><span class="num">${num(r.items.length)} of ${num(r.total)}</span></p>${DataLists.CARDS.has(k) ? DataLists.cards(r.items, { types, grouped: DataLists.GROUPED.has(k) && !q.get('q') && !type, lang }) : entTable(r.items)}`;
+      const html = `${home} <span aria-hidden="true">/</span> ${cur ? `<a href="${h(dataHref(k))}">${h(r.title)}</a> <span aria-hidden="true">/</span> <span class="dx-here">${h(cur.label)}</span>` : typeL ? `<a href="${h(dataHref(k))}">${h(r.title)}</a> <span aria-hidden="true">/</span> <span class="dx-here">${h(typeL)}</span>` : `<span class="dx-here">${h(r.title)}</span>`}</nav>
+<section class="pagehead dx-listhead"><h1>${h(cur ? (k === 'affix' ? `${r.title}: ${cur.label}` : cur.label) : typeL ? `${r.title}: ${typeL}` : r.title)}</h1></section>
 <div class="dx-toolbar">${searchA(`Search in ${r.title.toLowerCase()}…`, true)}</div>
 ${body}`;
       return { title, desc: cut(`${r.description || r.title} ${r.total} entries, free API.`, 158), html, canon: dataHref(k) + (cur ? `&cat=${encodeURIComponent(cur.id)}` : '') };
@@ -1824,6 +1826,12 @@ ${searchA('Search a skill, a legendary, a talent… e.g. Chain Lightning')}
       const t = pr.title || 'TLI Companion — Game data';
       out = out.replace('</head>', `<link rel="canonical" href="${h(SITE + pr.canon)}">\n<meta property="og:title" content="${h(t)}">\n${pr.desc ? `<meta property="og:description" content="${h(pr.desc)}">\n` : ''}${pr.image ? `<meta property="og:image" content="${h(/^https?:/.test(pr.image) ? pr.image : SITE + pr.image)}">\n` : ''}</head>`);
       out = out.replace('<main id="content"></main>', `<main id="content"><div class="dx-ssr" data-lang="${h(langOf(url.searchParams))}">${pr.html}</div></main>`);
+    }
+    // Menu de gauche : sur toutes les pages d'un genre (?k=), pas sur l'accueil ni les tables brutes.
+    const q = url.searchParams;
+    if (url.pathname === '/data' && Entities.KINDS.includes(q.get('k'))) {
+      const lang = langOf(q);
+      out = out.replace('<div class="dx-shell"><nav id="dxNav" class="dl-nav" hidden></nav>', `<div class="dx-shell has-nav"><nav id="dxNav" class="dl-nav" data-lang="${h(lang)}">${DataLists.menu(Entities.nav(lang), { kind: q.get('k'), cat: q.get('cat'), type: q.get('type'), id: q.get('id') }, { lang })}</nav>`);
     }
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
     res.end(req.method === 'HEAD' ? undefined : out);

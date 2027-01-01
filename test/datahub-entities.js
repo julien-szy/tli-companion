@@ -256,6 +256,33 @@ const { spawn } = require('child_process');
     assert.ok(!/undefined|\[object/.test(DataHome.render(hd)), 'rien d indéfini');
     const fake = DataHome.render({ kinds: [], heroes: [{ name: '<b>', title: '', portrait: '/a"b', tree: 1 }], legendary: [{ id: 1, name: 'X', icon: '/x', sub: '', lines: ['+(4320–5184) Gear Armor', "Magnus' +16% Strength"] }], skill: [], gods: [], pacts: [], cats: {}, systems: [] });
     assert.ok(fake.includes('&lt;b&gt;') && fake.includes('/a&quot;b') && fake.includes('<b>+(4320–5184)</b> Gear Armor') && fake.includes('Magnus&#39; <b>+16%</b>'), 'textes échappés, nombres en gras');
+    // Menu de gauche : cinq groupes, chaque entrée ouvre une liste qui a bien ce nombre de fiches.
+    const UA = { headers: { 'User-Agent': 'Mozilla/5.0 test' } };
+    const navd = await (await fetch(base + '/api/datahub/nav', UA)).json();
+    assert.deepStrictEqual(navd.groups.map((g) => g.id), ['hero', 'skill', 'gear', 'goods', 'system']);
+    for (const x of navd.groups.flatMap((g) => g.items)) {
+      if (x.id || x.kind === 'hero-trait') continue;
+      const l = await (await fetch(`${base}/api/data/v1/entities/${x.kind}?limit=1${x.cat ? '&cat=' + x.cat : ''}${x.type ? '&type=' + x.type : ''}`)).json();
+      assert.strictEqual(l.total, x.count, `menu ${x.kind} ${x.cat || x.type || ''}`);
+    }
+    // lines=1 : le texte des cartes ; sans lui, la réponse publique ne change pas.
+    const legL = await (await fetch(base + '/api/data/v1/entities/legendary?lines=1')).json();
+    const gL = await (await fetch(base + '/api/data/v1/entities/goods?cat=prism&lines=1')).json();
+    assert.ok(gL.items.length && gL.items.some((c) => c.lines.length), 'effets des prismes');
+    assert.ok(legL.items.length && legL.items.every((c) => Array.isArray(c.lines) && c.slot), 'effets et emplacement des légendaires');
+    assert.ok(!('lines' in (await (await fetch(base + '/api/data/v1/entities/legendary')).json()).items[0]), 'pas de texte sans lines=1');
+    assert.strictEqual(legL.slots.reduce((n, x) => n + x.count, 0), legL.total, 'chaque légendaire a un emplacement');
+    const bySlot = await (await fetch(`${base}/api/data/v1/entities/legendary?slot=${legL.slots[0].id}`)).json();
+    assert.strictEqual(bySlot.total, legL.slots[0].count, 'filtre par emplacement');
+    const word = gL.items.flatMap((c) => c.lines).join(' ').match(/[A-Za-z]{7,}/)[0].toLowerCase();
+    assert.ok((await (await fetch(`${base}/api/data/v1/entities/goods?cat=prism&lines=1&q=${word}`)).json()).total > 0, 'recherche dans les effets');
+    // Page servie : menu marqué, cartes, pas de colonne ID.
+    const DataLists = require('../server/public/data-lists');
+    const pg = await (await fetch(base + '/data?k=legendary')).text();
+    assert.ok(/aria-current="page"><span>Legendary gear/.test(pg) && pg.includes('class="dl-card k-legendary"') && !pg.includes('class="id"'), 'liste servie en cartes');
+    assert.ok(!html.includes('has-nav'), 'pas de menu sur l accueil');
+    const xss = DataLists.cards([{ kind: 'skill', id: '1"', name: '<i>', lines: ['<b>12%'], slot: 'x' }], {});
+    assert.ok(xss.includes('&lt;i&gt;') && xss.includes('&lt;b&gt;<b>12%</b>') && xss.includes('id=1%22') && xss.includes('dl-shape'), 'cartes : textes échappés, silhouette sans image');
     console.log('datahub-entities : OK');
   } finally {
     await cleanup(srv, dir);
