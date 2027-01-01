@@ -532,6 +532,14 @@ const BUILD = {
     assert.strictEqual(await pubT(72, { title: 'ignored' }), 'Rosa: Frost Spike', 'sans editTitle : gardé');
     assert.strictEqual(await pubT(73, { title: '' }), 'Rosa: Frost Spike', 'ancienne page : gardé');
 
+    // Même code et même titre que le lien d'un autre : own donne un lien à soi, publiable.
+    const twin = async (user, body) => (await as('/api/v/share', user, { method: 'POST', body: { code: encode({ ...BUILD, character_level: 77 }), title: 'Twin', ...body }, ip: '10.3.0.11' })).json();
+    const tw1 = await twin('alice'), tw2 = await twin('bob', { own: true });
+    assert.ok(tw2.id !== tw1.id && tw2.key, 'own : son propre lien');
+    assert.strictEqual((await twin('bob', { own: true })).id, tw2.id, 'own : une seule fois');
+    assert.deepStrictEqual([(await twin('bob')).id, (await twin(null, { own: true })).id], [tw1.id, tw1.id], 'sinon, ou sans compte : le premier lien');
+    assert.deepStrictEqual([(await pubAs(tw1.id, 'alice')).status, (await pubAs(tw2.id, 'bob')).status], [200, 200], 'les deux sont publiés');
+
     // ---- Versions ----
     const V1 = { ...BUILD, character_level: 81, items: [{ name: 'Old Hat', slot: 'Helmet', lines: ['+1 x'] }, { name: 'Same Belt', slot: 'Belt', lines: ['+1 x'] }], inventory: undefined, equipped: undefined, pactspirits: [{ name: 'A' }, { name: 'B' }] };
     const V2 = { ...V1, character_level: 90, items: [{ name: 'New Hat', slot: 'Helmet', lines: ['+1 x'] }, { name: 'Same Belt', slot: 'Belt', lines: ['+9 x'] }], pactspirits: [{ name: 'A' }, { name: 'C' }] };

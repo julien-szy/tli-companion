@@ -19,7 +19,8 @@ Si le joueur a coché « publier » dans l'outil, ajouter `&publish=1` :
 
 La page ouvre alors directement la demande de publication en haut : connexion si besoin, puis confirmation du joueur.
 Rien n'est publié sans ce clic. Même code + titre + auteur redonnent le même lien sans `deleteKey` : l'outil garde la clé
-reçue la première fois. Sans clé, `#publish=1` suffit si le joueur est connecté avec le compte qui a déjà publié ce build.
+reçue la première fois. Sans clé (`deleteKey` absente ou perdue), ouvrir
+`/b/<id>#publish=1` : si le lien n'est pas au joueur, la page lui crée le sien au moment où il confirme.
 
 La visionneuse garde la clé dans le navigateur (le fragment `#…` n'est jamais envoyé au serveur), l'efface de
 l'adresse, puis affiche « Rendre ce build public » ; l'utilisateur se connecte et publie, le build apparaît sous le nom

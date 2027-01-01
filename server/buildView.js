@@ -219,15 +219,18 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
   // Partager (visionneuse et API publique) : un code TOB1, un titre et un auteur facultatifs. Le même code avec le
   // même titre et le même auteur redonne le même lien, sans clé de retrait (seul le premier peut le retirer).
   // strict : refuse aussi ce que le lecteur strict de TorchOfBuilding refuse. source : nom de l'outil (clé d'API).
-  // creatorId : compte connecté qui partage depuis /v (un lien déjà là garde son créateur).
-  function share({ code, title, author }, { strict = false, source = '', creatorId = '' } = {}) {
+  // creatorId : compte connecté qui partage depuis /v (un lien déjà là garde son créateur). own : ce compte veut un
+  // lien à lui (pour le publier), même si quelqu'un d'autre a déjà partagé exactement le même build.
+  function share({ code, title, author }, { strict = false, source = '', creatorId = '', own = false } = {}) {
     const d = decodeTob1(code);
     if (!d.ok) throw Object.assign(new HttpError(400, `invalid TOB1 code: ${REASONS[d.error] || d.error}`), { reason: d.error });
     if (strict && !d.strict) throw Object.assign(new HttpError(400, `invalid TOB1 code: ${REASONS['bad-length']}`), { reason: 'bad-length' });
     title = oneLine(title, 80);
     author = oneLine(author, 40);
     const hash = shareHash(d.code, title, author);
-    const dup = db.prepare('SELECT id FROM build_views WHERE code_hash = ?').get(hash);
+    const dup = own && creatorId
+      ? db.prepare('SELECT id FROM build_views WHERE code_hash = ? AND (creator_id = ? OR owner_id = ? OR last_owner_id = ?)').get(hash, creatorId, creatorId, creatorId)
+      : db.prepare('SELECT id FROM build_views WHERE code_hash = ? ORDER BY created_at, rowid').get(hash);
     if (dup) return { id: dup.id, key: null, created: false };
     const since = Date.now() - 86400000;
     const n = db.prepare(`SELECT COUNT(*) n FROM build_views WHERE created_at > ? AND source ${source ? "<> ''" : "= ''"}`).get(since).n;
@@ -471,7 +474,7 @@ module.exports = function ({ db, route, readJson, rateLimit, clientIp, sha256, H
     rateLimit('bvshare:' + clientIp(req), 20, 3600000);
     const b = await readJson(req, MAX_CODE + 4096);
     const me = Accounts && Accounts.authOptional(req);
-    const r = share(b, { creatorId: me ? me.id : '' });
+    const r = share(b, { creatorId: me ? me.id : '', own: b.own === true });
     return r.created ? { id: r.id, key: r.key, url: `/b/${r.id}` } : { id: r.id, url: `/b/${r.id}`, existing: true };
   });
 
