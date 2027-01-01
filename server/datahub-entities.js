@@ -927,14 +927,19 @@ module.exports = function entities(ctx) {
     } catch { /* pas de table de craft */ }
     return CORE;
   }
+  // Texte du jeu d'un trait de héros : ses effets, et les mêmes lignes palier par palier (public/builddata.json, anglais).
   let TFX = null;
-  function traitFxOf(id) {
+  function traitText(id) {
     if (!TFX) {
       TFX = new Map();
-      try { for (const h of JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'public', 'builddata.json'), 'utf8')).heroes || []) for (const t of h.traits || []) TFX.set(String(t.id), (t.effects || []).filter((l) => !/\$\(|function\s*\(/.test(l))); } catch { /* pas de builddata */ }
+      try { for (const h of JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'public', 'builddata.json'), 'utf8')).heroes || []) for (const t of h.traits || []) {
+        const clean = (l) => (l || []).filter((x) => !/\$\(|function\s*\(/.test(x));
+        TFX.set(String(t.id), { fx: clean(t.effects), tiers: (t.tiers || []).map((l, i) => ({ tier: i + 1, lines: clean(l) })) });
+      } } catch { /* pas de builddata */ }
     }
-    return TFX.get(String(id)) || [];
+    return TFX.get(String(id)) || { fx: [], tiers: [] };
   }
+  const traitFxOf = (id) => traitText(id).fx;
   // Phrases répétées sur toute une catégorie (« peut être posé sur… ») : retirées quand la carte a autre chose à dire.
   const BOILER = /^\(?(Up to \d+ Ethereal Prism|Can be installed on a Non-Core|Install to replace a|Additional items will be consumed|Collect the specified number of Fluorescent|This skill can only be installed in the)/;
   let PACTI = null;
@@ -1247,7 +1252,7 @@ module.exports = function entities(ctx) {
       ...(kind === 'skill' ? { tags: [...tagCount].map(([id, n]) => ({ id, name: tagName(id, lang), key: tagKey(tagName(id, 'en')), count: n })).filter((t) => t.name).sort((a, b) => b.count - a.count) } : {}),
       missing: { total: missingAll, kinds: [...gapCount].map(([id, n]) => ({ id, label: tx(GAP_KEY[id], lang), count: n })) },
       ...(canTr ? { untranslated: untr.length } : {}),
-      items: hits.slice(offset, offset + limit).map((c) => ({ ...cardOut(kind, c, lang), ...(slots ? { slot: slotOf(c.facet) } : {}), ...(withLines ? cardLines(kind, c, lang) : {}) })),
+      items: hits.slice(offset, offset + limit).map((c) => ({ ...cardOut(kind, c, lang), ...(slots ? { slot: slotOf(c.facet) } : {}), ...(withLines ? cardLines(kind, c, lang) : {}), ...(kind === 'hero-trait' && q.get('tiers') === '1' ? { tiers: traitText(c.id).tiers } : {}) })),
     };
   }
   // GET /api/data/v1/entities/search?q= : toutes les fiches, les plus proches d'abord (une seule par chose du jeu).
@@ -1542,7 +1547,8 @@ module.exports = function entities(ctx) {
     }
     if (lv.length) sections.push({ id: 'levels', title: tx('byLevel', lang), items: lv });
     const req = (d.requires || []).map((x) => linkCard('hero-trait', x, lang)).filter(Boolean);
-    return { ...o, type: trait || null, facts, sections, links: req.length ? [{ id: 'requires', title: tx('requires', lang), items: req }] : [], rows: rowsBlock([{ table: 'hero-traits', id: String(id) }], lang) };
+    // tiers : le texte lisible, à côté des sections tirées des statId (valeurs pas toujours connues, « # »).
+    return { ...o, type: trait || null, facts, sections, tiers: traitText(id).tiers, links: req.length ? [{ id: 'requires', title: tx('requires', lang), items: req }] : [], rows: rowsBlock([{ table: 'hero-traits', id: String(id) }], lang) };
   }
   function pactEntity(id, lang) {
     const d = rowData('pactspirits', id);

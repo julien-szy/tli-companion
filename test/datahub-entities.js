@@ -28,6 +28,7 @@ const { spawn } = require('child_process');
       slates: { 260001: { en: "Goddess of Hunting's Divinity", sub: 'Z1' }, 260006: { en: "Goddess of Hunting's Divinity", sub: 'T1' } },
       'skill-damage': { 7: { en: 'Bolt' }, 8: { en: 'Bolt' } },
       legendaries: { 5: { en: 'Ring of Test', sub: 'Ring · Ring' } },
+      'hero-traits': { 600011: { en: 'Ammo Expert', sub: 'Ranger of Glory · Lv 45' } },
     },
     texts: {}, stats: {},
     tags: { 1: { en: 'Spell' }, 2: { en: 'Lightning' } },
@@ -53,6 +54,7 @@ const { spawn } = require('child_process');
       { id: '8', data: { levels: lv(25, (l) => ({ level: l, effectiveness: 100 + l, parts: [[{ kind: 1, attributes: [5108], values: [l, l * 10] }]] })) } },
     ] },
     { id: 'legendaries', title: 'Legendaries', kind: 'game-file', ref: { source: 'tlicompanion-game-log', file: 'x' }, rows: [{ id: '5', data: { id: 5 } }] },
+    { id: 'hero-traits', title: 'Hero traits', kind: 'measured', ref: { source: 'shef1k-tli-dps-calc', file: 'x' }, rows: [{ id: '600011', data: { id: 600011, tree: 6001, unlockLevel: 45, requires: [], base: [], levels: [] } }] },
   ];
   fs.mkdirSync(seedDir, { recursive: true });
   fs.writeFileSync(path.join(seedDir, 'names.json.gz'), zlib.gzipSync(JSON.stringify(NAMES)));
@@ -276,6 +278,12 @@ const { spawn } = require('child_process');
     assert.strictEqual(bySlot.total, legL.slots[0].count, 'filtre par emplacement');
     const word = gL.items.flatMap((c) => c.lines).join(' ').match(/[A-Za-z]{7,}/)[0].toLowerCase();
     assert.ok((await (await fetch(`${base}/api/data/v1/entities/goods?cat=prism&lines=1&q=${word}`)).json()).total > 0, 'recherche dans les effets');
+    // Traits de héros : leur texte lisible par palier, dans la fiche et (tiers=1) dans la liste.
+    const trL = (await (await fetch(base + '/api/data/v1/entities/hero-trait?tiers=1')).json()).items;
+    assert.ok(trL.length && trL[0].tiers.length === 5 && trL[0].tiers[4].tier === 5 && trL[0].tiers[4].lines.some((l) => /^\+47% additional damage/.test(l)), 'paliers dans la liste');
+    const trE = await (await fetch(`${base}/api/data/v1/entities/hero-trait/${trL[0].id}`)).json();
+    assert.deepStrictEqual(trE.tiers, trL[0].tiers, 'mêmes paliers dans la fiche');
+    assert.ok(!('tiers' in (await (await fetch(base + '/api/data/v1/entities/hero-trait')).json()).items[0]), 'pas de paliers sans tiers=1');
     // Page servie : menu marqué, cartes, pas de colonne ID.
     const DataLists = require('../server/public/data-lists');
     const pg = await (await fetch(base + '/data?k=legendary')).text();
