@@ -414,8 +414,9 @@ const DXL = DX[LANG] || DX.en;
 const xt = (k, v) => String(DXL[k] ?? DX.en[k] ?? k).replace(/\{(\w+)\}/g, (m, n) => (v && v[n] != null ? v[n] : m));
 // « ← Revenir au build » : seulement quand on vient d'un build (/b, /v). viewer.js garde dans sessionStorage (cet
 // onglet) l'adresse du build et la fiche ouverte (trail) ; un clic sur un lien /data du contenu de la page ajoute la
-// fiche suivante au trail. Une fiche ouverte par le menu, la recherche ou un lien direct n'est pas dans le trail :
-// pas de bouton. Au clic, back: true dit au build de reprendre le même endroit (défilement, compétence…).
+// fiche suivante au trail. Une fiche ouverte par le menu, la recherche ou un lien direct sort du trail : pas de bouton.
+// Jamais sur l'accueil /data, ni sur ce qu'on ouvre depuis là. backBar : à rappeler à chaque changement de page. Au clic, back: true dit au build de reprendre le même endroit (défilement, compétence…).
+let backBar = () => {};
 (function buildReturn() {
   const KEY = 'tlic.buildReturn';
   let r = null;
@@ -424,20 +425,24 @@ const xt = (k, v) => String(DXL[k] ?? DX.en[k] ?? k).replace(/\{(\w+)\}/g, (m, n
   let back;
   try { back = new URL(r.url); } catch { return; }
   if (back.origin !== location.origin || !/^\/(b\/[A-Za-z0-9]{8}|v)$/.test(back.pathname)) return;
-  const here = location.pathname + location.search;
-  if (!r.trail.includes(here)) return;
+  const on = () => !!location.search && r.trail.includes(location.pathname + location.search);
   const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(r)); } catch { /* rien */ } };
   const follow = (e) => {
     const a = e.target && e.target.closest && e.target.closest('a[href]');
-    if (!a || !root.contains(a)) return;
+    if (!a || bar.contains(a)) return;
     let u;
     try { u = new URL(a.getAttribute('href'), location.href); } catch { return; }
     if (u.origin !== location.origin || u.pathname !== '/data') return;
     const p = u.pathname + u.search;
-    if (!r.trail.includes(p)) { r.trail.push(p); if (r.trail.length > 200) r.trail.splice(1, r.trail.length - 200); save(); }
+    if (u.search && root.contains(a) && on()) {
+      if (!r.trail.includes(p)) { r.trail.push(p); if (r.trail.length > 200) r.trail.splice(1, r.trail.length - 200); save(); }
+    } else if (r.trail.includes(p)) { r.trail = r.trail.filter((x) => x !== p); save(); }
   };
-  document.addEventListener('click', follow, true);
-  document.addEventListener('auxclick', follow, true);
+  // Arrivée depuis une autre page du site que ce build ou /data : la suite est finie.
+  const nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
+  let from = '';
+  try { from = new URL(document.referrer).pathname; } catch { /* pas de provenance */ }
+  if (nav.type === 'navigate' && from && from !== back.pathname && from !== '/data') { r.trail = []; save(); }
   const bar = document.createElement('div');
   bar.className = 'dx-backbar';
   const a = document.createElement('a');
@@ -452,7 +457,10 @@ const xt = (k, v) => String(DXL[k] ?? DX.en[k] ?? k).replace(/\{(\w+)\}/g, (m, n
     location.href = r.url;
   });
   bar.appendChild(a);
-  root.parentNode.insertBefore(bar, root);
+  document.addEventListener('click', follow, true);
+  document.addEventListener('auxclick', follow, true);
+  backBar = () => { if (on()) root.parentNode.insertBefore(bar, root); else bar.remove(); };
+  backBar();
 })();
 
 // ================= Présentation joueurs : accueil, listes en cartes, fiches fusionnées =================
@@ -2093,6 +2101,7 @@ async function show(y) {
   const n = ++NAV;
   FRESH = true;
   CUR = location.pathname + location.search;
+  backBar();
   closeDrawer();
   const tip = document.getElementById('hxTip');
   if (tip) tip.style.display = 'none';

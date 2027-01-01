@@ -2068,7 +2068,7 @@ const kwTip = (() => {
 // Retour au build depuis une fiche /data : au clic sur un lien vers /data, on garde dans sessionStorage (cet onglet)
 // l'adresse du build, le défilement, la variante, la compétence et l'élément choisis, l'objet épinglé, et la fiche
 // ouverte (trail). data.js montre « ← Revenir au build » sur les fiches de cette suite ; au retour (ce bouton ou
-// Précédent), la page reprend le même endroit. Contrat partagé avec data.js : clé BUILD_RETURN, { url, y, lo, sk, sup,
+// Précédent), la page reprend le même endroit. Lien du menu ou du pied de page : trail vide, donc pas de bouton. Contrat partagé avec data.js : clé BUILD_RETURN, { url, y, lo, sk, sup,
 // pick, trail: ['/data?…'], t, back }.
 const BUILD_RETURN = 'tlic.buildReturn';
 function saveBuildReturn(e) {
@@ -2077,7 +2077,7 @@ function saveBuildReturn(e) {
   let u;
   try { u = new URL(a.getAttribute('href'), location.href); } catch { return; }
   if (u.origin !== location.origin || u.pathname !== '/data') return;
-  try { sessionStorage.setItem(BUILD_RETURN, JSON.stringify({ url: location.href, y: Math.round(window.scrollY), lo: st.lo, sk: st.sk, sup: st.sup, pick: st.pick, trail: [u.pathname + u.search], t: Date.now() })); } catch { /* stockage refusé : pas de retour */ }
+  try { sessionStorage.setItem(BUILD_RETURN, JSON.stringify({ url: location.href, y: Math.round(window.scrollY), lo: st.lo, sk: st.sk, sup: st.sup, pick: st.pick, trail: u.search && main.contains(a) ? [u.pathname + u.search] : [], t: Date.now() })); } catch { /* stockage refusé : pas de retour */ }
 }
 document.addEventListener('click', saveBuildReturn, true);
 document.addEventListener('auxclick', saveBuildReturn, true);
